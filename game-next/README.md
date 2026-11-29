@@ -4,5 +4,6 @@ Work-in-progress rebuild of LIL SYNN: Road To Her. NOT the live game (game/ is u
 - Engine + Enchanted Meadow scaffold: in progress (this folder), paused mid-build; may not run fully yet.
 - Characters: LOCKED (Jarred's own triverse.ai models) and being made game-ready in assets/characters/ (see CHARACTERS.md):
   - lil-synn.glb: reduced, rigged and animated (29 clips).
+  - girl.glb: reduced, rigged and animated (29 clips).
 - Spec: Jarred's master spec in Google Drive (LIL SYNN GAME.txt, GAME ART.txt, EXAMPLE ART).
 - Next: finish characters to the concept-art bar, then meadow preview for Jarred's approval, then gameplay and realms.

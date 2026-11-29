@@ -14,3 +14,8 @@ Shared contract for all four (see `js/characters/character.js`): glTF 2.0 binary
 - 1.80 m, 50,000 tris, 22 joints, 2 textures (albedo + metal/rough) WebP 2048, 4.5 MB.
 - Clips (29): idle walk run sprint jump fall land dodge attack attack_jab attack_sword cast cast_enter cast_idle hit hit_head death talk interact pickup push crouch_idle crouch_walk sit_idle dance kneel_interact walk_formal swim swim_idle.
 - Notes: the hood, mask and glasses are rigid on Head, and the chain pendant rides on the chest. In the source mesh the arms are fused to the hoodie sides. They are split below the armpit, so on big back-swings (run/sprint) a dark open seam can show at the sleeve and the back of the shoulder stretches. Arm swing in locomotion is damped to 45%. The decimated mesh holds the source detail well, so no normal bake was needed.
+
+## girl.glb
+- 1.68 m, 50,000 tris, 22 joints, 2 textures WebP 2048, 4.8 MB.
+- Clips (29): same set as lil-synn.
+- Notes: hair and face are rigid on Head from the jaw up. Long hair below the shoulders follows the upper spine. The dress below the waist is weighted smoothly: 45% to the pelvis and the rest blended between the thighs/calves (no calf-sharp weights), so the skirt swings with the legs instead of splitting between them. The model's feet stand off-centre (right foot 8 cm out, left 2.5 cm in), and the leg bones follow the real feet. Shoe soles are ripped from the floor-length hem. Limits: idle, walk, talk, interact and cast read well. Run/sprint/jump strides pull the high-low hem and show small torn patches at the dress sides by the hands and under the lifted foot. For the companion, walk or a slowed run is safest. A cloth sim or a split skirt mesh would be the real fix.
