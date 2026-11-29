@@ -19,3 +19,8 @@ Shared contract for all four (see `js/characters/character.js`): glTF 2.0 binary
 - 1.68 m, 50,000 tris, 22 joints, 2 textures WebP 2048, 4.8 MB.
 - Clips (29): same set as lil-synn.
 - Notes: hair and face are rigid on Head from the jaw up. Long hair below the shoulders follows the upper spine. The dress below the waist is weighted smoothly: 45% to the pelvis and the rest blended between the thighs/calves (no calf-sharp weights), so the skirt swings with the legs instead of splitting between them. The model's feet stand off-centre (right foot 8 cm out, left 2.5 cm in), and the leg bones follow the real feet. Shoe soles are ripped from the floor-length hem. Limits: idle, walk, talk, interact and cast read well. Run/sprint/jump strides pull the high-low hem and show small torn patches at the dress sides by the hands and under the lifted foot. For the companion, walk or a slowed run is safest. A cloth sim or a split skirt mesh would be the real fix.
+
+## shadow-man.glb
+- 2.00 m including the hat, 50,000 tris, 22 joints, 2 textures WebP 2048, 5.6 MB.
+- Clips (29): same set as lil-synn.
+- Notes: the hat and grin are rigid on Head. The peacock-feather wand is rigid on hand_r and ripped free of the body so it never stretches. The right arm copies the clips at reduced strength (upper arm 50%, forearm 45%, hand 20%) so the wand stays roughly upright: it reads like he is carrying it. As a result his right-handed punches are subdued, so use cast/attack_sword for him. The smoke wisps are part of the mesh and follow the nearest bone. Limits: on run back-swings the left sleeve shows a small dark seam where it is ripped from the torso below the armpit. No FX are baked in, so the purple glow and smoke still need runtime FX (the old shadow-fx.js idea).
