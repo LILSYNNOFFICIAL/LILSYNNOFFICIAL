@@ -13,7 +13,7 @@ Shared contract for all four (see `js/characters/character.js`): glTF 2.0 binary
 ## lil-synn.glb
 - 1.80 m, 50,000 tris, 22 joints, 2 textures (albedo + metal/rough) WebP 2048, 4.5 MB.
 - Clips (29): idle walk run sprint jump fall land dodge attack attack_jab attack_sword cast cast_enter cast_idle hit hit_head death talk interact pickup push crouch_idle crouch_walk sit_idle dance kneel_interact walk_formal swim swim_idle.
-- Notes: the hood, mask and glasses are rigid on Head, and the chain pendant rides on the chest. In the source mesh the arms are fused to the hoodie sides. They are split below the armpit, so on big back-swings (run/sprint) a dark open seam can show at the sleeve and the back of the shoulder stretches. Arm swing in locomotion is damped to 45%. The decimated mesh holds the source detail well, so no normal bake was needed.
+- Notes: the hood, mask and glasses are rigid on Head, and the chain pendant rides on the chest. In the source mesh the arms are fused to the hoodie sides. They are split below the armpit, and the arm joints were fitted to the measured sleeve centres. Walk is clean. On big run/sprint back-swings a small dark open seam can still show behind the shoulder. Arm swing in locomotion is damped to 45%. The decimated mesh holds the source detail well, so no normal bake was needed.
 
 ## girl.glb
 - 1.68 m, 50,000 tris, 22 joints, 2 textures WebP 2048, 4.8 MB.
