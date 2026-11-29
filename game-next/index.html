@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>LIL SYNN: The Musical Realms — Engine Preview</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="./css/style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three/three.module.js",
+  "three/addons/": "./vendor/three/addons/",
+  "three/examples/jsm/": "./vendor/three/addons/",
+  "postprocessing": "./vendor/postprocessing/postprocessing.js",
+  "n8ao": "./vendor/n8ao/N8AO.js",
+  "ez-tree": "./vendor/ez-tree/tree.js"
+} }
+</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="loading"><div class="title">LIL SYNN</div><div class="sub">THE MUSICAL REALMS</div><div class="bar"><i id="loadbar"></i></div><div id="loadmsg">Tuning the meadow…</div></div>
+<div id="hud" class="hidden">
+  <div id="help">WASD move · Shift run · Space jump · drag / click mouse to look · Q quality</div>
+  <div id="qual"></div>
+</div>
+<div id="touch" class="hidden"><div id="stick"><i></i></div><button id="jumpbtn">JUMP</button></div>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>
