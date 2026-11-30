@@ -25,6 +25,99 @@ Collect hearts, turn them into pink magic with your microphone, and follow the s
 
 ---
 
+## 🔁 HANDOFF: READ THIS FIRST (rebuild status, 2026-11-29)
+
+> This section is the complete handoff for any developer or LLM taking over the build. Everything below the HANDOFF describes the **current live prototype** in `game/`, which is being **rebuilt from scratch** in `game-next/`. Where this section and older sections disagree, **this section wins**.
+
+### 1. Who and what
+- **Creator / owner:** Jarred Gainer, aka **LIL SYNN** (SYNTIENT RECORDS / Synova Media, Fresno, CA). First time making a video game; learning as we go. Explain things simply.
+- **Game:** *LIL SYNN - ROAD TO HER*, a 3D fantasy action-adventure powered by music, played in the browser at `lilsynn.com/game`. Repo: `LILSYNNOFFICIAL/LILSYNNOFFICIAL` (static site, Vercel auto-deploys `main`).
+- **Master spec (source of truth for story and design):** Google Drive game folder `1gBdEvdNzIkVmV_cKcMQDefoQmycc5CzX`:
+  - `LIL SYNN GAME.txt` (59 KB, full game spec: characters, story, worlds, systems, sword, codes).
+  - `GAME ART.txt` (visual brief: premium stylized 3D fantasy that balances realism and stylization, "storybook charm", never plastic or cheap).
+  - `EXAMPLE ART/` (19 reference images).
+  - `3D/` folder `1TjpeCDZpjUrLwwRl9MfOBbakwjdrO4PE`: `3D.txt` (index), Jarred's character GLBs + reference PNGs (see §4).
+  - `RENDERING/` folder `1a6OKdVAkvqezkmudy8AkMiadHi6r22AY`: render sheets for Jarred to review.
+  - Concept art in this repo: `assets/art/visuals/LIL_SYNN_triptych_views_2K_*.jpeg`, `assets/art/scenes/` (12 scenes).
+
+### 2. Where we are right now
+| Area | State |
+|---|---|
+| Live game `game/` | Old prototype, **untouched** by the rebuild. Known bug: the live page can stall at "Growing the meadow…"; `/game/js/pipeline.js` is referenced but missing (404). Not yet fixed. |
+| Rebuild `game-next/` | Public at `lilsynn.com/game-next/` because `main` deploys. Engine scaffold only (`js/engine/` engine, camera, input, post, quality, atmosphere; `js/characters/` character + player; `js/realms/meadow/trees/*.json`). Small (~1k lines), **not confirmed to run**, no gameplay yet. |
+| Lead characters | Jarred's own models, **LOCKED** in look. Reduced, rigged and animated in `game-next/assets/characters/` (details in `CHARACTERS.md` there). **But they tear ("rip") when they move**, see §4. Jarred is re-making them in A-pose. |
+| Training level (tutorial) | **Not started** in the rebuild. Requirements in §6. |
+| Realms 1–8 + finale | Not started in the rebuild. |
+| Music | 15 MP3s in `game/audio/music/`, manifest `game/audio/tracks.json`. Drive → game sync workflow `.github/workflows/sync-music.yml` exists but **must not be run**: secrets `GDRIVE_SA_JSON` and `SYNC_PASSCODE` are not set. |
+
+Recent commits on `main`: `9a96ff8` (game-next scaffold), `931ca6c` / `3d6a389` / `7b6ec78` / `f0abcb5` / `6e9c820` (locked characters rigged, README status).
+
+### 3. Jarred's requirements (firm)
+- **Quality bar:** "PS3-era" quality at minimum, and **the whole game must carry the quality of his Triverse GLB models throughout**. Nothing may look silly, cheap, cartoony-plastic or placeholder. Never blame the phone for low quality.
+- **Lead characters are locked.** LIL SYNN, the girl, the cat and Shadow Man keep their look forever. Only resize/rig/animate them. Upgrades are **stats only**: the character always looks the same.
+- **Graphics source:** use **triverse.ai** for as much of the 3D art as possible (environments, props, enemies, weapons, NPCs). It's free with plenty of starting points; it has an API and MCP, or sign in and generate in the web studio. Jarred has a second account if points run out. Triverse **does not rig**; rigging/animation is done in Blender.
+- **Free only:** CC0 / CC-BY assets and free tools. No paid assets, no non-commercial (NC) licenses, no ripped assets. Log every third-party asset in an `ASSET_LICENSES.md`.
+- **Engine:** web, three.js (r160 vendored), no build step. Unity is ruled out.
+- **Rebuild from scratch:** no old `game/` code reused. Old `game/` code is deleted only when the new build replaces it (git history keeps it). Keep: story/spec docs, the controls list, the save concept, all music, `audio/tracks.json`, the Drive sync workflow.
+- **Order of work:** art approval first → training level / core gameplay → realms one at a time. Jarred approves visuals before gameplay builds on them.
+- **Git:** commit and **push to `main` for everything** (approved). No branches/PRs needed. Use commit author `LILSYNNOFFICIAL`.
+- **Usage budget (Hark):** **hard stop at 90% of daily or monthly usage** → stop work, update this README, commit and push to `main`. Jarred wants the **monthly kept low**: one worker at a time, efficient, no long trial-and-error loops. Roughly, a full day of work ≈ 20% of the month. A 15%/day cap was suggested but **not** set.
+- **Visual direction note (unresolved):** chat said "semi-realistic cinematic, not cel-shaded"; `GAME ART.txt` says "high-quality stylized 3D fantasy" with "storybook charm". Builders have blended the two. With the Triverse models now setting the bar, match them.
+
+### 4. Characters: what Jarred is sending, and what we learned
+**Current files** (`game-next/assets/characters/`, contract: GLB, Y-up, meters, faces +Z, origin at feet, one skinned mesh, one PBR material, WebP 2048 textures):
+
+| File | Height | Tris | Size | Clips |
+|---|---|---|---|---|
+| `lil-synn.glb` | 1.80 m | 50,000 | 4.5 MB | 29 |
+| `girl.glb` | 1.68 m | 50,000 | 4.8 MB | 29 |
+| `shadow-man.glb` | 2.00 m incl. hat | 50,000 | 5.6 MB | 29 |
+| `cat.glb` | 0.45 m sitting | 40,000 | 3.5 MB | 3 (sit_idle, look_around, tail_flick) |
+
+Humanoid clips (CC0 Quaternius Universal Animation Library, retargeted): idle, walk, run, sprint, jump, fall, land, dodge, attack, attack_jab, attack_sword, cast, cast_enter, cast_idle, hit, hit_head, death, talk, interact, pickup, push, crouch_idle, crouch_walk, sit_idle, dance, kneel_interact, walk_formal, swim, swim_idle. **Missing (no free source):** climb, glide, block, weapon switch, heal, microphone, victory, concert; these need hand-keyed or other CC0 clips.
+
+**Problem: all characters rip when animated.** The source models were generated with the arms touching the torso and hands at the hips, so Triverse fused everything into one shell. Moving the limbs tears the shared skin (worst on the girl's dress in run/sprint/jump; small seams at the sleeves on the others). Shadow Man's right arm is damped so the feather wand stays upright (weak punches). The cat is sculpted sitting with the hoodie fused, so it cannot stand or walk.
+
+**Fix in progress (Jarred):** he is regenerating each character in Triverse with the **same look** in a rig-friendly pose, then will drop the new GLBs into the Drive `3D` folder:
+- Triverse **Image Tools → "T Pose & A Pose"** on the existing reference PNGs, then generate the model.
+- **A-pose** preferred (arms ~45° down, not touching the body, legs slightly apart, nothing touching); T-pose OK. Shadow Man holds the feather out away from his body. **Cat: standing on all fours, legs apart, tail out behind.**
+- Settings: **50K polycount**, **2K textures**, **textured GLB** export. (500K/1M would stutter in the browser and gets reduced to 50K anyway; detail lives in the texture and can be baked to a normal map. 4K textures get downsized.)
+- Heights don't matter (rescaled on import). Targets: LIL SYNN 180 cm, girl 168 cm, Shadow Man 200 cm with hat, cat ~30 cm at the shoulder standing.
+
+**When the new GLBs arrive:** decode (source GLBs may be Draco; `rth/final/` has `undraco.mjs`), reduce to ~50k if needed, normalize to the contract, rig humanoids by fitting the Quaternius UAL skeleton + automatic weights (hair/hat/glasses/mask/necklace rigid on head/neck), retarget the clips, re-export to the same filenames, render a review sheet into Drive `RENDERING`, push. **Girl's dress:** keep the design; split the skirt into its own part and drive it with spring ("jiggle") bones so it swings instead of tearing. **Cat:** quadruped rig (spine, neck, head, 6-bone tail, four legs) with hand-keyed idle, walk, run, jump, sit, sleep, groom, play, hiss. Rough cost estimates: cat rig + movement ~6–8% of a day; dress fix ~4%.
+
+**Tools:** Blender 4.3.2 arm64 extracted under `/tmp/blroot` (non-persistent; reinstall steps in the build workspace's `final/README.md`, launcher `bl.sh`). Rebuild scripts for the current pass were kept outside the repo (Hark workspace `rth/final/`). Headless Playwright Chromium works for screenshots (`--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader`).
+
+### 5. Story and cast (from the master spec; full text in Drive)
+- **LIL SYNN:** matte-black seamless full-head mask (no face or eyes visible), pink aviators with galaxy/star reflections and a subtle pink glow, hood up, black hoodie/fantasy streetwear, black leather gloves, dark blue jeans, black-and-silver belt, black combat boots, gold crown necklace with neon-blue tips. Never a ninja, superhero, soldier or Viking. Pink energy around the hands when charging. Music is magic: his **microphone** absorbs hearts from defeated enemies into pink mana.
+- **The girl:** brunette, hazel eyes, yellow high-low ruffled dress, pink flats, heart locket. Becomes playable via code `YELLOW DRESS` with her own movement, combat, dialogue and alternate storyline. Abilities: Sonic Singing Blast, Musical Healing, Harmony Shield, AoE Singing Attack, Ultimate Vocal Ability.
+- **The cat:** fluffy black Maine Coon in a black hoodie, pink/purple aviators, gold crown chain. An active companion, not decoration. Lost Kittens quest starts in Level 1.
+- **Shadow Man:** smoky shadow figure, fedora, sharp white grin, neon purple peacock feather. Mysterious and playful, **never horror**. He seems to be the villain (takes the girl through the portal) but is a **mentor** teaching courage, strength, kindness and compassion.
+- **Pink Dragon:** final boss; must not look grotesque. Its lore must come from the original "Rescue You" video and is **pending Jarred's confirmation**.
+- **Arc:** Enchanted Meadow → Shadow Man takes the girl through a portal ("If you want her back… follow the music") → nine realms → Dragon's Realm → reunion → concert finale with the real recording of **"Rescue You (Acoustic)"**. Theme: *True strength isn't about how powerful you are, but about who you choose to be.*
+- **Worlds:** Tutorial Enchanted Meadow; 1 Whispering Woods; 2 Lost Kingdom; 3 Sunken World; 4 Skybound Isles; 5 Shadow City; 6 Forgotten Realm; 7 Cosmic Frontier; 8 Shadow Dimension; Finale Dragon's Realm. Also the Dreaming Whale world and secret worlds.
+- **369:** the spec defines **369 as the magic sword's levels** (code `LIL SYNN` → sword level 5, `ROSIE` → level 369, `HEADLINER` → secret concert level). Jarred once said "9 realms and 369 levels total"; **confirm with him** before designing 369 playable levels.
+- **Codes:** main menu only (never in gameplay), case-insensitive, never touch progress: `ROSIE`, `LIL SYNN`, `YELLOW DRESS`, `SHADOW MAN`, `CELLO`, `PINK`, `JARRED`, `JUNE23`, `HEADLINER`; `MESS` is the one pause-menu code (see Mechanics below).
+
+### 6. Next build: the Training Level (Jarred's newest rules, 2026-11-29)
+- **Shadow Man guides the player through every control**: move, look/camera, run/sprint, jump/double jump, grab/pick up things, climb, crawl, swim/dive, melee attack, magic, interact, dodge, weapon switch, pause/settings (see the 19-lesson table below as the starting list; add **crawl** and **grab**).
+- **Free roam after training is required**: when the lessons are done the player can keep running around and doing whatever they like, and **must** explore, because **the portal only opens after they find the secondary weapon**.
+- **Secondary weapon: the Pink Cello.** Hidden in the meadow. **AoE damage, attack 30%, 10-minute cooldown.** (This replaces the older "75% area damage" Pink Magic Cello described in Mechanics.)
+- **Progression:** weapons and health level up; LIL SYNN's **hoodie and sunglasses level up with stats**; special items unlock. **Appearance never changes**, stats only.
+- Then: kidnap cutscene at the portal → Level 1 Whispering Woods.
+- Rough cost: the full training level is ~25–40% of a day of Hark usage, so it spans more than one session under the budget rules.
+
+### 7. Open questions for Jarred
+1. 369 playable levels, or the 369-level magic sword (spec)?
+2. Keep `game-next/` publicly visible at `lilsynn.com/game-next/`, or hide it until approval?
+3. Pink Dragon lore from the "Rescue You" video.
+4. Daily usage cap (15% suggested, not set).
+
+### 8. How to hand back
+After each piece: update this HANDOFF (status table, commits, what's next), commit, push to `main`, and put any review render in the Drive `RENDERING` folder for Jarred.
+
+---
+
 ## The story
 
 The adventure begins in a beautiful enchanted meadow, where **LIL SYNN** lives peacefully alongside a mysterious **girl in a yellow dress** and his fluffy black **cat** companion. But beneath the beauty of this magical world lies an ancient power waiting to be discovered.
@@ -106,7 +199,7 @@ The game detects the input you are using and switches the on-screen hints and to
 ### Mechanics
 
 - **Hearts → microphone → mana.** Purified enemies drop pink hearts. Collect them, then raise the microphone: hearts spiral into it with notes and light, and every heart becomes +20 pink mana.
-- **Sonic Blast.** LIL SYNN's first magic fires pink musical notes (2 mana) with trails, impact rings and synthesized musical sound. More weapons arrive as you explore: the **Star Wand** (triple starburst, 8 mana) and the secret **Pink Magic Cello** (an area wave dealing exactly 75% damage to every enemy it reaches).
+- **Sonic Blast.** LIL SYNN's first magic fires pink musical notes (2 mana) with trails, impact rings and synthesized musical sound. More weapons arrive as you explore: the **Star Wand** (triple starburst, 8 mana) and the secret **Pink Magic Cello** (old prototype: 75% area wave; **rebuild rule: AoE, 30% attack, 10-minute cooldown, found in free roam and required to open the portal**, see HANDOFF §6).
 - **Health hearts** crack and break as you take hits; **health packs** are collectible and usable.
 - **Gloomlings** are gentle corrupted creatures, not monsters. Music washes the gloom away, they burst into sparkles, and a flower blooms where they stood.
 - **The cat** follows you, sits, grooms, plays, naps, warns you about gloom, and has its own interaction menu. Its **Lost Kittens** quest begins in Level 1.
