@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>LIL SYNN - ROAD TO HER — Play</title>
+<meta name="description" content="LIL SYNN - ROAD TO HER. A magical 3D fantasy adventure powered by music across the Musical Realms. Begin in the Enchanted Meadow.">
+<meta property="og:title" content="LIL SYNN - ROAD TO HER">
+<meta property="og:description" content="Music is magic. Collect hearts, power your microphone, and follow the song through the portal.">
+<meta property="og:image" content="https://lilsynn.com/game/icons/icon-512.png">
+<meta name="theme-color" content="#2a1840">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" href="/favicon.ico">
+<script>if (/\/game$/.test(location.pathname)) location.replace(location.pathname + '/' + location.search + location.hash);</script>
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<link rel="stylesheet" href="./game.css">
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three/build/three.module.js",
+  "three/addons/": "./vendor/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="stage">
+  <div id="app"></div>
+  <div id="letterbox"><div class="lb top"></div><div class="lb bot"></div></div>
+  <div id="fade"></div>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div id="health" aria-label="Health"></div>
+    <div id="manaWrap" aria-label="Mana"><div id="manaBar"><div id="manaFill"></div><div id="manaGhost"></div></div><span id="manaTxt">MANA 0</span></div>
+    <div id="pouch" title="Hearts collected (press R to absorb)"><span class="hIcon">❤</span><span id="pouchN">0</span><span class="kbd desk">R</span></div>
+    <div id="weapon"><span id="wIcon">♪</span><span id="wName">SONIC BLAST</span><span id="wCost"></span><span class="kbd desk">Q</span></div>
+    <div id="packs" title="Health packs (press H)">✚ <span id="packN">0</span> <span class="kbd desk">H</span></div>
+    <div id="prompt"></div>
+    <div id="toast"></div>
+    <div id="music" class="musicChip" aria-label="Music player"><span id="mTitle">♫ LIL SYNN music</span><button id="mReplay" title="Replay song (B)" aria-label="Replay song">↺</button><button id="mPlay" title="Pause / play music (M)" aria-label="Pause or play music">❚❚</button><button id="mNext" title="Next random song (N)" aria-label="Next random song">»</button></div>
+    <div id="breath" class="hidden" aria-label="Air"><span>AIR</span><div id="breathBar"><div id="breathFill"></div></div></div>
+    <div class="topBtns">
+      <button id="btnFill" class="deskOnly" title="Fill the whole window" aria-label="Fill window">↔</button>
+      <button id="btnFs" title="Fullscreen" aria-label="Fullscreen">⛶</button>
+      <button id="btnPause" title="Pause (Esc / P)" aria-label="Pause">II</button>
+    </div>
+  </div>
+  <div id="crosshair" aria-hidden="true"><i></i></div>
+  <div id="subs" aria-live="polite"></div>
+  <button id="skipCine" class="hidden">SKIP ▸▸</button>
+  <div id="interactHint" class="hidden"></div>
+
+  <!-- Touch controls -->
+  <div id="touch" class="hidden">
+    <div id="stickBase"><div id="stickKnob"></div></div>
+    <button id="tJump" class="tbtn">JUMP</button>
+    <button id="tFire" class="tbtn">♪</button>
+    <button id="tSwap" class="tbtn sm">⇄</button>
+    <button id="tMic" class="tbtn sm">MIC</button>
+    <button id="tUse" class="tbtn sm">USE</button>
+    <button id="tHeal" class="tbtn sm">✚</button>
+    <button id="tPause" class="tbtn sm">II</button>
+    <button id="tMelee" class="tbtn sm">HIT</button>
+    <button id="tAct" class="tbtn sm">ROLL</button>
+  </div>
+
+  <!-- Main menu -->
+  <div id="menu" class="screen show">
+    <div class="menuInner">
+      <div id="titleLogo" title="LIL SYNN - ROAD TO HER"><div class="kicker">LIL SYNN</div><h1>ROAD<br>TO HER</h1></div>
+      <div id="loadBar"><div id="loadFill"></div><span id="loadTxt">Growing the meadow…</span></div>
+      <nav id="menuBtns">
+        <button data-act="new" class="big">NEW GAME</button>
+        <button data-act="continue">CONTINUE</button>
+        <button data-act="load">LOAD GAME</button>
+        <button data-act="chars">CHARACTERS</button>
+        <button data-act="wardrobe" class="hidden" id="btnWardrobe">WARDROBE</button>
+        <button data-act="inventory">INVENTORY</button>
+        <button data-act="upgrades">UPGRADES</button>
+        <button data-act="achievements">ACHIEVEMENTS</button>
+        <button data-act="gallery">CUTSCENE GALLERY</button>
+        <button data-act="settings">SETTINGS</button>
+        <button data-act="songs" class="hidden" id="btnSongs">🎵 SONGS</button>
+        <button data-act="credits">CREDITS</button>
+        <button data-act="codes" class="touchOnly" id="btnCodes">🔑 SECRET CODE</button>
+      </nav>
+      <div class="foot"><a href="/">← lilsynn.com</a> · <a href="/game/classic/">play the classic Broken Hearts</a></div>
+    </div>
+  </div>
+
+  <!-- Pause menu (no cheat entry here by design) -->
+  <div id="pause" class="screen">
+    <div class="menuInner">
+      <h2>PAUSED</h2>
+      <nav>
+        <button data-act="resume" class="big">RESUME</button>
+        <button data-act="inventory">INVENTORY</button>
+        <button data-act="settings">SETTINGS</button>
+        <button data-act="songs" class="hidden" id="btnPSongs">🎵 SONGS</button>
+        <button data-act="save">SAVE GAME</button>
+        <button data-act="load">LOAD GAME</button>
+        <button id="btnPCode">🔑 CODE</button>
+        <button data-act="mainmenu">RETURN TO MAIN MENU</button>
+      </nav>
+      <div id="pMusic" class="musicRow"><div class="kicker">NOW PLAYING</div><div id="pmTitle">♫</div><div class="row"><button id="pmReplay">↺ REPLAY</button><button id="pmPlay">❚❚ PAUSE</button><button id="pmNext">» NEXT</button></div><div id="pmRepeat" class="small dim"></div></div>
+    </div>
+  </div>
+
+  <!-- Shared sheet (settings, load/save, credits, info) -->
+  <div id="sheet" class="screen">
+    <div class="sheetInner">
+      <h2 id="sheetTitle"></h2>
+      <div id="sheetBody"></div>
+      <button id="sheetBack" class="big">BACK</button>
+    </div>
+  </div>
+
+  <!-- Secret codes (main menu only, opened with CTRL or a long-press on the title) -->
+  <div id="codes" class="screen" role="dialog" aria-label="Secret code">
+    <div class="sheetInner small">
+      <div class="kicker">SECRET CODE</div>
+      <input id="codeIn" type="text" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="TYPE A CODE">
+      <div id="codeMsg"><b></b><p></p></div>
+      <div class="row"><button id="codeOk" class="big">ENTER</button><button id="codeClose">CLOSE</button></div>
+    </div>
+  </div>
+
+  <!-- Cat interaction -->
+  <div id="catMenu" class="screen">
+    <div class="sheetInner small"><div class="kicker">THE CAT</div><div id="catBody"></div><div id="catBtns" class="col"></div></div>
+  </div>
+
+  <div id="dead" class="screen">
+    <div class="sheetInner small"><h2>YOU FADED…</h2><p class="story">The meadow catches you softly. Try again?</p><button id="btnRetry" class="big">GET BACK UP</button></div>
+  </div>
+
+  <div id="tbc" class="screen">
+    <div class="sheetInner">
+      <div class="kicker">THE ADVENTURE BEGINS</div>
+      <h1 class="gold">TO BE CONTINUED</h1>
+      <p class="story big">Level 1: <b>Whispering Woods</b></p>
+      <p class="story">Shadow Man sealed the girl in another dimension. Your cat is ready when you are.</p>
+      <p class="small dim">Your progress is saved. The next realm arrives in a coming update.</p>
+      <div class="row"><button data-act="mainmenu" class="big">MAIN MENU</button><button data-act="replay">REPLAY TUTORIAL</button></div>
+    </div>
+  </div>
+</div>
+<noscript><p style="color:#fff;padding:2em">This game needs JavaScript and WebGL.</p></noscript>
+<script type="module" src="./js/main.js"></script>
+<script>if ('serviceWorker' in navigator && location.protocol !== 'file:' && !/[?&]test/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));</script>
+</body>
+</html>

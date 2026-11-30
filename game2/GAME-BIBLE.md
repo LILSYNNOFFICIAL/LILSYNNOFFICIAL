@@ -70,7 +70,7 @@ Same settings unless noted: 50K polycount, 2K textures, textured GLB. Creatures 
 ### D. Answers to open questions ❓
 1. **"369 levels" and "23 realms."** The master spec says **369 = the magic sword's levels**, and lists **Tutorial + 8 levels + Dragon's Realm** (10 worlds), plus the **Dreaming Whale** and **secret worlds** (Cloud Kingdom, Giant Garden, Crystal Symphony, Sweet Kingdom, Musical Dimensions, Hidden Concert Stages, Magical Kitten Sanctuaries). In your 11-29 request you wrote **"369 levels and 23 different realms."** **Please list the 23 realms (names) or confirm which count is right, and say whether 369 means 369 playable levels or the 369-level sword.** Hark plans for either (§ Level and realm design → "Scaling to 369 / 23").
 2. **Pink Dragon lore** from the original **"Rescue You"** video: who/what the dragon is, why it has the girl's world, how it ends. (Spec forbids inventing it.) A link or a few sentences is enough.
-3. **Keep or hide** `lilsynn.com/game-next/` (the rebuild preview is public because `main` deploys)?
+3. **Keep or hide** `lilsynn.com/game2/` (the rebuild preview is public because `main` deploys)?
 4. **Daily usage cap** for Hark (15%/day was suggested, not set; current rule is the 90% hard stop).
 5. **Visual direction:** "semi-realistic cinematic" (what you said in chat) vs "stylized storybook" (`GAME ART.txt`). Default until you say otherwise: **match your Triverse GLBs** (they sit in between).
 6. **Pink Cello damage:** spec says the `CELLO` code gives **75% AoE damage**; your 11-29 training rule says **AoE, attack 30%, 10-minute cooldown**, found in free roam. Plan: the training-level rule wins; `CELLO` unlocks it early. OK?
@@ -110,7 +110,7 @@ Same settings unless noted: 50K polycount, 2K textures, textured GLB. Creatures 
 
 ## 🔁 HANDOFF: READ THIS FIRST (rebuild status, 2026-11-29)
 
-> This section is the complete handoff for any developer or LLM taking over the build. Everything below the HANDOFF describes the **current live prototype** in `game/`, which is being **rebuilt from scratch** in `game-next/`. Where this section and older sections disagree, **this section wins**.
+> This section is the complete handoff for any developer or LLM taking over the build. Everything below the HANDOFF describes the **current live prototype** in `game/`, which is being **rebuilt from scratch** in `game2/`. Where this section and older sections disagree, **this section wins**.
 
 ### 1. Who and what
 - **Creator / owner:** Jarred Gainer, aka **LIL SYNN** (SYNTIENT RECORDS / Synova Media, Fresno, CA). First time making a video game; learning as we go. Explain things simply.
@@ -127,20 +127,20 @@ Same settings unless noted: 50K polycount, 2K textures, textured GLB. Creatures 
 | Area | State |
 |---|---|
 | Live game `game/` | Old prototype, **untouched** by the rebuild. Known bug: the live page can stall at "Growing the meadow…"; `/game/js/pipeline.js` is referenced but missing (404). Not yet fixed. |
-| Rebuild `game-next/` | Public at `lilsynn.com/game-next/` because `main` deploys. Engine scaffold only (`js/engine/` engine, camera, input, post, quality, atmosphere; `js/characters/` character + player; `js/realms/meadow/trees/*.json`). Small (~1k lines), **not confirmed to run**, no gameplay yet. |
-| Lead characters | Jarred's own models, **LOCKED** in look. Reduced, rigged and animated in `game-next/assets/characters/` (details in `CHARACTERS.md` there). **But they tear ("rip") when they move**, see §4. Jarred is re-making them in A-pose. |
+| Rebuild `game2/` | Public at `lilsynn.com/game2/` because `main` deploys. Engine scaffold only (`js/engine/` engine, camera, input, post, quality, atmosphere; `js/characters/` character + player; `js/realms/meadow/trees/*.json`). Small (~1k lines), **not confirmed to run**, no gameplay yet. |
+| Lead characters | Jarred's own models, **LOCKED** in look. Reduced, rigged and animated in `game2/assets/characters/` (details in `CHARACTERS.md` there). **But they tear ("rip") when they move**, see §4. Jarred is re-making them in A-pose. |
 | Training level (tutorial) | **Not started** in the rebuild. Requirements in §6. |
 | Realms 1–8 + finale | Not started in the rebuild. |
 | Music | 15 MP3s in `game/audio/music/`, manifest `game/audio/tracks.json`. Drive → game sync workflow `.github/workflows/sync-music.yml` exists but **must not be run**: secrets `GDRIVE_SA_JSON` and `SYNC_PASSCODE` are not set. |
 
-Recent commits on `main`: `9a96ff8` (game-next scaffold), `931ca6c` / `3d6a389` / `7b6ec78` / `f0abcb5` / `6e9c820` (locked characters rigged, README status).
+Recent commits on `main`: `9a96ff8` (game2 scaffold), `931ca6c` / `3d6a389` / `7b6ec78` / `f0abcb5` / `6e9c820` (locked characters rigged, README status).
 
 ### 3. Jarred's requirements (firm)
 - **Quality bar:** "PS3-era" quality at minimum, and **the whole game must carry the quality of his Triverse GLB models throughout**. Nothing may look silly, cheap, cartoony-plastic or placeholder. Never blame the phone for low quality.
 - **Lead characters are locked.** LIL SYNN, the girl, the cat and Shadow Man keep their look forever. Only resize/rig/animate them. Upgrades are **stats only**: the character always looks the same.
 - **Graphics source:** use **triverse.ai** for as much of the 3D art as possible (environments, props, enemies, weapons, NPCs). It's free with plenty of starting points; it has an API and MCP, or sign in and generate in the web studio. Jarred has a second account if points run out. Triverse **does not rig**; rigging/animation is done in Blender.
 - **Free only:** CC0 / CC-BY assets and free tools. No paid assets, no non-commercial (NC) licenses, no ripped assets. Log every third-party asset in an `ASSET_LICENSES.md`.
-- **Engine:** web, three.js (old `game/` vendors r160; the rebuild `game-next/` vendors r187), no build step. Unity is ruled out.
+- **Engine:** web, three.js (old `game/` vendors r160; the rebuild `game2/` vendors r187), no build step. Unity is ruled out.
 - **Rebuild from scratch:** no old `game/` code reused. Old `game/` code is deleted only when the new build replaces it (git history keeps it). Keep: story/spec docs, the controls list, the save concept, all music, `audio/tracks.json`, the Drive sync workflow.
 - **Order of work:** art approval first → training level / core gameplay → realms one at a time. Jarred approves visuals before gameplay builds on them.
 - **Git:** commit and **push to `main` for everything** (approved). No branches/PRs needed. Use commit author `LILSYNNOFFICIAL`.
@@ -148,7 +148,7 @@ Recent commits on `main`: `9a96ff8` (game-next scaffold), `931ca6c` / `3d6a389` 
 - **Visual direction note (unresolved):** chat said "semi-realistic cinematic, not cel-shaded"; `GAME ART.txt` says "high-quality stylized 3D fantasy" with "storybook charm". Builders have blended the two. With the Triverse models now setting the bar, match them.
 
 ### 4. Characters: what Jarred is sending, and what we learned
-**Current files** (`game-next/assets/characters/`, contract: GLB, Y-up, meters, faces +Z, origin at feet, one skinned mesh, one PBR material, WebP 2048 textures):
+**Current files** (`game2/assets/characters/`, contract: GLB, Y-up, meters, faces +Z, origin at feet, one skinned mesh, one PBR material, WebP 2048 textures):
 
 | File | Height | Tris | Size | Clips |
 |---|---|---|---|---|
@@ -193,7 +193,7 @@ Humanoid clips (CC0 Quaternius Universal Animation Library, retargeted): idle, w
 ### 7. Open questions for Jarred
 (Full, current list with item 5 visual direction and item 6 Pink Cello damage: see **WHAT I NEED FROM JARRED** at the top; "23 realms" added 2026-11-29.)
 1. 369 playable levels, or the 369-level magic sword (spec)?
-2. Keep `game-next/` publicly visible at `lilsynn.com/game-next/`, or hide it until approval?
+2. Keep `game2/` publicly visible at `lilsynn.com/game2/`, or hide it until approval?
 3. Pink Dragon lore from the "Rescue You" video.
 4. Daily usage cap (15% suggested, not set).
 
@@ -223,7 +223,7 @@ After each piece: update this HANDOFF and the status marks in the GAME BIBLE bel
 ### B1.2 Frameworks and packages (all free)
 | Package | Version | License | Use | Status |
 |---|---|---|---|---|
-| **three.js** | **r187** in `game-next/vendor/three/` (old `game/` uses r160) | MIT | Renderer, scene graph, materials, animation | ✅ vendored |
+| **three.js** | **r187** in `game2/vendor/three/` (old `game/` uses r160) | MIT | Renderer, scene graph, materials, animation | ✅ vendored |
 | GLTFLoader + **MeshoptDecoder** | ships with three | MIT (meshoptimizer MIT) | Load GLBs, compressed geometry | ✅ |
 | **KTX2Loader + Basis Universal** transcoder | ships with three | Apache-2.0 (Basis) | GPU-compressed textures | ✅ wired in `engine.js` |
 | DRACOLoader | ships with three | Apache-2.0 (Draco) | Only if a source GLB is Draco; we prefer meshopt | 📋 as needed |
@@ -242,9 +242,9 @@ After each piece: update this HANDOFF and the status marks in the GAME BIBLE bel
 
 Every third-party library/asset gets a row in `game/ASSET_LICENSES.md` (spec §22.5): name, source, version, license, attribution, restrictions.
 
-### B1.3 Folder layout (target for `game-next/`, becomes `game/` when it takes over)
+### B1.3 Folder layout (target for `game2/`, becomes `game/` when it takes over)
 ```
-game-next/
+game2/
   index.html            import map → vendor/, boots js/main.js
   css/style.css
   manifest.json, sw.js  PWA (📋 copy pattern from old game/)
@@ -629,7 +629,7 @@ The count is **not confirmed** (see "What I need from Jarred" D1). The architect
 
 ## B5. Characters
 
-### B5.1 The four locked leads ✅ (details in HANDOFF §4 and `game-next/assets/characters/CHARACTERS.md`)
+### B5.1 The four locked leads ✅ (details in HANDOFF §4 and `game2/assets/characters/CHARACTERS.md`)
 LIL SYNN, the girl, the cat, Shadow Man: Jarred's own Triverse models, **look locked forever**. Current GLBs work but tear in motion → **A-pose re-makes requested** (top section). After re-rig: girl's skirt on spring bones (B2.3), cat gets a full quadruped set (idle, walk, run, jump, sit, sleep, groom, play, hiss, point, react), Shadow Man smoke/purple glow as runtime FX.
 Missing humanoid clips (no free CC0 source yet): climb, glide, block, weapon switch, heal, microphone absorb, victory, concert performance, driving; 📋 hand-key in Blender or find CC0/Mixamo equivalents (license check first).
 

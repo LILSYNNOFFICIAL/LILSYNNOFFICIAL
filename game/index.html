@@ -2,152 +2,94 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>LIL SYNN - ROAD TO HER — Play</title>
-<meta name="description" content="LIL SYNN - ROAD TO HER. A magical 3D fantasy adventure powered by music across the Musical Realms. Begin in the Enchanted Meadow.">
-<meta property="og:title" content="LIL SYNN - ROAD TO HER">
-<meta property="og:description" content="Music is magic. Collect hearts, power your microphone, and follow the song through the portal.">
-<meta property="og:image" content="https://lilsynn.com/game/icons/icon-512.png">
-<meta name="theme-color" content="#2a1840">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LIL SYNN: Road To Her · Coming Soon</title>
+<meta name="description" content="Road To Her, a 3D fantasy adventure powered by LIL SYNN's music. Coming soon from Synova Media.">
+<meta property="og:title" content="LIL SYNN: Road To Her · Coming Soon">
+<meta property="og:description" content="Destiny is written in shadow. Love is the only light. A Synova Media game, coming soon.">
+<meta property="og:image" content="https://lilsynn.com/game/img/road-to-her-poster.jpg">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#14061f">
 <link rel="icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/game/icons/icon-192.png">
 <script>if (/\/game$/.test(location.pathname)) location.replace(location.pathname + '/' + location.search + location.hash);</script>
-<link rel="manifest" href="./manifest.json">
-<link rel="apple-touch-icon" href="./icons/icon-192.png">
-<link rel="stylesheet" href="./game.css">
-<script type="importmap">
-{ "imports": {
-  "three": "./vendor/three/build/three.module.js",
-  "three/addons/": "./vendor/three/examples/jsm/"
-} }
-</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--pink:#ff4fd8;--hot:#ff008f;--gold:#f3c56b;--ink:#0b0610}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--ink);color:#e9e2f2;font:500 18px/1.6 Rajdhani,system-ui,sans-serif}
+body{background:radial-gradient(1200px 700px at 50% -10%,#3a0f5c 0,#14061f 55%,var(--ink) 100%) fixed}
+a{color:var(--pink)}
+.wrap{max-width:1040px;margin:0 auto;padding:28px 20px 60px}
+.top{display:flex;justify-content:space-between;align-items:center;font:700 13px Rajdhani;letter-spacing:.25em;text-transform:uppercase}
+.top a{text-decoration:none;color:#cbbfe0}
+.hero{display:grid;grid-template-columns:minmax(0,440px) 1fr;gap:44px;align-items:center;margin-top:28px}
+.poster{width:100%;display:block;border:1px solid rgba(255,79,216,.45);box-shadow:0 0 70px rgba(255,0,143,.35),0 20px 60px rgba(0,0,0,.6)}
+.kick{font:800 14px Rajdhani;letter-spacing:.4em;color:var(--pink);text-shadow:0 0 14px var(--hot);margin:0 0 10px;animation:pulse 1.8s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.6}}
+h1{font:800 clamp(38px,6vw,64px)/1.05 Cinzel,serif;margin:0;color:var(--gold);text-shadow:0 0 26px rgba(243,197,107,.35)}
+h1 span{display:block;font-size:.55em;color:#fff;letter-spacing:.06em;margin-top:8px}
+.tag{font:600 20px Cinzel,serif;color:#f6e7c4;margin:22px 0 0}
+.lede{color:#cfc4df;margin:18px 0 0}
+.btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+.btn{display:inline-block;padding:13px 20px;border:1px solid var(--hot);background:rgba(255,0,143,.14);color:#fff;text-decoration:none;font:700 14px Rajdhani;letter-spacing:.2em;text-transform:uppercase}
+.btn:hover{background:rgba(255,0,143,.3)}
+.btn.alt{border-color:rgba(255,255,255,.3);background:transparent}
+section.story{margin-top:70px}
+h2{font:800 28px Cinzel,serif;color:var(--gold);margin:0 0 6px}
+.ey{font:700 12px Rajdhani;letter-spacing:.35em;color:var(--pink);text-transform:uppercase}
+.story p{max-width:760px;color:#ddd3ea}
+.cast{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:26px}
+.card{border:1px solid rgba(255,79,216,.28);background:rgba(20,6,31,.7);padding:18px}
+.card h3{margin:0 0 6px;font:800 17px Cinzel,serif;color:#fff}
+.card p{margin:0;color:#c6bbd6;font-size:16px}
+.realms{margin-top:22px;color:#bfb3d1}
+footer{margin-top:70px;text-align:center;color:#8f84a3;font-size:14px;letter-spacing:.12em}
+@media(max-width:820px){.hero{grid-template-columns:1fr;gap:28px}.poster{max-width:440px;margin:0 auto}.hero .copy{text-align:center}.btns{justify-content:center}}
+@media(prefers-reduced-motion:reduce){.kick{animation:none}}
+</style>
 </head>
 <body>
-<div id="stage">
-  <div id="app"></div>
-  <div id="letterbox"><div class="lb top"></div><div class="lb bot"></div></div>
-  <div id="fade"></div>
+<div class="wrap">
+  <div class="top"><a href="/">← lilsynn.com</a><span>A Synova Media Game</span></div>
 
-  <!-- HUD -->
-  <div id="hud" class="hidden">
-    <div id="health" aria-label="Health"></div>
-    <div id="manaWrap" aria-label="Mana"><div id="manaBar"><div id="manaFill"></div><div id="manaGhost"></div></div><span id="manaTxt">MANA 0</span></div>
-    <div id="pouch" title="Hearts collected (press R to absorb)"><span class="hIcon">❤</span><span id="pouchN">0</span><span class="kbd desk">R</span></div>
-    <div id="weapon"><span id="wIcon">♪</span><span id="wName">SONIC BLAST</span><span id="wCost"></span><span class="kbd desk">Q</span></div>
-    <div id="packs" title="Health packs (press H)">✚ <span id="packN">0</span> <span class="kbd desk">H</span></div>
-    <div id="prompt"></div>
-    <div id="toast"></div>
-    <div id="music" class="musicChip" aria-label="Music player"><span id="mTitle">♫ LIL SYNN music</span><button id="mReplay" title="Replay song (B)" aria-label="Replay song">↺</button><button id="mPlay" title="Pause / play music (M)" aria-label="Pause or play music">❚❚</button><button id="mNext" title="Next random song (N)" aria-label="Next random song">»</button></div>
-    <div id="breath" class="hidden" aria-label="Air"><span>AIR</span><div id="breathBar"><div id="breathFill"></div></div></div>
-    <div class="topBtns">
-      <button id="btnFill" class="deskOnly" title="Fill the whole window" aria-label="Fill window">↔</button>
-      <button id="btnFs" title="Fullscreen" aria-label="Fullscreen">⛶</button>
-      <button id="btnPause" title="Pause (Esc / P)" aria-label="Pause">II</button>
-    </div>
-  </div>
-  <div id="crosshair" aria-hidden="true"><i></i></div>
-  <div id="subs" aria-live="polite"></div>
-  <button id="skipCine" class="hidden">SKIP ▸▸</button>
-  <div id="interactHint" class="hidden"></div>
-
-  <!-- Touch controls -->
-  <div id="touch" class="hidden">
-    <div id="stickBase"><div id="stickKnob"></div></div>
-    <button id="tJump" class="tbtn">JUMP</button>
-    <button id="tFire" class="tbtn">♪</button>
-    <button id="tSwap" class="tbtn sm">⇄</button>
-    <button id="tMic" class="tbtn sm">MIC</button>
-    <button id="tUse" class="tbtn sm">USE</button>
-    <button id="tHeal" class="tbtn sm">✚</button>
-    <button id="tPause" class="tbtn sm">II</button>
-    <button id="tMelee" class="tbtn sm">HIT</button>
-    <button id="tAct" class="tbtn sm">ROLL</button>
-  </div>
-
-  <!-- Main menu -->
-  <div id="menu" class="screen show">
-    <div class="menuInner">
-      <div id="titleLogo" title="LIL SYNN - ROAD TO HER"><div class="kicker">LIL SYNN</div><h1>ROAD<br>TO HER</h1></div>
-      <div id="loadBar"><div id="loadFill"></div><span id="loadTxt">Growing the meadow…</span></div>
-      <nav id="menuBtns">
-        <button data-act="new" class="big">NEW GAME</button>
-        <button data-act="continue">CONTINUE</button>
-        <button data-act="load">LOAD GAME</button>
-        <button data-act="chars">CHARACTERS</button>
-        <button data-act="wardrobe" class="hidden" id="btnWardrobe">WARDROBE</button>
-        <button data-act="inventory">INVENTORY</button>
-        <button data-act="upgrades">UPGRADES</button>
-        <button data-act="achievements">ACHIEVEMENTS</button>
-        <button data-act="gallery">CUTSCENE GALLERY</button>
-        <button data-act="settings">SETTINGS</button>
-        <button data-act="songs" class="hidden" id="btnSongs">🎵 SONGS</button>
-        <button data-act="credits">CREDITS</button>
-        <button data-act="codes" class="touchOnly" id="btnCodes">🔑 SECRET CODE</button>
-      </nav>
-      <div class="foot"><a href="/">← lilsynn.com</a> · <a href="/game/classic/">play the classic Broken Hearts</a></div>
+  <div class="hero">
+    <img class="poster" src="/game/img/road-to-her-poster.webp" alt="LIL SYNN: Road To Her poster. LIL SYNN in a hood and glowing shades crouches beside his black cat while the girl in the yellow dress is pulled into a purple vortex and Shadow Man looms behind." width="1024" height="1536">
+    <div class="copy">
+      <p class="kick">GAME COMING SOON</p>
+      <h1>LIL SYNN<span>Road To Her</span></h1>
+      <p class="tag">Destiny is written in shadow. Love is the only light.</p>
+      <p class="lede">A 3D fantasy adventure powered by LIL SYNN's music. Collect hearts, turn them into pink magic through your microphone, and follow the song across nine realms to bring her home.</p>
+      <div class="btns">
+        <a class="btn" href="/#signal">Get notified</a>
+        <a class="btn alt" href="/game/classic/">Play the classic Broken Hearts</a>
+      </div>
     </div>
   </div>
 
-  <!-- Pause menu (no cheat entry here by design) -->
-  <div id="pause" class="screen">
-    <div class="menuInner">
-      <h2>PAUSED</h2>
-      <nav>
-        <button data-act="resume" class="big">RESUME</button>
-        <button data-act="inventory">INVENTORY</button>
-        <button data-act="settings">SETTINGS</button>
-        <button data-act="songs" class="hidden" id="btnPSongs">🎵 SONGS</button>
-        <button data-act="save">SAVE GAME</button>
-        <button data-act="load">LOAD GAME</button>
-        <button id="btnPCode">🔑 CODE</button>
-        <button data-act="mainmenu">RETURN TO MAIN MENU</button>
-      </nav>
-      <div id="pMusic" class="musicRow"><div class="kicker">NOW PLAYING</div><div id="pmTitle">♫</div><div class="row"><button id="pmReplay">↺ REPLAY</button><button id="pmPlay">❚❚ PAUSE</button><button id="pmNext">» NEXT</button></div><div id="pmRepeat" class="small dim"></div></div>
+  <section class="story" aria-labelledby="story-h">
+    <div class="ey">The story</div>
+    <h2 id="story-h">Shadow Man took the girl.</h2>
+    <p>It begins in an enchanted meadow, where LIL SYNN lives in peace beside a mysterious girl in a yellow dress and his fluffy black cat. Beneath the beauty sleeps an ancient power, and LIL SYNN is about to learn that music is more than sound. It's magic.</p>
+    <p>Then a figure called Shadow Man steps out of the dark and carries the girl through an unstable portal. With his cat at his side, LIL SYNN follows the music after them. But nothing on this road is quite what it seems, and every challenge Shadow Man leaves behind asks the same thing: how brave, how strong, and how kind can you be?</p>
+    <p>The trail runs through enchanted forests, ancient kingdoms, underwater cities, floating islands and the far reaches of space, toward a mystery as old as musical magic itself, and a magnificent Pink Dragon waiting at the end of it all.</p>
+
+    <div class="cast">
+      <div class="card"><h3>LIL SYNN</h3><p>Hooded, masked, crowned. His microphone turns hearts into pink magic.</p></div>
+      <div class="card"><h3>The Girl in the Yellow Dress</h3><p>Taken through the portal. The reason for every step of the road.</p></div>
+      <div class="card"><h3>Shadow Man</h3><p>Red eyes, a feathered hat, and a plan nobody understands yet.</p></div>
+      <div class="card"><h3>The Cat</h3><p>Fluffy, black and fearless. Sees things in the shadows before anyone else does.</p></div>
     </div>
-  </div>
+    <p class="realms">9 realms. 369 levels. One song to follow.</p>
+  </section>
 
-  <!-- Shared sheet (settings, load/save, credits, info) -->
-  <div id="sheet" class="screen">
-    <div class="sheetInner">
-      <h2 id="sheetTitle"></h2>
-      <div id="sheetBody"></div>
-      <button id="sheetBack" class="big">BACK</button>
-    </div>
-  </div>
-
-  <!-- Secret codes (main menu only, opened with CTRL or a long-press on the title) -->
-  <div id="codes" class="screen" role="dialog" aria-label="Secret code">
-    <div class="sheetInner small">
-      <div class="kicker">SECRET CODE</div>
-      <input id="codeIn" type="text" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="TYPE A CODE">
-      <div id="codeMsg"><b></b><p></p></div>
-      <div class="row"><button id="codeOk" class="big">ENTER</button><button id="codeClose">CLOSE</button></div>
-    </div>
-  </div>
-
-  <!-- Cat interaction -->
-  <div id="catMenu" class="screen">
-    <div class="sheetInner small"><div class="kicker">THE CAT</div><div id="catBody"></div><div id="catBtns" class="col"></div></div>
-  </div>
-
-  <div id="dead" class="screen">
-    <div class="sheetInner small"><h2>YOU FADED…</h2><p class="story">The meadow catches you softly. Try again?</p><button id="btnRetry" class="big">GET BACK UP</button></div>
-  </div>
-
-  <div id="tbc" class="screen">
-    <div class="sheetInner">
-      <div class="kicker">THE ADVENTURE BEGINS</div>
-      <h1 class="gold">TO BE CONTINUED</h1>
-      <p class="story big">Level 1: <b>Whispering Woods</b></p>
-      <p class="story">Shadow Man sealed the girl in another dimension. Your cat is ready when you are.</p>
-      <p class="small dim">Your progress is saved. The next realm arrives in a coming update.</p>
-      <div class="row"><button data-act="mainmenu" class="big">MAIN MENU</button><button data-act="replay">REPLAY TUTORIAL</button></div>
-    </div>
-  </div>
+  <footer>© SYNTIENT RECORDS · Synova Media · <a href="/">lilsynn.com</a></footer>
 </div>
-<noscript><p style="color:#fff;padding:2em">This game needs JavaScript and WebGL.</p></noscript>
-<script type="module" src="./js/main.js"></script>
-<script>if ('serviceWorker' in navigator && location.protocol !== 'file:' && !/[?&]test/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));</script>
+<script>
+// Clear the retired service worker left by the previous build, if a visitor still has it.
+if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => { if (r.scope.endsWith('/game/')) r.unregister(); })).catch(() => {});
+</script>
 </body>
 </html>
