@@ -563,6 +563,9 @@ The full desktop + touch table is kept unchanged under **Gameplay → Controls**
 4. Foreshadowing (spec §5, unexplained): a pink note briefly turns black, a distant shadow between trees, the cat staring at the forest, a dragon constellation, a whale-shaped cloud, the portal flickering pink, a strange melody, a flower wilting near Shadow Man.
 5. Ending (spec §5): Shadow Man appears → takes the girl → LIL SYNN sees it → the cat reacts → Shadow Man disappears → portal unstable → cinematic into Level 1. ("If you want her back… follow the music.")
 
+### B3.2b Openings, girl chase and "The Wish" ✅ decided 2026-11-30
+Full spec in **`game/README.md`** (Road To Her: opening, training and "The Wish"): normal vs classic-cleared opening, yellow-bow chase, black/purple portal, The Wish (3 uses, 99M+ dmg), final dragon 80M HP.
+
 ### B3.3 Core loop systems
 | System | Rule | Status |
 |---|---|---|
