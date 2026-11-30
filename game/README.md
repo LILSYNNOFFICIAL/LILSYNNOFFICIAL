@@ -4,6 +4,26 @@
 - `/game/classic/` : **LIL SYNN: Broken Hearts** (369 levels, training Level 0, secret codes). Details: `game/classic/README.md`.
 - `/game2/` : Road To Her rebuild in progress. Full plan and handoff: **`game2/GAME-BIBLE.md`** (read that first).
 
+## 📍 Status (2026-11-30 06:50 PST)
+| Piece | State |
+|---|---|
+| `/game/` coming-soon page | ✅ live (poster, story chapters, character turnarounds; final boss now Purple Dragon) |
+| Broken Hearts `/game/classic/` | ✅ Level 0 training (11 steps, Shadow Man), main-menu secret codes, classic-cleared flag for Road To Her (commit 8709460). Not browser-tested yet. Stays classic: no currency, no admin. |
+| Road To Her rebuild `/game2/` | 🔨 engine + meadow scaffold paused; 4 locked rigged characters ready. Plan: `game2/GAME-BIBLE.md` |
+| Accounts (one login for both games) | 🔨 Supabase project created (Free, us-west-1). Sign-in: **Google + email only, no Apple**. One `saves` table, one row per player per game (`classic`, `roadtoher`); Road To Her reads the `classic` slot for a true clear. Only the public anon key in client code. |
+| Login emails from contact@lilsynn.com | 🔨 Mail chain: Cloudflare DNS + Email Routing (inbound → Gmail); **Brevo** sends outbound (lilsynn.com authenticated, DKIM + DMARC pass, sender "LIL SYNN <contact@lilsynn.com>" verified, SMTP key made). **Still to do in Supabase:** custom SMTP, Site URL `https://lilsynn.com`, redirects `https://lilsynn.com/**` + `https://www.lilsynn.com/**`, confirm email provider. Blocked: Supabase dashboard password needs a reset. |
+| Google sign-in | 📋 needs a Google Cloud OAuth client |
+| SYN store + `/game/admin` | 📋 planned (section below) |
+
+### Open questions for Jarred
+1. Is "gold" the same as SYN, or a second currency? How much SYN per price tier?
+2. Which music video is the bench / screaming-at-the-water flashback? How many yellow bows calm the girl?
+3. Classic unlock: keep strict (any power code = no secret opening) or loosen?
+4. "23 realms": names, or is it the 9 realms + secret worlds?
+5. CELLO: 75% AoE (spec) or 30% attack with 10-min cooldown?
+6. Purple Dragon render (Jarred) and Pink Whale model.
+7. Supabase free tier pauses after 1 week of no activity; move to paid before launch?
+
 ## 🎬 Road To Her: opening, training and "The Wish" (Jarred, 2026-11-30) ✅ decided, 📋 to build
 
 Two openings, picked at new-game start by reading the classic-cleared flag (`localStorage` key `lilsynn.classicCleared` = `{"cleared":true,"at":ISO,"tokens":n}`, written only by a true, no-power-code win over the Level 369 boss in Broken Hearts, `/game/classic/`; moves to the cloud `saves` table, slot `classic`, once accounts are live).
