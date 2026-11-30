@@ -286,11 +286,12 @@ export function buildLevel({ scene, Q, renderer, n, theme, TEX, story }) {
   api.arena = (cz, radius = 19) => buildArena(api, add, neon, cz, radius, floorMat, theme);
 
   // ---------------- content ----------------
-  if (n === 1) level1(api);
+  if (n === 0) training(api);
+  else if (n === 1) level1(api);
   else generate(api, n);
 
   // finalize hearts: choose 20 slots spread along the level (deterministic)
-  if (n !== 1) {
+  if (n > 1) {
     const slots = L.heartSlots.slice().sort((a, b) => b.p.z - a.p.z);
     const want = 20;
     if (slots.length) {
@@ -299,7 +300,7 @@ export function buildLevel({ scene, Q, renderer, n, theme, TEX, story }) {
   }
   // cat mission
   const types = ['kittens', 'notes', 'crowns'];
-  const mType = n === 1 ? 'kittens' : types[(n + worldOf(n)) % 3];
+  const mType = n <= 1 ? 'kittens' : types[(n + worldOf(n)) % 3];
   const mN = mType === 'notes' ? 5 : 3;
   L.mission = { type: mType, n: Math.min(mN, L.hiddenSlots.length), got: 0 };
   const hs = L.hiddenSlots.slice();
@@ -482,6 +483,27 @@ function level1(api) {
   L.checkpoints.push({ pos: new THREE.Vector3(0, 0, -112), z: -110, lamp: null, active: false, arena: true });
   L.decorRange = [20, -150];
   api.decor(20, -104);
+}
+
+// ======================================================================
+// Level 0 (hand-made): Training. Short Neon Playground run; main.js drives Shadow Man's prompts.
+function training(api) {
+  const { L, pal } = api; const P = pal;
+  L.maxZ = 20;
+  api.box(0, 0, 16, 24, 6, 1, api.wallMat(24));
+  api.sign('TRAINING', '#9a4dff', 0, 4.2, 15.45, 8, Math.PI);
+  api.sideWalls(16, -56, 11);
+  api.plat(0, 1.1, -3, 3, 3, P[1]);                       // jump
+  api.heart(-2, 1.0, -10); api.heart(2, 1.0, -13); api.heart(0, 1.0, -16); // hearts
+  api.hiddenSlot(-8, 0, -14);                              // the cat's kitten
+  api.hazard(-11, 11, -20, -30);                           // shadow pool
+  api.plat(0, 0.9, -21.5, 2.2, 2.2, P[0]); api.plat(2, 1.4, -25, 2.2, 2.2, P[2]); api.plat(-1, 1.9, -28.5, 2.2, 2.2, P[3]);
+  api.checkpoint(-4, -32); api.pack(4, 0.8, -33);
+  const id = L.gates.length; api.wisp(0, 1.0, -37, 1.5, 0.8, id); // wisp + gate
+  const g = api.gate(0, -41, 22, 'arena', 1, id); g.label = api.sign('BREAK THE WISP', '#ff3a5a', 0, 4.8, -40.7, 6);
+  api.exit(0, -48);
+  L.minZ = -56;
+  api.decor(16, -56);
 }
 
 // ======================================================================

@@ -1,8 +1,9 @@
 // Save data in localStorage: unlocked level, per-level bests, cat tokens, rewards.
 const KEY = 'lsbh_save_v1';
-const blank = () => ({ unlocked: 1, last: 1, levels: {}, tokens: 0, rewards: [] });
+// training: '' | 'done' | 'skipped'; cheats: flags set by secret codes (main menu only). Both default safely for old saves.
+const blank = () => ({ unlocked: 1, last: 1, levels: {}, tokens: 0, rewards: [], training: '', cheats: {} });
 export function load() {
-  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s.unlocked === 'number') return Object.assign(blank(), s); } catch (e) {}
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s.unlocked === 'number') { const o = Object.assign(blank(), s); if (!o.cheats || typeof o.cheats !== 'object') o.cheats = {}; return o; } } catch (e) {}
   return blank();
 }
 export function save(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} }
@@ -21,5 +22,5 @@ export function recordLevel(s, n, res, rewardTable) {
   save(s);
   return { fresh, gotCatNow };
 }
-export const maxHearts = (s) => 5 + s.rewards.filter(r => r.startsWith('heart')).length;
-export const trailColor = (s) => s.rewards.includes('trailRainbow') ? 'rainbow' : s.rewards.includes('trailGold') ? 0xffd23a : s.rewards.includes('trailCyan') ? 0x29e0ff : 0x9a4dff;
+export const maxHearts = (s) => (5 + s.rewards.filter(r => r.startsWith('heart')).length) * (s.cheats && s.cheats.shadowMan ? 2 : 1);
+export const trailColor = (s) => s.cheats && s.cheats.purpleRain ? 'purplerain' : s.rewards.includes('trailRainbow') ? 'rainbow' : s.rewards.includes('trailGold') ? 0xffd23a : s.rewards.includes('trailCyan') ? 0x29e0ff : 0x9a4dff;

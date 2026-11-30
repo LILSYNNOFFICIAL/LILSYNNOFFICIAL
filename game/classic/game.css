@@ -90,3 +90,17 @@ body.touch .deskOnly { display:none; }
 .shadowLine .who { font-size:11px; letter-spacing:.3em; color:var(--purple); font-weight:900; }
 .shadowLine p { margin:.3em 0 0; font-style:italic; font-size:clamp(.9rem, 4.2cqw, 1.1rem); line-height:1.5; }
 #rewardList { line-height:1.6; }
+/* training prompts */
+#train { position:absolute; top:calc(max(14px, env(safe-area-inset-top)) + 108px); left:50%; transform:translateX(-50%); width:min(440px, 86cqw); background:rgba(4,0,12,.62); border-left:3px solid var(--purple); border-radius:6px; padding:8px 12px; text-align:left; box-shadow:0 0 18px rgba(154,77,255,.35); }
+#train .who { font-size:10px; letter-spacing:.3em; color:var(--purple); font-weight:900; }
+#train #trainLine { margin:.25em 0 0; font-style:italic; font-size:clamp(.85rem, 3.9cqw, 1.02rem); line-height:1.4; }
+#train #trainHint { margin:.35em 0 0; font-size:12px; color:var(--cyan); letter-spacing:.06em; }
+#train.pop { animation:trPop .5s; }
+@keyframes trPop { 0%{opacity:0; transform:translate(-50%,-8px)} 100%{opacity:1; transform:translate(-50%,0)} }
+/* secret codes */
+#codeTap { position:absolute; left:10px; bottom:10px; width:36px; height:36px; padding:0; border:none; box-shadow:none; background:none; color:#fff; opacity:.16; font-size:14px; }
+#codeTap:hover { background:none; opacity:.4; }
+#codeIn { font:inherit; font-size:1.3rem; letter-spacing:.2em; text-align:center; text-transform:uppercase; width:min(340px, 80cqw); padding:.5em .8em; color:#fff; background:rgba(10,4,20,.85); border:2px solid var(--purple); border-radius:10px; outline:none; box-shadow:0 0 14px rgba(154,77,255,.5); user-select:text; -webkit-user-select:text; }
+#codeMsg { min-height:3em; max-width:86cqw; }
+#codeMsg.ok { color:var(--yellow); } #codeMsg.err { color:#ffb0d0; }
+#tCello { right:calc(7% + 100px); bottom:calc(12% + 10px + env(safe-area-inset-bottom)); width:62px; height:62px; font-size:22px; border-color:#ff7ad9; }

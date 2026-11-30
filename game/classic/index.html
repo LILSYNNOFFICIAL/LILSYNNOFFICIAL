@@ -33,6 +33,7 @@
   <div id="catHint"></div>
   <div id="boss" class="hidden"><div class="bossName" id="bossName">SHADOW MAN</div><div class="bossBar"><div id="bossFill"></div></div><div id="bossPhase"></div></div>
   <div id="toast"></div>
+  <div id="train" class="hidden"><span class="who">SHADOW MAN</span><p id="trainLine"></p><p id="trainHint"></p></div>
   <div class="topBtns">
     <button id="btnFill" class="deskOnly" title="Fill the whole window" aria-label="Fill screen">↔</button>
     <button id="btnFs" title="Fullscreen (F)" aria-label="Fullscreen">⛶</button>
@@ -46,6 +47,7 @@
   <div id="stickBase"><div id="stickKnob"></div></div>
   <button id="tJump" class="tbtn">JUMP</button>
   <button id="tDash" class="tbtn">DASH</button>
+  <button id="tCello" class="tbtn hidden" aria-label="Pink Cello">♫</button>
 </div>
 
 <!-- Title -->
@@ -56,12 +58,26 @@
     <p class="story" id="prologue">The neon playground was quiet tonight. Too quiet.<br><b>Shadow Man has taken the Girl in the Yellow Dress.</b><br>Gather the broken hearts. Follow the cat. Bring her home.</p>
     <button id="btnPlay" class="big">PLAY</button>
     <button id="btnSelect">LEVEL SELECT</button>
+    <button id="btnTrain">TRAINING</button>
     <div id="loadMsg" class="small">Loading the playground…</div>
     <div class="controls desk">
       <span><kbd>WASD</kbd>/<kbd>arrows</kbd> move</span><span><kbd>Space</kbd> jump ×2</span><span><kbd>Shift</kbd> dash</span><span>drag: camera</span><span><kbd>Esc</kbd> pause · <kbd>M</kbd> mute · <kbd>F</kbd> fullscreen</span>
     </div>
     <div class="controls mob">Left thumb: move · right side: drag to look · JUMP / DASH buttons</div>
     <div class="small dim">Dash or stomp the wisps. Jump into monkey bars to grab them. Jump at a ledge to climb it.</div>
+  </div>
+  <button id="codeTap" aria-label="Secret codes">✦</button>
+</div>
+
+<!-- Secret codes (main menu only: CTRL, or the faint star on touch) -->
+<div id="codes" class="card">
+  <div class="cardInner">
+    <div class="kicker">SECRET CODES</div>
+    <h2>ENTER CODE</h2>
+    <input id="codeIn" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="32" aria-label="Secret code">
+    <p id="codeMsg" class="story"></p>
+    <button id="btnCodeOk" class="big">ENTER</button>
+    <button id="btnCodeBack">BACK</button>
   </div>
 </div>
 
@@ -96,6 +112,7 @@
     <h1 class="boss" id="scTitle"></h1>
     <div class="shadowLine"><span class="who" id="scWho">SHADOW MAN</span><p id="scLine"></p></div>
     <button id="btnStory" class="big">CONTINUE</button>
+    <button id="btnStorySkip" class="hidden">SKIP TRAINING</button>
   </div>
 </div>
 
@@ -134,6 +151,7 @@
     <div class="kicker">THE END OF THE BEGINNING</div>
     <h1>TO BE CONTINUED…</h1>
     <p id="endStats" class="small"></p>
+    <p id="endSecret" class="story hidden"><b>Something waits for you at the start of Road To Her.</b></p>
     <button id="btnAgain" class="big">LEVEL SELECT</button>
     <a class="small dim" href="/">← back to lilsynn.com</a>
   </div>

@@ -101,6 +101,8 @@ setMuted(AU.muted);
 const keys = new Set();
 const inp = { jump: 0, dash: 0, stick: new THREE.Vector2() };
 addEventListener('keydown', e => {
+  if (e.target && e.target.tagName === 'INPUT') { if (e.key === 'Enter') submitCode(); if (e.code === 'Escape') closeCodes(); return; }
+  if ((e.key === 'Control' || e.code === 'ControlLeft' || e.code === 'ControlRight') && canOpenCodes()) { e.preventDefault(); openCodes(); return; }
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
   if (e.repeat) return; keys.add(e.code);
   if (e.code === 'Space') inp.jump = 0.15;
@@ -108,6 +110,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Escape' || e.code === 'KeyP') togglePause();
   if (e.code === 'KeyM') setMuted(!AU.muted);
   if (e.code === 'KeyF') toggleFullscreen();
+  if (e.code === 'KeyC' && G.state === 'play') useCello();
 });
 addEventListener('keyup', e => keys.delete(e.code));
 addEventListener('blur', () => { keys.clear(); if (G.state === 'play') togglePause(true); });
@@ -140,7 +143,7 @@ const endPtr = e => {
 cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
 cv.addEventListener('wheel', e => { cam.dist = THREE.MathUtils.clamp(cam.dist + e.deltaY * 0.005, 3.5, 11); }, { passive: true });
 const tbtn = (id, fn) => $(id).addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); fn(); });
-tbtn('tJump', () => inp.jump = 0.15); tbtn('tDash', () => inp.dash = 0.12);
+tbtn('tJump', () => inp.jump = 0.15); tbtn('tDash', () => inp.dash = 0.12); tbtn('tCello', () => useCello());
 
 function toggleFullscreen() {
   const el = document.documentElement; const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
@@ -156,7 +159,7 @@ $('btnFill').onclick = () => { const on = document.body.classList.toggle('fill')
 let toastT = 0;
 function toast(msg, dur = 2) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); toastT = dur; }
 const show = (id, on = true) => $(id).classList.toggle('show', on);
-const hideCards = () => ['intro', 'select', 'levelCard', 'storyCard', 'pause', 'dead', 'complete', 'end'].forEach(id => show(id, false));
+const hideCards = () => ['intro', 'codes', 'select', 'levelCard', 'storyCard', 'pause', 'dead', 'complete', 'end'].forEach(id => show(id, false));
 (() => { // game-art on cards
   const img = new Image(); img.onload = () => { const h = document.querySelector('#intro h1'); const logo = document.createElement('img'); logo.src = img.src; logo.alt = 'LIL SYNN: Broken Hearts'; logo.style.cssText = 'width:min(560px,86cqw);filter:drop-shadow(0 0 18px rgba(255,47,168,.5))'; h.replaceWith(logo); document.querySelector('#intro .kicker').style.display = 'none'; };
   img.src = BASE + 'ui/title_logo_1024x512.png';
@@ -211,10 +214,10 @@ function applyTheme(theme) {
   scene.environment = pmrem.fromScene(envScene, 0.02).texture; s2.geometry.dispose(); s2.material.dispose();
 }
 function loadLevel(n) {
-  n = THREE.MathUtils.clamp(n | 0, 1, TOTAL_LEVELS);
+  n = n === 0 ? 0 : THREE.MathUtils.clamp(n | 0, 1, TOTAL_LEVELS);
   if (L) L.dispose(); if (boss) { boss.dispose(); boss = null; }
   parts.splice(0).forEach(p => scene.remove(p.s)); pings.splice(0).forEach(p => scene.remove(p.s));
-  G.n = n; const theme = themeFor(n);
+  G.n = n; const theme = n === 0 ? THEMES.playground : themeFor(n);
   applyTheme(theme);
   L = buildLevel({ scene, Q, renderer, n, theme, TEX, story: story() });
   // player
@@ -223,7 +226,9 @@ function loadLevel(n) {
   G.cpIndex = -1; G.levelTime = 0; L.keysHeld = 0; cam.yaw = 0;
   cat.root.position.set(1.5, 0, 9.5);
   $('heartCount').textContent = 0; $('heartTotal').textContent = L.hearts.length;
-  $('lvlTag').textContent = `${worldOf(n) + 1}-${levelInWorld(n)} · ${theme.name.toUpperCase()}`;
+  $('lvlTag').textContent = n === 0 ? 'LEVEL 0 · TRAINING' : `${worldOf(n) + 1}-${levelInWorld(n)} · ${theme.name.toUpperCase()}`;
+  $('train').classList.add('hidden'); if (n === 0) trainingStart();
+  $('tCello').classList.toggle('hidden', !SAVEDATA.cheats.cello);
   $('boss').classList.add('hidden'); $('keys').textContent = '';
   updateMissionHUD();
   // girl, Shadow Man and boss
@@ -250,6 +255,7 @@ function lessonFor(n) {
 }
 function showLevelCard(n) {
   hideCards(); G.state = 'levelcard';
+  if (n === 0) { $('lcWorld').textContent = 'LEVEL 0 · NEON PLAYGROUND'; $('lcTitle').textContent = 'TRAINING'; $('lcLine').textContent = 'Before you chase me, learn to move. I\'ll be watching every step.'; $('lcMission').textContent = ''; show('levelCard'); return; }
   const S = story(); const w = worldOf(n); const theme = themeFor(n);
   $('lcWorld').textContent = `WORLD ${w + 1} · ${theme.name.toUpperCase()}`;
   $('lcTitle').textContent = isBossLevel(n) ? `LEVEL ${n} · BOSS` : n === 1 ? 'LEVEL 1 · PROLOGUE' : `LEVEL ${n}`;
@@ -257,10 +263,26 @@ function showLevelCard(n) {
   const m = L.mission; $('lcMission').textContent = m.n ? '🐈‍⬛ Side mission: ' + (S.catMissions[m.type] || '').replace('{n}', m.n) : '';
   show('levelCard');
 }
-function startLevel(n) { loadLevel(n); showLevelCard(n); SAVEDATA.last = n; SAVE.save(SAVEDATA); }
+function startLevel(n) { loadLevel(n); showLevelCard(n); if (n >= 1) { SAVEDATA.last = n; SAVE.save(SAVEDATA); } }
 
 // ---------------- flow buttons ----------------
-$('btnPlay').onclick = () => { assetsReady.then(() => { startLevel(Math.min(SAVEDATA.last || 1, SAVEDATA.unlocked)); }); sfx('heart'); music('a'); };
+const freshSave = () => !SAVEDATA.training && SAVEDATA.unlocked <= 1 && !Object.keys(SAVEDATA.levels).length;
+$('btnPlay').onclick = () => {
+  sfx('heart'); music('a');
+  assetsReady.then(() => {
+    if (freshSave()) {
+      hideCards();
+      storyCard('BEFORE LEVEL 1', 'TRAINING', 'SHADOW MAN', 'New here? Then let me show you how this works, before I show you how it hurts.', 'TRAIN', () => startLevel(0));
+      $('btnStorySkip').classList.remove('hidden'); return;
+    }
+    startLevel(Math.min(SAVEDATA.last || 1, SAVEDATA.unlocked));
+  });
+};
+$('btnTrain').onclick = () => { sfx('heart'); music('a'); assetsReady.then(() => startLevel(0)); };
+$('btnStorySkip').onclick = () => { G.after = null; show('storyCard', false); SAVEDATA.training = 'skipped'; SAVE.save(SAVEDATA); startLevel(1); };
+$('codeTap').onclick = () => { if (canOpenCodes()) openCodes(); };
+$('btnCodeOk').onclick = () => submitCode();
+$('btnCodeBack').onclick = () => closeCodes();
 $('btnSelect').onclick = () => openSelect();
 $('btnGo').onclick = () => { hideCards(); $('hud').classList.remove('hidden'); if (isTouch) $('touch').classList.remove('hidden'); G.state = 'play'; cam.yaw = 0; if (AU.el && AU.el.paused) AU.el.play().catch(() => {}); };
 $('btnPause').onclick = () => togglePause();
@@ -270,19 +292,20 @@ $('btnMute2').onclick = () => setMuted(!AU.muted);
 $('btnRestart').onclick = () => { hideCards(); startLevel(G.n); };
 $('btnToSelect').onclick = () => openSelect();
 $('btnRetry').onclick = () => respawn();
-$('btnNext').onclick = () => { if (G.n >= TOTAL_LEVELS) { openSelect(); return; } startLevel(G.n + 1); };
+$('btnNext').onclick = () => { if (G.n === 0) { startLevel(1); return; } if (G.n >= TOTAL_LEVELS) { openSelect(); return; } startLevel(G.n + 1); };
 $('btnCpSelect').onclick = () => openSelect();
 $('btnAgain').onclick = () => openSelect();
 $('btnSelBack').onclick = () => { hideCards(); if (L && (G.state === 'paused')) { show('pause'); return; } show('intro'); G.state = 'title'; };
 $('btnStory').onclick = () => { const f = G.after; G.after = null; show('storyCard', false); if (f) f(); };
 function storyCard(kicker, title, who, line, btn, after) {
-  $('scKicker').textContent = kicker; $('scTitle').textContent = title; $('scWho').textContent = who; $('scLine').textContent = line; $('btnStory').textContent = btn || 'CONTINUE';
+  $('btnStorySkip').classList.add('hidden'); $('scKicker').textContent = kicker; $('scTitle').textContent = title; $('scWho').textContent = who; $('scLine').textContent = line; $('btnStory').textContent = btn || 'CONTINUE';
   G.after = after; show('storyCard');
 }
 function togglePause(force) {
   if (G.state !== 'play' && G.state !== 'paused') return;
   const p = force !== undefined ? force : G.state === 'play';
   G.state = p ? 'paused' : 'play'; show('pause', p); show('select', false);
+  if (p && G.n === 0 && TR.i === TR.list.length - 2) TR.paused = true;
   if (!p) { $('hud').classList.remove('hidden'); if (isTouch) $('touch').classList.remove('hidden'); }
   if (AU.el) { if (p) AU.el.pause(); else if (!AU.muted) AU.el.play().catch(() => {}); }
 }
@@ -307,7 +330,7 @@ function drawSelect() {
     const n = selWorld * LEVELS_PER_WORLD + k; const b = document.createElement('button'); const rec = SAVEDATA.levels[n];
     b.innerHTML = `${n}${rec ? `<span class="m">${rec.hearts >= rec.total ? '♥' : ''}${rec.cat ? '🐾' : ''}</span>` : ''}`;
     if (isBossLevel(n)) b.classList.add('boss'); if (rec && rec.done) b.classList.add('done');
-    b.disabled = n > SAVEDATA.unlocked; b.title = rec ? `${rec.hearts}/${rec.total} hearts${rec.cat ? ' · cat mission ✓' : ''}` : '';
+    b.disabled = n > SAVEDATA.unlocked && !(SAVEDATA.cheats.bossMaster && isBossLevel(n)); b.title = rec ? `${rec.hearts}/${rec.total} hearts${rec.cat ? ' · cat mission ✓' : ''}` : '';
     b.onclick = () => { hideCards(); startLevel(n); }; grid.appendChild(b);
   }
   const S = story(); $('tokens').textContent = `🐾 Cat tokens: ${SAVEDATA.tokens} · max hearts: ${SAVE.maxHearts(SAVEDATA)}`;
@@ -319,7 +342,7 @@ const parts = []; const pMatCache = {};
 function burst(pos, color, n = 14, spd = 4, size = 0.35, life = 0.8) {
   if (Q.low) n = Math.ceil(n / 2);
   for (let i = 0; i < n; i++) {
-    const c = color === 'rainbow' ? [0xff2fa8, 0x29e0ff, 0xffd23a, 0x9a4dff][i % 4] : color;
+    const c = color === 'rainbow' ? [0xff2fa8, 0x29e0ff, 0xffd23a, 0x9a4dff][i % 4] : color === 'purplerain' ? [0xff2fa8, 0x9a4dff, 0xff7ad9][i % 3] : color;
     const m = pMatCache[c] || (pMatCache[c] = new THREE.SpriteMaterial({ map: glowTexture(), color: c, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
     const s = new THREE.Sprite(m.clone()); s.position.copy(pos); s.scale.setScalar(size); scene.add(s);
     const v = new V3(Math.random() - 0.5, Math.random() * 0.8 + 0.2, Math.random() - 0.5).normalize().multiplyScalar(spd * (0.4 + Math.random() * 0.8));
@@ -391,7 +414,8 @@ function nearestOnSeg(a, b, p) { const ab = b.clone().sub(a); const t = THREE.Ma
 
 function hurt(from, amt = 1) {
   if (P.inv > 0 || G.state !== 'play') return;
-  P.hp = Math.max(0, P.hp - amt); P.inv = 1.3; drawHealth(); sfx(P.hp % 2 ? 'crack' : 'hurt'); cam.shake = 0.4;
+  if (SAVEDATA.cheats.godMode) return;
+  P.hp = Math.max(SAVEDATA.cheats.infiniteHearts ? 1 : 0, P.hp - amt); P.inv = 1.3; drawHealth(); sfx(P.hp % 2 ? 'crack' : 'hurt'); cam.shake = 0.4;
   const away = P.pos.clone().sub(from).setY(0); if (away.lengthSq() < 1e-4) away.set(0, 0, 1); away.normalize();
   P.vel.set(away.x * 9, 6.5, away.z * 9); P.knock = 0.3; P.hang = null; P.climb = null; P.dashT = 0;
   burst(P.pos.clone().setY(P.pos.y + 1), 0xff2fa8, 10, 3);
@@ -526,14 +550,14 @@ function updateWorld(dt) {
     w.obj.position.set(w.home.x + Math.cos(a) * w.r, w.home.y + Math.sin(t * 3 + w.phase) * 0.25, w.home.z + Math.sin(a) * w.r);
     w.core.rotation.x += dt * 2; w.core.rotation.y += dt * 3; w.spark.visible = Math.random() > 0.15;
     const dist = w.obj.position.distanceTo(center);
-    const catDash = SAVEDATA.rewards.includes('catDash') && P.dashT > 0 && dist < 2.4;
+    const catDash = (SAVEDATA.rewards.includes('catDash') || SAVEDATA.cheats.lilSynn) && P.dashT > 0 && dist < 2.4;
     if ((dist < 0.95 || catDash) && G.state === 'play') {
       if (P.dashT > 0 || (P.vel.y < -0.5 && P.pos.y > w.obj.position.y - 0.35)) {
         w.alive = false; w.dying = 0.4; burst(w.obj.position, 0x9a4dff, 18, 5); sfx('stomp'); if (P.dashT <= 0) { P.vel.y = 10; P.jumps = 1; }
       } else hurt(w.obj.position, L.d > 0.7 ? 2 : 1);
     }
   }
-  if (L.exit && G.state === 'play' && Math.hypot(P.pos.x - L.exit.pos.x, P.pos.z - L.exit.pos.z) < 1.8 && P.pos.y - L.exit.pos.y < 3) levelComplete();
+  if (L.exit && G.state === 'play' && (G.n !== 0 || trainingReady()) && Math.hypot(P.pos.x - L.exit.pos.x, P.pos.z - L.exit.pos.z) < 1.8 && P.pos.y - L.exit.pos.y < 3) levelComplete();
   updateCat(dt);
 }
 function updateCat(dt) {
@@ -544,7 +568,7 @@ function updateCat(dt) {
   cp.y += (goal.y - cp.y) * Math.min(1, dt * 6);
   const nearest = (list) => { let n = null, nd = Infinity; for (const h of list) if (!h.taken) { const dd = h.obj.position.distanceTo(cp); if (dd < nd) { nd = dd; n = h; } } return n; };
   const nh = nearest(L.hearts), ni = nearest(L.catItems);
-  const target = (pingAlt % 2 && ni) ? ni : (nh || ni);
+  const target = ((SAVEDATA.cheats.lostKittens || pingAlt % 2) && ni) ? ni : (nh || ni);
   const moving = dist > 0.5;
   const tgtYaw = moving ? Math.atan2(to.x, to.z) : (target ? Math.atan2(target.obj.position.x - cp.x, target.obj.position.z - cp.z) : P.face);
   let df = tgtYaw - cat.root.rotation.y; df = Math.atan2(Math.sin(df), Math.cos(df)); cat.root.rotation.y += df * Math.min(1, dt * 6);
@@ -588,6 +612,13 @@ function startBoss() {
 function levelComplete(extraLine) {
   if (G.state !== 'play' && G.state !== 'win') return;
   G.state = 'complete'; sfx('win');
+  if (G.n === 0) {
+    SAVEDATA.training = 'done'; SAVE.save(SAVEDATA);
+    $('hud').classList.add('hidden'); $('touch').classList.add('hidden');
+    $('cpKicker').textContent = 'TRAINING COMPLETE'; $('cpTitle').textContent = 'LEVEL 0';
+    $('stats').innerHTML = `💔 ${P.hearts}/${L.hearts.length} broken hearts<br><br><i>“Good. Now come and find me.”</i>`; $('cpRewards').textContent = '';
+    $('btnNext').textContent = 'BEGIN LEVEL 1'; setTimeout(() => show('complete'), 400); return;
+  }
   const n = G.n; const res = { hearts: P.hearts, total: L.hearts.length, cat: L.mission.n > 0 && L.mission.got >= L.mission.n, time: Math.round(G.levelTime) };
   const out = SAVE.recordLevel(SAVEDATA, n, res, story().rewards);
   $('hud').classList.add('hidden'); $('touch').classList.add('hidden');
@@ -630,7 +661,7 @@ function updateWin(dt) {
     if (Math.random() < 0.3) burst(girl.root.position.clone().lerp(P.pos, 0.5).setY(2.2), [0xff2fa8, 0xffd23a, 0x29e0ff][Math.floor(Math.random() * 3)], 2, 2.5, 0.4, 1);
     if (!G.after && !$('storyCard').classList.contains('show')) {
       const lines = S.reveal; if (W.ri < lines.length - 1) { const i = W.ri++; storyCard('THE TRUTH', i === 0 ? 'SHADOW MAN' : '', i === 3 ? 'THE GIRL' : 'SHADOW MAN', lines[i], 'CONTINUE', () => {}); }
-      else { W.phase = 4; levelComplete(); setTimeout(() => { show('complete', false); $('endStats').textContent = `Cat tokens: ${SAVEDATA.tokens} · Levels cleared: ${Object.keys(SAVEDATA.levels).length}/369`; show('end'); }, 1200); }
+      else { W.phase = 4; const legit = markClassicCleared(); levelComplete(); setTimeout(() => { show('complete', false); $('endSecret').classList.toggle('hidden', !legit); $('endStats').textContent = `Cat tokens: ${SAVEDATA.tokens} · Levels cleared: ${Object.keys(SAVEDATA.levels).length}/369`; show('end'); }, 1200); }
     }
   }
   if (W.phase >= 2 && W.phase < 9) { lil.root.rotation.y = Math.atan2(girl.root.position.x - P.pos.x, girl.root.position.z - P.pos.z); lil.root.position.copy(P.pos); lil.root.visible = true; lil.animate(G.time, dt, { mode: W.phase >= 3 ? 'cheer' : 'idle', speed: 0 }); }
@@ -687,7 +718,7 @@ function frame() {
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('on'); }
   if (!L) { composer.render(dt); return; }
   if (G.state === 'play') {
-    G.levelTime += dt; updatePlayer(dt);
+    G.levelTime += dt; updatePlayer(dt); if (G.n === 0) updateTraining(dt);
     if (boss && !boss.active && L.arena && P.pos.z < L.arena.gateZ - 3) startBoss();
   } else if (G.state === 'levelcard' || G.state === 'title' || G.state === 'select') {
     lil.root.position.copy(P.pos); lil.root.rotation.y = Math.PI; lil.animate(G.time, dt, { mode: 'idle', speed: 0 }); cam.yaw = Math.sin(G.time * 0.15) * 0.6;
@@ -706,6 +737,101 @@ function frame() {
   }
   composer.render(dt);
 }
+applyCatCheats();
+
+// ---------------- training (Level 0) ----------------
+const TR = { i: 0, t: 0, yaw0: 0, dist0: 0, paused: false, early: false, list: [
+  { line: 'Before you chase me, prove you can walk.', desk: 'WASD / arrow keys to move', touch: 'Left thumb: drag to move', done: () => P.pos.z < 3.5 },
+  { line: "Look around. I'm never where you expect.", desk: 'Drag with the mouse to turn the camera · wheel to zoom', touch: 'Drag on the right side of the screen to look', done: () => Math.abs(cam.yaw - TR.yaw0) > 0.7 || Math.abs(cam.dist - TR.dist0) > 1.2 },
+  { line: "The ground won't always hold you. Get up on the light.", desk: 'Space to jump onto the platform', touch: 'Tap JUMP to get onto the platform', done: () => P.onGround && P.pos.y > 1.0 },
+  { line: 'Once is hesitation. Twice is a decision.', desk: 'Press Space again in mid-air to double jump', touch: 'Tap JUMP again in mid-air to double jump', done: () => P.jumps === 2 },
+  { line: "When the dark closes in, don't walk. Cut through it.", desk: 'Shift to dash', touch: 'Tap DASH', done: () => P.dashT > 0 },
+  { line: 'Pick up the pieces. Somebody dropped them.', desk: 'Collect the 3 broken hearts ahead', done: () => P.hearts >= 3 },
+  { line: 'The cat hunts what you miss. Follow where it looks.', desk: "Follow the cat's hint to the hidden kitten (cat token)", done: () => L.mission.got >= 1 },
+  { line: 'That pool is mine. Touch it and it takes a piece of you.', desk: 'Cross the shadow pool on the platforms', done: () => P.pos.z < -31 && P.onGround },
+  { line: "My wisps don't bleed. Break them anyway.", desk: 'Dash into the wisp, or land on it, to open the gate', touch: 'DASH into the wisp, or land on it, to open the gate', done: () => L.wisps.every(w => !w.alive) },
+  { line: 'Even I let you breathe. Once.', desk: 'Press Esc or P to pause, then resume', touch: 'Tap II to pause, then resume', done: () => TR.paused },
+  { line: 'Go on. The real playground is waiting. So am I.', desk: 'Step into the portal', done: () => false },
+] };
+function trainingShow() {
+  const s = TR.list[TR.i]; $('trainLine').textContent = s.line; $('trainHint').textContent = (isTouch && s.touch) || s.desk;
+  const el = $('train'); el.classList.remove('hidden', 'pop'); void el.offsetWidth; el.classList.add('pop');
+}
+function trainingStart() { TR.i = 0; TR.t = 0; TR.paused = false; TR.early = false; TR.yaw0 = 0; TR.dist0 = cam.dist; trainingShow(); }
+const trainingReady = () => TR.i >= TR.list.length - 1;
+function updateTraining(dt) {
+  TR.t += dt; const s = TR.list[TR.i];
+  if (!trainingReady() && TR.t > 0.6 && s.done()) { TR.i++; TR.t = 0; TR.yaw0 = cam.yaw; TR.dist0 = cam.dist; sfx('gate'); trainingShow(); }
+  if (!trainingReady() && L.exit && Math.hypot(P.pos.x - L.exit.pos.x, P.pos.z - L.exit.pos.z) < 1.8 && !TR.early) { TR.early = true; toast('Not yet. Finish the lesson.', 1.6); }
+}
+
+// ---------------- secret codes (main menu only) ----------------
+const FULL_GAME = 'This one unlocks in the full game: Road To Her.';
+const canOpenCodes = () => G.state === 'title' && $('intro').classList.contains('show');
+function openCodes() { hideCards(); show('codes'); $('codeMsg').textContent = 'Codes are not case-sensitive.'; $('codeMsg').className = 'story dim'; $('codeIn').value = ''; setTimeout(() => $('codeIn').focus(), 30); }
+function closeCodes() { $('codeIn').blur(); show('codes', false); if (G.state === 'title') show('intro'); }
+const C = () => SAVEDATA.cheats;
+const setFlag = (k) => { const had = !!C()[k]; C()[k] = true; SAVE.save(SAVEDATA); return had; };
+const toggleFlag = (k) => { C()[k] = !C()[k]; SAVE.save(SAVEDATA); return C()[k]; };
+const once = (k, msg) => setFlag(k) ? 'Already active. ' + msg : msg;
+const CODES = {
+  ROSIE: () => {
+    const S = story(); C().rosie = true; SAVEDATA.unlocked = TOTAL_LEVELS;
+    let top = 0; for (const r of S.rewards || []) { if (!SAVEDATA.rewards.includes(r.id)) SAVEDATA.rewards.push(r.id); top = Math.max(top, r.tokens); }
+    SAVEDATA.tokens = Math.max(SAVEDATA.tokens, top); SAVE.save(SAVEDATA);
+    return 'ROSIE accepted. All 369 levels and every reward are unlocked. (The fully powered Level 369 sword waits in Road To Her.)';
+  },
+  LILSYNN: () => once('lilSynn', 'LIL SYNN accepted. Your dash carries a blade’s edge: it breaks wisps from further away. (The Level 5 magic sword itself is in Road To Her.)'),
+  YELLOWDRESS: () => once('yellowDress', 'YELLOW DRESS accepted. ' + FULL_GAME + ' Here, she still needs saving.'),
+  SHADOWMAN: () => once('shadowMan', 'SHADOW MAN accepted. Your maximum hearts are doubled for the whole game.'),
+  CELLO: () => { const m = once('cello', 'CELLO accepted. The Pink Cello is yours: press C (or ♫ on touch) to release a pink shockwave that shatters every wisp within 9 m. 10-minute cooldown.'); return m; },
+  PINK: () => once('pinkQuest', "PINK accepted. The cat's ears prick up: the Lost Microphone quest is now active. It continues in Road To Her."),
+  JARRED: () => once('jarred', 'JARRED accepted. The exclusive LIL SYNN costumes are saved to your name. ' + FULL_GAME),
+  GODMODE: () => toggleFlag('godMode') ? 'GOD MODE on. Nothing can hurt you. Enter it again to turn it off.' : 'GOD MODE off.',
+  INFINITEHEARTS: () => toggleFlag('infiniteHearts') ? 'INFINITE HEARTS on. Your last heart never breaks. Enter it again to turn it off.' : 'INFINITE HEARTS off.',
+  BOSSMASTER: () => once('bossMaster', 'BOSS MASTER accepted. Every boss level is open in Level Select for replay.'),
+  LOSTKITTENS: () => once('lostKittens', "LOST KITTENS accepted. The cat now points you to every hidden cat-mission item first."),
+  PURPLERAIN: () => once('purpleRain', 'PURPLE RAIN accepted. Your dash now trails pink and purple magic.'),
+  CATDAD: () => { const m = once('catDad', 'CAT DAD accepted. The cat wears a tiny gold crown.'); applyCatCheats(); return m; },
+  MEOW: () => { G.meow = true; applyCatCheats(); return 'MEOW accepted. The cat is enormous, until you reload the page.'; },
+};
+for (const k of ['PINKMAGIC', 'SONICBOOM', 'CROWN', 'BLACKCAT', 'GALAXY', 'WINGS', 'UNDERWATER', 'FASTLANE', 'MUSICBOX', 'PINKSTORM', '369', 'GOLDENTICKET', 'STAGELIGHTS', 'ACOUSTIC', 'SHADOWHUNTER', 'HEADLINER', 'ENCORE', 'SYNTIENT', 'LILLEGEND']) CODES[k] = null;
+function submitCode() {
+  const raw = $('codeIn').value || ''; const norm = raw.toUpperCase().replace(/\s+/g, ' ').trim(); const key = norm.replace(/ /g, '');
+  const msg = $('codeMsg'); if (!key) return;
+  if (!(key in CODES)) { msg.textContent = `“${norm}” isn't a code. Check the spelling and try again. Your progress is untouched.`; msg.className = 'story err'; sfx('hurt'); return; }
+  let out; try { out = CODES[key] ? CODES[key]() : `${norm} accepted. ${FULL_GAME}`; } catch (e) { out = 'Something went wrong. Your progress is untouched.'; }
+  msg.textContent = out; msg.className = 'story ok'; sfx('win'); $('codeIn').value = '';
+}
+let celloFx = null;
+function useCello() {
+  if (!SAVEDATA.cheats.cello || G.state !== 'play' || !L) return;
+  const left = 600000 - (Date.now() - (SAVEDATA.cheats.celloAt || 0));
+  if (left > 0) { toast(`Pink Cello recharging: ${Math.ceil(left / 60000)} min`, 1.6); return; }
+  SAVEDATA.cheats.celloAt = Date.now(); SAVE.save(SAVEDATA);
+  const c = P.pos.clone().setY(P.pos.y + 1); let hit = 0;
+  for (const w of L.wisps) if (w.alive && w.obj.position.distanceTo(c) < 9) { w.alive = false; w.dying = 0.4; burst(w.obj.position, 0xff7ad9, 14, 5); hit++; }
+  burst(c, 'purplerain', 40, 9, 0.5, 1.0); sfx('boss'); cam.shake = 0.5;
+  toast(hit ? `Pink Cello: ${hit} wisp${hit > 1 ? 's' : ''} shattered` : 'Pink Cello', 1.4);
+}
+function applyCatCheats() {
+  cat.root.scale.setScalar(G.meow ? 2.1 : 1.15);
+  if (SAVEDATA.cheats.catDad && cat.head && !cat.crown) {
+    const gold = new THREE.MeshStandardMaterial({ color: 0xf6c445, metalness: 1, roughness: 0.25, emissive: 0x664400, emissiveIntensity: 0.8 });
+    const cr = new THREE.Group(); cr.position.set(0, 0.215, 0.0);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.065, 0.04, 14, 1, true), gold); band.material.side = THREE.DoubleSide; cr.add(band);
+    for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; const sp = new THREE.Mesh(new THREE.ConeGeometry(0.016, 0.05, 4), gold); sp.position.set(Math.cos(a) * 0.066, 0.04, Math.sin(a) * 0.066); cr.add(sp); }
+    cat.head.add(cr); cat.crown = cr;
+  }
+}
+// true clear of the final boss, written for Road To Her (same origin) to read
+function markClassicCleared() {
+  const c = SAVEDATA.cheats; const cheated = c.rosie || c.bossMaster || c.godMode || c.infiniteHearts || c.shadowMan || c.cello || c.lilSynn || params.get('dev') === '1' || params.has('level');
+  if (G.n !== TOTAL_LEVELS || cheated) return false;
+  try { localStorage.setItem('lilsynn.classicCleared', JSON.stringify({ cleared: true, at: new Date().toISOString(), tokens: SAVEDATA.tokens })); } catch (e) {}
+  return true;
+}
+
 // title backdrop: build level 1 behind the title card
 assetsReady.then(() => {
   loadLevel(1); G.state = 'title';
