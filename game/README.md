@@ -51,3 +51,32 @@ Works like the airship in Final Fantasy: a home base you can always return to.
 - **Look never changes:** leveling and forging change stats only; LIL SYNN's costume stays exactly the same.
 - **Currency:** a new in-game currency pays for repairs, forging and upgrades. ❓ **Name: Jarred is choosing it.**
 - This replaces the earlier "Dreaming Whale" idea as the whale's main role (the whale is pink).
+
+## 💎 SYN currency, store and /game/admin (Jarred, 2026-11-30) 📋 planned, nothing built yet
+Road To Her only. **Broken Hearts (`/game/classic/`) stays classic: no currency, no store, no admin.**
+
+### SYN
+- In-game currency (the Pink Whale currency). Buys forging materials, weapon and attack upgrades, gear upgrades, repairs.
+- Earned in play, and buyable with real money.
+- ❓ Open: is "gold" the same as SYN, or a second currency?
+
+### Real-money SYN packs
+- Tiers: **$10, $20, $30, $50, $75, $100, $150, $200 … up to $500**. ❓ SYN amount per tier TBD.
+- **All sales final** (stated at checkout and in the Terms).
+- Plan: **Stripe Checkout** takes payment (Supabase does not process payments). A Stripe webhook → Supabase Edge Function verifies the payment and credits SYN to the player's row. SYN is only ever credited server-side, never by the game client.
+- Every purchase and credit is written to a `ledger` table (who, how much, Stripe session id, time) so missing-SYN issues can be traced and fixed.
+
+### /game/admin
+- Sign-in: enter **contact@lilsynn.com** → Supabase sends a one-time random code to that inbox → enter the code → admin session. Only accounts with the `admin` role (contact@lilsynn.com) pass; anyone else gets nothing.
+- Lists players: username/email, current level, gear and weapons with stats, health, SYN balance.
+- Edit any of it; grant SYN, gold or items to anyone (for "didn't receive my SYN" issues, rewards, promos). Every admin change is logged in the `ledger`.
+- All admin reads/writes go through Supabase Edge Functions that check the admin role. **No secrets or values in the repo or the page code.** Stripe secret key, webhook secret and Supabase service key live only in Supabase Edge Function secrets (and Vercel env vars if needed). The page ships only the public anon key.
+
+### Launch promo
+- The **first 5 players** who sign up and reach **Level 5** in Road To Her can be sent **100,000,000 gold** by Jarred from the admin panel.
+
+### Needs before building
+1. Supabase dashboard access fixed (password reset) and accounts live (Google + email).
+2. A **Stripe** account for LIL SYNN / SYNTIENT RECORDS (payouts to Jarred's bank).
+3. Terms of Service update: virtual currency, all sales final, no cash value.
+4. Gameplay systems that SYN spends on (forge, upgrades) built in `game2/`.
