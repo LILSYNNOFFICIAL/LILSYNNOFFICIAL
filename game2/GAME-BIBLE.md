@@ -55,8 +55,8 @@ Same settings unless noted: 50K polycount, 2K textures, textured GLB. Creatures 
 
 | Model | Pose / notes | Needed for |
 |---|---|---|
-| **Purple Dragon** | Standing on all fours, wings **spread open**, tail out, mouth closed or slightly parted with **sharp teeth modeled** (jaw is rigged to open). Majestic, beautiful, **not** grotesque. Can go to 80–100K polys (it's the final boss, seen big). | Foreshadowing, Dragon's Realm, final boss |
-| **Dreaming Whale** | Side view, fins out, mouth closed. Gentle, ancient, pink. 80–100K OK. | Dreaming Whale adventure, whale cloud foreshadow |
+| **Purple Dragon** | Standing on all fours, wings **spread open**, tail out, mouth closed or slightly parted with **sharp teeth modeled** (jaw is rigged to open). In-game size: about **600 cm tall** standing (LIL SYNN is 180 cm). Majestic, beautiful, **not** grotesque. Can go to 80–100K polys (it's the final boss, seen big). | Foreshadowing, Dragon's Realm, final boss |
+| **Pink Whale** | Side view, fins out, mouth closed or slightly parted, **no teeth** (jaw rigged to open so players ride inside). Gentle, ancient, pink. In-game size: about **1,000 cm tall, 4,000 cm long**. 80–100K OK. | Dreaming Whale adventure, whale cloud foreshadow |
 | **Castle / Lost Kingdom** | Split into pieces: tower, wall section, gate, ruined arch, stairs (each its own GLB) so they can be reused like LEGO. | Level 2 and the skyline of other realms |
 | **Portal** | Standing stone ring / archway, empty center (the swirling energy is a shader). | Meadow ending + every realm exit |
 | **Shadow Man's smoke** | Not a model: done as particles/shader in-engine. Reference image of how you picture it is enough. | Shadow Man everywhere |
