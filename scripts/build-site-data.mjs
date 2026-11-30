@@ -44,7 +44,12 @@ function releaseData(title) {
   const image = artFile ? ORIGIN + ART_BASE + encodeURIComponent(artFile) : OG_DEFAULT;
   // Wording matches the runtime metadata release.html already writes, so no new copy is introduced.
   const description = `${title} by LIL SYNN \u2014 ${tracks.length} track${tracks.length === 1 ? '' : 's'} with the full tracklist and official listening links.`;
-  return { title, type: g?.type || 'SINGLE', tracks, image, hasArt: Boolean(artFile), description };
+  // Share card: 1200x630 JPEG made from the artwork (assets/img/og/release/<slug>.jpg) so every
+  // social app shows a full-size picture. Falls back to the artwork, then the site default.
+  const card = `assets/img/og/release/${slugify(title)}.jpg`;
+  const shareImage = fs.existsSync(path.join(root, card)) ? `${ORIGIN}/${card}` : image;
+  const shareSized = shareImage === OG_DEFAULT || shareImage !== image;
+  return { title, type: g?.type || 'SINGLE', tracks, image, shareImage, shareSized, hasArt: Boolean(artFile), description };
 }
 
 function buildPage(d, url) {
@@ -68,12 +73,13 @@ function buildPage(d, url) {
     `<meta property="og:title" content="LIL SYNN | ${escAttr(d.title)}">`,
     `<meta property="og:description" content="${escAttr(d.description)}">`,
     `<meta property="og:url" content="${escAttr(url)}">`,
-    `<meta property="og:image" content="${escAttr(d.image)}">`,
+    `<meta property="og:image" content="${escAttr(d.shareImage)}">`,
+    ...(d.shareSized ? [`<meta property="og:image:type" content="image/jpeg">`, `<meta property="og:image:width" content="1200">`, `<meta property="og:image:height" content="630">`] : []),
     `<meta property="og:image:alt" content="${escAttr(d.hasArt ? `${d.title} artwork` : 'LIL SYNN - The Signal')}">`,
     `<meta name="twitter:card" content="summary_large_image">`,
     `<meta name="twitter:title" content="LIL SYNN | ${escAttr(d.title)}">`,
     `<meta name="twitter:description" content="${escAttr(d.description)}">`,
-    `<meta name="twitter:image" content="${escAttr(d.image)}">`,
+    `<meta name="twitter:image" content="${escAttr(d.shareImage)}">`,
     `<script type="application/ld+json" data-ls-release-ld>${jsonForScript(ld)}</script>`,
     `<script>window.__LS_RELEASE=${jsonForScript({ id: d.title, url })};</script>`
   ].join('');
