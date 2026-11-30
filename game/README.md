@@ -16,7 +16,7 @@
 | SYN store + `/game/admin` | 📋 planned (section below) |
 
 ### Open questions for Jarred
-1. Is "gold" the same as SYN, or a second currency? How much SYN per price tier?
+1. How much SYN per price tier? (Gold = SYN, decided.)
 2. Which music video is the bench / screaming-at-the-water flashback? How many yellow bows calm the girl?
 3. Classic unlock: keep strict (any power code = no secret opening) or loosen?
 4. "23 realms": names, or is it the 9 realms + secret worlds?
@@ -78,7 +78,7 @@ Road To Her only. **Broken Hearts (`/game/classic/`) stays classic: no currency,
 ### SYN
 - In-game currency (the Pink Whale currency). Buys forging materials, weapon and attack upgrades, gear upgrades, repairs.
 - Earned in play, and buyable with real money.
-- ❓ Open: is "gold" the same as SYN, or a second currency?
+- ✅ **Gold = SYN** (one currency). Looks like a **gold coin with a blue music note** on it.
 
 ### Real-money SYN packs
 - Tiers: **$10, $20, $30, $50, $75, $100, $150, $200 … up to $500**. ❓ SYN amount per tier TBD.
@@ -93,7 +93,7 @@ Road To Her only. **Broken Hearts (`/game/classic/`) stays classic: no currency,
 - All admin reads/writes go through Supabase Edge Functions that check the admin role. **No secrets or values in the repo or the page code.** Stripe secret key, webhook secret and Supabase service key live only in Supabase Edge Function secrets (and Vercel env vars if needed). The page ships only the public anon key.
 
 ### Launch promo
-- The **first 5 players** who sign up and reach **Level 5** in Road To Her can be sent **100,000,000 gold** by Jarred from the admin panel.
+- The **first 5 players** who sign up and reach **Level 5** in Road To Her can be sent **100,000,000 SYN (gold)** by Jarred from the admin panel.
 
 ### Needs before building
 1. Supabase dashboard access fixed (password reset) and accounts live (Google + email).
