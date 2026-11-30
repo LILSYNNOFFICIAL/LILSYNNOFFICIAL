@@ -55,7 +55,7 @@ Same settings unless noted: 50K polycount, 2K textures, textured GLB. Creatures 
 
 | Model | Pose / notes | Needed for |
 |---|---|---|
-| **Pink Dragon** | Standing on all fours, wings **spread open**, tail out, mouth closed. Majestic, beautiful, **not** grotesque. Can go to 80–100K polys (it's the final boss, seen big). | Foreshadowing, Dragon's Realm, final boss |
+| **Purple Dragon** | Standing on all fours, wings **spread open**, tail out, mouth closed. Majestic, beautiful, **not** grotesque. Can go to 80–100K polys (it's the final boss, seen big). | Foreshadowing, Dragon's Realm, final boss |
 | **Dreaming Whale** | Side view, fins out, mouth closed. Gentle, ancient, pink. 80–100K OK. | Dreaming Whale adventure, whale cloud foreshadow |
 | **Castle / Lost Kingdom** | Split into pieces: tower, wall section, gate, ruined arch, stairs (each its own GLB) so they can be reused like LEGO. | Level 2 and the skyline of other realms |
 | **Portal** | Standing stone ring / archway, empty center (the swirling energy is a shader). | Meadow ending + every realm exit |
@@ -69,7 +69,7 @@ Same settings unless noted: 50K polycount, 2K textures, textured GLB. Creatures 
 
 ### D. Answers to open questions ❓
 1. **"369 levels" and "23 realms."** The master spec says **369 = the magic sword's levels**, and lists **Tutorial + 8 levels + Dragon's Realm** (10 worlds), plus the **Dreaming Whale** and **secret worlds** (Cloud Kingdom, Giant Garden, Crystal Symphony, Sweet Kingdom, Musical Dimensions, Hidden Concert Stages, Magical Kitten Sanctuaries). In your 11-29 request you wrote **"369 levels and 23 different realms."** **Please list the 23 realms (names) or confirm which count is right, and say whether 369 means 369 playable levels or the 369-level sword.** Hark plans for either (§ Level and realm design → "Scaling to 369 / 23").
-2. **Pink Dragon lore** from the original **"Rescue You"** video: who/what the dragon is, why it has the girl's world, how it ends. (Spec forbids inventing it.) A link or a few sentences is enough.
+2. **Purple Dragon lore** from the original **"Rescue You"** video: who/what the dragon is, why it has the girl's world, how it ends. (Spec forbids inventing it.) A link or a few sentences is enough.
 3. **Keep or hide** `lilsynn.com/game2/` (the rebuild preview is public because `main` deploys)?
 4. **Daily usage cap** for Hark (15%/day was suggested, not set; current rule is the 90% hard stop).
 5. **Visual direction:** "semi-realistic cinematic" (what you said in chat) vs "stylized storybook" (`GAME ART.txt`). Default until you say otherwise: **match your Triverse GLBs** (they sit in between).
@@ -84,7 +84,7 @@ Same settings unless noted: 50K polycount, 2K textures, textured GLB. Creatures 
 - [ ] Enchanted Meadow look (first preview)
 - [ ] Training level playthrough
 - [ ] Each realm's look before its gameplay is built
-- [ ] Pink Dragon + Dreaming Whale models
+- [ ] Purple Dragon + Dreaming Whale models
 - [ ] Final concert sequence
 
 ---
@@ -176,7 +176,7 @@ Humanoid clips (CC0 Quaternius Universal Animation Library, retargeted): idle, w
 - **The girl:** brunette, hazel eyes, yellow high-low ruffled dress, pink flats, heart locket. Becomes playable via code `YELLOW DRESS` with her own movement, combat, dialogue and alternate storyline. Abilities: Sonic Singing Blast, Musical Healing, Harmony Shield, AoE Singing Attack, Ultimate Vocal Ability.
 - **The cat:** fluffy black Maine Coon in a black hoodie, pink/purple aviators, gold crown chain. An active companion, not decoration. Lost Kittens quest starts in Level 1.
 - **Shadow Man:** smoky shadow figure, fedora, sharp white grin, neon purple peacock feather. Mysterious and playful, **never horror**. He seems to be the villain (takes the girl through the portal) but is a **mentor** teaching courage, strength, kindness and compassion.
-- **Pink Dragon:** final boss; must not look grotesque. Its lore must come from the original "Rescue You" video and is **pending Jarred's confirmation**.
+- **Purple Dragon:** final boss; must not look grotesque. Its lore must come from the original "Rescue You" video and is **pending Jarred's confirmation**.
 - **Arc:** Enchanted Meadow → Shadow Man takes the girl through a portal ("If you want her back… follow the music") → nine realms → Dragon's Realm → reunion → concert finale with the real recording of **"Rescue You (Acoustic)"**. Theme: *True strength isn't about how powerful you are, but about who you choose to be.*
 - **Worlds:** Tutorial Enchanted Meadow; 1 Whispering Woods; 2 Lost Kingdom; 3 Sunken World; 4 Skybound Isles; 5 Shadow City; 6 Forgotten Realm; 7 Cosmic Frontier; 8 Shadow Dimension; Finale Dragon's Realm. Also the Dreaming Whale world and secret worlds.
 - **369:** the spec defines **369 as the magic sword's levels** (code `LIL SYNN` → sword level 5, `ROSIE` → level 369, `HEADLINER` → secret concert level). Jarred once said "9 realms and 369 levels total"; **confirm with him** before designing 369 playable levels.
@@ -194,7 +194,7 @@ Humanoid clips (CC0 Quaternius Universal Animation Library, retargeted): idle, w
 (Full, current list with item 5 visual direction and item 6 Pink Cello damage: see **WHAT I NEED FROM JARRED** at the top; "23 realms" added 2026-11-29.)
 1. 369 playable levels, or the 369-level magic sword (spec)?
 2. Keep `game2/` publicly visible at `lilsynn.com/game2/`, or hide it until approval?
-3. Pink Dragon lore from the "Rescue You" video.
+3. Purple Dragon lore from the "Rescue You" video.
 4. Daily usage cap (15% suggested, not set).
 
 ### 8. How to hand back
@@ -611,9 +611,9 @@ Full spec in **`game/README.md`** (Road To Her: opening, training and "The Wish"
 | 4 | **Skybound Isles** | Pastel sky, huge clouds, floating islands, waterfalls into the void | Flying, gliding, aerial combat, magical currents, sky puzzles, panoramas | Storm sprites, gloom gulls; boss: the Thunder Kite | Corruption is spreading to other worlds | 📋 |
 | 5 | **Shadow City** | Neon pink/purple on wet streets, rooftops, lanterns | **Driving**, vehicle chases, obstacles, urban exploration, hidden alleys/rooftops | Shade drivers, graffiti wisps; boss: chase + rooftop duel | Shadow Man reveals he already knows LIL SYNN's abilities | 📋 |
 | 6 | **Forgotten Realm** | Ancient teal-and-gold, overgrown temples, starlit sky | Ancient puzzles, secret chambers, lost civilizations, challenging enemies, **optional bosses**, hidden artifacts | Rune sentinels; optional bosses | Evidence Shadow Man may not be the ultimate threat | 📋 |
-| 7 | **Cosmic Frontier** | Deep space purples, nebulae, ringed planets | Space travel, planets, asteroids, alien environments, **gravity mechanics**, cosmic musical puzzles | Comet critters; boss: the Constellation Beast | More about the Pink Dragon and the origins of musical energy | 📋 |
+| 7 | **Cosmic Frontier** | Deep space purples, nebulae, ringed planets | Space travel, planets, asteroids, alien environments, **gravity mechanics**, cosmic musical puzzles | Comet critters; boss: the Constellation Beast | More about the Purple Dragon and the origins of musical energy | 📋 |
 | 8 | **Shadow Dimension** | Inverted colors, floating geometry, soft violet dark (never horror) | Harder challenges, strange rules, Shadow Man encounters, story revelations | Mirror-shades; boss: Shadow Man trial (mentor test) | The truth revealed; prepare for the final confrontation | 📋 |
-| F | **Dragon's Realm** | Spectacular pink-gold sky, crystal spires, sunset clouds | Multi-stage exploration, **Pink Dragon** final boss (aerial phases, pink fireballs, energy waves, crystals, hazards, telegraphed attacks, discoverable weaknesses), rescue, concert | Pink Dragon (lore from "Rescue You" ❓) | Rescue → "Rescue You (Acoustic)" concert → credits | 📋 |
+| F | **Dragon's Realm** | Spectacular pink-gold sky, crystal spires, sunset clouds | Multi-stage exploration, **Purple Dragon** final boss (aerial phases, pink fireballs, energy waves, crystals, hazards, telegraphed attacks, discoverable weaknesses), rescue, concert | Purple Dragon (lore from "Rescue You" ❓) | Rescue → "Rescue You (Acoustic)" concert → credits | 📋 |
 | W | **Dreaming Whale** | Underwater-pink glow, floating gardens inside, waterfalls, glowing chambers | Discover (hidden ocean / floating world / secret dimension), talk to the whale, climb aboard, explore inside, help tiny creatures, musical puzzles, treasures, **a lost kitten**, awaken/help the whale through music, travel between dimensions; possible PINK mic location | Few enemies; wonder over combat | Optional; ties to dimensions/dragon | 📋 |
 | S | **Secret worlds** | Each its own | Cloud Kingdom, Giant Garden, Crystal Symphony, Sweet Kingdom, Musical Dimensions, Hidden Concert Stages (`HEADLINER`), Magical Kitten Sanctuaries, + `SYNTIENT` developer room; each holds something meaningful (rare items, weapons, lore, characters, abilities, quests, achievements) | — | — | 📋 |
 
@@ -639,7 +639,7 @@ Missing humanoid clips (no free CC0 source yet): climb, glide, block, weapon swi
 ### B5.2 New characters needed
 | Character | Needs a new 3D model? | Who makes it | Rig | Status |
 |---|---|---|---|---|
-| **Pink Dragon** | Yes (hero quality) | Jarred or Hark via Triverse | Custom: spine, neck, jaw, 4 legs, 2 wings (3 bones each + membrane), tail chain | 📋 ❓ lore |
+| **Purple Dragon** | Yes (hero quality) | Jarred or Hark via Triverse | Custom: spine, neck, jaw, 4 legs, 2 wings (3 bones each + membrane), tail chain | 📋 ❓ lore |
 | **Dreaming Whale** | Yes (hero quality) | Triverse | Spine chain, jaw, 4 fins, tail flukes (mostly procedural swim) | 📋 |
 | **Kittens** (Lost Kittens quest, several) | Yes, 1 base + color/accessory variants | Triverse | Same quadruped rig as the cat, scaled | 📋 |
 | **Gloomlings / realm enemies** (1–3 per realm) | Yes | Triverse | Simple rigs, shared clips per body type | 📋 |
@@ -854,7 +854,7 @@ Terms of Use / EULA · Privacy Policy · copyright and attribution notices · th
 | 5 | Realms 1–8, one at a time (look sheet → kit → layout → gameplay → boss → beat) | ~2–4 days each with Triverse assets | 📋 |
 | 6 | Quests (Lost Kittens, PINK), girl playable + alternate story, costumes | 3–5 days | 📋 |
 | 7 | Dreaming Whale + secret worlds | 3–6 days | 📋 |
-| 8 | Pink Dragon finale + "Rescue You (Acoustic)" concert + credits + endings | 3–5 days | 📋 ❓ lore |
+| 8 | Purple Dragon finale + "Rescue You (Acoustic)" concert + credits + endings | 3–5 days | 📋 ❓ lore |
 | 9 | Optional Supabase cloud saves, PWA polish, Android wrapper | 1–3 days | 📋 |
 | 10 | Full testing (spec §26), performance pass, legal pack | 2–4 days + attorney | 📋 |
 | — | If **369 levels / 23 realms** is confirmed: multiply phase 5 accordingly (many weeks) | — | ❓ |
@@ -875,7 +875,7 @@ Everything changes when a mysterious figure known as **Shadow Man** appears and 
 
 At first LIL SYNN believes Shadow Man is his enemy. But things are not what they seem. **Shadow Man isn't evil. He is a mysterious guide** who has set a series of challenges in motion to teach LIL SYNN some of life's most important lessons: how to be brave when he's afraid, strong when life becomes difficult, kind when others need help, and compassionate even when he doesn't understand someone else's struggles.
 
-The journey crosses enchanted forests, ancient kingdoms, underwater civilizations, floating islands, corrupted cities, forgotten realms and the far reaches of outer space. Ancient inscriptions reveal fragments of power that affect whole worlds, a spreading corruption, and a much larger mystery involving the origins of musical magic and a magnificent **Pink Dragon**. Along the way LIL SYNN helps the cat find its missing kittens, recovers his own lost microphone, and meets the gentle **Dreaming Whale**, whose glowing world connects dimensions.
+The journey crosses enchanted forests, ancient kingdoms, underwater civilizations, floating islands, corrupted cities, forgotten realms and the far reaches of outer space. Ancient inscriptions reveal fragments of power that affect whole worlds, a spreading corruption, and a much larger mystery involving the origins of musical magic and a magnificent **Purple Dragon**. Along the way LIL SYNN helps the cat find its missing kittens, recovers his own lost microphone, and meets the gentle **Dreaming Whale**, whose glowing world connects dimensions.
 
 In the **Dragon's Realm**, LIL SYNN faces his greatest challenge. Victory depends not on strength alone but on everything Shadow Man has taught him: courage, compassion, kindness, and the ability to understand rather than simply fight. Finally reunited with the girl, the adventure becomes a concert: the lights rise and the real recording of **"Rescue You (Acoustic)"** begins, while Shadow Man watches from a distance, his purpose understood.
 
@@ -971,7 +971,7 @@ The game detects the input you are using and switches the on-screen hints and to
 | 6 | Forgotten Realm | planned |
 | 7 | Cosmic Frontier | planned |
 | 8 | Shadow Dimension | planned |
-| Finale | **Dragon's Realm**: the Pink Dragon, the rescue, and the *Rescue You (Acoustic)* concert | planned |
+| Finale | **Dragon's Realm**: the Purple Dragon, the rescue, and the *Rescue You (Acoustic)* concert | planned |
 
 ---
 
@@ -1031,7 +1031,7 @@ The game builds the random rotation and the Song Selector from this file at runt
 
 - **Music:** LIL SYNN's recordings, used by the owner's approval. See [`MUSIC_RIGHTS.md`](MUSIC_RIGHTS.md) (fields still to be verified are marked). Not CC0 and not licensed for reuse.
 - **3D assets, HDRIs, libraries:** see [`ASSET_LICENSES.md`](ASSET_LICENSES.md) (Quaternius CC0, Poly Haven CC0, Vuena CC0, three.js MIT).
-- **Lore:** see [`LORE_NOTES.md`](LORE_NOTES.md). Pink Dragon lore is pending confirmation from the creator.
+- **Lore:** see [`LORE_NOTES.md`](LORE_NOTES.md). Purple Dragon lore is pending confirmation from the creator.
 
 ---
 
@@ -1066,7 +1066,7 @@ The game builds the random rotation and the Song Selector from this file at runt
 - [x] Random LIL SYNN music: 15 tracks, 96 kbps, lazy-loaded, no back-to-back repeats, exploration/combat moods; music rights register
 - [x] Versioned local save with migrations, verified writes and backup recovery; 3 manual slots + autosave
 - [x] "Rescue You (Acoustic)" kept aside for the finale (not shipped yet)
-- [x] Lore notes: Pink Dragon lore pending confirmation
+- [x] Lore notes: Purple Dragon lore pending confirmation
 
 ### Creator requests (2026-11-28)
 - [x] Rename the game to **LIL SYNN - ROAD TO HER**
@@ -1102,7 +1102,7 @@ The game builds the random rotation and the Song Selector from this file at runt
 - [ ] The girl as a playable character with her own alternate story (unlock flag already saved)
 - [ ] JARRED costumes on the final character models
 - [ ] Levels 2–8, the Dreaming Whale adventure, secret worlds
-- [ ] Bosses and the Pink Dragon finale (lore to be confirmed by the creator)
+- [ ] Bosses and the Purple Dragon finale (lore to be confirmed by the creator)
 - [ ] "Rescue You (Acoustic)" concert finale and credits sequence
 - [ ] Achievements, cutscene gallery for every scene, multiple endings
 - [ ] Optional accounts and cloud saves (offline-first)

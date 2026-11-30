@@ -35,4 +35,19 @@ Two openings, picked at new-game start by reading the classic-cleared flag (`loc
 ### Production notes
 - Cut-scenes built in-engine with the locked rigged characters (matches gameplay). **Jarred will render the purple dragon** in Triverse and drop it in Drive.
 - Needs: girl chase AI (follow + contact damage, invulnerable), yellow-bow throwable, bow-count calm trigger, bench + water flashback scene, portal color states (black → purple), The Wish ability with a 3-use counter in the save.
-- ❓ Open: is the purple dragon the same as the final-boss **Pink Dragon**, or a second dragon? Which music video is the bench/water flashback? How many yellow bows calm her? Does the normal path's bow → mana stay small-scale (regular mana only)?
+- ✅ The dragon is the **Purple Dragon** (final boss). There is no pink dragon; the pink creature is the **Pink Whale** (below).
+- ❓ Open: Which music video is the bench/water flashback? How many yellow bows calm her? Does the normal path's bow → mana stay small-scale (regular mana only)?
+
+## 🐋 The Pink Whale: travel hub (Jarred, 2026-11-30) ✅ decided, 📋 to build
+Works like the airship in Final Fantasy: a home base you can always return to.
+
+- **Unlock:** after beating **Level 30**, with a short cut-scene introducing the whale.
+- **What it is:** a giant pink whale that swims from the ocean up into space. LIL SYNN travels between lands on its back or inside its mouth.
+- **Getting there:** a "Pink Whale" option in the menu (or the map) returns you to it anytime after unlock.
+- **Fast travel:** from the whale you can go to **any level you've already unlocked**, to replay it, beat extra content and earn extra stats.
+- **Inside the whale:** side quests; fight little **starfish** and other creatures to level up weapons and gear.
+- **Forge table:** forge items and add stats to weapons and gear, and make them **more durable** so they need less repair.
+- **Magic Book:** unlocks once **all gear is level 30 at the same time**. Use it to raise stats or increase weapon and gear durability.
+- **Look never changes:** leveling and forging change stats only; LIL SYNN's costume stays exactly the same.
+- **Currency:** a new in-game currency pays for repairs, forging and upgrades. ❓ **Name: Jarred is choosing it.**
+- This replaces the earlier "Dreaming Whale" idea as the whale's main role (the whale is pink).
