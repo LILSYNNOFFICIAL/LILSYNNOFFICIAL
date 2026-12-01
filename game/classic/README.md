@@ -2,19 +2,22 @@
 
 ## Training (Level 0)
 
-A short, hand-made Neon Playground run before Level 1. Shadow Man gives one prompt at a time, and the next prompt appears once the player has done the current one:
+A short, hand-made Neon Playground run before Level 1. Shadow Man stands beside each station and gives one prompt at a time; the next prompt appears once the player has done the current one. A purple light column marks where the current lesson happens.
 
 1. Move (WASD / arrows, or the left thumb on touch)
 2. Look (drag to turn the camera, mouse wheel to zoom)
 3. Jump onto a platform
-4. Double jump
-5. Dash
-6. Collect 3 broken hearts
-7. Follow the cat to a hidden kitten (cat token)
-8. Cross a shadow pool on the platforms (hazard)
-9. Break a wisp (dash into it or stomp it) to open the gate
-10. Pause and resume (Esc / P, or the II button)
-11. Step into the portal
+4. Double jump onto the tall block
+5. Climb a ledge (jump at the wall and keep pushing toward it)
+6. Dash (jump + air-dash across a shadow strip)
+7. Collect 3 broken hearts
+8. Follow the cat to a hidden kitten (cat token)
+9. Cross a shadow pool on the platforms, including a moving one (hazard)
+10. Pass a checkpoint lamp (green hearts mend a crack)
+11. Monkey bars over a second pool
+12. Break a wisp (dash into it or stomp it) to open the gate
+13. Pause and resume (Esc / P, or the II button)
+14. Step into the portal
 
 - On a fresh save, PLAY offers the training first (TRAIN or SKIP TRAINING). Players who already have progress go straight to their level.
 - You can replay it any time with **TRAINING** on the main menu.
@@ -56,3 +59,15 @@ lilsynn.classicCleared = {"cleared":true,"at":"<ISO date>","tokens":<cat tokens>
 The ending screen then shows: "Something waits for you at the start of Road To Her." Road To Her reads the key to play its secret opening cut-scene.
 
 The key is **not** written if any of these are true: ROSIE or BOSS MASTER was ever used, a gameplay cheat is on (GOD MODE, INFINITE HEARTS, SHADOW MAN, CELLO, LIL SYNN), or the URL has `?dev=1` or `?level=`.
+
+## Pause menu
+
+Esc or P (or the round II button, top right, thumb-sized on touch) pauses. The pause menu has Resume, Mute, Restart Level, Level Select and **Main Menu**. Main Menu stops the music and gameplay, clears input, and rebuilds the title backdrop with the same renderer and loop (no duplicate canvases or listeners).
+
+## Worlds look different
+
+Each world has its own style in `decor.js` (`STYLES`), on top of the sky/fog/light settings in `themes.js`: platform material, ground texture, side walls, what the "gap" hazard is (shadow pool, toxic paint, hot tar, live puddle, lava, corrupted data), wisp shape and color, heart glow, drifting particles, and signature set pieces (carousels, graffiti and fire escapes, water towers and billboards, palms and towers, neon shop signs and lightning, statues and crystals under a cave ceiling, vinyl records and server racks, ringed planets and crystal spires, monoliths and vortex rings).
+
+## three.js
+
+three.js r160 is self-hosted under `vendor/three/` (no CDN). The import map in `index.html` points `three` and `three/addons/` there. If you add a new addon import, copy that file (and its relative imports) from the three@0.160.0 package into the same path under `vendor/three/examples/jsm/`.

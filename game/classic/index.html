@@ -14,8 +14,8 @@
 <link rel="stylesheet" href="/game/classic/game.css">
 <script type="importmap">
 { "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  "three": "/game/classic/vendor/three/build/three.module.js",
+  "three/addons/": "/game/classic/vendor/three/examples/jsm/"
 } }
 </script>
 </head>
@@ -61,9 +61,9 @@
     <button id="btnTrain">TRAINING</button>
     <div id="loadMsg" class="small">Loading the playground…</div>
     <div class="controls desk">
-      <span><kbd>WASD</kbd>/<kbd>arrows</kbd> move</span><span><kbd>Space</kbd> jump ×2</span><span><kbd>Shift</kbd> dash</span><span>drag: camera</span><span><kbd>Esc</kbd> pause · <kbd>M</kbd> mute · <kbd>F</kbd> fullscreen</span>
+      <span><kbd>WASD</kbd>/<kbd>arrows</kbd> move</span><span><kbd>Space</kbd> jump ×2</span><span><kbd>Shift</kbd> dash</span><span>drag: camera</span><span><kbd>Esc</kbd>/<kbd>P</kbd> pause · <kbd>M</kbd> mute · <kbd>F</kbd> fullscreen</span>
     </div>
-    <div class="controls mob">Left thumb: move · right side: drag to look · JUMP / DASH buttons</div>
+    <div class="controls mob">Left thumb: move · right side: drag to look · JUMP / DASH buttons · II (top right) pauses</div>
     <div class="small dim">Dash or stomp the wisps. Jump into monkey bars to grab them. Jump at a ledge to climb it.</div>
   </div>
   <button id="codeTap" aria-label="Secret codes">✦</button>
@@ -123,6 +123,7 @@
     <button id="btnMute2">MUTE MUSIC</button>
     <button id="btnRestart">RESTART LEVEL</button>
     <button id="btnToSelect">LEVEL SELECT</button>
+    <button id="btnMainMenu">MAIN MENU</button>
     <a class="small dim" href="/">← back to lilsynn.com</a>
   </div>
 </div>

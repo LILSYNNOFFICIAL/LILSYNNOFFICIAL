@@ -104,3 +104,14 @@ body.touch .deskOnly { display:none; }
 #codeMsg { min-height:3em; max-width:86cqw; }
 #codeMsg.ok { color:var(--yellow); } #codeMsg.err { color:#ffb0d0; }
 #tCello { right:calc(7% + 100px); bottom:calc(12% + 10px + env(safe-area-inset-bottom)); width:62px; height:62px; font-size:22px; border-color:#ff7ad9; }
+/* on-screen pause: thumb-sized on touch, top-right corner, clear of the bottom JUMP/DASH controls */
+#btnPause { font-weight:900; border-color:var(--cyan); box-shadow:0 0 12px rgba(41,224,255,.55); }
+body.touch .topBtns { top:max(10px, env(safe-area-inset-top)); right:max(10px, env(safe-area-inset-right)); gap:8px; align-items:center; }
+body.touch .topBtns button { min-width:44px; min-height:44px; font-size:19px; }
+body.touch #btnPause { width:58px; height:58px; min-width:58px; border-radius:50%; font-size:22px; letter-spacing:-.05em; padding:0; background:rgba(20,8,36,.82); touch-action:manipulation; }
+body.touch #hearts { top:calc(max(10px, env(safe-area-inset-top)) + 70px); }
+body.touch #health { max-width:48cqw; }
+body.touch #boss { top:calc(max(10px, env(safe-area-inset-top)) + 112px); }
+body.touch #train { top:calc(max(14px, env(safe-area-inset-top)) + 128px); }
+#pause .cardInner button { min-width:min(260px, 70cqw); }
+body.touch #catHint, body.touch #mission { max-width:52cqw; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }

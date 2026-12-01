@@ -213,7 +213,7 @@ function applyTheme(theme) {
   if (scene.environment) scene.environment.dispose();
   scene.environment = pmrem.fromScene(envScene, 0.02).texture; s2.geometry.dispose(); s2.material.dispose();
 }
-function loadLevel(n) {
+function loadLevel(n, opts = {}) {
   n = n === 0 ? 0 : THREE.MathUtils.clamp(n | 0, 1, TOTAL_LEVELS);
   if (L) L.dispose(); if (boss) { boss.dispose(); boss = null; }
   parts.splice(0).forEach(p => scene.remove(p.s)); pings.splice(0).forEach(p => scene.remove(p.s));
@@ -232,7 +232,8 @@ function loadLevel(n) {
   $('boss').classList.add('hidden'); $('keys').textContent = '';
   updateMissionHUD();
   // girl, Shadow Man and boss
-  shadow.root.visible = !!L.arena; girl.root.visible = !!L.arena; shadow.root.scale.setScalar(1.35);
+  shadow.root.visible = !!L.arena || n === 0; girl.root.visible = !!L.arena; shadow.root.scale.setScalar(n === 0 ? 1.15 : 1.35);
+  TR.beacon.visible = false; if (n === 0) trainingPlaceShadow(true);
   shadow.shadow && shadow.shadow.emissive.set(0x0a0016);
   if (L.arena) {
     girl.root.position.copy(L.arena.cagePos); girl.root.rotation.set(0, 0, 0);
@@ -240,7 +241,7 @@ function loadLevel(n) {
     boss = new Boss(scene, shadow, cfg, L.arena, bossCtx);
     $('bossName').textContent = n === 1 ? 'SHADOW MAN' : (story().worlds[worldOf(n)].bossName || 'SHADOW MAN');
   }
-  music(L.arena && n !== 1 ? (theme.music || 'a') : (theme.music || 'a'));
+  if (!opts.silent) music(theme.music || 'a');
 }
 function updateMissionHUD() {
   if (!L) return; const m = L.mission; const tpl = story().catMissions[m.type] || '{n}';
@@ -291,6 +292,19 @@ $('btnMute').onclick = () => setMuted(!AU.muted);
 $('btnMute2').onclick = () => setMuted(!AU.muted);
 $('btnRestart').onclick = () => { hideCards(); startLevel(G.n); };
 $('btnToSelect').onclick = () => openSelect();
+$('btnMainMenu').onclick = () => goMainMenu();
+// Pause → Main Menu: stop audio and gameplay, reset per-run state, rebuild the title backdrop. Reuses the one
+// renderer, scene and loop (nothing is re-created, so no duplicate listeners or canvases).
+function goMainMenu() {
+  hideCards(); G.after = null; G.cine = 0; W.t = 0; W.phase = 0;
+  keys.clear(); inp.jump = 0; inp.dash = 0; inp.stick.set(0, 0); stick.id = null; drag.id = null; $('stickKnob').style.transform = '';
+  $('hud').classList.add('hidden'); $('touch').classList.add('hidden'); $('train').classList.add('hidden'); $('boss').classList.add('hidden');
+  $('toast').classList.remove('on'); toastT = 0; $('catHint').textContent = '';
+  if (AU.el) { AU.el.pause(); try { AU.el.currentTime = 0; } catch (e) {} } AU.cur = '';
+  P.dashT = 0; P.hang = P.climb = null; P.knock = 0; cam.shake = 0;
+  G.state = 'title'; loadLevel(1, { silent: true }); G.state = 'title';
+  show('intro');
+}
 $('btnRetry').onclick = () => respawn();
 $('btnNext').onclick = () => { if (G.n === 0) { startLevel(1); return; } if (G.n >= TOTAL_LEVELS) { openSelect(); return; } startLevel(G.n + 1); };
 $('btnCpSelect').onclick = () => openSelect();
@@ -305,7 +319,7 @@ function togglePause(force) {
   if (G.state !== 'play' && G.state !== 'paused') return;
   const p = force !== undefined ? force : G.state === 'play';
   G.state = p ? 'paused' : 'play'; show('pause', p); show('select', false);
-  if (p && G.n === 0 && TR.i === TR.list.length - 2) TR.paused = true;
+  if (p && G.n === 0 && TR.list[TR.i] && TR.list[TR.i].key === 'pause') TR.paused = true;
   if (!p) { $('hud').classList.remove('hidden'); if (isTouch) $('touch').classList.remove('hidden'); }
   if (AU.el) { if (p) AU.el.pause(); else if (!AU.muted) AU.el.play().catch(() => {}); }
 }
@@ -477,7 +491,7 @@ function updatePlayer(dt) {
   // hazards (shadow pools) & falling
   if (P.onGround && !P.ground) {
     const inPool = L.hazards.some(z => P.pos.x > z.minX && P.pos.x < z.maxX && P.pos.z > z.minZ && P.pos.z < z.maxZ);
-    if (inPool) { const s = P.lastSafe.clone(); P.inv = 0; hurt(P.pos.clone().add(new V3(0, 0, 1))); P.pos.copy(s); P.vel.set(0, 0, 0); P.knock = 0; if (P.hp > 0) toast('The shadow pool bites! Use the platforms.', 1.6); }
+    if (inPool) { const s = P.lastSafe.clone(); P.inv = 0; hurt(P.pos.clone().add(new V3(0, 0, 1))); P.pos.copy(s); P.vel.set(0, 0, 0); P.knock = 0; if (P.hp > 0) toast(L.hazardMsg || 'The shadow pool bites! Use the platforms.', 1.6); }
     else P.lastSafe.copy(P.pos);
   } else if (P.onGround && !(P.ground.mover || P.ground.ramp)) P.lastSafe.copy(P.pos);
   if (P.pos.y < L.killY) fellOff();
@@ -740,29 +754,53 @@ function frame() {
 applyCatCheats();
 
 // ---------------- training (Level 0) ----------------
-const TR = { i: 0, t: 0, yaw0: 0, dist0: 0, paused: false, early: false, list: [
-  { line: 'Before you chase me, prove you can walk.', desk: 'WASD / arrow keys to move', touch: 'Left thumb: drag to move', done: () => P.pos.z < 3.5 },
-  { line: "Look around. I'm never where you expect.", desk: 'Drag with the mouse to turn the camera · wheel to zoom', touch: 'Drag on the right side of the screen to look', done: () => Math.abs(cam.yaw - TR.yaw0) > 0.7 || Math.abs(cam.dist - TR.dist0) > 1.2 },
-  { line: "The ground won't always hold you. Get up on the light.", desk: 'Space to jump onto the platform', touch: 'Tap JUMP to get onto the platform', done: () => P.onGround && P.pos.y > 1.0 },
-  { line: 'Once is hesitation. Twice is a decision.', desk: 'Press Space again in mid-air to double jump', touch: 'Tap JUMP again in mid-air to double jump', done: () => P.jumps === 2 },
-  { line: "When the dark closes in, don't walk. Cut through it.", desk: 'Shift to dash', touch: 'Tap DASH', done: () => P.dashT > 0 },
-  { line: 'Pick up the pieces. Somebody dropped them.', desk: 'Collect the 3 broken hearts ahead', done: () => P.hearts >= 3 },
-  { line: 'The cat hunts what you miss. Follow where it looks.', desk: "Follow the cat's hint to the hidden kitten (cat token)", done: () => L.mission.got >= 1 },
-  { line: 'That pool is mine. Touch it and it takes a piece of you.', desk: 'Cross the shadow pool on the platforms', done: () => P.pos.z < -31 && P.onGround },
-  { line: "My wisps don't bleed. Break them anyway.", desk: 'Dash into the wisp, or land on it, to open the gate', touch: 'DASH into the wisp, or land on it, to open the gate', done: () => L.wisps.every(w => !w.alive) },
-  { line: 'Even I let you breathe. Once.', desk: 'Press Esc or P to pause, then resume', touch: 'Tap II to pause, then resume', done: () => TR.paused },
-  { line: 'Go on. The real playground is waiting. So am I.', desk: 'Step into the portal', done: () => false },
+const TR = { i: 0, t: 0, yaw0: 0, dist0: 0, paused: false, early: false, hung: false, climbed: false, smAt: new V3(), list: [
+  { key: 'move', line: 'Before you chase me, prove you can walk.', desk: 'WASD / arrow keys to move', touch: 'Left thumb: drag to move', at: [0, 0, 3], sm: [6, 6], done: () => P.pos.z < 3.5 },
+  { key: 'look', line: "Look around. I'm never where you expect.", desk: 'Drag with the mouse to turn the camera · wheel to zoom', touch: 'Drag on the right side of the screen to look', sm: [-7, 10], done: () => Math.abs(cam.yaw - TR.yaw0) > 0.7 || Math.abs(cam.dist - TR.dist0) > 1.2 },
+  { key: 'jump', line: "The ground won't always hold you. Get up on the light.", desk: 'Space to jump onto the platform', touch: 'Tap JUMP to get onto the platform', at: [0, 1.1, -1], sm: [5, -2], done: () => P.onGround && P.pos.y > 1.0 },
+  { key: 'djump', line: 'Once is hesitation. Twice is a decision.', desk: 'Jump, then press Space again in mid-air to double jump onto the tall block', touch: 'Tap JUMP, then JUMP again in mid-air: get on the tall block', at: [0, 2.7, -7], sm: [-5, -6], done: () => P.jumps === 2 || (P.onGround && P.pos.y > 2.5) },
+  { key: 'ledge', line: 'Walls are only walls until you climb them.', desk: 'Jump at the wall and keep pushing toward it to grab the ledge and climb', touch: 'JUMP at the wall and keep the stick pushed toward it to climb', at: [0, 3.0, -12.5], sm: [6, -10], done: () => !!P.climb || TR.climbed || P.pos.z < -13.6 },
+  { key: 'dash', line: "When the dark closes in, don't walk. Cut through it.", desk: 'Shift to dash · jump, then dash in mid-air to cross the strip', touch: 'Tap DASH · JUMP, then DASH in mid-air to cross the strip', at: [0, 0, -18.5], sm: [-6, -15], done: () => P.dashT > 0 },
+  { key: 'hearts', line: 'Pick up the pieces. Somebody dropped them.', desk: 'Collect the 3 broken hearts ahead (every 5 in a level mends a crack)', at: [0, 1, -27], sm: [6, -24], done: () => P.hearts >= 3 },
+  { key: 'cat', line: 'The cat hunts what you miss. Follow where it looks.', desk: "Follow the cat's hint (top left) to the hidden kitten: a cat token", sm: [-5, -24], done: () => L.mission.got >= 1 },
+  { key: 'pool', line: 'That pool is mine. Touch it and it takes a piece of you.', desk: 'Cross the shadow pool on the platforms (one of them moves: ride it)', at: [0, 1.8, -42], sm: [7, -32], done: () => P.pos.z < -48 && P.onGround && P.pos.y < 0.2 },
+  { key: 'checkpoint', line: 'Even falling has a place to start again.', desk: 'Pass the checkpoint lamp. Green hearts mend a crack', at: [-4, 0, -50], sm: [-7, -48], min: 2.2, done: () => G.cpIndex >= 0 },
+  { key: 'bars', line: 'Hang on. Hands first, fear second.', desk: 'From the high platform, jump up into the monkey bars, move along them, jump or drop off the end', touch: 'From the high platform, JUMP into the monkey bars, move along, JUMP off the end', at: [0, 4.2, -61], sm: [6, -55], done: () => TR.hung && P.pos.z < -66 && P.onGround || P.pos.z < -68.5 },
+  { key: 'wisp', line: "My wisps don't bleed. Break them anyway.", desk: 'Dash into the wisp, or land on it, to open the gate', touch: 'DASH into the wisp, or land on it, to open the gate', at: [0, 1, -72], sm: [-6, -70], done: () => L.wisps.every(w => !w.alive) },
+  { key: 'pause', line: 'Even I let you breathe. Once.', desk: 'Press Esc or P (or the II button) to pause, then resume', touch: 'Tap the II button (top right) to pause, then resume', sm: [6, -78], done: () => TR.paused },
+  { key: 'portal', line: 'Go on. The real playground is waiting. So am I.', desk: 'Step into the portal', at: [0, 0, -84], sm: [-4, -87], done: () => false },
 ] };
+// objective beacon: a soft column of light over the current lesson's target
+TR.beacon = (() => {
+  const g = new THREE.Group();
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 9, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0x9a4dff, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+  beam.position.y = 4.5; g.add(beam);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.8, 0.05, 6, 32), new THREE.MeshBasicMaterial({ color: 0xff2fa8 })); ring.rotation.x = Math.PI / 2; ring.position.y = 0.08; g.add(ring);
+  g.userData.ring = ring; g.visible = false; scene.add(g); return g;
+})();
+function trainingPlaceShadow(instant) {
+  const s = TR.list[TR.i]; if (!s || !s.sm) return;
+  const to = new V3(s.sm[0], 0, s.sm[1]);
+  if (!instant) { burst(shadow.root.position.clone().setY(1.5), 0x5a1aa8, 14, 3, 0.5, 0.8); burst(to.clone().setY(1.5), 0x9a4dff, 14, 3, 0.5, 0.8); }
+  TR.smAt.copy(to); shadow.root.position.copy(to);
+}
 function trainingShow() {
   const s = TR.list[TR.i]; $('trainLine').textContent = s.line; $('trainHint').textContent = (isTouch && s.touch) || s.desk;
   const el = $('train'); el.classList.remove('hidden', 'pop'); void el.offsetWidth; el.classList.add('pop');
+  if (s.at) { TR.beacon.position.set(s.at[0], s.at[1], s.at[2]); TR.beacon.visible = true; } else TR.beacon.visible = false;
 }
-function trainingStart() { TR.i = 0; TR.t = 0; TR.paused = false; TR.early = false; TR.yaw0 = 0; TR.dist0 = cam.dist; trainingShow(); }
+function trainingStart() { TR.i = 0; TR.t = 0; TR.paused = false; TR.early = false; TR.hung = false; TR.climbed = false; TR.yaw0 = 0; TR.dist0 = cam.dist; trainingShow(); trainingPlaceShadow(true); }
 const trainingReady = () => TR.i >= TR.list.length - 1;
 function updateTraining(dt) {
   TR.t += dt; const s = TR.list[TR.i];
-  if (!trainingReady() && TR.t > 0.6 && s.done()) { TR.i++; TR.t = 0; TR.yaw0 = cam.yaw; TR.dist0 = cam.dist; sfx('gate'); trainingShow(); }
+  if (P.hang) TR.hung = true; if (P.climb) TR.climbed = true;
+  if (!trainingReady() && TR.t > (s.min || 0.6) && s.done()) { TR.i++; TR.t = 0; TR.yaw0 = cam.yaw; TR.dist0 = cam.dist; sfx('gate'); trainingShow(); trainingPlaceShadow(false); }
   if (!trainingReady() && L.exit && Math.hypot(P.pos.x - L.exit.pos.x, P.pos.z - L.exit.pos.z) < 1.8 && !TR.early) { TR.early = true; toast('Not yet. Finish the lesson.', 1.6); }
+  // Shadow Man watches from the side of each station
+  const to = P.pos.clone().sub(shadow.root.position); shadow.root.rotation.y = Math.atan2(to.x, to.z);
+  shadow.root.position.y = TR.smAt.y + Math.sin(G.time * 1.2) * 0.08;
+  shadow.animate(G.time, dt, { mode: 'idle', speed: 0 });
+  if (TR.beacon.visible) { TR.beacon.userData.ring.scale.setScalar(1 + Math.sin(G.time * 4) * 0.15); TR.beacon.rotation.y += dt; }
 }
 
 // ---------------- secret codes (main menu only) ----------------
@@ -841,4 +879,4 @@ assetsReady.then(() => {
 frame();
 
 // test / screenshot hooks (harmless in production)
-window.__LSBH = { G, P, get B() { return boss; }, get L() { return L; }, Q, SAVE: () => SAVEDATA, startLevel, loadLevel, levelComplete, cam };
+window.__LSBH = { trainingGoto: (i) => { TR.i = i; TR.t = 0; trainingShow(); trainingPlaceShadow(false); }, G, P, get B() { return boss; }, get L() { return L; }, Q, SAVE: () => SAVEDATA, startLevel, loadLevel, levelComplete, cam };

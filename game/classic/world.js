@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { difficulty, isBossLevel, worldOf, levelInWorld } from './themes.js';
+import { STYLES, styleTex, decorPiece, decorMats, makeAmbient, underDetail, wispGeo, SHARED_GEOS, WISP_GEOS } from './decor.js';
 
 // ---------- seeded RNG ----------
 export function mulberry32(seed) {
@@ -97,7 +98,7 @@ function brokenHeartGeos() {
   _heartGeo = [half(1), half(-1)]; return _heartGeo;
 }
 const heartMat = new THREE.MeshStandardMaterial({ color: 0xff3fa0, emissive: 0xff1a8c, emissiveIntensity: 2.2, roughness: 0.2, metalness: 0.2 });
-export function makeBrokenHeart(mat = heartMat, glowCol = 0xff3fa0) {
+export function makeBrokenHeart(mat = heartMat, glowCol = 0xff3fa0) { // glow color is tinted per world
   const [r, l] = brokenHeartGeos(); const g = new THREE.Group();
   const a = new THREE.Mesh(r, mat), b = new THREE.Mesh(l, mat);
   a.position.x = 0.04; b.position.x = -0.04; a.rotation.z = -0.08; b.rotation.z = 0.08; g.add(a, b);
@@ -153,14 +154,21 @@ export function buildLevel({ scene, Q, renderer, n, theme, TEX, story }) {
   // materials (per level)
   const neonCache = {};
   const neon = (c, i = 2.5) => neonCache[c + '_' + i] || (neonCache[c + '_' + i] = new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: i, roughness: 0.3 }));
-  const platMat = new THREE.MeshStandardMaterial({ color: TEX.metal ? 0x4a3a5c : 0x151022, roughness: 0.35, metalness: 0.3, map: TEX.metal || null });
-  if (TEX.metal) { TEX.metal.wrapS = TEX.metal.wrapT = THREE.RepeatWrapping; TEX.metal.colorSpace = THREE.SRGBColorSpace; }
-  const wallTex = theme.wall === 'brick' && TEX.brick ? TEX.brick : procWallTexture(theme.wall || 'brick');
+  // per-world look (decor.js): every world has its own platform, floor, wall, hazard, wisp and ambient treatment
+  const ST = STYLES[theme.decor === 'city' ? 'sunset' : theme.decor] || STYLES.playground; L.style = ST;
+  for (const k of ['metal', 'rubber', 'asphalt', 'brick']) if (TEX[k]) { TEX[k].wrapS = TEX[k].wrapT = THREE.RepeatWrapping; TEX[k].colorSpace = THREE.SRGBColorSpace; }
+  const styleMat = (o) => {
+    const tex = styleTex(o.tex, TEX);
+    return new THREE.MeshStandardMaterial({ color: o.color ?? 0xffffff, roughness: o.rough ?? 0.5, metalness: o.metal ?? 0.2, map: tex, emissive: o.emissive ?? 0x000000, emissiveIntensity: o.ei ?? 1, emissiveMap: o.emap ? tex : null, flatShading: !!o.flat, transparent: o.opacity !== undefined, opacity: o.opacity ?? 1 });
+  };
+  const platMat = styleMat(ST.plat);
+  const wallTex = ST.wall ? (styleTex(ST.wall.tex, TEX) || procWallTexture(theme.wall || 'brick')) : procWallTexture(theme.wall || 'brick');
   wallTex.wrapS = wallTex.wrapT = THREE.RepeatWrapping; wallTex.colorSpace = THREE.SRGBColorSpace;
-  const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.85, color: theme.wall === 'brick' ? 0xffffff : 0xb0b0b8 });
-  const floorMat = new THREE.MeshStandardMaterial({ color: theme.groundTint, roughness: 0.45, metalness: 0.2, map: TEX.rubber || null });
-  if (TEX.rubber) { TEX.rubber.wrapS = TEX.rubber.wrapT = THREE.RepeatWrapping; TEX.rubber.colorSpace = THREE.SRGBColorSpace; }
-  const buildingMat = new THREE.MeshStandardMaterial({ color: 0x1a1420, roughness: 0.8, emissive: 0x0a0610, emissiveIntensity: 1 });
+  const wallAlpha = !!(ST.wall && ST.wall.alpha);
+  const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.85, color: ST.wall ? ST.wall.color : 0xb0b0b8, transparent: wallAlpha, alphaTest: wallAlpha ? 0.3 : 0, side: wallAlpha ? THREE.DoubleSide : THREE.FrontSide });
+  const floorMat = ST.floor ? styleMat(ST.floor) : new THREE.MeshStandardMaterial({ color: theme.groundTint, roughness: 0.45, metalness: 0.2, map: TEX.rubber || null });
+  const M = decorMats(theme); L.decorMats = M;
+  const buildingMat = M.building;
   L.cageMat = new THREE.MeshStandardMaterial({ color: 0x05000a, emissive: 0x4a0a90, emissiveIntensity: 1.4, roughness: 0.4 });
 
   // ---------------- builder API ----------------
@@ -173,8 +181,14 @@ export function buildLevel({ scene, Q, renderer, n, theme, TEX, story }) {
     if (solid) L.colliders.push({ min: new THREE.Vector3(x - w / 2, y, z - dd / 2), max: new THREE.Vector3(x + w / 2, y + h, z + dd / 2), mesh: m });
     return m;
   };
-  api.trim = (x, top, z, w, dd, c) => { const t = new THREE.Mesh(UNIT, neon(c, 2.2)); t.scale.set(w + 0.06, 0.06, dd + 0.06); t.position.set(x, top - 0.02, z); return add(t); };
-  api.plat = (x, top, z, w, dd, c = pal[0], h = 0.4) => { const m = api.box(x, top - h, z, w, h, dd); api.trim(x, top, z, w, dd, c); return m; };
+  api.trim = (x, top, z, w, dd, c) => {
+    if (w * dd > 12) { // big tops (walls, wide blocks): neon edge outline, so bloom doesn't wash out the screen
+      const em = neon(c, ST.trim); let last;
+      for (const [ex, ez, sw, sd] of [[x, z - dd / 2, w + 0.06, 0.1], [x, z + dd / 2, w + 0.06, 0.1], [x - w / 2, z, 0.1, dd], [x + w / 2, z, 0.1, dd]]) { last = new THREE.Mesh(UNIT, em); last.scale.set(sw, 0.07, sd); last.position.set(ex, top - 0.02, ez); add(last); }
+      return last;
+    }
+    const t = new THREE.Mesh(UNIT, neon(c, ST.trim)); t.scale.set(w + 0.06, 0.06, dd + 0.06); t.position.set(x, top - 0.02, z); return add(t); };
+  api.plat = (x, top, z, w, dd, c = pal[0], h = 0.4) => { const m = api.box(x, top - h, z, w, h, dd); api.trim(x, top, z, w, dd, c); if (!Q.low || rng() < 0.5) underDetail(api, ST.under, x, top, z, w, dd, h, add, M); return m; };
   api.tube = (a, b, r, mat) => {
     const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b); const len = va.distanceTo(vb);
     const m = new THREE.Mesh(CYL, mat); m.scale.set(r, len, r); m.position.copy(va).add(vb).multiplyScalar(0.5);
@@ -185,8 +199,11 @@ export function buildLevel({ scene, Q, renderer, n, theme, TEX, story }) {
   api.floor = (x0, x1, z0, z1) => {
     if (theme.ground !== 'void') return;
     const w = x1 - x0, dd = Math.abs(z1 - z0), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, depth = theme.floorDepth || 0.7;
-    api.box(cx, -depth, cz, w, depth, dd, theme.decor === 'rooftops' ? buildingMat : floorMat);
-    api.trim(cx, 0.0, cz, w, dd, pal[1]);
+    api.box(cx, -depth, cz, w, depth, dd, floorMat);
+    if (theme.decor === 'rooftops') { const b = new THREE.Mesh(UNIT, buildingMat); b.scale.set(w, 24, dd); b.position.set(cx, -depth - 12, cz); add(b); }
+    // neon edge outline only (a full neon slab would turn the whole floor into a bloom white-out)
+    const em = neon(pal[1], ST.trim);
+    for (const [ex, ez, sw, sd] of [[cx, cz - dd / 2, w, 0.12], [cx, cz + dd / 2, w, 0.12], [cx - w / 2, cz, 0.12, dd], [cx + w / 2, cz, 0.12, dd]]) { const e = new THREE.Mesh(UNIT, em); e.scale.set(sw, 0.08, sd); e.position.set(ex, 0.0, ez); add(e); }
     if (theme.decor === 'rooftops' && Q && !Q.low) { // windows on building sides
       for (let i = 0; i < 6; i++) { const wy = -2 - i * 4; const wm = new THREE.Mesh(UNIT, neon(i % 2 ? 0xffd27a : 0xff9ac0, 1.2)); wm.scale.set(w * 0.8, 0.5, 0.05); wm.position.set(cx, wy, Math.max(z0, z1) + 0.03); add(wm); }
     }
@@ -195,21 +212,35 @@ export function buildLevel({ scene, Q, renderer, n, theme, TEX, story }) {
   api.hazard = (x0, x1, z0, z1) => {
     if (theme.ground === 'void') return;
     const w = x1 - x0, dd = Math.abs(z1 - z0);
-    const pool = new THREE.Mesh(new THREE.PlaneGeometry(w, dd), new THREE.MeshStandardMaterial({ color: 0x220040, emissive: 0x5a1aa8, emissiveIntensity: 0.7, roughness: 0.05, metalness: 0.5, transparent: true, opacity: 0.88 }));
+    const pool = new THREE.Mesh(new THREE.PlaneGeometry(w, dd), hazardMat);
     pool.rotation.x = -Math.PI / 2; pool.position.set((x0 + x1) / 2, 0.02, (z0 + z1) / 2); add(pool);
+    if (HZ.spark || HZ.grid) { // live sparks / corrupted grid lines skating over the surface
+      const lm = neon(HZ.emissive, 3); const n = Math.max(2, Math.round(dd / 4));
+      for (let i = 0; i < n; i++) { const ln = new THREE.Mesh(UNIT, lm); ln.scale.set(HZ.grid ? w : 0.06, 0.02, HZ.grid ? 0.06 : 0.6); const zz = Math.min(z0, z1) + (i + 0.5) * dd / n; ln.position.set(x0 + rng() * w, 0.05, zz); add(ln); const ph = rng() * 6;
+        L.anims.push(t => { if (HZ.grid) { ln.position.z = Math.min(z0, z1) + ((zz - Math.min(z0, z1) + t * 1.5) % dd); } else { ln.position.x = x0 + ((Math.sin(t * 2.3 + ph) * 0.5 + 0.5) * w); ln.visible = Math.sin(t * 17 + ph) > -0.2; } }); }
+    }
     L.hazards.push({ minX: x0, maxX: x1, minZ: Math.min(z0, z1), maxZ: Math.max(z0, z1) });
   };
+  const HZ = ST.hazard || STYLES.playground.hazard; L.hazardMsg = HZ.msg;
+  const hazardMat = new THREE.MeshStandardMaterial({ color: HZ.color, emissive: HZ.emissive, emissiveIntensity: HZ.ei, roughness: 0.05, metalness: 0.5, transparent: true, opacity: 0.88 });
+  L.anims.push(t => { hazardMat.emissiveIntensity = HZ.ei * (0.8 + Math.sin(t * 2.2) * 0.2); });
+  const WS = ST.wisp; const heartGlow = ST.heart.glow;
+  const wispCoreMat = new THREE.MeshStandardMaterial({ color: WS.core, emissive: WS.emissive, emissiveIntensity: 2.4, roughness: 0.2, flatShading: true });
   api.heartSlot = (x, y, z, w = 1) => L.heartSlots.push({ p: new THREE.Vector3(x, y, z), w });
   api.hiddenSlot = (x, y, z) => { if (theme.ground === 'void' && y <= 0.01) api.plat(x, 0, z, 2, 2, pal[3]); L.hiddenSlots.push(new THREE.Vector3(x, y, z)); };
-  api.heart = (x, y, z) => { const h = makeBrokenHeart(); h.position.set(x, y, z); add(h); L.hearts.push({ obj: h, base: y, taken: false }); };
+  api.heart = (x, y, z) => { const h = makeBrokenHeart(heartMat, heartGlow); h.position.set(x, y, z); add(h); L.hearts.push({ obj: h, base: y, taken: false }); };
   api.wisp = (x, y, z, r = 1.5, speed = 1, arena = null) => {
     const g = new THREE.Group();
-    const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.32, 1), new THREE.MeshStandardMaterial({ color: 0x1a0030, emissive: 0x7a2bff, emissiveIntensity: 2.4, roughness: 0.2, flatShading: true }));
+    const core = new THREE.Mesh(wispGeo(WS.geo), wispCoreMat);
     const spark = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: 0x9a4dff, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending })); halo.scale.setScalar(2);
-    const face = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.wisp || null, transparent: true, depthWrite: false, opacity: TEX.wisp ? 1 : 0 })); face.scale.setScalar(1.5);
-    if (TEX.wisp) core.scale.setScalar(0.55);
-    g.add(core, spark, halo, face); g.position.set(x, y, z); add(g);
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: WS.halo, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending })); halo.scale.setScalar(2);
+    const useFace = WS.face && TEX.wisp;
+    const face = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.wisp || null, color: WS.face ? 0xffffff : WS.halo, transparent: true, depthWrite: false, opacity: useFace ? 1 : 0 })); face.scale.setScalar(1.5);
+    if (useFace) core.scale.setScalar(0.55);
+    g.add(core, spark, halo, face);
+    if (WS.drip) { const dr = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.35, 5), wispCoreMat); dr.rotation.x = Math.PI; dr.position.y = -0.42; g.add(dr); }
+    if (WS.glitch) { const sh = new THREE.Mesh(UNIT, new THREE.MeshBasicMaterial({ color: WS.halo, wireframe: true })); sh.scale.setScalar(0.7); g.add(sh); L.anims.push(t => { sh.visible = Math.sin(t * 23 + x) > 0.3; sh.position.x = Math.sin(t * 40) * 0.08; }); }
+    g.position.set(x, y, z); add(g);
     const w = { obj: g, core, spark, face, home: new THREE.Vector3(x, y, z), r, speed, phase: rng() * 6, alive: true, dying: 0, arena };
     L.wisps.push(w); return w;
   };
@@ -282,8 +313,8 @@ export function buildLevel({ scene, Q, renderer, n, theme, TEX, story }) {
   const wallMats = {};
   const wallMatFor = (len) => { const k = Math.max(1, Math.round(len / 5)); if (!wallMats[k]) { const t = wallTex.clone(); t.needsUpdate = true; t.repeat.set(k, 1.25); wallMats[k] = new THREE.MeshStandardMaterial({ map: t, roughness: 0.85, color: wallMat.color }); } return wallMats[k]; };
   api.wallMat = (len) => wallMatFor(len);
-  api.decor = (z0, z1) => decorate(api, theme, z0, z1, add, neon, buildingMat, Q);
-  api.arena = (cz, radius = 19) => buildArena(api, add, neon, cz, radius, floorMat, theme);
+  api.decor = (z0, z1) => decorate(api, theme, z0, z1, add, neon, M, Q);
+  api.arena = (cz, radius = 19) => buildArena(api, add, neon, cz, radius, floorMat, theme, ST);
 
   // ---------------- content ----------------
   if (n === 0) training(api);
@@ -310,19 +341,29 @@ export function buildLevel({ scene, Q, renderer, n, theme, TEX, story }) {
   const zLen = L.maxZ - L.minZ + 60, zMid = (L.maxZ + L.minZ) / 2;
   if (theme.ground !== 'void') {
     const gw = 60;
-    if (Q.reflections) {
+    const GR = ST.ground || {}; const reflect = Q.reflections && GR.reflect;
+    if (reflect) {
       const refl = new Reflector(new THREE.PlaneGeometry(gw, zLen), { textureWidth: 512, textureHeight: 512, color: 0x55556a });
       refl.rotation.x = -Math.PI / 2; refl.position.set(0, -0.005, zMid); add(refl); L.reflector = refl;
     }
-    const gm = new THREE.MeshStandardMaterial({ color: theme.groundTint, roughness: 0.25, metalness: 0.6, envMapIntensity: 1.2, transparent: !!Q.reflections, opacity: Q.reflections ? 0.8 : 1 });
-    if (TEX.asphalt) { const t = TEX.asphalt.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(gw / 5, zLen / 5); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; gm.map = t; }
+    const gm = new THREE.MeshStandardMaterial({ color: GR.tint ?? theme.groundTint, roughness: GR.rough ?? 0.25, metalness: GR.metal ?? 0.6, envMapIntensity: 1.2, transparent: !!reflect, opacity: reflect ? 0.8 : 1 });
+    const gtex = styleTex(GR.tex || 'asphalt', TEX);
+    if (gtex) { const t = gtex.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; const rp = GR.rep || 5; t.repeat.set(gw / rp, zLen / rp); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; gm.map = t; }
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(gw, zLen), gm); ground.rotation.x = -Math.PI / 2; ground.position.set(0, 0, zMid); ground.receiveShadow = true; add(ground);
     L.groundMat = gm;
   }
   // a few point lights along the level
   const nl = Q.low ? 2 : 4;
-  for (let i = 0; i < nl; i++) { const l = new THREE.PointLight(pal[i % pal.length], 40, 32, 2); l.position.set(0, 6, L.maxZ - (i + 0.5) * (L.maxZ - L.minZ) / nl); add(l); }
+  for (let i = 0; i < nl; i++) { const l = new THREE.PointLight(pal[i % pal.length], 40 * (ST.lights ?? 1), 32, 2); l.position.set(0, 6, L.maxZ - (i + 0.5) * (L.maxZ - L.minZ) / nl); add(l); }
   if (theme.rain) L.rain = makeRain(add, Q);
+  L.ambient = makeAmbient(add, ST.ambient, Q, glowTexture());
+  if (ST.lightning) { // rain world: distant lightning flashes
+    const fl = new THREE.DirectionalLight(0xc8d8ff, 0); fl.position.set(-20, 40, (L.minZ + L.maxZ) / 2); add(fl); let next = 4;
+    L.anims.push((t, dt) => { next -= dt || 0; if (next <= 0) { next = 5 + Math.random() * 7; fl.userData.t = 0.35; } if (fl.userData.t > 0) { fl.userData.t -= dt || 0; fl.intensity = (Math.sin(fl.userData.t * 60) > 0 ? 3.5 : 0.4) * (fl.userData.t / 0.35); } else fl.intensity = 0; });
+  }
+  if (ST.ceiling) { // underground: a rock ceiling closes the cave in
+    const c = new THREE.Mesh(new THREE.PlaneGeometry(60, zLen), new THREE.MeshStandardMaterial({ color: 0x1a120c, roughness: 1, side: THREE.DoubleSide, map: styleTex('cave', TEX) })); c.rotation.x = Math.PI / 2; c.position.set(0, 15, zMid); add(c);
+  }
 
   L.update = (t, dt, camPos) => {
     for (const s of L.swings) s.piv.rotation.z = Math.sin(t * 1.6 + s.ph) * 0.45;
@@ -335,10 +376,12 @@ export function buildLevel({ scene, Q, renderer, n, theme, TEX, story }) {
     for (const g of L.gates) if (g.open && g.t < 1) { g.t = Math.min(1, g.t + dt * 1.5); g.m.position.y = 2 - g.t * 4.2; g.m.material.opacity = 0.55 * (1 - g.t); }
     for (const a of L.anims) a(t, dt);
     if (L.rain && camPos) L.rain.update(dt, camPos);
+    if (L.ambient && camPos) L.ambient.update(t, dt, camPos);
   };
   L.dispose = () => {
     scene.remove(root);
-    root.traverse(o => { if (o.geometry && o.geometry !== UNIT && o.geometry !== CYL && !(_heartGeo && _heartGeo.includes(o.geometry))) o.geometry.dispose(); });
+    const keep = new Set([UNIT, CYL, ...SHARED_GEOS, ...WISP_GEOS(), ...(_heartGeo || [])]);
+    root.traverse(o => { if (o.geometry && !keep.has(o.geometry)) o.geometry.dispose(); });
     if (L.reflector) L.reflector.dispose?.();
   };
   return L;
@@ -357,51 +400,20 @@ function makeRain(add, Q) {
 }
 
 // ---------------- decoration per theme (no colliders, outside the path) ----------------
-function decorate(api, theme, z0, z1, add, neon, buildingMat, Q) {
-  const { rng, pal } = api; const kind = theme.decor; const len = Math.abs(z1 - z0);
+function decorate(api, theme, z0, z1, add, neon, M, Q) {
+  const { rng } = api; const kind = theme.decor; const len = Math.abs(z1 - z0);
   const count = Math.max(1, Math.round(len / (Q.low ? 14 : 8)));
   for (let i = 0; i < count; i++) {
     const z = z0 - (i + rng()) * len / count, s = rng() < 0.5 ? -1 : 1, x = s * (13 + rng() * 6);
-    if (kind === 'playground') {
-      if (rng() < 0.5) { // swing frame
-        const m = neon(pal[2], 1.6); api.tube([x - 1, 0, z + 2], [x, 3.5, z + 2], 0.07, m); api.tube([x + 1, 0, z + 2], [x, 3.5, z + 2], 0.07, m); api.tube([x - 1, 0, z - 2], [x, 3.5, z - 2], 0.07, m); api.tube([x + 1, 0, z - 2], [x, 3.5, z - 2], 0.07, m); api.tube([x, 3.5, z + 2], [x, 3.5, z - 2], 0.08, neon(pal[0], 2.5));
-        const piv = new THREE.Group(); piv.position.set(x, 3.5, z); add(piv); const seat = new THREE.Mesh(UNIT, neon(pal[1], 1.8)); seat.scale.set(0.5, 0.06, 0.8); seat.position.y = -2.8; piv.add(seat);
-        for (const dz of [-0.35, 0.35]) { const c = new THREE.Mesh(CYL, new THREE.MeshStandardMaterial({ color: 0xaaaacc, metalness: 1, roughness: 0.3 })); c.scale.set(0.02, 2.8, 0.02); c.position.set(0, -1.4, dz); piv.add(c); }
-        api.L.swings.push({ piv, ph: rng() * 6 });
-      } else { const m = neon(pal[3], 1.5); api.tube([x, 0, z], [x, 2.5, z], 0.08, m); const b = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 8), neon(pal[0], 1.2)); b.position.set(x, 2.8, z); add(b); }
-    } else if (kind === 'alley' || kind === 'rain') {
-      const h = 6 + rng() * 10; const m = new THREE.Mesh(UNIT, buildingMat); m.scale.set(6, h, 6); m.position.set(s * 17, h / 2, z); add(m);
-      if (rng() < 0.6) { const sg = new THREE.Mesh(UNIT, neon(api.pick(pal), 2.6)); sg.scale.set(0.1, 0.8, 2.5); sg.position.set(s * 13.9, 3 + rng() * 3, z); add(sg); }
-      if (rng() < 0.4) { const dm = new THREE.Mesh(UNIT, new THREE.MeshStandardMaterial({ color: 0x1a3a2a, roughness: 0.6 })); dm.scale.set(1.2, 1, 2); dm.position.set(s * 12.5, 0.5, z); add(dm); }
-    } else if (kind === 'rooftops') {
-      if (rng() < 0.5) { const t = new THREE.Mesh(CYL, new THREE.MeshStandardMaterial({ color: 0x6a4a3a, roughness: 0.8 })); t.scale.set(1.2, 2, 1.2); t.position.set(x, 3 - 6, z); add(t); }
-      const h = 10 + rng() * 25; const b = new THREE.Mesh(UNIT, buildingMat); b.scale.set(8, h, 8); b.position.set(s * (20 + rng() * 10), -h / 2 + 4 * rng(), z); add(b);
-    } else if (kind === 'city') {
-      const h = 12 + rng() * 30; const b = new THREE.Mesh(UNIT, buildingMat); b.scale.set(7, h, 7); b.position.set(s * 18, h / 2, z); add(b);
-      for (let k = 0; k < 4; k++) { const w = new THREE.Mesh(UNIT, neon(k % 2 ? 0xffc070 : pal[0], 1.4)); w.scale.set(0.05, 0.6, 4); w.position.set(s * 14.47, 3 + k * (h / 5), z); add(w); }
-      if (rng() < 0.5) { api.tube([s * 12, 0, z + 3], [s * 12, 4.5, z + 3], 0.06, new THREE.MeshStandardMaterial({ color: 0x333333 })); const l = new THREE.Mesh(new THREE.SphereGeometry(0.25, 8, 6), neon(0xffc070, 2.5)); l.position.set(s * 12, 4.6, z + 3); add(l); }
-    } else if (kind === 'underground') {
-      const p = new THREE.Mesh(CYL, new THREE.MeshStandardMaterial({ color: 0x3a3028, roughness: 0.9 })); p.scale.set(0.7, 9, 0.7); p.position.set(s * 12.5, 4.5, z); add(p);
-      const fire = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 6), neon(0xff8a2a, 3)); fire.position.set(s * 11.8, 2.6, z); add(fire);
-      if (rng() < 0.4) { const st = new THREE.Mesh(new THREE.IcosahedronGeometry(0.9, 0), new THREE.MeshStandardMaterial({ color: 0x5a5040, roughness: 0.7, emissive: 0x2affd0, emissiveIntensity: 0.15, flatShading: true })); st.position.set(s * 15, 0.9, z); add(st); }
-    } else if (kind === 'archive') {
-      const sh = new THREE.Mesh(UNIT, new THREE.MeshStandardMaterial({ color: 0x1a2030, metalness: 0.6, roughness: 0.4 })); sh.scale.set(1.2, 7, 5); sh.position.set(s * 13, 3.5, z); add(sh);
-      for (let k = 0; k < 5; k++) { const rw = new THREE.Mesh(UNIT, neon(k % 2 ? pal[0] : pal[2], 1.0)); rw.scale.set(0.1, 0.25, 4.6); rw.position.set(s * 12.38, 0.8 + k * 1.3, z); add(rw); }
-    } else if (kind === 'nebula') {
-      const a = new THREE.Mesh(new THREE.IcosahedronGeometry(0.8 + rng() * 2, 0), new THREE.MeshStandardMaterial({ color: 0x3a2a5a, roughness: 0.6, emissive: api.pick(pal), emissiveIntensity: 0.25, flatShading: true }));
-      a.position.set(s * (12 + rng() * 15), -6 + rng() * 14, z); add(a); const sp = 0.2 + rng() * 0.5; api.L.anims.push(t => { a.rotation.x = t * sp; a.rotation.y = t * sp * 0.7; });
-    } else if (kind === 'portal') {
-      const r = new THREE.Mesh(new THREE.TorusGeometry(3 + rng() * 4, 0.12, 8, 48), neon(api.pick(pal), 2.2)); r.position.set(s * (14 + rng() * 10), rng() * 8, z); r.rotation.y = rng() * 3; add(r);
-      const sp = 0.2 + rng() * 0.4; api.L.anims.push(t => { r.rotation.x = t * sp; });
-    }
+    decorPiece(api, kind, x, z, s, i, add, neon, M);
   }
 }
 
 // ---------------- boss arena ----------------
-function buildArena(api, add, neon, cz, R, floorMat, theme) {
+function buildArena(api, add, neon, cz, R, floorMat, theme, ST) {
   const { L, pal } = api; const C = new THREE.Vector3(0, 0, cz);
   if (theme.ground === 'void') { const f = new THREE.Mesh(new THREE.CylinderGeometry(R + 1, R + 0.5, 1, 48), floorMat); f.position.set(0, -0.5, cz); add(f); L.colliders.push({ min: new THREE.Vector3(-R - 1, -1, cz - R - 1), max: new THREE.Vector3(R + 1, 0, cz + R + 1), mesh: f }); }
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(R + 1, 64), new THREE.MeshStandardMaterial({ color: 0x0a0614, roughness: 0.2, metalness: 0.6, transparent: true, opacity: 0.85 }));
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(R + 1, 64), new THREE.MeshStandardMaterial({ color: (ST && ST.arena) || 0x0a0614, roughness: 0.2, metalness: 0.6, transparent: true, opacity: 0.85 }));
   floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0.015, cz); floor.receiveShadow = true; add(floor);
   const ring = new THREE.Mesh(new THREE.TorusGeometry(R + 0.6, 0.12, 8, 96), neon(pal[2], 3)); ring.rotation.x = Math.PI / 2; ring.position.set(0, 0.05, cz); add(ring);
   const ring2 = new THREE.Mesh(new THREE.TorusGeometry(6, 0.06, 6, 64), neon(pal[0], 2)); ring2.rotation.x = Math.PI / 2; ring2.position.set(0, 0.04, cz); add(ring2);
@@ -488,22 +500,32 @@ function level1(api) {
 // ======================================================================
 // Level 0 (hand-made): Training. Short Neon Playground run; main.js drives Shadow Man's prompts.
 function training(api) {
+  // One station per Shadow Man lesson (main.js TR.list keeps the same order and z positions).
   const { L, pal } = api; const P = pal;
   L.maxZ = 20;
   api.box(0, 0, 16, 24, 6, 1, api.wallMat(24));
   api.sign('TRAINING', '#9a4dff', 0, 4.2, 15.45, 8, Math.PI);
-  api.sideWalls(16, -56, 11);
-  api.plat(0, 1.1, -3, 3, 3, P[1]);                       // jump
-  api.heart(-2, 1.0, -10); api.heart(2, 1.0, -13); api.heart(0, 1.0, -16); // hearts
-  api.hiddenSlot(-8, 0, -14);                              // the cat's kitten
-  api.hazard(-11, 11, -20, -30);                           // shadow pool
-  api.plat(0, 0.9, -21.5, 2.2, 2.2, P[0]); api.plat(2, 1.4, -25, 2.2, 2.2, P[2]); api.plat(-1, 1.9, -28.5, 2.2, 2.2, P[3]);
-  api.checkpoint(-4, -32); api.pack(4, 0.8, -33);
-  const id = L.gates.length; api.wisp(0, 1.0, -37, 1.5, 0.8, id); // wisp + gate
-  const g = api.gate(0, -41, 22, 'arena', 1, id); g.label = api.sign('BREAK THE WISP', '#ff3a5a', 0, 4.8, -40.7, 6);
-  api.exit(0, -48);
-  L.minZ = -56;
-  api.decor(16, -56);
+  api.sideWalls(16, -92, 11);
+  const label = (t, c, z, y = 4.6) => api.sign(t, c, 0, y, z, 5);
+  api.plat(0, 1.1, -1, 3, 3, P[1]); label('JUMP', '#29e0ff', -1, 3.4);                         // 3 jump
+  api.box(0, 0, -7, 6, 2.7, 2.5); api.trim(0, 2.7, -7, 6, 2.5, P[0]); label('DOUBLE JUMP', '#ff2fa8', -7, 4.6); // 4 double jump
+  api.box(0, 0, -12.5, 22, 3.0, 1.4, api.wallMat(22)); api.trim(0, 3.0, -12.5, 22, 1.4, P[3]);  // 5 ledge climb
+  label('CLIMB THE LEDGE', '#ffd23a', -11.7, 1.6);
+  api.hazard(-11, 11, -16, -21); label('DASH', '#9a4dff', -18.5, 3.2);                        // 6 dash across
+  api.heart(-2, 1.0, -24); api.heart(2, 1.0, -27); api.heart(0, 1.0, -30);                    // 7 hearts
+  api.hiddenSlot(-8, 0, -27);                                                                 // 8 the cat's kitten
+  api.hazard(-11, 11, -33, -47);                                                              // 9 shadow pool
+  api.plat(0, 0.9, -34.5, 2.2, 2.2, P[0]); api.plat(2, 1.4, -38, 2.2, 2.2, P[2]);
+  api.mover(0, 1.8, -42, 'x', 2.5, 0.9, P[1]); api.plat(-1, 1.9, -45.5, 2.2, 2.2, P[3]);
+  api.checkpoint(-4, -50); api.pack(4, 0.8, -51);                                             // 10 checkpoint + mend
+  api.plat(0, 1.0, -53.5, 2.5, 2, P[2]); api.plat(0, 2.2, -56, 3, 2.4, P[0]);                 // 11 monkey bars
+  api.bar([0, 4.2, -57.5], [0, 4.2, -65.5]); api.hazard(-11, 11, -57.3, -66);
+  api.plat(0, 2.2, -67.2, 3, 2.4, P[1]); label('MONKEY BARS', '#29e0ff', -56.8, 6.2);
+  const id = L.gates.length; api.wisp(0, 1.0, -72, 1.5, 0.8, id);                             // 12 wisp + gate
+  const g = api.gate(0, -76, 22, 'arena', 1, id); g.label = api.sign('BREAK THE WISP', '#ff3a5a', 0, 4.8, -75.7, 6);
+  api.exit(0, -84);                                                                           // 14 portal
+  L.minZ = -92;
+  api.decor(16, -92);
 }
 
 // ======================================================================
@@ -611,7 +633,7 @@ const CHUNKS = {
 function generate(api, n) {
   const { L, rng, d } = api; const boss = isBossLevel(n); const w = worldOf(n);
   let z = 6; L.maxZ = 18;
-  api.floor(-7, 7, 18, 6); api.box(0, 0, 18, 24, 5, 1, undefined); // back wall
+  api.floor(-7, 7, 18, 6); api.box(0, 0, 18, 24, 5, 1, api.theme.ground === 'void' ? undefined : api.wallMat(24)); // back wall
   api.sign(`${w + 1}-${levelInWorld(n)}`, '#29e0ff', 0, 3.4, 17.45, 4, Math.PI);
   // weighted chunk pool by difficulty / world
   const pool = [['run', 1.2 - d], ['steps', 1.5], ['zigzag', 1.2], ['tower', 1], ['ledges', 0.6 + d], ['bars', 1.1], ['movers', 0.7 + d], ['arena', 0.6 + d * 1.2], ['switches', 0.3 + d], ['keydoor', 0.3 + d * 0.8], ['slide', 0.6]];
