@@ -225,28 +225,28 @@ Action-RPG follow camera (Tomb Raider / FF style). **Collision:** a sphere cast 
 - **Items** (potions, keys, boosts), **weapons**, **accessories**, **clothing**, **different sunglasses**, and more.
 - Most items can be bought **with SYN** (earned or bought); SYN packs are the only thing bought directly with real money (simplest to run, one checkout flow). *Hark's proposal; confirm.*
 
-**Price tiers (USD):** $5, $10, $20, $30, $50, $60, $100, $150, $200, $250, $300, $325, $400, $450, $500, $700. SYN per tier **set by Hark, then raised at Jarred's request (2026-12-02 11:12 PT: "up the amt of syn user gets per tier")**. Base rate **40 SYN per $1** (was 20), with a bonus that grows with the pack (0% at $5 up to +50% at $700), so bigger packs are always better value per dollar:
+**Price tiers (USD):** $5, $10, $20, $30, $50, $60, $100, $150, $200, $250, $300, $325, $400, $450, $500, $700. SYN per tier (Jarred, 2026-12-02 11:13 PT: "the $100 package is currently 40% off and gets you 100k SYN - the price for items ... like mounts ... must be worth a lot so it gives player incentive to buy"). Regular rate **500 SYN per $1** plus a bonus that grows with the pack. **Launch deal: the $100 pack gives 100,000 SYN instead of its regular 60,000** (= 40% off per SYN: 100,000 SYN at the regular rate costs about $167). Store shows a "40% OFF" badge on it. ⚠️ The "40% off" claim must stay truthful: the regular 60,000 must be what the pack really sells for when the deal ends, and the deal needs a real end date (Jarred to set) — no permanent "sale" (consumer-protection rules on fake discounts, and app-store rules if it ever ships there).
 
-| Price | Base SYN (40/$1) | Bonus | **SYN credited** | SYN per $ |
-|---|---|---|---|---|
-| $5 | 200 | +0% | **200** | 40.0 |
-| $10 | 400 | +5% | **420** | 42.0 |
-| $20 | 800 | +10% | **880** | 44.0 |
-| $30 | 1,200 | +15% | **1,380** | 46.0 |
-| $50 | 2,000 | +20% | **2,400** | 48.0 |
-| $60 | 2,400 | +22.5% | **2,940** | 49.0 |
-| $100 | 4,000 | +25% | **5,000** | 50.0 |
-| $150 | 6,000 | +30% | **7,800** | 52.0 |
-| $200 | 8,000 | +33% | **10,640** | 53.2 |
-| $250 | 10,000 | +35% | **13,500** | 54.0 |
-| $300 | 12,000 | +38% | **16,560** | 55.2 |
-| $325 | 13,000 | +40% | **18,200** | 56.0 |
-| $400 | 16,000 | +42.5% | **22,800** | 57.0 |
-| $450 | 18,000 | +45% | **26,100** | 58.0 |
-| $500 | 20,000 | +47.5% | **29,500** | 59.0 |
-| $700 | 28,000 | +50% | **42,000** | 60.0 |
+| Price | Bonus | **SYN credited** | SYN per $ |
+|---|---|---|---|
+| $5 | +0% | **2,500** | 500 |
+| $10 | +2% | **5,000** | 500 |
+| $20 | +5% | **10,500** | 525 |
+| $30 | +8% | **16,000** | 533 |
+| $50 | +12% | **28,000** | 560 |
+| $60 | +15% | **34,500** | 575 |
+| $100 | +20% | **60,000** (sale: **100,000** while 40% off) | 600 |
+| $150 | +24% | **93,000** | 620 |
+| $200 | +27% | **127,000** | 635 |
+| $250 | +30% | **162,500** | 650 |
+| $300 | +33% | **199,500** | 665 |
+| $325 | +35% | **219,500** | 675 |
+| $400 | +38% | **276,000** | 690 |
+| $450 | +42% | **319,500** | 710 |
+| $500 | +45% | **362,500** | 725 |
+| $700 | +50% | **525,000** | 750 |
 
-**Store SYN prices (same scale, guide for the catalogue):** sunglasses / small accessories 60-200 SYN; clothing pieces 150-500; full outfits 600-1,500; items/boosts 10-100; new weapons 300-1,200; speed-only mounts 800-2,500; mounts that attack 2,500-8,000; rare/legendary sets 10,000+. Earn rate stays as is (10 💔 = 1 SYN, chests, boss loot), so everything combat-related is reachable by playing. Stripe Price ids for each tier live only in the Edge Function config.
+**Store SYN prices (premium scale, so packs feel worth buying):** sunglasses / small accessories 5,000-25,000 SYN; clothing pieces 15,000-50,000; full outfits 60,000-150,000; items/boosts 1,000-10,000; special weapons 40,000-150,000; speed mounts 80,000-250,000; mounts that attack 250,000-750,000; legendary sets 1,000,000+. So the $100 deal (100,000 SYN) buys one speed mount or a full outfit; an attacking mount takes roughly $300-$700 of SYN. **Not pay to win:** the existing earned economy (10 💔 = 1 SYN, chests, boss loot, weapons 15-30 SYN) stays as is for the core game, and every combat-relevant store item (attacking mounts, special weapons) must also be **earnable in play** some other way (rare boss drop, world completion, achievements) — money is the fast route, play is the slow one. Cosmetics can be store-only.
 
 **All sales final** (shown at checkout and in the Terms).
 
