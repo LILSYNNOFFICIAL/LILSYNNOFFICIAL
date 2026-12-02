@@ -230,7 +230,7 @@ Action-RPG follow camera (Tomb Raider / FF style). **Collision:** a sphere cast 
 | Price | Bonus | **SYN credited** | SYN per $ |
 |---|---|---|---|
 | $5 | +0% | **2,500** | 500 |
-| $10 | +2% | **5,000** | 500 |
+| $10 | +2% | **5,100** | 510 |
 | $20 | +5% | **10,500** | 525 |
 | $30 | +8% | **16,000** | 533 |
 | $50 | +12% | **28,000** | 560 |
