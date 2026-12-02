@@ -31,7 +31,7 @@ Jarred's "pimp out Broken Hearts" plan. Marks are kept current with each push.
 | 15. Cat helper: fetches dropped hearts, warns about nearby mobs (look unchanged) | ✅ Done |
 | 16. Song unlocks: jukebox in pause, one track per world cleared | ✅ Done |
 | 17. Gamepad support (hotbar on face + shoulder buttons) | ✅ Done |
-| 18. Star ratings ✅ Done · cat-token cosmetic shop (effects/trails only), Road To Her teasers, daily challenge ⏳ Planned |
+| 18. Star ratings ✅ Done · Road To Her teasers ✅ Done · daily challenge ✅ Done (local best; online board waits on player accounts) · cat-token cosmetic shop (effects/trails only) ⏳ Planned |
 
 ## Training (Level 0)
 
@@ -144,6 +144,11 @@ Cards now: **Strike** (equipped weapon), **Shockwave** (AoE 4.5 m, 6 s cooldown,
 - **Quest arrow**: a small gold arrow at LIL SYNN's feet points to the objective (the portal, the boss arena, or the current training lesson).
 - **Star ratings**: up to 3 ★ per level: every broken heart, the cat mission, and finishing under par time (45 s + 5 s per heart). Best stars are saved (`levels[n].stars`) and shown in Level Select.
 
+## Daily challenge and Road To Her teasers
+
+- **DAILY CHALLENGE** (title screen, under Level Select): one level a day, picked from the date. It doesn't touch level progress; your best time per day is kept locally (`daily`, last 30 days). An online board waits on player accounts.
+- **Teasers**: a translucent pink whale drifts in the sky of Worlds 7-9, and a purple dragon wing rises behind the final arena (level 369).
+
 ## Shrines, cat helper, jukebox
 
 - **Heart shrines**: a stone pedestal with a floating heart beside each mid-level checkpoint (and in training). Step on it while cracked to mend every heart, once per level.
@@ -193,17 +198,8 @@ three.js r160 is self-hosted under `vendor/three/` (no CDN). The import map in `
 
 ## Cache busting (lilsynn.com sits behind Cloudflare)
 
-Cloudflare caches `.js` / `.css` for up to 4 hours, so players could get a new `index.html` with old code (that's what broke the pause **MAIN MENU** button on 2026-12-01). Every classic file is loaded with a `?v=` version tag (`index.html` → `main.js` / `game.css`, every `import` between modules, and `story.json`). **When you change any classic file, bump the tag everywhere** (one find-and-replace of the old tag, e.g. `20261201l`).
+Cloudflare caches `.js` / `.css` for up to 4 hours, so players could get a new `index.html` with old code (that's what broke the pause **MAIN MENU** button on 2026-12-01). Every classic file is loaded with a `?v=` version tag (`index.html` → `main.js` / `game.css`, every `import` between modules, and `story.json`). **When you change any classic file, bump the tag everywhere** (one find-and-replace of the old tag, e.g. `20261201m`).
 
-## 📋 Planned next (Jarred, 2026-12-01) — queued, not started
+## 📋 Older plan (2026-12-01)
 
-To build in a later session (saving daily usage for Road To Her first):
-
-1. **Animated intro** — plays the first time a player presses PLAY, before the training offer.
-2. **Star ratings** — up to 3 stars per level: all broken hearts, cat mission done, beat a target time.
-3. **Cat token shop** — spend cat tokens on cosmetics only (cat outfits, dash trails, LIL SYNN looks). Lead characters' base look stays locked.
-4. **Road To Her teasers** — Pink Whale silhouette in the sky in later worlds, a purple dragon wing in the final arena; the true no-code ending already unlocks the secret Road To Her opening (`lilsynn.classicCleared`).
-5. **Daily challenge** — one remixed level a day with a best-time board (board waits on player accounts / Supabase).
-6. **Controller support** — Xbox / PlayStation pads via the browser Gamepad API.
-
-Not planned for now: real character GLBs in `assets/models/` (stand-ins still used), lyric pages, beat-synced levels.
+Most of this list is now in the Overhaul 2026-12 table above (animated intro, star ratings, teasers, daily challenge, controller support are done). Still open: the **cat token shop** (cosmetics only: effects/trails, no character look changes).

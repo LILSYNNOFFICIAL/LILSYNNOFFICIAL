@@ -4,13 +4,13 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { makeLilSynn, makeGirl, makeShadowMan, makeCat, tryGLB, setLensTexture } from './characters.js?v=20261201l';
-import { buildLevel, makeSky, glowTexture } from './world.js?v=20261201l';
-import { Boss, BOSSES } from './boss.js?v=20261201l';
-import { THEMES, WORLD_THEMES, LEVELS_PER_WORLD, TOTAL_LEVELS, worldOf, levelInWorld, isBossLevel, themeFor, difficulty } from './themes.js?v=20261201l';
-import * as SAVE from './progress.js?v=20261201l';
-import { makeCutscenes } from './cutscene.js?v=20261201l';
-import { makeRPG, rpgDefaults } from './rpg.js?v=20261201l';
+import { makeLilSynn, makeGirl, makeShadowMan, makeCat, tryGLB, setLensTexture } from './characters.js?v=20261201m';
+import { buildLevel, makeSky, glowTexture } from './world.js?v=20261201m';
+import { Boss, BOSSES } from './boss.js?v=20261201m';
+import { THEMES, WORLD_THEMES, LEVELS_PER_WORLD, TOTAL_LEVELS, worldOf, levelInWorld, isBossLevel, themeFor, difficulty } from './themes.js?v=20261201m';
+import * as SAVE from './progress.js?v=20261201m';
+import { makeCutscenes } from './cutscene.js?v=20261201m';
+import { makeRPG, rpgDefaults } from './rpg.js?v=20261201m';
 
 const V3 = THREE.Vector3;
 const $ = (id) => document.getElementById(id);
@@ -61,7 +61,7 @@ let STORY = null;
 const assetsReady = Promise.all([
   ...[['sky', 'sky/sky_nebula_equirect_2048x1024.webp'], ['lens', 'textures/tex_galaxy_lens_512.webp'], ['asphalt', 'textures/tex_wet_asphalt_neon_1024.webp'], ['rubber', 'textures/tex_rubber_playground_1024.webp'], ['metal', 'textures/tex_painted_neon_metal_1024.webp'], ['brick', 'textures/tex_graffiti_brick_1024.webp'], ['wisp', 'sprites/sprite_static_wisp_512.png'], ['orb', 'sprites/sprite_shadow_orb_512.png']]
     .map(([k, p]) => loadTex(p).then(t => { if (t) TEX[k] = t; })),
-  fetch('/game/classic/story.json?v=20261201l').then(r => r.ok ? r.json() : null).then(j => { STORY = j; }).catch(() => {}),
+  fetch('/game/classic/story.json?v=20261201m').then(r => r.ok ? r.json() : null).then(j => { STORY = j; }).catch(() => {}),
 ]).then(() => { if (TEX.lens) setLensTexture(TEX.lens); $('loadMsg').textContent = ''; });
 const story = () => STORY || { worlds: Array.from({ length: 9 }, (_, i) => ({ name: THEMES[WORLD_THEMES[i]].name, lessons: ['…'], preBoss: '…', postBoss: '…', intro: '' })), reveal: ['TO BE CONTINUED…'], rewards: [], catMissions: { kittens: 'Find {n} lost kittens', notes: 'Collect {n} music notes', crowns: 'Find {n} hidden crowns' }, level1Encounter: { before: '…', after: '…' } };
 
@@ -343,9 +343,26 @@ function loadLevel(n, opts = {}) {
     boss = new Boss(scene, shadow, cfg, L.arena, bossCtx);
     $('bossName').textContent = n === 1 ? 'SHADOW MAN' : (story().worlds[worldOf(n)].bossName || 'SHADOW MAN');
   }
-  RPG.setupLevel(L, n, n === 0 ? 0 : difficulty(n)); RPG.drawBar();
+  RPG.setupLevel(L, n, n === 0 ? 0 : difficulty(n)); RPG.drawBar(); addTeasers(n);
   if (!opts.silent) { if (n !== G.lastMusicN || !AU.cur || AU.cur === TRACKS.boss) { AU.manual = false; } G.lastMusicN = n; music('level'); }
 }
+// Road To Her teasers: a pink whale drifting in the sky of the late worlds, a purple dragon wing behind the final arena
+function addTeasers(n) {
+  if (n < 1 || worldOf(n) < 6) return;
+  const whale = new THREE.Group(); const m = new THREE.MeshBasicMaterial({ color: 0xff5fc8, transparent: true, opacity: 0.32, depthWrite: false, fog: false });
+  const body = new THREE.Mesh(new THREE.SphereGeometry(6, 14, 10), m); body.scale.set(2.4, 1, 1); whale.add(body);
+  const tail = new THREE.Mesh(new THREE.ConeGeometry(3.5, 7, 4), m); tail.rotation.z = Math.PI / 2; tail.position.x = -17; tail.scale.z = 0.3; whale.add(tail);
+  for (const sd of [-1, 1]) { const f = new THREE.Mesh(new THREE.ConeGeometry(1.6, 6, 3), m); f.position.set(2, -4, sd * 4); f.rotation.set(sd * 0.8, 0, 0.5); whale.add(f); }
+  whale.position.set(-40, 48, (L.minZ || -150) * 0.6); whale.rotation.y = 0.4; whale.userData.drift = true; L.root.add(whale); L.whale = whale;
+  if (n === TOTAL_LEVELS && L.arena) {
+    const wm = new THREE.MeshStandardMaterial({ color: 0x2a0a4a, emissive: 0x7a2aff, emissiveIntensity: 0.9, side: THREE.DoubleSide, transparent: true, opacity: 0.75 });
+    const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(14, 9); sh.lineTo(11, 2); sh.lineTo(16, 3); sh.lineTo(12, -2); sh.lineTo(17, -4); sh.lineTo(9, -5); sh.lineTo(0, 0);
+    const wing = new THREE.Mesh(new THREE.ShapeGeometry(sh), wm); wing.position.set(L.arena.center.x + 6, 6, L.arena.center.z - L.arena.radius - 8); wing.rotation.y = Math.PI; wing.scale.setScalar(1.2); L.root.add(wing); L.wing = wing;
+  }
+}
+// daily challenge: one level a day (from the date), best time kept locally; the board waits on player accounts
+const dayKey = () => new Date().toLocaleDateString('en-CA');
+function dailyLevel(k) { let h = 0; for (const ch of k) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return 2 + (h % (TOTAL_LEVELS - 2)); }
 function updateMissionHUD() {
   if (!L) return; const m = L.mission; const tpl = story().catMissions[m.type] || '{n}';
   $('mission').textContent = m.n ? (m.got >= m.n ? '🐈‍⬛ Cat mission complete ✓' : `🐈‍⬛ ${tpl.replace('{n}', m.n)}: ${m.got}/${m.n}`) : '';
@@ -367,7 +384,7 @@ function showLevelCard(n) {
   const m = L.mission; $('lcMission').textContent = m.n ? '🐈‍⬛ Side mission: ' + (S.catMissions[m.type] || '').replace('{n}', m.n) : '';
   show('levelCard');
 }
-function startLevel(n) { loadLevel(n); showLevelCard(n); if (n >= 1) { SAVEDATA.last = n; SAVE.save(SAVEDATA); } }
+function startLevel(n) { G.daily = null; loadLevel(n); showLevelCard(n); if (n >= 1) { SAVEDATA.last = n; SAVE.save(SAVEDATA); } }
 
 // ---------------- flow buttons ----------------
 const freshSave = () => !SAVEDATA.training && SAVEDATA.unlocked <= 1 && !Object.keys(SAVEDATA.levels).length;
@@ -420,6 +437,8 @@ $('btnCodesP').onclick = () => { if (canOpenCodes()) openCodes(); };
 $('btnCodeOk').onclick = () => submitCode();
 $('btnCodeBack').onclick = () => closeCodes();
 $('btnSelect').onclick = () => openSelect();
+(() => { const b = document.createElement('button'); b.id = 'btnDaily'; b.textContent = 'DAILY CHALLENGE'; $('btnSelect').after(b);
+  b.onclick = () => { sfx('heart'); assetsReady.then(() => { const k = dayKey(); const n = dailyLevel(k); G.daily = k; loadLevel(n); showLevelCard(n); const best = (SAVEDATA.daily || {})[k]; $('lcWorld').textContent = 'DAILY CHALLENGE · ' + k; $('lcMission').textContent = best ? `Your best today: ${Math.floor(best / 60)}:${String(best % 60).padStart(2, '0')}` : 'Fastest time wins. Your best is saved.'; }); }; })();
 $('btnGo').onclick = () => { hideCards(); $('hud').classList.remove('hidden'); if (isTouch) $('touch').classList.remove('hidden'); G.state = 'play'; cam.yaw = 0; if (AU.el && AU.el.paused) AU.el.play().catch(() => {}); maybeWorldScene(); };
 $('btnPause').onclick = () => togglePause();
 $('btnResume').onclick = () => togglePause(false);
@@ -458,7 +477,7 @@ function goMainMenu() {
   show('intro');
 }
 $('btnRetry').onclick = () => respawn();
-$('btnNext').onclick = () => { if (G.n === 0) { startLevel(1); return; } if (G.n >= TOTAL_LEVELS) { openSelect(); return; } startLevel(G.n + 1); };
+$('btnNext').onclick = () => { if (G.daily) { G.daily = null; goMainMenu(); return; } if (G.n === 0) { startLevel(1); return; } if (G.n >= TOTAL_LEVELS) { openSelect(); return; } startLevel(G.n + 1); };
 $('btnCpSelect').onclick = () => openSelect();
 $('btnAgain').onclick = () => openSelect();
 $('btnSelBack').onclick = () => { hideCards(); if (L && (G.state === 'paused')) { show('pause'); return; } show('intro'); G.state = 'title'; };
@@ -816,6 +835,10 @@ function levelComplete(extraLine) {
     $('stats').innerHTML = `💔 ${P.hearts}/${L.hearts.length} broken hearts<br><br><i>“Good. Now come and find me.”</i>`; $('cpRewards').textContent = '';
     $('btnNext').textContent = 'BEGIN LEVEL 1'; setTimeout(() => show('complete'), 400); return;
   }
+  if (G.daily) { const tm = Math.round(G.levelTime); SAVEDATA.daily = SAVEDATA.daily || {}; const prevBest = SAVEDATA.daily[G.daily]; if (!prevBest || tm < prevBest) SAVEDATA.daily[G.daily] = tm; const ks = Object.keys(SAVEDATA.daily).sort(); while (ks.length > 30) delete SAVEDATA.daily[ks.shift()]; SAVE.save(SAVEDATA);
+    $('hud').classList.add('hidden'); $('touch').classList.add('hidden'); const f = (x) => `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}`;
+    $('cpKicker').textContent = 'DAILY CHALLENGE'; $('cpTitle').textContent = G.daily; $('stats').innerHTML = `⏱ ${f(tm)}<br>Best today: ${f(SAVEDATA.daily[G.daily])}${!prevBest || tm < prevBest ? '<br><b>New best!</b>' : ''}<br><small>Online board coming with player accounts.</small>`; $('cpRewards').textContent = '';
+    $('btnNext').textContent = 'MAIN MENU'; setTimeout(() => show('complete'), 400); return; }
   const n = G.n; const res = { hearts: P.hearts, total: L.hearts.length, cat: L.mission.n > 0 && L.mission.got >= L.mission.n, time: Math.round(G.levelTime) };
   const out = SAVE.recordLevel(SAVEDATA, n, res, story().rewards);
   const par = 45 + L.hearts.length * 5; const stars = (res.hearts >= res.total ? 1 : 0) + (res.cat || L.mission.n === 0 ? 1 : 0) + (res.time <= par ? 1 : 0);
@@ -992,6 +1015,7 @@ function frame() {
       if (L.arena && girl.root.visible && G.n === TOTAL_LEVELS) { girl.animate(G.time, dt, { mode: 'idle', speed: 0 }); girl.root.rotation.y = Math.sin(G.time * 0.5) * 0.4; girl.root.position.y = L.arena.cagePos.y + Math.sin(G.time * 1.3) * 0.03; }
     }
     if (L.arena) { const b = L.arena.barrier.material; b.opacity = boss && boss.active && !boss.dead ? Math.min(0.22, b.opacity + dt * 0.2) : Math.max(0, b.opacity - dt * 0.2); }
+    if (L.whale) { L.whale.position.x = -40 + Math.sin(G.time * 0.05) * 30; L.whale.position.y = 48 + Math.sin(G.time * 0.3) * 2; } if (L.wing) L.wing.rotation.z = Math.sin(G.time * 0.6) * 0.06;
     RPG.update(dt, G.time); updateMiniMap(dt); updateParts(dt); updateCamera(dt); adapt(dt);
   }
   composer.render(dt);
