@@ -34,12 +34,23 @@ Jarred's "pimp out Broken Hearts" plan. Marks are kept current with each push.
 | 18. Star ratings ✅ Done · Road To Her teasers ✅ Done · daily challenge ✅ Done (local best; online board waits on player accounts) · cat-token cosmetic shop (effects/trails only) ✅ Done |
 | 19. Music from Drive: 65 songs found in the Drive folder (ACOUSTIC / SINGLES / ALBUMS: HELLO GOODBYE, ENOUGH, HEAL). The game already reads `/game/audio/tracks.json` and shuffles every rotation song. The MP3s are **not committed yet**: at 96 kbps they come to about 194 MB, over the 150 MB size limit, so they are waiting on Jarred's choice (commit them as is, or drop to 64 kbps, about 129 MB) | ⏳ Planned (waiting on size decision) |
 | 20. Now-playing bar during gameplay: "♪ song title" at the top centre with ◀ previous / ▶ next (thumb-sized on phones), keys , and . (N/B and [ ] still work). Shuffle-aware history: ◀ goes back through the songs that actually played, ▶ goes forward again, then shuffles a fresh one | ✅ Done |
+| 21. New story (kindness and patience): opening scene at home in the meadow house (the fight, Shadow Man's lesson, she runs out dropping broken hearts, the yellow bow), all lines in `story.json` | ✅ Done |
+| 22. New training: the brick house in the meadow (explore inside: living room, bedroom, kitchen, training corner; outside: garden, stone path, stream, pond, arbor, meadow). Replaces the Neon Playground for training | ✅ Done |
+| 23. Yellow bow built in code on her head; giving it to her is the second training lesson (short scene), then she follows LIL SYNN | ✅ Done |
+| 24. End of training scene: they walk to the portal, LIL SYNN steps through, Shadow Man takes the bow, the portal turns black, her heart breaks into broken hearts and Shadow Man gathers them. She is not seen again until level 369 | ✅ Done |
+| 25. World openers, boss lines, finale and reveal rewritten so the 9 worlds read as one story about kindness and patience (each boss is a part of LIL SYNN: fear, pride, impatience, anger, shame...) | ✅ Done |
 
 ## Training (Level 0)
 
-A short, hand-made Neon Playground run before Level 1. Shadow Man stands beside each station and gives one prompt at a time; the next prompt appears once the player has done the current one. A purple light column marks where the current lesson happens.
+Training happens at **home**: a little brick house in a sunny meadow where LIL SYNN and the girl live together. It is built in code in `world.js` → `training()` (no 3D models):
+- **Inside the house:** living room (fireplace with a flickering fire, pink sofa, rug, coffee table, bookshelf, guitar, floor lamp, plants, a photo on the wall), a doorway into the back room (bed with the yellow blanket, kitchen counter, table and chairs) and a **training corner** (blue mat and a wooden dummy). The roof hides while LIL SYNN is inside so the camera can see the rooms.
+- **Outside:** the front garden (stone path, flower beds, mailbox), then the meadow course between two long hedges: garden step (jump), hedge block (double jump), the garden wall (ledge climb), a cold stream (dash), the broken hearts she dropped, the cat's hidden kitten, the pond with stepping stones and a drifting stone, a checkpoint lamp, the arbor (monkey bars), Shadow Man's wisp and gate, then the meadow for the hotbar, cards, mobs, merchant and gear, and finally the portal.
 
-1. Move (WASD / arrows, or the left thumb on touch)
+How it plays: the opening scene ends with Shadow Man handing LIL SYNN the yellow bow. Lesson 1 is walking out of the front door to her; lesson 2 is giving her the bow (a short scene, the bow appears on her head) and from then on she follows him. Shadow Man stands beside each station and gives one prompt at a time; his lines come from `story.json` → `training.lessons` (one per lesson). A light column marks where the current lesson happens. When LIL SYNN reaches the portal, the end-of-training scene plays (`training.portalScene`), then the Training Complete card.
+
+The lessons, in order:
+1. Walk to her (WASD / arrows, the left thumb on touch, or click/tap the ground)
+1b. Give her the yellow bow (short scene; she follows from here on)
 2. Look (drag to turn the camera, mouse wheel to zoom)
 3. Jump onto a platform
 4. Double jump onto the tall block
@@ -170,17 +181,29 @@ Every rest stop (each 4th chunk) opens a **side pocket**: a walled side room on 
 - **Treasure chests**: 1-3 per level, off to the sides; they give SYN, potions or hearts, and stay open once looted (`chests`).
 - Save fields added (all default safely for old saves): `syn`, `bank`, `weapons`, `weapon`, `armor`, `potions`, `cards`, `hotbar`, `chests`, `introSeen`, `scenesSeen`.
 
-## Story and cutscenes
+## Story
 
-`story.json` → `arc` is the general story: one night in the Neon Playground Shadow Man takes the Girl in the Yellow Dress; LIL SYNN chases him through all nine worlds, and she is only found at the very end, in the cage at the heart of the Cosmic Portal (level 369).
+**Broken Hearts is a story about kindness and patience.** LIL SYNN and the Girl in the Yellow Dress live together in a little brick house in a peaceful meadow, in love. One afternoon an argument turns sharp and LIL SYNN says something hurtful. She cries, and Shadow Man appears: *"There's a lesson to be learned from hurting someone. You must become kind and patient with others, and most importantly, yourself."* Then: *"The fate of you two is now in jeopardy. I must train you if you want to win her heart back."*
+
+She runs outside, dropping broken hearts everywhere (those are the hearts LIL SYNN collects in every level). LIL SYNN runs after her: *"Wait!"* Shadow Man: *"The only way to calm her is a yellow bow."* He hands LIL SYNN the bow; LIL SYNN gives it to her, and she calmly follows him through training.
+
+At the end of training they walk to the portal together. LIL SYNN steps through, and behind him Shadow Man takes her yellow bow. The portal turns **black**, her heart breaks into a thousand broken hearts, and Shadow Man gathers every one. That is the quest: LIL SYNN follows those hearts through nine worlds. Each world's boss is a part of himself he has to face (fear, pride, impatience, the crowd, anger, shame, the record of what he said, the void, the mirror), and Shadow Man slowly turns from stern teacher into an open friend.
+
+He finds her only at the very end, at the heart of the Cosmic Portal (level 369). He wins her back by saying sorry and meaning it, and holds out the yellow bow Shadow Man quietly gave back. Shadow Man is revealed as the patient, kind part of LIL SYNN that never gave up on him: *"Be kind. Be patient. And when you hurt someone, be brave enough to make it right."*
+
+All lines live in `story.json` (edit freely): `introScene` (opening at home), `training.lessons` / `training.bowGive` / `training.portalScene`, `worlds[i].intro / scene / lessons / preBoss / postBoss`, `finale`, `reveal`, and `girlMode` (the same story with roles reversed).
+
+## Cutscenes
 
 `cutscene.js` is the reusable in-engine cutscene system: letterbox bars, camera moves (each shot frames a point and drifts), speaker name + typed text. **Tap / click / Space / Enter / J** advances (first press finishes the typing), **SKIP ▶▶** or **Esc** skips the whole scene. The HUD hides while a scene plays. Scenes:
-- `introScene`: plays on the first PLAY (save flag `introSeen`), before the training offer. Shadow Man appears in the playground and takes her.
+- `introScene`: plays on the first PLAY (save flag `introSeen`) inside the meadow house, then training starts. Characters move during it (she runs out of the door and drops broken hearts; the bow passes from Shadow Man to LIL SYNN).
+- `training.bowGive`: when LIL SYNN reaches her in the garden.
+- `training.portalScene`: at the training portal (bow taken, portal turns black, hearts gathered).
 - `worlds[i].scene`: a short scene the first time you start each world's first level (save list `scenesSeen`).
 - Boss intros: boss name + `preBoss` line, LIL SYNN's answer, then `bossTaunt` (camera cuts between them).
 - Final rescue (level 369): `finale` lines, then the `reveal` lines, then the ending screen.
 
-The girl is **not** in level 1 or any world-boss arena any more (no cage). She appears only in training, where she follows LIL SYNN (opposite side from the cat), and in the final rescue at level 369.
+The girl is **not** in level 1 or any world-boss arena (no cage). She appears only in training and in the final rescue at level 369.
 
 ## Music (shuffle)
 
@@ -202,7 +225,7 @@ three.js r160 is self-hosted under `vendor/three/` (no CDN). The import map in `
 
 ## Cache busting (lilsynn.com sits behind Cloudflare)
 
-Cloudflare caches `.js` / `.css` for up to 4 hours, so players could get a new `index.html` with old code (that's what broke the pause **MAIN MENU** button on 2026-12-01). Every classic file is loaded with a `?v=` version tag (`index.html` → `main.js` / `game.css`, every `import` between modules, and `story.json`). **When you change any classic file, bump the tag everywhere** (one find-and-replace of the old tag, e.g. `20261201o`).
+Cloudflare caches `.js` / `.css` for up to 4 hours, so players could get a new `index.html` with old code (that's what broke the pause **MAIN MENU** button on 2026-12-01). Every classic file is loaded with a `?v=` version tag (`index.html` → `main.js` / `game.css`, every `import` between modules, and `story.json`). **When you change any classic file, bump the tag everywhere** (one find-and-replace of the old tag, e.g. `20261201p`).
 
 ## 📋 Older plan (2026-12-01)
 

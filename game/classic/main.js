@@ -4,13 +4,13 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { makeLilSynn, makeGirl, makeShadowMan, makeCat, tryGLB, setLensTexture } from './characters.js?v=20261201o';
-import { buildLevel, makeSky, glowTexture } from './world.js?v=20261201o';
-import { Boss, BOSSES } from './boss.js?v=20261201o';
-import { THEMES, WORLD_THEMES, LEVELS_PER_WORLD, TOTAL_LEVELS, worldOf, levelInWorld, isBossLevel, themeFor, difficulty } from './themes.js?v=20261201o';
-import * as SAVE from './progress.js?v=20261201o';
-import { makeCutscenes } from './cutscene.js?v=20261201o';
-import { makeRPG, rpgDefaults } from './rpg.js?v=20261201o';
+import { makeLilSynn, makeGirl, makeShadowMan, makeCat, makeBow, tryGLB, setLensTexture } from './characters.js?v=20261201p';
+import { buildLevel, makeSky, glowTexture, makeBrokenHeart } from './world.js?v=20261201p';
+import { Boss, BOSSES } from './boss.js?v=20261201p';
+import { THEMES, WORLD_THEMES, LEVELS_PER_WORLD, TOTAL_LEVELS, worldOf, levelInWorld, isBossLevel, themeFor, difficulty } from './themes.js?v=20261201p';
+import * as SAVE from './progress.js?v=20261201p';
+import { makeCutscenes } from './cutscene.js?v=20261201p';
+import { makeRPG, rpgDefaults } from './rpg.js?v=20261201p';
 
 const V3 = THREE.Vector3;
 const $ = (id) => document.getElementById(id);
@@ -61,7 +61,7 @@ let STORY = null;
 const assetsReady = Promise.all([
   ...[['sky', 'sky/sky_nebula_equirect_2048x1024.webp'], ['lens', 'textures/tex_galaxy_lens_512.webp'], ['asphalt', 'textures/tex_wet_asphalt_neon_1024.webp'], ['rubber', 'textures/tex_rubber_playground_1024.webp'], ['metal', 'textures/tex_painted_neon_metal_1024.webp'], ['brick', 'textures/tex_graffiti_brick_1024.webp'], ['wisp', 'sprites/sprite_static_wisp_512.png'], ['orb', 'sprites/sprite_shadow_orb_512.png']]
     .map(([k, p]) => loadTex(p).then(t => { if (t) TEX[k] = t; })),
-  fetch('/game/classic/story.json?v=20261201o').then(r => r.ok ? r.json() : null).then(j => { STORY = j; }).catch(() => {}),
+  fetch('/game/classic/story.json?v=20261201p').then(r => r.ok ? r.json() : null).then(j => { STORY = j; }).catch(() => {}),
 ]).then(() => { if (TEX.lens) setLensTexture(TEX.lens); $('loadMsg').textContent = ''; });
 const story = () => STORY || { worlds: Array.from({ length: 9 }, (_, i) => ({ name: THEMES[WORLD_THEMES[i]].name, lessons: ['…'], preBoss: '…', postBoss: '…', intro: '' })), reveal: ['TO BE CONTINUED…'], rewards: [], catMissions: { kittens: 'Find {n} lost kittens', notes: 'Collect {n} music notes', crowns: 'Find {n} hidden crowns' }, level1Encounter: { before: '…', after: '…' } };
 
@@ -318,6 +318,7 @@ const W = { t: 0, phase: 0 };
 function applyTheme(theme) {
   scene.fog.color.set(theme.fog[0]); scene.fog.density = theme.fog[1] * (Q.low ? 1.15 : 1);
   hemi.color.set(theme.hemi[0]); hemi.groundColor.set(theme.hemi[1]); hemi.intensity = theme.hemi[2];
+  bloom.strength = Math.min(theme.bloom ?? Q.bloom, Q.bloomCap ?? 9); bloom.threshold = theme.bloomThreshold ?? 0.72;
   moon.color.set(theme.moon[0]); moon.intensity = theme.moon[1]; renderer.toneMappingExposure = theme.exposure;
   if (sky) { scene.remove(sky); sky.geometry.dispose(); sky.material.dispose(); }
   sky = makeSky(theme, TEX.sky); sky.scale.setScalar(isMobile ? 0.3 : 0.45); scene.add(sky);
@@ -329,7 +330,7 @@ function loadLevel(n, opts = {}) {
   n = n === 0 ? 0 : THREE.MathUtils.clamp(n | 0, 1, TOTAL_LEVELS);
   if (L) L.dispose(); if (boss) { boss.dispose(); boss = null; }
   parts.splice(0).forEach(p => scene.remove(p.s)); pings.splice(0).forEach(p => scene.remove(p.s));
-  G.n = n; const theme = n === 0 ? THEMES.playground : themeFor(n);
+  G.n = n; const theme = n === 0 ? THEMES.meadow : themeFor(n);
   applyTheme(theme);
   if (n > 0) { const v = ((n * 37) % 11) / 10; scene.fog.density *= 0.75 + v * 0.55; hemi.intensity *= 0.88 + ((n * 13) % 7) / 25; scene.fog.color.offsetHSL(((n * 7) % 9 - 4) / 300, 0, ((n * 5) % 7 - 3) / 200); }
   L = buildLevel({ scene, Q, renderer, n, theme, TEX, story: story() });
@@ -340,7 +341,7 @@ function loadLevel(n, opts = {}) {
   cat.root.position.set(1.5, 0, 9.5);
   $('heartCount').textContent = 0; $('heartTotal').textContent = L.hearts.length;
   $('lvlTag').textContent = n === 0 ? 'LEVEL 0 · TRAINING' : `${worldOf(n) + 1}-${levelInWorld(n)} · ${theme.name.toUpperCase()}`;
-  $('train').classList.add('hidden'); if (n === 0) { trainingStart(); girl.root.position.set(-1.5, 0, 9.5); girl.root.rotation.set(0, Math.PI, 0); }
+  $('train').classList.add('hidden'); if (n === 0) { G.bowGiven = false; G.lilHidden = false; girl.bow.visible = false; girl.root.position.set(3, 0, -6.5); girl.root.rotation.set(0, Math.PI * 0.8, 0); cat.root.position.set(1.5, 0, 9); trainingStart(); } else girl.bow.visible = false;
   $('tCello').classList.toggle('hidden', !SAVEDATA.cheats.cello);
   $('boss').classList.add('hidden'); $('keys').textContent = '';
   updateMissionHUD();
@@ -407,7 +408,7 @@ function lessonFor(n) {
 }
 function showLevelCard(n) {
   hideCards(); G.state = 'levelcard';
-  if (n === 0) { $('lcWorld').textContent = 'LEVEL 0 · NEON PLAYGROUND'; $('lcTitle').textContent = 'TRAINING'; $('lcLine').textContent = 'Before you chase me, learn to move. I\'ll be watching every step.'; $('lcMission').textContent = ''; show('levelCard'); return; }
+  if (n === 0) { $('lcWorld').textContent = 'LEVEL 0 · HOME MEADOW'; $('lcTitle').textContent = 'TRAINING'; $('lcLine').textContent = (story().training && story().training.levelLine) || 'Home. The meadow. Every lesson starts here.'; $('lcMission').textContent = ''; show('levelCard'); return; }
   const S = story(); const w = worldOf(n); const theme = themeFor(n);
   $('lcWorld').textContent = `WORLD ${w + 1} · ${theme.name.toUpperCase()}`;
   $('lcTitle').textContent = isBossLevel(n) ? `LEVEL ${n} · BOSS` : n === 1 ? 'LEVEL 1 · PROLOGUE' : `LEVEL ${n}`;
@@ -422,7 +423,7 @@ const freshSave = () => !SAVEDATA.training && SAVEDATA.unlocked <= 1 && !Object.
 $('btnPlay').onclick = () => {
   sfx('heart'); music('a');
   assetsReady.then(() => {
-    if (!SAVEDATA.introSeen) { hideCards(); playIntro(() => { SAVEDATA.introSeen = true; SAVE.save(SAVEDATA); $('btnPlay').onclick(); }); return; }
+    if (!SAVEDATA.introSeen) { hideCards(); loadLevel(0, { silent: true }); playIntro(() => { SAVEDATA.introSeen = true; SAVE.save(SAVEDATA); startLevel(0); }); return; }
     if (freshSave()) {
       hideCards();
       storyCard('BEFORE LEVEL 1', 'TRAINING', 'SHADOW MAN', 'New here? Then let me show you how this works, before I show you how it hurts.', 'TRAIN', () => startLevel(0));
@@ -431,24 +432,55 @@ $('btnPlay').onclick = () => {
     startLevel(Math.min(SAVEDATA.last || 1, SAVEDATA.unlocked));
   });
 };
-// animated intro: the night Shadow Man took her (Level 1 backdrop)
+// animated intro (story.json introScene): home in the meadow house, the fight, Shadow Man, she runs out dropping broken hearts,
+// Shadow Man hands over the yellow bow. Plays on the training level (Level 0) and leads straight into training.
 function playIntro(done) {
-  const S = story(); const lines = (S.introScene || []).slice(); if (!lines.length) { done(); return; }
-  const at = L.start.clone(); P.pos.copy(at); P.face = Math.PI;
-  girl.root.visible = true; girl.root.position.copy(at).add(new V3(1.3, 0, -0.6)); girl.root.rotation.set(0, -Math.PI / 2, 0);
-  shadow.root.visible = false; const smAt = at.clone().add(new V3(-2.2, 0, -4));
-  const iSm = lines.findIndex(l => l.who === 'SHADOW MAN'), iGone = lines.findIndex((l, i) => i > iSm && l.who === 'THE GIRL');
-  const shots = shotsAt(lines, at, 1, 5.5);
-  const dark = lines.findIndex(l => /lights|dark/i.test(l.text));
-  if (dark >= 0) shots[dark].on = () => { hemi.intensity *= 0.35; burst(at.clone().setY(3), 0x5a1aa8, 30, 6, 0.6, 1.2); sfx('boss'); cam.shake = 0.4; };
-  if (iSm >= 0) { shots[iSm].on = () => { shadow.root.visible = true; shadow.root.position.copy(smAt); shadow.root.scale.setScalar(1.35); shadow.root.rotation.y = Math.atan2(at.x - smAt.x, at.z - smAt.z); burst(smAt.clone().setY(1.5), 0x9a4dff, 24, 5); };
-    shots[iSm].cam = { pos: vadd(smAt, 3, 2.4, -4.5), look: vadd(smAt, 0, 1.8, 0) }; }
-  if (iGone >= 0) shots[iGone].on = () => { burst(girl.root.position.clone().setY(1.2), 0xffd23a, 26, 5); sfx('hurt'); };
-  if (iGone >= 0 && shots[iGone + 1]) shots[iGone + 1].on = () => { girl.root.visible = false; burst(smAt.clone().setY(1.5), 0x5a1aa8, 20, 4); };
-  const last = shots[shots.length - 1]; const prevOn = last.on; last.on = () => { prevOn && prevOn(); girl.root.visible = false; shadow.root.visible = false; };
-  last.cam = { pos: vadd(at, 0, 1.9, -3.2), look: vadd(at, 0, 1.5, 0), pos2: vadd(at, 0, 1.6, -2.4) };
-  music('level');
-  CUT.play(shots, () => { girl.root.visible = false; shadow.root.visible = !!L.arena; applyTheme(themeFor(1)); done(); }, { resume: 'title' });
+  const S = story(); const lines = ((G.asGirl && S.girlMode && S.girlMode.introScene) || S.introScene || []).slice(); if (!lines.length) { done(); return; }
+  const at = L.start.clone(); P.pos.copy(at); P.face = 0; G.bowGiven = false; G.lilHidden = false; girl.bow.visible = false;
+  const runner = G.asGirl ? lil.root : girl.root; // whoever gets hurt and runs
+  const gAt = at.clone().add(new V3(1.4, 0, 1.2)); girl.root.visible = true; girl.root.position.copy(gAt); girl.root.rotation.set(0, -Math.PI * 0.75, 0);
+  shadow.root.visible = false; shadow.root.scale.setScalar(1.15); const smAt = at.clone().add(new V3(-2.6, 0, 3.2));
+  const shots = shotsAt(lines, at.clone().lerp(gAt, 0.5), 1, 4.6, 1.4);
+  shots[0].cam = { pos: vadd(at, 5.5, 3.4, -5), look: vadd(at, 0, 1, 2), pos2: vadd(at, 4.5, 2.8, -3.5) };
+  const iCry = lines.findIndex(l => /cry|eyes fill/i.test(l.text)); const iSm = lines.findIndex(l => l.who === 'SHADOW MAN');
+  const iRun = lines.findIndex(l => /runs out/i.test(l.text)); const iBow = lines.findIndex(l => l.who === 'SHADOW MAN' && /bow|glasses/i.test(l.text));
+  if (iCry >= 0) shots[iCry].on = () => { const hp = (G.asGirl ? lil.root : girl.root).position.clone().setY(1.6); burst(hp, 0x8ad8ff, 10, 1.2, 0.18, 1.2); };
+  if (iSm >= 0) { shots[iSm].on = () => { shadow.root.visible = true; shadow.root.position.copy(smAt); shadow.root.rotation.y = Math.atan2(at.x - smAt.x, at.z - smAt.z); burst(smAt.clone().setY(1.5), 0x9a4dff, 24, 5); sfx('boss'); };
+    for (let k = iSm; k < Math.min(lines.length, iSm + 3); k++) if (lines[k].who === 'SHADOW MAN') shots[k].cam = { pos: vadd(smAt, 2.6, 2.2, -3.6), look: vadd(smAt, 0, 1.9, 0) }; }
+  if (iRun >= 0) { shots[iRun].cam = { pos: vadd(at, 0, 3.2, 2.5), look: [0, 1, -6], pos2: vadd(at, 0, 3.6, 0) };
+    shots[iRun].on = () => { const door = new V3(0, 0, -4.5), out = new V3(3, 0, -6.5); let drop = 0;
+      const step = (k, dt) => { drop -= dt; if (drop <= 0) { drop = 0.22; hearten(runner.position.clone().setY(0), 1, 0.8); } };
+      const anim = (dt) => (G.asGirl ? lil : girl).animate(G.time, dt, { mode: 'run', speed: 7 });
+      tweenTo(runner, door, 1.6, { face: true, step, anim, done: () => tweenTo(runner, out, 0.7, { face: true, step, anim }) }); }; }
+  if (iBow >= 0) { const prop = makeBow(1.3); prop.visible = false; L.root.add(prop);
+    shots[iBow].on = () => { prop.visible = true; prop.position.copy(smAt).add(new V3(0.4, 1.5, 0.5)); burst(prop.position, 0xffe14a, 16, 2); };
+    const nx = shots[iBow + 1]; if (nx) nx.on = () => { tweenTo(prop, at.clone().add(new V3(0, 1.3, 0.3)), 0.8, { done: () => { prop.visible = false; sfx('pack'); } }); };
+    shots[iBow].cam = { pos: vadd(smAt, 1.8, 1.9, -2.6), look: vadd(smAt, 0.3, 1.5, 0.4) }; }
+  CUT.play(shots, () => { TW.length = 0; shadow.root.visible = true; done(); }, { resume: 'title' });
+}
+// end of training (story.json training.portalScene): they walk to the portal, LIL SYNN steps through, Shadow Man takes the
+// yellow bow, the portal turns black, her heart breaks into broken hearts and Shadow Man gathers them. She is not seen again until level 369.
+function playPortalScene(done) {
+  const S = story(); const lines = (G.asGirl && S.girlMode && S.girlMode.portalScene) || (S.training && S.training.portalScene); if (!lines || !lines.length || !L.exit) { done(); return; }
+  const ex = L.exit.pos.clone(); const stay = G.asGirl ? lil : girl; // the one left behind
+  P.pos.copy(ex).add(new V3(-0.8, 0, 2.2)); P.face = Math.PI; stay.root.visible = true; stay.root.position.copy(ex).add(new V3(0.9, 0, 2.6)); stay.root.rotation.y = Math.PI;
+  if (!G.asGirl) girl.bow.visible = true;
+  const smAt = ex.clone().add(new V3(-2.6, 0, 3.2)); shadow.root.visible = false; TR.beacon.visible = false;
+  const shots = shotsAt(lines, ex.clone().add(new V3(0, 0, 2.4)), -1, 5.5, 1.5);
+  shots[0].cam = { pos: vadd(ex, 4, 2.4, 9), look: vadd(ex, 0, 1.4, 0), pos2: vadd(ex, 3, 2.2, 7) };
+  const iStep = lines.findIndex(l => /steps through/i.test(l.text)), iSm = lines.findIndex(l => l.who === 'SHADOW MAN');
+  const iTake = lines.findIndex(l => /takes/i.test(l.text)), iBreak = lines.findIndex(l => /breaks/i.test(l.text));
+  if (iStep >= 0) shots[iStep].on = () => { tweenTo(P.pos, ex.clone().add(new V3(0, 0, -0.4)), 0.9, { done: () => { G.lilHidden = true; burst(ex.clone().setY(2), 0xff7ab8, 20, 4); } }); };
+  if (iSm >= 0) shots[iSm].on = () => { shadow.root.visible = true; shadow.root.position.copy(smAt); shadow.root.rotation.y = Math.atan2(stay.root.position.x - smAt.x, stay.root.position.z - smAt.z); burst(smAt.clone().setY(1.5), 0x5a1aa8, 24, 5); sfx('boss'); };
+  if (iTake >= 0) shots[iTake].on = () => {
+    if (G.asGirl) { if (lil.glasses) lil.glasses.visible = false; } else girl.bow.visible = false;
+    const prop = makeBow(1.2); prop.position.copy(stay.root.position).setY(1.7); L.root.add(prop); tweenTo(prop, smAt.clone().add(new V3(0.4, 1.5, 0.4)), 0.7);
+    const black = new THREE.MeshBasicMaterial({ color: 0x000000 }); L.exit.ring.material = black; L.exit.ring2.material = black;
+    L.exit.g.children.forEach(c => { if (c.geometry && c.geometry.type === 'CircleGeometry') { c.material = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.92, side: THREE.DoubleSide }); } });
+    burst(ex.clone().setY(2.1), 0x000000, 30, 5, 0.5, 1.2); cam.shake = 0.4; sfx('gate'); };
+  if (iBreak >= 0) shots[iBreak].on = () => { const hs = hearten(stay.root.position.clone().setY(0), 24, 3.2); sfx('crack');
+    setTimeout(() => { hs.forEach((h, k) => tweenTo(h, smAt.clone().add(new V3(0, 1.4, 0)), 0.6 + k * 0.03, { ease: 'in', done: () => { h.visible = false; } })); stay.root.visible = false; burst(stay.root.position.clone().setY(1.2), 0xff3fa0, 24, 4); }, 1300); };
+  CUT.play(shots, () => { TW.length = 0; G.lilHidden = false; stay.root.visible = false; shadow.root.visible = false; done(); }, { resume: 'complete' });
 }
 // short scene at the first level of each world (once per save)
 function maybeWorldScene() {
@@ -722,7 +754,7 @@ function animateLil(dt, mode, speed) {
   lil.root.position.copy(P.pos);
   const cur = lil.root.rotation.y; let diff = P.face - cur; diff = Math.atan2(Math.sin(diff), Math.cos(diff)); lil.root.rotation.y = cur + diff * Math.min(1, dt * 14);
   lil.animate(G.time, dt, { mode, speed });
-  lil.root.visible = P.inv > 0 && G.state === 'play' ? Math.floor(G.time * 16) % 2 === 0 : true;
+  lil.root.visible = G.lilHidden ? false : P.inv > 0 && G.state === 'play' ? Math.floor(G.time * 16) % 2 === 0 : true;
 }
 
 // ---------------- world interactions ----------------
@@ -852,8 +884,8 @@ function startBoss() {
   const bp = boss.pos.clone(); const dir = P.pos.clone().sub(bp).setY(0).normalize(); const side = new V3(dir.z, 0, -dir.x);
   const camA = bp.clone().addScaledVector(dir, 7).addScaledVector(side, 2.5), camB = P.pos.clone().addScaledVector(dir, 3.5).addScaledVector(side, -1.5);
   const lines = [{ who: name, text: line }];
-  if (G.n === TOTAL_LEVELS) lines.push({ who: 'THE GIRL', text: 'LIL SYNN! I knew you would come!' });
-  lines.push({ who: 'LIL SYNN', text: G.n === TOTAL_LEVELS ? 'Let her go. This ends now.' : 'Where is she?' }, { who: 'SHADOW MAN', text: S.bossTaunt || 'Show me what you learned.' });
+  if (G.n === TOTAL_LEVELS) lines.push({ who: 'THE GIRL', text: 'LIL SYNN... you came. You really came.' });
+  lines.push({ who: 'LIL SYNN', text: G.n === TOTAL_LEVELS ? "I'm here for her. And this time I'm ready." : 'Where is she?' }, { who: 'SHADOW MAN', text: S.bossTaunt || 'Show me what you learned.' });
   const shots = lines.map((l, i) => ({ ...l, cam: l.who === 'LIL SYNN' ? { pos: [camB.x, P.pos.y + 2, camB.z], look: vadd(P.pos, 0, 1.4, 0) } : l.who === 'THE GIRL' && L.arena ? { pos: vadd(L.arena.cagePos, 0, 1.5, 5), look: vadd(L.arena.cagePos, 0, 1, 0) } : { pos: [camA.x, bp.y + 2.6 + i * 0.3, camA.z], look: [bp.x, bp.y + 2.4, bp.z] } }));
   G.state = 'play'; CUT.play(shots, null, { resume: 'play' });
 }
@@ -866,8 +898,8 @@ function levelComplete(extraLine) {
     SAVEDATA.training = 'done'; SAVE.save(SAVEDATA);
     $('hud').classList.add('hidden'); $('touch').classList.add('hidden');
     $('cpKicker').textContent = 'TRAINING COMPLETE'; $('cpTitle').textContent = 'LEVEL 0';
-    $('stats').innerHTML = `💔 ${P.hearts}/${L.hearts.length} broken hearts<br><br><i>“Good. Now come and find me.”</i>`; $('cpRewards').textContent = '';
-    $('btnNext').textContent = 'BEGIN LEVEL 1'; setTimeout(() => show('complete'), 400); return;
+    $('stats').innerHTML = `💔 ${P.hearts}/${L.hearts.length} broken hearts<br><br><i>“Kindness is a road. Walk it, and you'll find her at the end.”</i>`; $('cpRewards').textContent = '';
+    $('btnNext').textContent = 'BEGIN LEVEL 1'; playPortalScene(() => setTimeout(() => show('complete'), 300)); return;
   }
   if (G.daily) { const tm = Math.round(G.levelTime); SAVEDATA.daily = SAVEDATA.daily || {}; const prevBest = SAVEDATA.daily[G.daily]; if (!prevBest || tm < prevBest) SAVEDATA.daily[G.daily] = tm; const ks = Object.keys(SAVEDATA.daily).sort(); while (ks.length > 30) delete SAVEDATA.daily[ks.shift()]; SAVE.save(SAVEDATA);
     $('hud').classList.add('hidden'); $('touch').classList.add('hidden'); const f = (x) => `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}`;
@@ -967,7 +999,7 @@ function adapt(dt) {
   if (perf.level === 1 && L.reflector) { L.reflector.visible = false; Q.reflections = false; if (L.groundMat) { L.groundMat.transparent = false; L.groundMat.opacity = 1; L.groundMat.needsUpdate = true; } return; }
   if (perf.level <= 3 && renderer.getPixelRatio() > 0.75) { const pr = Math.max(0.75, renderer.getPixelRatio() - 0.25); renderer.setPixelRatio(pr); composer.setPixelRatio(pr); onResize(); return; }
   if (moon.castShadow) { moon.castShadow = false; return; }
-  bloom.strength = Math.min(bloom.strength, 0.5);
+  bloom.strength = Math.min(bloom.strength, 0.5); Q.bloomCap = 0.5;
 }
 function onResize() {
   const w = SW(), h = SH(); camera.aspect = w / h; camera.fov = w / h < 0.8 ? 70 : 58; camera.updateProjectionMatrix();
@@ -1037,7 +1069,7 @@ function frame() {
   } else if (G.state === 'cut') {
     animateLil(dt, 'idle', 0); if (shadow.root.visible && !(boss && boss.active)) shadow.animate(G.time, dt, { mode: 'idle', speed: 0 });
     if (girl.root.visible) girl.animate(G.time, dt, { mode: G.n === TOTAL_LEVELS && W.phase >= 3 ? 'cheer' : 'idle', speed: 0 });
-    if (G.n === 0) updateGirlFollow(dt);
+    updateTweens(dt);
   } else if (G.state === 'cine') { G.cine -= dt; animateLil(dt, 'idle', 0); if (G.cine <= 0) G.state = 'play'; }
   else if (G.state === 'dead') animateLil(dt, 'hurt', 0);
   if (G.state !== 'paused') {
@@ -1058,30 +1090,31 @@ applyCatCheats();
 
 // ---------------- training (Level 0) ----------------
 const TR = { started: new Set(), i: 0, t: 0, yaw0: 0, dist0: 0, paused: false, early: false, hung: false, climbed: false, smAt: new V3(), list: [
-  { key: 'move', line: 'Before you chase me, prove you can walk.', desk: 'WASD / arrow keys to move', touch: 'Left thumb: drag to move', at: [0, 0, 3], sm: [6, 6], done: () => P.pos.z < 3.5 },
-  { key: 'look', line: "Look around. I'm never where you expect.", desk: 'Drag with the mouse to turn the camera · wheel to zoom', touch: 'Drag on the right side of the screen to look', sm: [-7, 10], done: () => Math.abs(cam.yaw - TR.yaw0) > 0.7 || Math.abs(cam.dist - TR.dist0) > 1.2 },
-  { key: 'jump', line: "The ground won't always hold you. Get up on the light.", desk: 'Space to jump onto the platform', touch: 'Tap JUMP to get onto the platform', at: [0, 1.1, -1], sm: [5, -2], done: () => P.onGround && P.pos.y > 1.0 },
-  { key: 'djump', line: 'Once is hesitation. Twice is a decision.', desk: 'Jump, then press Space again in mid-air to double jump onto the tall block', touch: 'Tap JUMP, then JUMP again in mid-air: get on the tall block', at: [0, 2.7, -7], sm: [-5, -6], done: () => P.jumps === 2 || (P.onGround && P.pos.y > 2.5) },
-  { key: 'ledge', line: 'Walls are only walls until you climb them.', desk: 'Jump at the wall and keep pushing toward it to grab the ledge and climb', touch: 'JUMP at the wall and keep the stick pushed toward it to climb', at: [0, 3.0, -12.5], sm: [6, -10], done: () => !!P.climb || TR.climbed || P.pos.z < -13.6 },
-  { key: 'dash', line: "When the dark closes in, don't walk. Cut through it.", desk: 'Shift to dash · jump, then dash in mid-air to cross the strip', touch: 'Tap DASH · JUMP, then DASH in mid-air to cross the strip', at: [0, 0, -18.5], sm: [-6, -15], done: () => P.dashT > 0 },
-  { key: 'hearts', line: 'Pick up the pieces. Somebody dropped them.', desk: 'Collect the 3 broken hearts ahead (every 5 in a level mends a crack)', at: [0, 1, -27], sm: [6, -24], done: () => P.hearts >= 3 },
-  { key: 'cat', line: 'The cat hunts what you miss. Follow where it looks.', desk: "Follow the cat's hint (top left) to the hidden kitten: a cat token", sm: [-5, -24], done: () => L.mission.got >= 1 },
-  { key: 'pool', line: 'That pool is mine. Touch it and it takes a piece of you.', desk: 'Cross the shadow pool on the platforms (one of them moves: ride it)', at: [0, 1.8, -42], sm: [7, -32], done: () => P.pos.z < -48 && P.onGround && P.pos.y < 0.2 },
-  { key: 'checkpoint', line: 'Even falling has a place to start again.', desk: 'Pass the checkpoint lamp. Green hearts mend a crack', at: [-4, 0, -50], sm: [-7, -48], min: 2.2, done: () => G.cpIndex >= 0 },
-  { key: 'bars', line: 'Hang on. Hands first, fear second.', desk: 'From the high platform, jump up into the monkey bars, move along them, jump or drop off the end', touch: 'From the high platform, JUMP into the monkey bars, move along, JUMP off the end', at: [0, 4.2, -61], sm: [6, -55], done: () => TR.hung && P.pos.z < -66 && P.onGround || P.pos.z < -68.5 },
-  { key: 'wisp', line: "My wisps don't bleed. Break them anyway.", desk: 'Dash into the wisp, or land on it, to open the gate', touch: 'DASH into the wisp, or land on it, to open the gate', at: [0, 1, -72], sm: [-6, -70], done: () => L.wisps.every(w => !w.alive) },
-  { key: 'pause', line: 'Even I let you breathe. Once.', desk: 'Press Esc or P (or the II button) to pause, then resume', touch: 'Tap the II button (top right) to pause, then resume', sm: [6, -78], done: () => TR.paused },
-  { key: 'hotbar', line: 'Your songs are weapons now. The bar at the bottom holds your cards.', desk: 'Press 1 (or click slot 1 ⚔️) to Strike. Strike twice', touch: 'Tap slot 1 (⚔️) on the hotbar to Strike. Strike twice', at: [0, 0, -82], sm: [5, -82], done: () => (RPG.used.strike || 0) >= 2 },
-  { key: 'slot', line: "A card does nothing in your pocket. Put it where your hand can reach it.", desk: 'Open Cards (I, or the 🂠 button), drag Shockwave 💥 onto slot 4 (or click it, then click the slot), then DONE', touch: 'Tap 🂠, tap Shockwave 💥, tap a slot, then DONE', sm: [-5, -83], done: () => RPG.used.slot && !RPG.isOpen() },
-  { key: 'aoe', line: 'When they surround you, make the whole room hear you.', desk: 'Use Shockwave 💥 from the hotbar (its number key)', touch: 'Tap the Shockwave 💥 slot', sm: [5, -86], done: () => (RPG.used.shockwave || 0) >= 1 },
-  { key: 'mobs', line: 'These ones are mine. Make them yours.', desk: 'Defeat the shadow blobs: Strike, Shockwave, or click one to attack it. They drop broken hearts', touch: 'Defeat the shadow blobs: tap slot 1, Shockwave, or tap a blob. They drop broken hearts', at: [0, 0, -94], sm: [-6, -92],
-    onStart: () => { const pal = L.theme.palette; RPG.spawnAt('blob', new V3(-2, 0, -95), pal, 0); RPG.spawnAt('blob', new V3(2.5, 0, -97), pal, 0); TR.mobsUp = true; }, done: () => TR.mobsUp && RPG.mobs.every(m => m.dead) },
-  { key: 'trade', line: "Hearts get heavy. The merchant turns them into SYN coin.", desk: 'Go to the merchant 🏮, press E (or click the prompt). TRADE: 10 💔 = 1 SYN', touch: 'Walk to the merchant 🏮, tap the yellow prompt. TRADE: 10 💔 = 1 SYN', at: [-5, 0, -101], sm: [-8, -98],
+  { key: 'move', line: 'First, go to her. Slowly.', desk: 'WASD / arrow keys (or click the ground) to walk out of the front door to her', touch: 'Left thumb: drag to move (or tap the ground). Walk out of the front door to her', at: [3, 0, -6.5], sm: [-3, 3], done: () => girl.root.position.distanceTo(P.pos) < 2.4 },
+  { key: 'bow', line: 'Give her the yellow bow. Gently.', desk: 'Give her the yellow bow', sm: [-4, -7], onStart: () => giveBow(), done: () => G.bowGiven && !CUT.active },
+  { key: 'look', line: "Look around. I'm never where you expect.", desk: 'Drag with the mouse to turn the camera · wheel to zoom', touch: 'Drag on the right side of the screen to look', sm: [-6, -8], done: () => Math.abs(cam.yaw - TR.yaw0) > 0.7 || Math.abs(cam.dist - TR.dist0) > 1.2 },
+  { key: 'jump', line: "The ground won't always hold you. Get up on the light.", desk: 'Space to jump onto the garden step', touch: 'Tap JUMP to get onto the garden step', at: [0, 1.1, -11], sm: [5, -12], done: () => P.onGround && P.pos.y > 1.0 },
+  { key: 'djump', line: 'Once is hesitation. Twice is a decision.', desk: 'Jump, then press Space again in mid-air to double jump onto the tall block', touch: 'Tap JUMP, then JUMP again in mid-air: get on the tall block', at: [0, 2.7, -17], sm: [-5, -16], done: () => P.jumps === 2 || (P.onGround && P.pos.y > 2.5) },
+  { key: 'ledge', line: 'Walls are only walls until you climb them.', desk: 'Jump at the wall and keep pushing toward it to grab the ledge and climb', touch: 'JUMP at the wall and keep the stick pushed toward it to climb', at: [0, 3.0, -22.5], sm: [6, -20], done: () => !!P.climb || TR.climbed || P.pos.z < -23.6 },
+  { key: 'dash', line: "When the dark closes in, don't walk. Cut through it.", desk: 'Shift to dash · jump, then dash in mid-air to cross the stream', touch: 'Tap DASH · JUMP, then DASH in mid-air to cross the stream', at: [0, 0, -28.5], sm: [-6, -25], done: () => P.dashT > 0 },
+  { key: 'hearts', line: 'Pick up the pieces. Somebody dropped them.', desk: 'Collect the 3 broken hearts ahead (every 5 in a level mends a crack)', at: [0, 1, -37], sm: [6, -34], onStart: () => { TR.h0 = P.hearts; }, done: () => P.hearts >= (TR.h0 || 0) + 3 },
+  { key: 'cat', line: 'The cat hunts what you miss. Follow where it looks.', desk: "Follow the cat's hint (top left) to the hidden kitten: a cat token", sm: [-5, -34], done: () => L.mission.got >= 1 },
+  { key: 'pool', line: 'That pool is mine. Touch it and it takes a piece of you.', desk: 'Cross the pond on the stepping stones (one of them drifts: wait for it and ride it)', at: [0, 1.8, -52], sm: [7, -42], done: () => P.pos.z < -58 && P.onGround && P.pos.y < 0.2 },
+  { key: 'checkpoint', line: 'Even falling has a place to start again.', desk: 'Pass the checkpoint lamp. Green hearts mend a crack', at: [-4, 0, -60], sm: [-7, -58], min: 2.2, done: () => G.cpIndex >= 0 },
+  { key: 'bars', line: 'Hang on. Hands first, fear second.', desk: 'From the high platform, jump up into the monkey bars, move along them, jump or drop off the end', touch: 'From the high platform, JUMP into the monkey bars, move along, JUMP off the end', at: [0, 4.2, -71], sm: [6, -65], done: () => TR.hung && P.pos.z < -76 && P.onGround || P.pos.z < -78.5 },
+  { key: 'wisp', line: "My wisps don't bleed. Break them anyway.", desk: 'Dash into the wisp, or land on it, to open the gate', touch: 'DASH into the wisp, or land on it, to open the gate', at: [0, 1, -82], sm: [-6, -80], done: () => L.wisps.every(w => !w.alive) },
+  { key: 'pause', line: 'Even I let you breathe. Once.', desk: 'Press Esc or P (or the II button) to pause, then resume', touch: 'Tap the II button (top right) to pause, then resume', sm: [6, -88], done: () => TR.paused },
+  { key: 'hotbar', line: 'Your songs are weapons now. The bar at the bottom holds your cards.', desk: 'Press 1 (or click slot 1 ⚔️) to Strike. Strike twice', touch: 'Tap slot 1 (⚔️) on the hotbar to Strike. Strike twice', at: [0, 0, -92], sm: [5, -92], done: () => (RPG.used.strike || 0) >= 2 },
+  { key: 'slot', line: "A card does nothing in your pocket. Put it where your hand can reach it.", desk: 'Open Cards (I, or the 🂠 button), drag Shockwave 💥 onto slot 4 (or click it, then click the slot), then DONE', touch: 'Tap 🂠, tap Shockwave 💥, tap a slot, then DONE', sm: [-5, -93], done: () => RPG.used.slot && !RPG.isOpen() },
+  { key: 'aoe', line: 'When they surround you, make the whole room hear you.', desk: 'Use Shockwave 💥 from the hotbar (its number key)', touch: 'Tap the Shockwave 💥 slot', sm: [5, -96], done: () => (RPG.used.shockwave || 0) >= 1 },
+  { key: 'mobs', line: 'These ones are mine. Make them yours.', desk: 'Defeat the shadow blobs: Strike, Shockwave, or click one to attack it. They drop broken hearts', touch: 'Defeat the shadow blobs: tap slot 1, Shockwave, or tap a blob. They drop broken hearts', at: [0, 0, -104], sm: [-6, -102],
+    onStart: () => { const pal = L.theme.palette; RPG.spawnAt('blob', new V3(-2, 0, -105), pal, 0); RPG.spawnAt('blob', new V3(2.5, 0, -107), pal, 0); TR.mobsUp = true; }, done: () => TR.mobsUp && RPG.mobs.every(m => m.dead) },
+  { key: 'trade', line: "Hearts get heavy. The merchant turns them into SYN coin.", desk: 'Go to the merchant 🏮, press E (or click the prompt). TRADE: 10 💔 = 1 SYN', touch: 'Walk to the merchant 🏮, tap the yellow prompt. TRADE: 10 💔 = 1 SYN', at: [-5, 0, -111], sm: [-8, -108],
     onStart: () => { if (SAVEDATA.bank < 20) { SAVEDATA.bank = 20; SAVE.save(SAVEDATA); RPG.drawInfo(); toast('Shadow Man drops a pouch of broken hearts in your bag (20 💔)', 2.2); } }, done: () => RPG.used.trade },
-  { key: 'buy', line: 'Coin is only worth what it becomes.', desk: 'Spend SYN: buy a Heart Potion (ITEMS) or UPgrade your Pink Mic (WEAPONS) or Neon Hoodie (ARMOR)', sm: [-8, -98], done: () => RPG.used.buy },
-  { key: 'equip', line: "A gift. A Melody Blade. Don't get used to gifts.", desk: 'In the WEAPONS tab, EQUIP the Melody Blade 🗡️, then LEAVE', sm: [-8, -98],
+  { key: 'buy', line: 'Coin is only worth what it becomes.', desk: 'Spend SYN: buy a Heart Potion (ITEMS) or UPgrade your Pink Mic (WEAPONS) or Neon Hoodie (ARMOR)', sm: [-8, -108], done: () => RPG.used.buy },
+  { key: 'equip', line: "A gift. A Melody Blade. Don't get used to gifts.", desk: 'In the WEAPONS tab, EQUIP the Melody Blade 🗡️, then LEAVE', sm: [-8, -108],
     onStart: () => { if (!SAVEDATA.weapons.melodyBlade) { SAVEDATA.weapons.melodyBlade = 1; SAVE.save(SAVEDATA); } }, done: () => (RPG.used.equip || SAVEDATA.weapon !== 'pinkMic') && !RPG.isOpen() },
-  { key: 'portal', line: 'Go on. The real worlds are waiting. So is she. So am I.', desk: 'Step into the portal', at: [0, 0, -120], sm: [-4, -123], done: () => false },
+  { key: 'portal', line: 'Go on. The real worlds are waiting. So is she. So am I.', desk: 'Step into the portal', at: [0, 0, -130], sm: [-4, -133], done: () => false },
 ] };
 // objective beacon: a soft column of light over the current lesson's target
 TR.beacon = (() => {
@@ -1098,15 +1131,42 @@ function trainingPlaceShadow(instant) {
   TR.smAt.copy(to); shadow.root.position.copy(to);
 }
 function trainingShow() {
-  const s = TR.list[TR.i]; if (s.onStart && !TR.started.has(s.key)) { TR.started.add(s.key); try { s.onStart(); } catch (e) { console.warn(e); } } $('trainLine').textContent = s.line; $('trainHint').textContent = (isTouch && s.touch) || s.desk;
+  const s = TR.list[TR.i]; if (s.onStart && !TR.started.has(s.key)) { TR.started.add(s.key); try { s.onStart(); } catch (e) { console.warn(e); } } $('trainLine').textContent = trainLine(s); $('trainHint').textContent = (isTouch && s.touch) || s.desk;
   const el = $('train'); el.classList.remove('hidden', 'pop'); void el.offsetWidth; el.classList.add('pop');
   if (s.at) { TR.beacon.position.set(s.at[0], s.at[1], s.at[2]); TR.beacon.visible = true; } else TR.beacon.visible = false;
 }
 function trainingStart() { TR.started = new Set(); TR.mobsUp = false; TR.i = 0; TR.t = 0; TR.paused = false; TR.early = false; TR.hung = false; TR.climbed = false; TR.yaw0 = 0; TR.dist0 = cam.dist; trainingShow(); trainingPlaceShadow(true); }
 const trainingReady = () => TR.i >= TR.list.length - 1;
+// story-driven training text: story.json → training.lessons[key] (girlMode overrides when playing as her)
+function trainLine(s) { const S = story(); const gm = G.asGirl && S.girlMode && S.girlMode.lessonOverrides; return (gm && gm[s.key]) || (S.training && S.training.lessons && S.training.lessons[s.key]) || s.line; }
+// small tween helper for cutscene movement (girl running out, the bow passing hands, hearts flying to Shadow Man)
+const TW = [];
+function tweenTo(obj, to, dur, opts = {}) { const pv = obj.isVector3 ? obj : obj.position; TW.push({ obj, pv, from: pv.clone(), to: to.clone(), t: 0, dur, ...opts }); }
+function updateTweens(dt) {
+  for (let i = TW.length - 1; i >= 0; i--) { const w = TW[i]; w.t += dt; const k = Math.min(1, w.t / w.dur); w.pv.lerpVectors(w.from, w.to, w.ease === 'in' ? k * k : k);
+    if (w.face) { const d = w.to.clone().sub(w.from); w.obj.rotation.y = Math.atan2(d.x, d.z); }
+    if (w.anim) w.anim(dt); if (w.step) w.step(k, dt); if (k >= 1) { TW.splice(i, 1); w.done && w.done(); } }
+}
+function hearten(at, n, spread = 2.5) { // a shower of broken hearts that falls to the ground around a point
+  const out = []; for (let i = 0; i < n; i++) { const h = makeBrokenHeart(); h.scale.setScalar(0.6); h.position.copy(at).add(new V3((Math.random() - 0.5) * 0.6, 1.2, (Math.random() - 0.5) * 0.6)); L.root.add(h); out.push(h);
+    tweenTo(h, at.clone().add(new V3((Math.random() - 0.5) * spread * 2, 0.35, (Math.random() - 0.5) * spread * 2)), 0.5 + Math.random() * 0.5); } return out;
+}
+// giving her the yellow bow (training lesson 2): a short scene, then she calmly follows LIL SYNN
+function giveBow() {
+  const S = story(); const lines = (G.asGirl && S.girlMode ? S.girlMode.bowGive : S.training && S.training.bowGive) || [{ who: 'NARRATOR', text: 'He ties the yellow bow in her hair.' }];
+  const gp = girl.root.position.clone(); const mid = gp.clone().lerp(P.pos, 0.5);
+  const to = gp.clone().sub(P.pos); P.face = Math.atan2(to.x, to.z); girl.root.rotation.y = P.face + Math.PI;
+  const shots = shotsAt(lines, mid, 1, 4.2, 1.3);
+  shots.forEach((sh, k) => { sh.cam = { pos: vadd(mid, 2.6 - k * 1.2, 2.0, -4.2), look: vadd(mid, 0, 1.1, 0), pos2: vadd(mid, 2.2 - k * 1.2, 1.8, -3.6) }; }); // from the meadow side, never inside the wall
+  const iTie = Math.max(0, lines.findIndex(l => /bow|glasses/i.test(l.text) && l.who === 'NARRATOR'));
+  shots[iTie].on = () => { if (G.asGirl) lil.glasses && (lil.glasses.visible = true); else girl.bow.visible = true; burst(gp.clone().setY(1.7), 0xffe14a, 22, 3, 0.35, 0.9); sfx('pack'); };
+  CUT.play(shots, () => { if (!G.asGirl) girl.bow.visible = true; G.bowGiven = true; toast(G.asGirl ? 'He follows you now' : 'She follows you now 🎀', 2); }, { resume: 'play' });
+}
 function updateTraining(dt) {
   TR.t += dt; const s = TR.list[TR.i];
-  if (P.hang) TR.hung = true; if (P.climb) TR.climbed = true; updateGirlFollow(dt);
+  if (P.hang) TR.hung = true; if (P.climb) TR.climbed = true;
+  if (G.bowGiven) updateGirlFollow(dt); else { const to = P.pos.clone().sub(girl.root.position); girl.root.rotation.y = Math.atan2(to.x, to.z) + Math.PI * 0.6; girl.animate(G.time, dt, { mode: 'idle', speed: 0 }); girl.body.position.y = Math.sin(G.time * 7) * 0.012; }
+  if (L.house) { const h = L.house, p = P.pos; h.roof.visible = !(p.x > h.min.x - 0.5 && p.x < h.max.x + 0.5 && p.z > h.min.z - 0.5 && p.z < h.max.z + 0.5); }
   if (!trainingReady() && TR.t > (s.min || 0.6) && s.done()) { TR.i++; TR.t = 0; TR.yaw0 = cam.yaw; TR.dist0 = cam.dist; sfx('gate'); trainingShow(); trainingPlaceShadow(false); }
   if (!trainingReady() && L.exit && Math.hypot(P.pos.x - L.exit.pos.x, P.pos.z - L.exit.pos.z) < 1.8 && !TR.early) { TR.early = true; toast('Not yet. Finish the lesson.', 1.6); }
   // Shadow Man watches from the side of each station

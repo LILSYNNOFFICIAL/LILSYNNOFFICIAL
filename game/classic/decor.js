@@ -20,6 +20,21 @@ function canvasTex(key, w, h, draw, repeat = true) {
 const R = Math.random;
 const noise = (g, w, h, n, base, spread, a = 1, sz = 3) => { for (let i = 0; i < n; i++) { const v = base + R() * spread; g.fillStyle = `rgba(${v},${v},${v},${a})`; g.fillRect(R() * w, R() * h, sz * R() + 1, sz * R() + 1); } };
 export const PROC = {
+  // training meadow: soft grass, warm red brick, honey wood floor
+  grass: () => canvasTex('grass', 256, 256, (g, w, h) => {
+    g.fillStyle = '#4f8a3a'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 2600; i++) { const v = R(); g.fillStyle = v < 0.5 ? `rgba(120,${170 + R() * 50},80,.55)` : `rgba(40,${90 + R() * 40},30,.5)`; g.fillRect(R() * w, R() * h, 1 + R() * 2, 3 + R() * 5); }
+    for (let i = 0; i < 26; i++) { g.fillStyle = ['#ffe36a', '#ffffff', '#ff9ad0'][i % 3]; g.beginPath(); g.arc(R() * w, R() * h, 1.6, 0, 7); g.fill(); }
+  }),
+  redbrick: () => canvasTex('redbrick', 256, 128, (g, w, h) => {
+    g.fillStyle = '#d8c8b8'; g.fillRect(0, 0, w, h);
+    for (let row = 0; row < 8; row++) for (let col = -1; col < 5; col++) { const x = col * 64 + (row % 2) * 32 + 2, y = row * 16 + 2; const v = R() * 30; g.fillStyle = `rgb(${165 + v},${70 + v * 0.6},${55 + v * 0.4})`; g.fillRect(x, y, 60, 12); }
+    noise(g, w, h, 900, 60, 80, 0.12);
+  }),
+  woodfloor: () => canvasTex('woodfloor', 256, 256, (g, w, h) => {
+    for (let i = 0; i < 8; i++) { const v = R() * 25; g.fillStyle = `rgb(${190 + v},${140 + v},${90 + v * 0.6})`; g.fillRect(0, i * 32, w, 31); g.fillStyle = 'rgba(90,55,25,.5)'; g.fillRect(0, i * 32 + 31, w, 1); g.fillRect(((i * 97) % 200) + 20, i * 32, 1, 32); }
+    for (let i = 0; i < 300; i++) { g.fillStyle = 'rgba(120,80,40,.12)'; g.fillRect(R() * w, R() * h, 20 + R() * 40, 1); }
+  }),
   graffitiAsphalt: () => canvasTex('graffitiAsphalt', 512, 512, (g, w, h) => {
     g.fillStyle = '#17121a'; g.fillRect(0, 0, w, h); noise(g, w, h, 5000, 20, 40, 0.8);
     g.strokeStyle = 'rgba(0,0,0,.8)'; g.lineWidth = 2; for (let i = 0; i < 9; i++) { g.beginPath(); let x = R() * w, y = R() * h; g.moveTo(x, y); for (let k = 0; k < 6; k++) { x += (R() - 0.5) * 70; y += (R() - 0.5) * 70; g.lineTo(x, y); } g.stroke(); }
@@ -107,6 +122,14 @@ export const PROC = {
 // hazard: what the "gap" is made of; wisp: Shadow Man's minions in this world; heart: collectible glow
 // ambient: drifting particles; lights: level light colors; under: detail hung below platforms
 export const STYLES = {
+  meadow: { // training: the brick house in the meadow (daylight, no neon)
+    plat: { tex: 'redbrick', color: 0xffffff, rough: 0.9, metal: 0.0 }, trim: 0.6,
+    ground: { tex: 'grass', tint: 0xffffff, rough: 0.95, metal: 0.0, rep: 4 }, wall: null,
+    hazard: { color: 0x3a8ad8, emissive: 0x1a5aa8, ei: 0.35, msg: 'Brr, the stream is cold! Jump and dash across.' },
+    wisp: { geo: 'ico', core: 0x1a0030, emissive: 0x7a2bff, halo: 0x9a4dff, face: true }, heart: { glow: 0xff3fa0 },
+    ambient: { kind: 'motes', colors: [0xfff2b0, 0xffffff, 0xffc0e0], n: 70, size: 0.18 }, lights: 0.35,
+    arena: 0x2a5a2a,
+  },
   playground: {
     plat: { tex: 'rubber', color: 0xd890ff, rough: 0.7, metal: 0.0 }, trim: 2.2,
     ground: { tex: 'rubber', tint: 0x7a5a9a, rough: 0.85, metal: 0.0, rep: 6 }, wall: { tex: 'fence', alpha: true, color: 0xffffff },
@@ -249,6 +272,15 @@ export function decorPiece(api, kind, x, z, s, i, add, neon, M) {
   const { rng, pal, L } = api; const r = (a, b) => a + (b - a) * rng(); const pick = (a) => a[Math.floor(rng() * a.length)];
   const mesh = (geo, mat, px, py, pz, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Mesh(geo, mat); m.position.set(px, py, pz); m.scale.set(sx, sy, sz); return add(m); };
   const landmark = i % 5 === 2;
+  if (kind === 'meadow') { // trees, flower patches, the odd rock: soft and green
+    const v = Math.floor(rng() * 4);
+    if (v <= 1) { const trunk = new THREE.MeshStandardMaterial({ color: 0x6a4428, roughness: 1 }); const leaf = new THREE.MeshStandardMaterial({ color: pick([0x3f8a3a, 0x4f9a40, 0x6aa84a]), roughness: 0.9, flatShading: true });
+      const hgt = r(2.2, 3.6); mesh(CYL, trunk, x, hgt / 2, z, 0.28, hgt, 0.28);
+      for (let k = 0; k < 3; k++) mesh(new THREE.IcosahedronGeometry(1, 0), leaf, x + r(-0.6, 0.6), hgt + r(0, 1.2), z + r(-0.6, 0.6), r(1.3, 2), r(1.1, 1.6), r(1.3, 2)); }
+    else if (v === 2) { const cols = [0xff7ab8, 0xffe36a, 0xffffff, 0xb08aff]; for (let k = 0; k < 9; k++) { const fm = new THREE.MeshStandardMaterial({ color: pick(cols), roughness: 0.6, emissive: 0x111111 }); mesh(SPH, fm, x + r(-1.5, 1.5), 0.25, z + r(-1.5, 1.5), 0.16, 0.12, 0.16); } }
+    else mesh(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: 0x8a8a80, roughness: 1, flatShading: true }), x, 0.3, z, r(0.6, 1.3), r(0.4, 0.8), r(0.6, 1.2));
+    return;
+  }
 
   if (kind === 'playground') {
     const v = landmark ? 2 : Math.floor(rng() * 5);

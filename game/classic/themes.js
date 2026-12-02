@@ -1,5 +1,8 @@
 // 9 world themes (worlds cycle through LIL SYNN's environments). Colors are hex ints.
 export const THEMES = {
+  // training only (Level 0): the brick house in the meadow, daytime
+  meadow: { name: 'Home Meadow', sky: { tex: false, top: 0x4a8ae8, bot: 0xffe6c8, neb1: 0xffffff, neb2: 0xffd8f0, stars: 0.0, sun: [0.4, 0.35, -1], sunCol: 0xfff0c0 }, fog: [0xd8e8f0, 0.008], hemi: [0xfff4e0, 0x5a7a40, 0.75], moon: [0xfff0d0, 1.5], exposure: 0.72, bloom: 0.18, bloomThreshold: 0.92,
+    ground: 'solid', groundTint: 0xffffff, palette: [0xff7ab8, 0x8ad8ff, 0xb08aff, 0xffd23a], decor: 'meadow', wall: 'brick', music: 'a' },
   playground: { name: 'Neon Playground', sky: { tex: true, tint: 0xffffff, sun: null }, fog: [0x160826, 0.016], hemi: [0x9a7cff, 0x1a0620, 0.75], moon: [0xc8b8ff, 1.3], exposure: 1.05,
     ground: 'solid', groundTint: 0x8a8a9a, palette: [0xff2fa8, 0x29e0ff, 0x9a4dff, 0xffd23a], decor: 'playground', wall: 'brick', music: 'a' },
   alley: { name: 'Graffiti Alley', sky: { tex: false, top: 0x1a1040, bot: 0xff7a59, neb1: 0xff3fa0, neb2: 0x4a3aff, stars: 0.5, sun: null }, fog: [0x2a1030, 0.02], hemi: [0xff9a8a, 0x201030, 0.8], moon: [0xffb090, 1.1], exposure: 1.05,

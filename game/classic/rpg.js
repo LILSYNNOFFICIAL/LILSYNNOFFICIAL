@@ -1,7 +1,7 @@
 // LIL SYNN: Broken Hearts — RPG layer: card hotbar, combat, mobs, gear, SYN coin, merchant shop, chests.
 // Everything is procedural geometry. Lead characters are untouched: gear changes stats and effects only.
 import * as THREE from 'three';
-import { glowTexture, makeBrokenHeart } from './world.js?v=20261201o';
+import { glowTexture, makeBrokenHeart } from './world.js?v=20261201p';
 
 const V3 = THREE.Vector3;
 export const RATE = 10; // 10 broken hearts = 1 SYN
@@ -489,7 +489,7 @@ export function makeRPG(ctx) {
     if (!L) return;
     const pal = L.theme.palette; const solid = L.theme.ground !== 'void';
     // merchant: training spot, else near the first checkpoint (or the start)
-    if (n === 0) buildMerchant(new V3(-5, 0, -102));
+    if (n === 0) buildMerchant(new V3(-5, 0, -112));
     else { const cp0 = L.checkpoints.find(c => !c.arena); const at = cp0 ? cp0.pos.clone().add(new V3(3.2, 0, -1)) : L.start.clone().add(new V3(3, 0, -2.5)); if (solid || cp0) buildMerchant(at); }
     for (const c of L.checkpoints) if (!c.arena && c.pos) { const q = c.pos.clone().add(new V3(2.2, 0, -0.8)); if (n === 0 || solid) buildShrine(q); }
     if (n === 0) return;

@@ -195,10 +195,24 @@ export function makeGirl() {
     mesh(new THREE.BoxGeometry(0.08, 0.05, 0.17), flats, low.pivot, [0, -0.41, 0.03]);
     legs.push({ up, low, s });
   }
+  // the yellow bow (training story): built in code, hidden until LIL SYNN gives it to her
+  const bow = makeBow(0.55); bow.position.set(0, 0.13, -0.07); bow.rotation.x = -0.5; bow.visible = false; head.add(bow);
   root.scale.setScalar(0.95);
-  const rig = { root, body, hips, torso, head, arms, legs };
+  const rig = { root, body, hips, torso, head, arms, legs, bow };
   rig.animate = (t, dt, state) => animateHumanoid(rig, t, dt, state);
   return rig;
+}
+
+// ---------- the yellow bow: two flattened loops, a knot and two ribbon tails ----------
+export function makeBow(scale = 1) {
+  const g = new THREE.Group();
+  const m = new THREE.MeshStandardMaterial({ color: 0xffe14a, roughness: 0.45, emissive: 0x7a5a00, emissiveIntensity: 0.55 });
+  for (const s of [-1, 1]) {
+    const loop = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.04, 8, 18), m); loop.position.set(s * 0.12, 0, 0); loop.scale.set(1.15, 0.8, 0.45); loop.rotation.z = s * 0.25; g.add(loop);
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.2, 0.025), m); tail.position.set(s * 0.06, -0.13, 0); tail.rotation.z = s * 0.35; g.add(tail);
+  }
+  const knot = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), m); knot.scale.set(1, 1.1, 0.8); g.add(knot);
+  g.scale.setScalar(scale); return g;
 }
 
 // ---------- Shadow Man ----------
