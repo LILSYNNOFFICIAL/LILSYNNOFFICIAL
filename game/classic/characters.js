@@ -34,20 +34,46 @@ function mesh(geo, mat, parent, pos = [0, 0, 0], rot = [0, 0, 0], scale) {
 }
 
 export const lensMats = [];
-export function setLensTexture(tex) { tex.colorSpace = THREE.SRGBColorSpace; for (const m of lensMats) { m.map = tex; m.emissiveMap = tex; m.emissiveIntensity = 0.9; m.needsUpdate = true; } }
+export function setLensTexture(tex) { tex.colorSpace = THREE.SRGBColorSpace; for (const m of lensMats) { if (m.userData.dark) { m.emissiveMap = tex; m.needsUpdate = true; continue; } m.map = tex; m.emissiveMap = tex; m.emissiveIntensity = 0.9; m.needsUpdate = true; } }
 
-// Aviator shades: two teardrop lenses with galaxy emissive + pink frame
+// LIL SYNN's sunglasses: dark magenta-tinted wayfarer lenses, pink frame, bridge and temple arms
+function roundedLens(w, h, r, taper = 0.12) { // wayfarer: top edge a little wider than the bottom, rounded corners
+  const sh = new THREE.Shape(); const tw = w / 2, bw = w / 2 * (1 - taper), hh = h / 2;
+  sh.moveTo(-bw + r, -hh); sh.lineTo(bw - r, -hh); sh.quadraticCurveTo(bw, -hh, bw + (tw - bw) * 0.3, -hh + r);
+  sh.lineTo(tw, hh - r); sh.quadraticCurveTo(tw, hh, tw - r, hh); sh.lineTo(-tw + r, hh); sh.quadraticCurveTo(-tw, hh, -tw, hh - r);
+  sh.lineTo(-bw - (tw - bw) * 0.3, -hh + r); sh.quadraticCurveTo(-bw, -hh, -bw + r, -hh); return sh;
+}
 function makeShades(parent, scale = 1, z = 0.2) {
+  const g = new THREE.Group(); parent.add(g); g.position.set(0, 0, z); g.scale.setScalar(scale);
+  // dark sunglass lenses with a magenta/pink tint (a faint galaxy shimmer kept from the old look)
+  const lensMat = new THREE.MeshStandardMaterial({ color: 0x22031a, emissive: 0xc0187a, emissiveMap: galaxyTexture(), emissiveIntensity: 0.22, roughness: 0.04, metalness: 0.7 });
+  lensMat.userData.dark = true; lensMats.push(lensMat);
+  const frameMat = std(0xd8208c, { metalness: 0.6, roughness: 0.3, emissive: 0x8a0a52, emissiveIntensity: 0.3 });
+  const W = 0.112, H = 0.07, R = 0.022;
+  const lensGeo = new THREE.ShapeGeometry(roundedLens(W, H, R), 10);
+  const rim = roundedLens(W + 0.022, H + 0.02, R + 0.008); rim.holes.push(new THREE.Path(roundedLens(W, H, R).getPoints(24)));
+  const rimGeo = new THREE.ExtrudeGeometry(rim, { depth: 0.014, bevelEnabled: false, curveSegments: 10 });
+  for (const s of [-1, 1]) {
+    const pivot = new THREE.Group(); pivot.position.set(s * 0.064, 0, 0); pivot.rotation.y = s * 0.2; g.add(pivot);
+    mesh(lensGeo, lensMat, pivot, [0, 0, 0.004]).castShadow = false;
+    mesh(rimGeo, frameMat, pivot, [0, 0, -0.004]).castShadow = false;
+    const glint = mesh(new THREE.PlaneGeometry(0.03, 0.008), new THREE.MeshBasicMaterial({ color: 0xffd0f0, transparent: true, opacity: 0.55 }), pivot, [-0.02, 0.018, 0.012], [0, 0, 0.5]); glint.castShadow = false;
+    // temple arm running back along the side of the head
+    mesh(new THREE.BoxGeometry(0.012, 0.014, 0.15), frameMat, g, [s * 0.128, 0.018, -0.07], [0, s * -0.12, 0]).castShadow = false;
+  }
+  mesh(new THREE.BoxGeometry(0.03, 0.014, 0.014), frameMat, g, [0, 0.016, 0.006]).castShadow = false; // bridge
+  return g;
+}
+
+function makeRoundShades(parent, scale = 1, z = 0.2) { // the cat keeps its original round shades
   const g = new THREE.Group(); parent.add(g); g.position.set(0, 0, z); g.scale.setScalar(scale);
   const lensMat = new THREE.MeshStandardMaterial({ color: 0xff66cc, emissive: 0xffffff, emissiveMap: galaxyTexture(), map: galaxyTexture(), emissiveIntensity: 1.25, roughness: 0.05, metalness: 0.3 });
   lensMats.push(lensMat);
   const frameMat = std(0xff4fb8, { metalness: 0.8, roughness: 0.25, emissive: 0xff2a9c, emissiveIntensity: 0.6 });
   const lensGeo = new THREE.CircleGeometry(0.075, 20);
   for (const s of [-1, 1]) {
-    const l = mesh(lensGeo, lensMat, g, [s * 0.085, 0, 0], [0, s * 0.18, 0], [1.15, 0.95, 1]);
-    l.castShadow = false;
-    const f = mesh(new THREE.TorusGeometry(0.077, 0.008, 6, 22), frameMat, g, [s * 0.085, 0, 0.001], [0, s * 0.18, 0], [1.15, 0.95, 1]);
-    f.castShadow = false;
+    mesh(lensGeo, lensMat, g, [s * 0.085, 0, 0], [0, s * 0.18, 0], [1.15, 0.95, 1]).castShadow = false;
+    mesh(new THREE.TorusGeometry(0.077, 0.008, 6, 22), frameMat, g, [s * 0.085, 0, 0.001], [0, s * 0.18, 0], [1.15, 0.95, 1]).castShadow = false;
   }
   mesh(new THREE.BoxGeometry(0.05, 0.012, 0.012), frameMat, g, [0, 0.04, 0.005]);
   return g;
@@ -76,8 +102,12 @@ export function makeLilSynn() {
   const hips = new THREE.Group(); hips.position.y = 0.95; body.add(hips);
   // torso
   const torso = new THREE.Group(); hips.add(torso);
-  mesh(new THREE.CylinderGeometry(0.25, 0.22, 0.55, 14), hoodie, torso, [0, 0.3, 0], [0, 0, 0], [1, 1, 0.72]);
-  mesh(new THREE.SphereGeometry(0.25, 14, 10), hoodie, torso, [0, 0.55, 0], [0, 0, 0], [1.05, 0.5, 0.75]);
+  // hoodie: one continuous closed shell (no seams down the sides), from the waistband up over the shoulders to the collar
+  const prof = [[0, 0.0], [0.235, 0.0], [0.245, 0.04], [0.25, 0.2], [0.262, 0.38], [0.29, 0.5], [0.282, 0.56], [0.22, 0.63], [0.14, 0.68], [0.1, 0.7], [0, 0.7]].map(([x, y]) => new THREE.Vector2(x, y));
+  mesh(new THREE.LatheGeometry(prof, 22), hoodie, torso, [0, 0.0, 0], [0, 0, 0], [1, 1, 0.74]);
+  mesh(new THREE.TorusGeometry(0.236, 0.025, 6, 22), std(0x08080b, { roughness: 0.9 }), torso, [0, 0.02, 0], [Math.PI / 2, 0, 0], [1, 0.74, 1]); // ribbed waistband
+  for (const s of [-1, 1]) mesh(new THREE.SphereGeometry(0.09, 12, 10), hoodie, torso, [s * 0.285, 0.53, 0], [0, 0, 0], [1, 1, 0.95]); // shoulder caps join body and sleeves
+  mesh(new THREE.CylinderGeometry(0.12, 0.17, 0.14, 16, 1, true), new THREE.MeshStandardMaterial({ color: 0x0b0b0e, roughness: 0.85, side: THREE.DoubleSide }), torso, [0, 0.72, -0.01], [0, 0, 0], [1, 1, 0.9]); // collar: hood meets body, no gap
   // hoodie pocket
   mesh(new THREE.BoxGeometry(0.28, 0.12, 0.04), std(0x111116, { roughness: 0.9 }), torso, [0, 0.14, 0.17]);
   // drawstrings
@@ -91,10 +121,10 @@ export function makeLilSynn() {
   mesh(new THREE.SphereGeometry(0.15, 20, 16), black, head, [0, 0.0, 0.02], [0, 0, 0], [0.95, 1.08, 1]); // faceless head
   // hood (always up): open front shell
   const hoodGeo = new THREE.SphereGeometry(0.205, 20, 16, Math.PI * 0.62, Math.PI * 1.76, 0, Math.PI * 0.82);
-  const hood = mesh(hoodGeo, new THREE.MeshStandardMaterial({ color: 0x0c0c10, roughness: 0.9, side: THREE.DoubleSide }), head, [0, 0.03, -0.02], [0.15, 0, 0], [1, 1.12, 1.12]);
+  const hood = mesh(hoodGeo, new THREE.MeshStandardMaterial({ color: 0x0b0b0e, roughness: 0.85, side: THREE.DoubleSide }), head, [0, 0.03, -0.02], [0.15, 0, 0], [1, 1.12, 1.12]);
   // hood rim
   mesh(new THREE.TorusGeometry(0.16, 0.025, 8, 24, Math.PI * 1.5), hoodie, head, [0, 0.0, 0.12], [0, 0, -Math.PI * 0.25], [1, 1.18, 1]);
-  makeShades(head, 1, 0.15).position.y = 0.025;
+  const glasses = makeShades(head, 1, 0.15); glasses.position.y = 0.025;
   // crown pendant
   const chain = mesh(new THREE.TorusGeometry(0.12, 0.007, 6, 28, Math.PI), gold, torso, [0, 0.6, 0.12], [Math.PI * 1.05, 0, 0], [1, 1.4, 1]);
   chain.castShadow = false;
@@ -107,9 +137,11 @@ export function makeLilSynn() {
   // arms
   const arms = [];
   for (const s of [-1, 1]) {
-    const up = limb(torso, 0.32, 0.075, 0.065, hoodie, [s * 0.3, 0.55, 0]);
+    const up = limb(torso, 0.32, 0.082, 0.07, hoodie, [s * 0.3, 0.55, 0]);
     up.pivot.rotation.z = s * 0.12;
-    const low = limb(up.pivot, 0.3, 0.065, 0.055, hoodie, [0, -0.32, 0]);
+    mesh(new THREE.SphereGeometry(0.072, 10, 8), hoodie, up.pivot, [0, -0.32, 0]); // elbow: sleeve stays closed when the arm bends
+    const low = limb(up.pivot, 0.3, 0.07, 0.062, hoodie, [0, -0.32, 0]);
+    mesh(new THREE.CylinderGeometry(0.066, 0.066, 0.05, 10), std(0x08080b, { roughness: 0.9 }), low.pivot, [0, -0.28, 0]); // cuff
     mesh(new THREE.SphereGeometry(0.065, 10, 8), glove, low.pivot, [0, -0.34, 0.01], [0, 0, 0], [0.9, 1.2, 0.8]);
     arms.push({ up, low, s });
   }
@@ -122,7 +154,7 @@ export function makeLilSynn() {
     mesh(new THREE.BoxGeometry(0.16, 0.04, 0.29), std(0x111111, { roughness: 0.9 }), low.pivot, [0, -0.51, 0.045]);
     legs.push({ up, low, s });
   }
-  const rig = { root, body, hips, torso, head, arms, legs, crownTip: neonBlue };
+  const rig = { root, body, hips, torso, head, arms, legs, crownTip: neonBlue, glasses };
   rig.animate = (t, dt, state) => animateHumanoid(rig, t, dt, state);
   return rig;
 }
@@ -316,7 +348,7 @@ export function makeCat() {
     mesh(new THREE.ConeGeometry(0.05, 0.14, 4), fur, head, [s * 0.08, 0.17, 0], [0, 0, s * -0.25]);
     mesh(new THREE.ConeGeometry(0.012, 0.07, 3), fur, head, [s * 0.09, 0.26, 0], [0, 0, s * -0.25]); // lynx tufts
   }
-  makeShades(head, 0.7, 0.13).position.y = 0.02;
+  makeRoundShades(head, 0.7, 0.13).position.y = 0.02;
   // legs
   const legs = [];
   for (const [x, z] of [[-0.1, 0.18], [0.1, 0.18], [-0.1, -0.18], [0.1, -0.18]]) {

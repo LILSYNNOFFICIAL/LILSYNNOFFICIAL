@@ -39,6 +39,7 @@ Jarred's "pimp out Broken Hearts" plan. Marks are kept current with each push.
 | 23. Yellow bow built in code on her head; giving it to her is the second training lesson (short scene), then she follows LIL SYNN | ✅ Done |
 | 24. End of training scene: they walk to the portal, LIL SYNN steps through, Shadow Man takes the bow, the portal turns black, her heart breaks into broken hearts and Shadow Man gathers them. She is not seen again until level 369 | ✅ Done |
 | 25. World openers, boss lines, finale and reveal rewritten so the 9 worlds read as one story about kindness and patience (each boss is a part of LIL SYNN: fear, pride, impatience, anger, shame...) | ✅ Done |
+| 26. LIL SYNN look fix (procedural stand-in): one continuous closed hoodie (lathe-built body from waistband to collar, shoulder caps, elbow joints, cuffs, ribbed waistband, collar where the hood meets the body), no split sides. Sunglasses are now dark magenta-tinted wayfarer lenses (rounded rectangles, wider at the top) with a pink frame, bridge and temple arms. Hood, matte-black face covering, crown pendant and colours unchanged. The cat keeps its own round shades | ✅ Done |
 
 ## Training (Level 0)
 
@@ -225,7 +226,7 @@ three.js r160 is self-hosted under `vendor/three/` (no CDN). The import map in `
 
 ## Cache busting (lilsynn.com sits behind Cloudflare)
 
-Cloudflare caches `.js` / `.css` for up to 4 hours, so players could get a new `index.html` with old code (that's what broke the pause **MAIN MENU** button on 2026-12-01). Every classic file is loaded with a `?v=` version tag (`index.html` → `main.js` / `game.css`, every `import` between modules, and `story.json`). **When you change any classic file, bump the tag everywhere** (one find-and-replace of the old tag, e.g. `20261201p`).
+Cloudflare caches `.js` / `.css` for up to 4 hours, so players could get a new `index.html` with old code (that's what broke the pause **MAIN MENU** button on 2026-12-01). Every classic file is loaded with a `?v=` version tag (`index.html` → `main.js` / `game.css`, every `import` between modules, and `story.json`). **When you change any classic file, bump the tag everywhere** (one find-and-replace of the old tag, e.g. `20261201q`).
 
 ## 📋 Older plan (2026-12-01)
 

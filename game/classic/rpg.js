@@ -1,7 +1,7 @@
 // LIL SYNN: Broken Hearts — RPG layer: card hotbar, combat, mobs, gear, SYN coin, merchant shop, chests.
 // Everything is procedural geometry. Lead characters are untouched: gear changes stats and effects only.
 import * as THREE from 'three';
-import { glowTexture, makeBrokenHeart } from './world.js?v=20261201p';
+import { glowTexture, makeBrokenHeart } from './world.js?v=20261201q';
 
 const V3 = THREE.Vector3;
 export const RATE = 10; // 10 broken hearts = 1 SYN
