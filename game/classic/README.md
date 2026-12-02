@@ -22,7 +22,7 @@ All dialogue lives in `story.json` (keys in brackets). Cutscenes are staged in c
 - **Dark blue jeans with a silver chain** on them; **black combat boots**.
 - **Necklace: a golden Christian cross**, a gift from the Girl at breakfast (opening). It is a symbol of the faith in him; the story does not talk about religion, the image of the cross is enough.
 - **The crown necklace comes later**, towards the end of the game (not at the start). *Hark's proposal:* Shadow Man gives it to him after the Purple Dragon falls, right before the final fight; he keeps the cross on too. (Exact moment and whether he wears both: ask Jarred.)
-- **His eyes are never shown**, with one exception: in the **Yellow Dress (girl) mode** he starts without his glasses, and for the first time he is seen with **strikingly beautiful blue eyes**, until she gives the glasses back to calm him.
+- **His eyes are never shown**, with one exception: in the **Yellow Dress version** (the player enters the code YELLOW DRESS and plays as the Girl, section 1.7) he starts without his glasses, and for the first time he is seen with **strikingly beautiful blue eyes**, until she gives the glasses back to calm him.
 
 **The Girl in the Yellow Dress**
 - **Flowy long yellow dress**, **brown hair**, **hazel eyes**, **pink flats**, a **small silver heart locket**.
