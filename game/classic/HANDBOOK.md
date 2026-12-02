@@ -99,10 +99,10 @@ Built procedurally in `characters.js`. **Rule: upgrades are stats/effects only.*
 
 | Character | Builder | Locked look |
 |---|---|---|
-| **LIL SYNN** | `makeLilSynn()` | One continuous **closed hoodie** (lathe body waistband→collar, shoulder caps, elbows, cuffs, ribbed waistband, collar), **hood up**, **matte-black face covering**, **pink/magenta wayfarer sunglasses** (dark magenta lenses wider at the top, pink frame, bridge, temples — `makeShades`, `roundedLens`), crown pendant. Anonymous: his face is never shown. |
+| **LIL SYNN** | `makeLilSynn()` | One continuous **closed hoodie** (lathe body waistband→collar, shoulder caps, elbows, cuffs, ribbed waistband, collar), **hood up**, **matte-black face covering**, sunglasses (`makeShades`, `roundedLens`; **currently round, canon is pink aviators with star/nebula/supernova lenses**), crown pendant (**canon: golden cross; crown only near the end**). Anonymous: his face is never shown. **See README 1.0 for the full canon look and README HANDOFF (5) item 03 for the code checklist.** |
 | **The Girl in the Yellow Dress** | `makeGirl()` | Yellow dress; **yellow bow** on her head (`girl.bow`, built by `makeBow()`) — visible only when the story says she has it. |
-| **The cat** | `makeCat()` | Black cat with **round glasses** (`makeRoundShades`), the original look. Cosmetics only add effects/crowns (CAT DAD crown is a code). |
-| **Shadow Man** | `makeShadowMan()` | Tall dark figure, purple aura. **Canon (Jarred, 2026-12-01): he carries a fountain pen and a lyrics book.** `boss.js` / `makePeacockFeather()` still use the older **peacock feather** prop (the "fan" attack is a feather fan). Updating the prop to pen + book is an open item; keep the feather until Jarred confirms it should be fully replaced. |
+| **The cat** | `makeCat()` | Black cat with **round glasses** (`makeRoundShades`) today; **canon (README 1.0): black Maine Coon, black hoodie on his head, the same pink aviators as LIL SYNN, purple eyes**. Cosmetics only add effects/crowns (CAT DAD crown is a code). |
+| **Shadow Man** | `makeShadowMan()` | Tall dark figure, purple aura. **Canon (Jarred, 2026-12-01): he carries a fountain pen and a lyrics book.** `boss.js` / `makePeacockFeather()` still use the older **peacock feather** prop (the "fan" attack is a feather fan). **Settled 2026-12-02 (README 1.0):** red eyes, razor teeth, fedora with a long neon feather, giant fountain pen + LYRICS book shield, Gothic boots, long coat with a triangle tail; the hand-held feather goes (item 03). |
 | **Merchant** | in `rpg.js` | Hooded figure with a lantern. |
 
 `animateHumanoid(rig, t, dt, st)` drives walk/run/idle/jump. `tryGLB()` exists for optional rigged models from Jarred later; current builds use the procedural rigs only.
@@ -320,7 +320,7 @@ From `game/README.md` (accounts section): one login for **both games**. Supabase
 **Built 2026-12-02.** Unlocks **only** with the code **YELLOW DRESS** (also `YELLOWDRESS`), saved as `girlUnlocked`; PLAY then shows character select (`character`). The "open 10 chests" idea was dropped by Jarred. In code, `lil` is always the player rig and `girl` the partner rig (`setCharacter` swaps `lilRig`/`girlRig`); `rpg.js switchCharacter` keeps a weapon + hotbar per character.
 
 ### 12.3 Open questions for Jarred
-- Shadow Man's prop: fully replace the peacock feather with fountain pen + lyrics book (boss "fan" attack would become an ink/pages attack)?
+- Shadow Man's prop: settled (README 1.0); boss "fan" becomes an ink fan from the pen.
 - Real-money SYN only in Road To Her, or Broken Hearts too?
 - Daily challenge online board (needs accounts).
 - Two new characters announced (details TBD).
