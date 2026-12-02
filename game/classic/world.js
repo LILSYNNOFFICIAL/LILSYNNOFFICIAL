@@ -1,8 +1,9 @@
 // Level construction: builder API, hand-made Level 1, and the seeded chunk generator for levels 2-369.
 import * as THREE from 'three';
+import { buildHouse, HF } from './house.js?v=20261201u';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { difficulty, isBossLevel, worldOf, levelInWorld } from './themes.js?v=20261201t';
-import { STYLES, styleTex, PROC, decorPiece, decorMats, makeAmbient, underDetail, wispGeo, SHARED_GEOS, WISP_GEOS } from './decor.js?v=20261201t';
+import { difficulty, isBossLevel, worldOf, levelInWorld } from './themes.js?v=20261201u';
+import { STYLES, styleTex, PROC, decorPiece, decorMats, makeAmbient, underDetail, wispGeo, SHARED_GEOS, WISP_GEOS } from './decor.js?v=20261201u';
 
 // ---------- seeded RNG ----------
 export function mulberry32(seed) {
@@ -503,60 +504,19 @@ function level1(api) {
 // meadow course. main.js drives Shadow Man's prompts (TR.list keeps the same order and z positions).
 function training(api) {
   const { L, pal } = api; const P = pal; const O = -10; // the outdoor course sits 10 m further on than the old playground course
-  L.maxZ = 20; L.start.set(0, 0, 10);
   const lam = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: o.r ?? 0.8, metalness: 0, emissive: o.e ?? 0x000000, emissiveIntensity: o.ei ?? 1, map: o.map || null, transparent: o.op !== undefined, opacity: o.op ?? 1, side: o.side || THREE.FrontSide });
   const tile = (name, rx, ry) => { const t = PROC[name]().clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.colorSpace = THREE.SRGBColorSpace; return t; };
   const brick = (len, hgt = 2.6) => lam(0xffffff, { map: tile('redbrick', Math.max(1, len / 2.5), hgt / 1.25), r: 0.95 });
   const deco = (x, y, z, w, h, d, mat) => { const m = new THREE.Mesh(UNIT, mat); m.scale.set(w, h, d); m.position.set(x, y + h / 2, z); m.castShadow = m.receiveShadow = true; L.root.add(m); return m; };
   const sign = (t, c, x, y, z, w = 5, ry = 0) => api.sign(t, c, x, y, z, w, ry);
-  // ---------- the house (x -8..8, z 18..-4): living room in front of the back wall, bedroom/kitchen/training corner nearer the door
-  const WH = 2.6, T = 0.35, X0 = -8, X1 = 8, ZB = 18, ZF = -4, ZD = 7, gap = 1.8;
-  const H = { min: new THREE.Vector3(X0, 0, ZF), max: new THREE.Vector3(X1, 4, ZB), roof: new THREE.Group() }; L.house = H;
-  const wall = (x0, x1, z0, z1) => { const w = Math.max(T, Math.abs(x1 - x0)), d = Math.max(T, Math.abs(z1 - z0)); api.box((x0 + x1) / 2, 0, (z0 + z1) / 2, w, WH, d, brick(Math.max(w, d))); };
-  wall(X0, X1, ZB, ZB); wall(X0, X0, ZB, ZF); wall(X1, X1, ZB, ZF);
-  wall(X0, -gap, ZF, ZF); wall(gap, X1, ZF, ZF);           // front wall, door gap in the middle
-  wall(X0, -gap, ZD, ZD); wall(gap, X1, ZD, ZD);           // inside wall between the living room and the back room
-  deco(0, WH - 0.3, ZF, gap * 2, 0.3, T, brick(4, 0.3)); deco(0, WH - 0.3, ZD, gap * 2, 0.3, T, brick(4, 0.3)); // lintels
-  const wood = lam(0xffffff, { map: tile('woodfloor', 4, 6), r: 0.7 });
-  const fl = new THREE.Mesh(new THREE.PlaneGeometry(X1 - X0, ZB - ZF), wood); fl.rotation.x = -Math.PI / 2; fl.position.set(0, 0.012, (ZB + ZF) / 2); fl.receiveShadow = true; L.root.add(fl);
-  // windows (glass panes with white frames) on the side walls
-  const glass = lam(0xbfe6ff, { e: 0x6a9ac8, ei: 0.5, op: 0.55, r: 0.1 }), frame = lam(0xffffff, { r: 0.5 });
-  for (const sx of [X0, X1]) for (const zz of [13, 1]) { deco(sx + (sx < 0 ? -0.2 : 0.2), 1.0, zz, 0.05, 1.1, 2.2, glass); deco(sx + (sx < 0 ? -0.22 : 0.22), 0.92, zz, 0.08, 0.08, 2.4, frame); deco(sx + (sx < 0 ? -0.22 : 0.22), 2.1, zz, 0.08, 0.08, 2.4, frame); }
-  // pitched roof (hidden while LIL SYNN is inside, so the camera can see the rooms)
-  const roofM = lam(0x8a3a2a, { r: 0.9 }); const span = (X1 - X0) / 2 + 0.8, pitch = 0.5, rl = span / Math.cos(pitch);
-  for (const sd of [-1, 1]) { const r = new THREE.Mesh(UNIT, roofM); r.scale.set(rl, 0.18, ZB - ZF + 1.2); r.position.set(sd * span / 2, WH + Math.tan(pitch) * span / 2, (ZB + ZF) / 2); r.rotation.z = -sd * pitch; r.castShadow = true; H.roof.add(r); }
-  const chim = new THREE.Mesh(UNIT, brick(1, 1.6)); chim.scale.set(0.8, 1.6, 0.8); chim.position.set(-4, WH + 1.9, 15); H.roof.add(chim);
-  L.root.add(H.roof);
-  // living room: fireplace, sofa, rug, coffee table, bookshelf, guitar, lamp, plants, a photo of the two of them
-  deco(0, 0, ZB - 0.5, 2.6, 1.6, 0.6, brick(2.6, 1.6)); deco(0, 0.05, ZB - 0.75, 1.2, 0.8, 0.2, lam(0x1a0a05)); const fire = deco(0, 0.1, ZB - 0.8, 0.8, 0.45, 0.1, lam(0xff8a2a, { e: 0xff6a1a, ei: 2.2 }));
-  L.anims.push(t => { fire.scale.y = 0.45 * (0.8 + Math.sin(t * 9) * 0.15 + Math.sin(t * 13) * 0.1); });
-  const sofa = lam(0xc85a8a, { r: 0.95 }); api.box(-6.6, 0, 12, 1.0, 0.5, 3.2, sofa); deco(-7.3, 0.5, 12, 0.35, 0.55, 3.2, sofa); for (const dz of [-1.45, 1.45]) deco(-6.6, 0.5, 12 + dz, 1.0, 0.25, 0.3, sofa);
-  for (const dz of [-0.75, 0.75]) deco(-6.75, 0.5, 12 + dz, 0.5, 0.35, 0.6, lam(0xffd23a));
-  const rug = new THREE.Mesh(new THREE.CircleGeometry(2.2, 32), lam(0xf4d0e0, { r: 1 })); rug.rotation.x = -Math.PI / 2; rug.position.set(-3.6, 0.02, 12); L.root.add(rug);
-  api.box(-4.2, 0, 12, 1.2, 0.45, 0.8, lam(0x8a5a3a, { r: 0.6 })); deco(-4.2, 0.45, 12.1, 0.12, 0.12, 0.12, lam(0xff7ab8, { e: 0xff2fa8, ei: 0.4 }));
-  api.box(6.9, 0, 15.5, 0.8, 2.2, 2.4, lam(0x7a4a2a)); for (let k = 0; k < 4; k++) for (let b = 0; b < 6; b++) deco(6.55, 0.15 + k * 0.52, 14.5 + b * 0.36, 0.12, 0.38, 0.28, lam([0xff7ab8, 0x8ad8ff, 0xffd23a, 0xb08aff, 0x6aa84a][(k + b) % 5]));
-  const gtr = lam(0xd85a2a, { r: 0.4 }); const gb = deco(5.6, 0.05, 11, 0.5, 0.65, 0.18, gtr); gb.rotation.z = 0.15; const gn = deco(5.5, 0.65, 11, 0.08, 0.9, 0.08, lam(0x3a2414)); gn.rotation.z = 0.15;
-  const lampPole = new THREE.Mesh(CYL, lam(0x222222)); lampPole.scale.set(0.04, 1.6, 0.04); lampPole.position.set(6.6, 0.8, 9); L.root.add(lampPole);
-  const shade = new THREE.Mesh(new THREE.ConeGeometry(0.35, 0.4, 16, 1, true), lam(0xfff0c0, { e: 0xffd08a, ei: 1.2, side: THREE.DoubleSide })); shade.position.set(6.6, 1.75, 9); L.root.add(shade);
-  const warm = new THREE.PointLight(0xffd8a0, 5, 12, 2); warm.position.set(0, 2.3, 8); L.root.add(warm);
-  for (const [px, pz] of [[-7.2, 17.2], [7.2, 8], [-7.2, -3.2]]) { deco(px, 0, pz, 0.5, 0.45, 0.5, lam(0xc87a4a)); const lf = new THREE.Mesh(new THREE.IcosahedronGeometry(0.45, 0), lam(0x4f9a40, { r: 0.9 })); lf.position.set(px, 0.85, pz); L.root.add(lf); }
-  deco(2.2, 1.3, ZB - 0.2, 1.1, 0.8, 0.05, lam(0xffffff)); deco(2.2, 1.38, ZB - 0.23, 0.9, 0.64, 0.05, lam(0xffd23a, { e: 0xff7ab8, ei: 0.25 }));
-  sign('HOME', '#ff7ab8', -3, 2.15, ZB - 0.25, 2.4, Math.PI);
-  // back room: bed with the yellow blanket, kitchen counter + table, and the training corner (mat, dummy)
-  api.box(-6, 0, 3, 3.2, 0.5, 2.2, lam(0x7a4a2a)); deco(-6, 0.5, 3, 3.1, 0.18, 2.1, lam(0xffe36a)); for (const dz of [-0.5, 0.5]) deco(-7.3, 0.68, 3 + dz, 0.45, 0.18, 0.8, lam(0xffffff));
-  deco(-7.6, 0, 3, 0.15, 1.2, 2.2, lam(0x7a4a2a));
-  api.box(7.1, 0, 2.5, 1.2, 0.95, 5, lam(0xf0f0f0)); deco(7.1, 0.95, 2.5, 1.3, 0.06, 5.1, lam(0x8a6a4a, { r: 0.4 }));
-  api.box(4.4, 0, -1.2, 1.4, 0.75, 1.4, lam(0x9a6a4a)); for (const dx of [-1.1, 1.1]) deco(4.4 + dx, 0, -1.2, 0.45, 0.45, 0.45, lam(0xff9ad0));
-  const mat = new THREE.Mesh(new THREE.PlaneGeometry(3, 2.4), lam(0x3a6ae8, { r: 1 })); mat.rotation.x = -Math.PI / 2; mat.position.set(-5.4, 0.025, -1.6); L.root.add(mat);
-  const dum = lam(0xc8a070, { r: 0.9 }); const dp = new THREE.Mesh(CYL, dum); dp.scale.set(0.28, 1.5, 0.28); dp.position.set(-6.2, 0.75, -2.2); L.root.add(dp); const dh = new THREE.Mesh(new THREE.SphereGeometry(0.25, 12, 8), dum); dh.position.set(-6.2, 1.75, -2.2); L.root.add(dh);
-  L.colliders.push({ min: new THREE.Vector3(-6.5, 0, -2.5), max: new THREE.Vector3(-5.9, 2, -1.9), mesh: dp });
-  sign('TRAINING CORNER', '#3a6ae8', -5.4, 2.0, ZF + 0.25, 3.2);
-  // ---------- garden in front of the door: stone path, flower beds, a little fence and mailbox
+  // ---------- the home: the big wooden house (house.js), then the garden in front of the porch
+  buildHouse(api); const ZB = HF.Z1, ZF = -4.4;
   const stone = lam(0xc8c0b0, { r: 1 });
-  for (let k = 0; k < 6; k++) { const st = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.5, 0.06, 10), stone); st.position.set((k % 2 ? 0.25 : -0.25), 0.03, ZF - 0.8 - k * 1.05); st.receiveShadow = true; L.root.add(st); }
+  for (let k = 0; k < 5; k++) { const st = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.5, 0.06, 10), stone); st.position.set((k % 2 ? 0.25 : -0.25), 0.03, ZF - 0.8 - k * 1.05); st.receiveShadow = true; L.root.add(st); }
   const flowers = [0xff7ab8, 0xffe36a, 0xffffff, 0xb08aff].map(c => lam(c, { r: 0.6, e: 0x111111 }));
-  for (const sx of [-1, 1]) { deco(sx * 5, 0, ZF - 0.7, 5.5, 0.25, 0.9, lam(0x6a4428)); for (let k = 0; k < 14; k++) { const f = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), flowers[k % 4]); f.position.set(sx * 5 + (k - 7) * 0.38, 0.42, ZF - 0.7 + ((k * 7) % 3 - 1) * 0.22); L.root.add(f); } }
+  for (const sx of [-1, 1]) { deco(sx * 4.6, 0, ZF - 1.2, 4.4, 0.25, 0.9, lam(0x6a4428)); for (let k = 0; k < 11; k++) { const f = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), flowers[k % 4]); f.position.set(sx * 4.6 + (k - 5) * 0.38, 0.42, ZF - 1.2 + ((k * 7) % 3 - 1) * 0.22); L.root.add(f); } }
   deco(7.5, 0, ZF - 3, 0.12, 1.1, 0.12, lam(0x7a4a2a)); deco(7.5, 1.1, ZF - 3, 0.35, 0.3, 0.55, lam(0xff7ab8));
+  L.maxZ = ZB + 3;
   // hedges all round (the playable lane is x -11..11)
   const hedge = lam(0x3f7a32, { r: 1 });
   for (const sx of [-1, 1]) api.box(sx * 11.5, 0, (ZB + 2 - 138) / 2, 1, 3.4, ZB + 2 + 138, hedge);

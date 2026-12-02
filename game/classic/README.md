@@ -48,6 +48,8 @@ Jarred's "pimp out Broken Hearts" plan. Marks are kept current with each push.
 
 ## Training (Level 0)
 
+**The home (2026-12-01, `house.js`):** a big wooden house with red carpets on a stone foundation. **Basement** (garden level): pool hall you can wade in, wine cellar, and a secret tunnel out to the garden (pull the old wine bottle). **Ground floor** (porch steps up): living room (sofa, fireplace, bookshelf), kitchen, **music studio** (mixing desk, monitors, mic booth, neon, studio keys, playable speakers = next song), stairs up and down. **Upstairs:** master bedroom, second bedroom, balcony. **Attic** and a **rooftop stargazing deck** (telescope, star lights). **Hidden doors:** light the fireplace → Hearth Room; pull the red book → Library; kitchen lever → Pantry; play the studio keys (C·E·G) → Studio Vault; step on the heart in the bedroom rug → Wardrobe; straighten the painting → Song Room; wine bottle → tunnel. Secret rooms hold 5 chests and **8 memories** (photos/notes of the couple, saved as `memories`). Floors above you hide so the camera always sees your room; static meshes are merged per floor. The outdoor training course is unchanged.
+
 Training happens at **home**: a little brick house in a sunny meadow where LIL SYNN and the girl live together. It is built in code in `world.js` → `training()` (no 3D models):
 - **Inside the house:** living room (fireplace with a flickering fire, pink sofa, rug, coffee table, bookshelf, guitar, floor lamp, plants, a photo on the wall), a doorway into the back room (bed with the yellow blanket, kitchen counter, table and chairs) and a **training corner** (blue mat and a wooden dummy). The roof hides while LIL SYNN is inside so the camera can see the rooms.
 - **Outside:** the front garden (stone path, flower beds, mailbox), then the meadow course between two long hedges: garden step (jump), hedge block (double jump), the garden wall (ledge climb), a cold stream (dash), the broken hearts she dropped, the cat's hidden kitten, the pond with stepping stones and a drifting stone, a checkpoint lamp, the arbor (monkey bars), Shadow Man's wisp and gate, then the meadow for the hotbar, cards, mobs, merchant and gear, and finally the portal.
@@ -232,7 +234,7 @@ three.js r160 is self-hosted under `vendor/three/` (no CDN). The import map in `
 
 ## Cache busting (lilsynn.com sits behind Cloudflare)
 
-Cloudflare caches `.js` / `.css` for up to 4 hours, so players could get a new `index.html` with old code (that's what broke the pause **MAIN MENU** button on 2026-12-01). Every classic file is loaded with a `?v=` version tag (`index.html` → `main.js` / `game.css`, every `import` between modules, and `story.json`). **When you change any classic file, bump the tag everywhere** (one find-and-replace of the old tag, e.g. `20261201t`).
+Cloudflare caches `.js` / `.css` for up to 4 hours, so players could get a new `index.html` with old code (that's what broke the pause **MAIN MENU** button on 2026-12-01). Every classic file is loaded with a `?v=` version tag (`index.html` → `main.js` / `game.css`, every `import` between modules, and `story.json`). **When you change any classic file, bump the tag everywhere** (one find-and-replace of the old tag, e.g. `20261201u`).
 
 ## 📋 Older plan (2026-12-01)
 
@@ -243,7 +245,7 @@ Road To Her stays as is. All of this is for Broken Hearts.
 
 1. ✅ Done: **No TRAINING button.** Pressing PLAY the first time starts training. Training must be finished before the levels open.
 2. **Opening cutscene rewrite (start of training).** LIL SYNN and the girl argue at home. He snaps: "That's why you're stupid!" She runs off crying. Shadow Man appears and talks with LIL SYNN: there's a lesson in hurting someone; become kind and patient with others, and most of all yourself. The fate of you two is in jeopardy, and I must train you to win her heart back. Then come the broken hearts trail, the yellow bow, and her following him calmly. The ending is unchanged (Shadow Man takes the bow, the portal turns black). Camera work, pacing and acting beats need to feel natural, not awkward.
-3. **The house becomes a big wooden house** with red carpets and tons to explore:
+3. ✅ Done (first pass, 2026-12-01): `house.js`. **The house becomes a big wooden house** with red carpets and tons to explore:
    - Upstairs (bedrooms, a balcony) and a basement.
    - Hidden doors that open a space in the wall, triggered by things like pulling a book, a lever, playing a note on the piano, or stepping on a rug pattern.
    - An indoor/outdoor pool.

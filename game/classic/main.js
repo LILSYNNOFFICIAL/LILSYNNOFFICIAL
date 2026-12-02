@@ -4,13 +4,14 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { makeLilSynn, makeGirl, makeShadowMan, makeCat, makeBow, tryGLB, setLensTexture } from './characters.js?v=20261201t';
-import { buildLevel, makeSky, glowTexture, makeBrokenHeart } from './world.js?v=20261201t';
-import { Boss, BOSSES } from './boss.js?v=20261201t';
-import { THEMES, WORLD_THEMES, LEVELS_PER_WORLD, TOTAL_LEVELS, worldOf, levelInWorld, isBossLevel, themeFor, difficulty } from './themes.js?v=20261201t';
-import * as SAVE from './progress.js?v=20261201t';
-import { makeCutscenes } from './cutscene.js?v=20261201t';
-import { makeRPG, rpgDefaults } from './rpg.js?v=20261201t';
+import { makeLilSynn, makeGirl, makeShadowMan, makeCat, makeBow, tryGLB, setLensTexture } from './characters.js?v=20261201u';
+import { buildLevel, makeSky, glowTexture, makeBrokenHeart } from './world.js?v=20261201u';
+import { houseVisibility } from './house.js?v=20261201u';
+import { Boss, BOSSES } from './boss.js?v=20261201u';
+import { THEMES, WORLD_THEMES, LEVELS_PER_WORLD, TOTAL_LEVELS, worldOf, levelInWorld, isBossLevel, themeFor, difficulty } from './themes.js?v=20261201u';
+import * as SAVE from './progress.js?v=20261201u';
+import { makeCutscenes } from './cutscene.js?v=20261201u';
+import { makeRPG, rpgDefaults } from './rpg.js?v=20261201u';
 
 const V3 = THREE.Vector3;
 const $ = (id) => document.getElementById(id);
@@ -61,7 +62,7 @@ let STORY = null;
 const assetsReady = Promise.all([
   ...[['sky', 'sky/sky_nebula_equirect_2048x1024.webp'], ['lens', 'textures/tex_galaxy_lens_512.webp'], ['asphalt', 'textures/tex_wet_asphalt_neon_1024.webp'], ['rubber', 'textures/tex_rubber_playground_1024.webp'], ['metal', 'textures/tex_painted_neon_metal_1024.webp'], ['brick', 'textures/tex_graffiti_brick_1024.webp'], ['wisp', 'sprites/sprite_static_wisp_512.png'], ['orb', 'sprites/sprite_shadow_orb_512.png']]
     .map(([k, p]) => loadTex(p).then(t => { if (t) TEX[k] = t; })),
-  fetch('/game/classic/story.json?v=20261201t').then(r => r.ok ? r.json() : null).then(j => { STORY = j; }).catch(() => {}),
+  fetch('/game/classic/story.json?v=20261201u').then(r => r.ok ? r.json() : null).then(j => { STORY = j; }).catch(() => {}),
 ]).then(() => { if (TEX.lens) setLensTexture(TEX.lens); $('loadMsg').textContent = ''; });
 const story = () => STORY || { worlds: Array.from({ length: 9 }, (_, i) => ({ name: THEMES[WORLD_THEMES[i]].name, lessons: ['…'], preBoss: '…', postBoss: '…', intro: '' })), reveal: ['TO BE CONTINUED…'], rewards: [], catMissions: { kittens: 'Find {n} lost kittens', notes: 'Collect {n} music notes', crowns: 'Find {n} hidden crowns' }, level1Encounter: { before: '…', after: '…' } };
 
@@ -341,7 +342,7 @@ function loadLevel(n, opts = {}) {
   cat.root.position.set(1.5, 0, 9.5);
   $('heartCount').textContent = 0; $('heartTotal').textContent = L.hearts.length;
   $('lvlTag').textContent = n === 0 ? 'LEVEL 0 · TRAINING' : `${worldOf(n) + 1}-${levelInWorld(n)} · ${theme.name.toUpperCase()}`;
-  $('train').classList.add('hidden'); if (n === 0) { G.bowGiven = false; G.lilHidden = false; girl.bow.visible = false; girl.root.position.set(3, 0, -6.5); girl.root.rotation.set(0, Math.PI * 0.8, 0); cat.root.position.set(1.5, 0, 9); trainingStart(); } else girl.bow.visible = false;
+  $('train').classList.add('hidden'); if (n === 0) { G.bowGiven = false; G.lilHidden = false; girl.bow.visible = false; girl.root.position.set(3, 0, -6.5); girl.root.rotation.set(0, Math.PI * 0.8, 0); cat.root.position.copy(L.start).add(new V3(1.2, 0, 1)); trainingStart(); } else girl.bow.visible = false;
   $('tCello').classList.toggle('hidden', !SAVEDATA.cheats.cello);
   $('boss').classList.add('hidden'); $('keys').textContent = '';
   updateMissionHUD();
@@ -1084,13 +1085,15 @@ function frame() {
     if (L.whale) { L.whale.position.x = -40 + Math.sin(G.time * 0.05) * 30; L.whale.position.y = 48 + Math.sin(G.time * 0.3) * 2; } if (L.wing) L.wing.rotation.z = Math.sin(G.time * 0.6) * 0.06;
     RPG.update(dt, G.time); updateMiniMap(dt); updateParts(dt); updateCamera(dt); adapt(dt);
   }
+  if (L && L.house) houseVisibility(L.house, P.pos);
   composer.render(dt);
 }
 applyCatCheats();
 
 // ---------------- training (Level 0) ----------------
+addEventListener('lsbh-speakers', () => skipTrack(1));
 const TR = { started: new Set(), i: 0, t: 0, yaw0: 0, dist0: 0, paused: false, early: false, hung: false, climbed: false, smAt: new V3(), list: [
-  { key: 'move', line: 'First, go to her. Slowly.', desk: 'WASD / arrow keys (or click the ground) to walk out of the front door to her', touch: 'Left thumb: drag to move (or tap the ground). Walk out of the front door to her', at: [3, 0, -6.5], sm: [-3, 3], done: () => girl.root.position.distanceTo(P.pos) < 2.4 },
+  { key: 'move', line: 'First, go to her. Slowly.', desk: 'WASD / arrow keys (or click the ground) to walk out of the front door to her', touch: 'Left thumb: drag to move (or tap the ground). Walk out of the front door to her', at: [3, 0, -6.5], sm: [-3.5, -6], done: () => girl.root.position.distanceTo(P.pos) < 2.4 },
   { key: 'bow', line: 'Give her the yellow bow. Gently.', desk: 'Give her the yellow bow', sm: [-4, -7], onStart: () => giveBow(), done: () => G.bowGiven && !CUT.active },
   { key: 'look', line: "Look around. I'm never where you expect.", desk: 'Drag with the mouse to turn the camera · wheel to zoom', touch: 'Drag on the right side of the screen to look', sm: [-6, -8], done: () => Math.abs(cam.yaw - TR.yaw0) > 0.7 || Math.abs(cam.dist - TR.dist0) > 1.2 },
   { key: 'jump', line: "The ground won't always hold you. Get up on the light.", desk: 'Space to jump onto the garden step', touch: 'Tap JUMP to get onto the garden step', at: [0, 1.1, -11], sm: [5, -12], done: () => P.onGround && P.pos.y > 1.0 },
@@ -1166,7 +1169,11 @@ function updateTraining(dt) {
   TR.t += dt; const s = TR.list[TR.i];
   if (P.hang) TR.hung = true; if (P.climb) TR.climbed = true;
   if (G.bowGiven) updateGirlFollow(dt); else { const to = P.pos.clone().sub(girl.root.position); girl.root.rotation.y = Math.atan2(to.x, to.z) + Math.PI * 0.6; girl.animate(G.time, dt, { mode: 'idle', speed: 0 }); girl.body.position.y = Math.sin(G.time * 7) * 0.012; }
-  if (L.house) { const h = L.house, p = P.pos; h.roof.visible = !(p.x > h.min.x - 0.5 && p.x < h.max.x + 0.5 && p.z > h.min.z - 0.5 && p.z < h.max.z + 0.5); }
+  // the house: rug-switch steps and memories (photos/notes of the couple, saved in memories[])
+  if (L.steps) for (const st of L.steps) if (!st.used && Math.hypot(P.pos.x - st.pos.x, P.pos.z - st.pos.z) < st.r && Math.abs(P.pos.y - st.pos.y) < 0.6) { st.used = true; const m = st.fn(); if (m) { toast(m, 2.6); sfx('gate'); } }
+  if (L.memories && G.state === 'play') for (const m of L.memories) if (!m.got && m.obj.position.distanceTo(P.pos.clone().setY(P.pos.y + 1.2)) < 1.4) {
+    m.got = true; m.obj.visible = false; const mem = SAVEDATA.memories || (SAVEDATA.memories = []); if (!mem.includes(m.id)) mem.push(m.id); SAVE.save(SAVEDATA); sfx('pack');
+    burst(m.obj.position.clone(), 0xff7ab8, 18, 2.5); CUT.play([{ who: 'MEMORY · ' + m.title, text: m.text }, { who: 'NARRATOR', text: `Memories found: ${mem.length} of ${L.memories.length}.` }], null, { resume: 'play' }); }
   if (!trainingReady() && TR.t > (s.min || 0.6) && s.done()) { TR.i++; TR.t = 0; TR.yaw0 = cam.yaw; TR.dist0 = cam.dist; sfx('gate'); trainingShow(); trainingPlaceShadow(false); }
   if (!trainingReady() && L.exit && Math.hypot(P.pos.x - L.exit.pos.x, P.pos.z - L.exit.pos.z) < 1.8 && !TR.early) { TR.early = true; toast('Not yet. Finish the lesson.', 1.6); }
   // Shadow Man watches from the side of each station

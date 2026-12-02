@@ -1,7 +1,7 @@
 // LIL SYNN: Broken Hearts — RPG layer: card hotbar, combat, mobs, gear, SYN coin, merchant shop, chests.
 // Everything is procedural geometry. Lead characters are untouched: gear changes stats and effects only.
 import * as THREE from 'three';
-import { glowTexture, makeBrokenHeart } from './world.js?v=20261201t';
+import { glowTexture, makeBrokenHeart } from './world.js?v=20261201u';
 
 const V3 = THREE.Vector3;
 export const RATE = 10; // 10 broken hearts = 1 SYN
@@ -392,11 +392,12 @@ export function makeRPG(ctx) {
       if (to.length() < 2.6) R.near = { kind: 'shop' }; }
     for (const c of R.chests) { if (c.open) { if (c.lidP.rotation.x > -1.9) c.lidP.rotation.x -= dt * 5; c.gl.visible = false; continue; } c.gl.material.opacity = 0.35 + Math.sin(t * 3) * 0.15;
       if (!R.near && c.g.position.distanceTo(P.pos) < 2) R.near = { kind: 'chest', c }; }
+    const LL = ctx.getL(); if (!R.near && LL && LL.acts) for (const a of LL.acts) if ((!a.used || a.repeat) && Math.hypot(a.pos.x - P.pos.x, a.pos.z - P.pos.z) < a.r && Math.abs(a.pos.y - P.pos.y) < 1) { R.near = { kind: 'act', a }; break; }
     const show = R.near && G.state === 'play';
     prompt.style.display = show ? 'block' : 'none';
-    if (show) prompt.textContent = R.near.kind === 'shop' ? (ctx.isTouch ? 'TAP: MERCHANT 🏮' : 'E · MERCHANT 🏮') : (ctx.isTouch ? 'TAP: OPEN CHEST' : 'E · OPEN CHEST');
+    if (show) prompt.textContent = R.near.kind === 'act' ? (ctx.isTouch ? 'TAP: ' : 'E · ') + R.near.a.label : R.near.kind === 'shop' ? (ctx.isTouch ? 'TAP: MERCHANT 🏮' : 'E · MERCHANT 🏮') : (ctx.isTouch ? 'TAP: OPEN CHEST' : 'E · OPEN CHEST');
   }
-  function interact() { if (!R.near || G.state !== 'play') return false; if (R.near.kind === 'shop') openShop(); else openChest(R.near.c); return true; }
+  function interact() { if (!R.near || G.state !== 'play') return false; if (R.near.kind === 'shop') openShop(); else if (R.near.kind === 'act') { const a = R.near.a; a.used = true; const m = a.fn(); if (m) { ctx.toast(m, 2.6); ctx.sfx('gate'); } } else openChest(R.near.c); return true; }
   prompt.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); interact(); });
 
   // ---------- shop UI ----------
@@ -492,7 +493,7 @@ export function makeRPG(ctx) {
     if (n === 0) buildMerchant(new V3(-5, 0, -112));
     else { const cp0 = L.checkpoints.find(c => !c.arena); const at = cp0 ? cp0.pos.clone().add(new V3(3.2, 0, -1)) : L.start.clone().add(new V3(3, 0, -2.5)); if (solid || cp0) buildMerchant(at); }
     for (const c of L.checkpoints) if (!c.arena && c.pos) { const q = c.pos.clone().add(new V3(2.2, 0, -0.8)); if (n === 0 || solid) buildShrine(q); }
-    if (n === 0) return;
+    if (n === 0) { (L.houseChests || []).forEach((p, i) => buildChest(p.clone(), '0:h' + i, { syn: 3, potions: i % 2, hearts: 5 })); return; }
     // mobs: on solid ground along the route; void worlds use heart spots (mostly bats)
     const count = Math.min(ctx.Q.low ? 7 : 11, 2 + Math.round(d * 8) + (n % 3));
     const zs = L.exit ? L.exit.pos.z : (L.arena ? L.arena.gateZ : -100); const z0 = L.start.z - 12, z1 = (L.arena ? L.arena.gateZ + 4 : zs + 6);
