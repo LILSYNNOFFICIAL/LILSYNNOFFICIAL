@@ -32,6 +32,8 @@ Jarred's "pimp out Broken Hearts" plan. Marks are kept current with each push.
 | 16. Song unlocks: jukebox in pause, one track per world cleared | ✅ Done |
 | 17. Gamepad support (hotbar on face + shoulder buttons) | ✅ Done |
 | 18. Star ratings ✅ Done · Road To Her teasers ✅ Done · daily challenge ✅ Done (local best; online board waits on player accounts) · cat-token cosmetic shop (effects/trails only) ✅ Done |
+| 19. Music from Drive: 65 songs found in the Drive folder (ACOUSTIC / SINGLES / ALBUMS: HELLO GOODBYE, ENOUGH, HEAL). The game already reads `/game/audio/tracks.json` and shuffles every rotation song. The MP3s are **not committed yet**: at 96 kbps they come to about 194 MB, over the 150 MB size limit, so they are waiting on Jarred's choice (commit them as is, or drop to 64 kbps, about 129 MB) | ⏳ Planned (waiting on size decision) |
+| 20. Now-playing bar during gameplay: "♪ song title" at the top centre with ◀ previous / ▶ next (thumb-sized on phones), keys , and . (N/B and [ ] still work). Shuffle-aware history: ◀ goes back through the songs that actually played, ▶ goes forward again, then shuffles a fresh one | ✅ Done |
 
 ## Training (Level 0)
 
@@ -182,7 +184,9 @@ The girl is **not** in level 1 or any world-boss arena any more (no cage). She a
 
 ## Music (shuffle)
 
-Every level start picks a **random** song, and when a song ends another random one plays. Songs come from `/game/audio/tracks.json` (written by `.github/workflows/sync-music.yml` from the Drive music folder into `game/audio/music/`; entries with `"rotation": false` are skipped). If that manifest is missing or empty, the built-in `PLAYLIST` in `main.js` is used. Boss fights keep the boss track (it loops). N / ] and B / [ (or the ◀ ▶ buttons in pause) still step next/back; a manual pick holds until the next level starts.
+Every level start picks a **random** song, and when a song ends another random one plays. Songs come from `/game/audio/tracks.json` (written by `.github/workflows/sync-music.yml` from the Drive music folder into `game/audio/music/`; entries with `"rotation": false` are skipped). If that manifest is missing or empty, the built-in `PLAYLIST` in `main.js` is used. Boss fights keep the boss track (it loops). **Now-playing bar:** during gameplay a small bar at the top centre shows "♪ <song title>" with ◀ and ▶. ◀ (or the , key) goes back through the songs that actually played (shuffle history), ▶ (or the . key) goes forward and, at the end of the history, shuffles a new song. N / ] and B / [ and the pause-menu buttons do the same. A manual pick holds until the next level starts.
+
+**How songs get from Drive into the game:** every audio file under the Drive music folder (ACOUSTIC, SINGLES, ALBUMS/<album>) is downloaded, turned into a 96 kbps stereo MP3 with loudness levelling (ffmpeg `loudnorm`), saved as `game/audio/music/<slug>.mp3`, and listed in `game/audio/tracks.json` (id, title, file, driveId, driveMd5, album, folder, duration, rotation). `.github/scripts/sync_music.py` does this automatically once its Drive secret is set; the same format can also be written by hand from the connected Google account. Status: 65 songs are ready to go but not committed yet because of their size (see table row 19).
 
 ## Pause menu
 
@@ -198,7 +202,7 @@ three.js r160 is self-hosted under `vendor/three/` (no CDN). The import map in `
 
 ## Cache busting (lilsynn.com sits behind Cloudflare)
 
-Cloudflare caches `.js` / `.css` for up to 4 hours, so players could get a new `index.html` with old code (that's what broke the pause **MAIN MENU** button on 2026-12-01). Every classic file is loaded with a `?v=` version tag (`index.html` → `main.js` / `game.css`, every `import` between modules, and `story.json`). **When you change any classic file, bump the tag everywhere** (one find-and-replace of the old tag, e.g. `20261201n`).
+Cloudflare caches `.js` / `.css` for up to 4 hours, so players could get a new `index.html` with old code (that's what broke the pause **MAIN MENU** button on 2026-12-01). Every classic file is loaded with a `?v=` version tag (`index.html` → `main.js` / `game.css`, every `import` between modules, and `story.json`). **When you change any classic file, bump the tag everywhere** (one find-and-replace of the old tag, e.g. `20261201o`).
 
 ## 📋 Older plan (2026-12-01)
 
