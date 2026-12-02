@@ -4,11 +4,11 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { makeLilSynn, makeGirl, makeShadowMan, makeCat, tryGLB, setLensTexture } from './characters.js?v=20261201c';
-import { buildLevel, makeSky, glowTexture } from './world.js?v=20261201c';
-import { Boss, BOSSES } from './boss.js?v=20261201c';
-import { THEMES, WORLD_THEMES, LEVELS_PER_WORLD, TOTAL_LEVELS, worldOf, levelInWorld, isBossLevel, themeFor } from './themes.js?v=20261201c';
-import * as SAVE from './progress.js?v=20261201c';
+import { makeLilSynn, makeGirl, makeShadowMan, makeCat, tryGLB, setLensTexture } from './characters.js?v=20261201d';
+import { buildLevel, makeSky, glowTexture } from './world.js?v=20261201d';
+import { Boss, BOSSES } from './boss.js?v=20261201d';
+import { THEMES, WORLD_THEMES, LEVELS_PER_WORLD, TOTAL_LEVELS, worldOf, levelInWorld, isBossLevel, themeFor } from './themes.js?v=20261201d';
+import * as SAVE from './progress.js?v=20261201d';
 
 const V3 = THREE.Vector3;
 const $ = (id) => document.getElementById(id);
@@ -59,7 +59,7 @@ let STORY = null;
 const assetsReady = Promise.all([
   ...[['sky', 'sky/sky_nebula_equirect_2048x1024.webp'], ['lens', 'textures/tex_galaxy_lens_512.webp'], ['asphalt', 'textures/tex_wet_asphalt_neon_1024.webp'], ['rubber', 'textures/tex_rubber_playground_1024.webp'], ['metal', 'textures/tex_painted_neon_metal_1024.webp'], ['brick', 'textures/tex_graffiti_brick_1024.webp'], ['wisp', 'sprites/sprite_static_wisp_512.png'], ['orb', 'sprites/sprite_shadow_orb_512.png']]
     .map(([k, p]) => loadTex(p).then(t => { if (t) TEX[k] = t; })),
-  fetch('/game/classic/story.json?v=20261201c').then(r => r.ok ? r.json() : null).then(j => { STORY = j; }).catch(() => {}),
+  fetch('/game/classic/story.json?v=20261201d').then(r => r.ok ? r.json() : null).then(j => { STORY = j; }).catch(() => {}),
 ]).then(() => { if (TEX.lens) setLensTexture(TEX.lens); $('loadMsg').textContent = ''; });
 const story = () => STORY || { worlds: Array.from({ length: 9 }, (_, i) => ({ name: THEMES[WORLD_THEMES[i]].name, lessons: ['…'], preBoss: '…', postBoss: '…', intro: '' })), reveal: ['TO BE CONTINUED…'], rewards: [], catMissions: { kittens: 'Find {n} lost kittens', notes: 'Collect {n} music notes', crowns: 'Find {n} hidden crowns' }, level1Encounter: { before: '…', after: '…' } };
 
@@ -95,28 +95,42 @@ const PLAYLIST = [
   { name: 'Static On My Tongue', src: '/legacy/road-to-her-v1/audio/music/static-on-my-tongue.mp3' },
   { name: 'Through The Flames', src: '/legacy/road-to-her-v1/audio/music/through-the-flames.mp3' }
 ];
+// Rotation: the synced Drive manifest (/game/audio/tracks.json) when present, otherwise PLAYLIST above.
+let ROTATION = PLAYLIST.filter(t => t.src !== TRACKS.boss);
+fetch('/game/audio/tracks.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => {
+  const list = (j && j.tracks || []).filter(t => t.file && t.rotation !== false).map(t => ({ name: t.title || t.id, src: '/game/' + t.file.replace(/^\/+/, '') }));
+  if (list.length) ROTATION = list;
+}).catch(() => {});
+const randTrack = () => { const pool = ROTATION.length > 1 ? ROTATION.filter(t => t.src !== AU.cur) : ROTATION; return pool[Math.floor(Math.random() * pool.length)]; };
 function ensureAudio() {
   if (!AU.el) {
-    AU.el = new Audio(); AU.el.loop = true; AU.el.preload = 'auto'; AU.el.volume = 0.5;
-    AU.el.addEventListener('ended', () => { if (AU.manual) skipTrack(1, true); });
+    AU.el = new Audio(); AU.el.loop = false; AU.el.preload = 'auto'; AU.el.volume = 0.5;
+    // a finished song shuffles to another random one (the boss track loops)
+    AU.el.addEventListener('ended', () => { if (AU.cur === TRACKS.boss) { AU.el.currentTime = 0; AU.el.play().catch(() => {}); return; } shuffleTrack(true); });
+    AU.el.addEventListener('error', () => { if (AU.cur && AU.cur !== TRACKS.boss && !AU.errT) { AU.errT = 1; setTimeout(() => { AU.errT = 0; shuffleTrack(true); }, 800); } });
   }
 }
 function playSrc(src) { ensureAudio(); AU.cur = src; AU.el.src = encodeURI(src); AU.el.muted = AU.muted; AU.el.play().catch(() => {}); }
+function shuffleTrack(quiet) {
+  const t = randTrack(); if (!t) return; ensureAudio(); AU.el.loop = false; AU.pickedAt = performance.now(); playSrc(t.src);
+  const np = $('nowPlaying'); if (np) np.textContent = '♪ ' + t.name; if (!quiet && G.state === 'play') toast('♪ ' + t.name, 2);
+}
+// which: 'boss' plays the boss track; anything else plays a random rotation song (picked fresh at each level start).
 function music(which) {
-  const src = TRACKS[which];
-  // once the player picks a track with next/back, keep their pick until they return to the main menu
-  if (AU.manual && which !== 'boss') { if (AU.el && AU.el.paused && !AU.muted) AU.el.play().catch(() => {}); return; }
-  if (!src || AU.cur === src) { if (AU.el && AU.el.paused && !AU.muted) AU.el.play().catch(() => {}); return; }
-  ensureAudio(); AU.el.loop = true; playSrc(src);
+  if (which === 'boss') { if (AU.cur !== TRACKS.boss) { ensureAudio(); AU.el.loop = true; playSrc(TRACKS.boss); } return; }
+  const recent = AU.pickedAt && performance.now() - AU.pickedAt < 2500 && AU.cur && AU.cur !== TRACKS.boss;
+  if (AU.manual || recent) { if (AU.el && AU.el.paused && !AU.muted) AU.el.play().catch(() => {}); return; }
+  shuffleTrack(true);
 }
 function skipTrack(dir, auto) {
-  let i = PLAYLIST.findIndex(t => t.src === AU.cur); if (i < 0) i = dir > 0 ? -1 : 0;
-  i = (i + dir + PLAYLIST.length) % PLAYLIST.length;
-  AU.manual = true; ensureAudio(); AU.el.loop = false; playSrc(PLAYLIST[i].src);
-  const name = '♪ ' + PLAYLIST[i].name; const np = $('nowPlaying'); if (np) np.textContent = name;
+  const list = ROTATION.some(t => t.src === AU.cur) ? ROTATION : PLAYLIST.some(t => t.src === AU.cur) ? PLAYLIST : ROTATION;
+  let i = list.findIndex(t => t.src === AU.cur); if (i < 0) i = dir > 0 ? -1 : 0;
+  i = (i + dir + list.length) % list.length;
+  AU.manual = true; ensureAudio(); AU.el.loop = false; playSrc(list[i].src);
+  const name = '♪ ' + list[i].name; const np = $('nowPlaying'); if (np) np.textContent = name;
   if (!auto || G.state === 'play') toast(name, 2.2);
 }
-function resetTrackPick() { AU.manual = false; if (AU.el) AU.el.loop = true; }
+function resetTrackPick() { AU.manual = false; AU.pickedAt = 0; }
 function sfx(type) {
   if (AU.muted) return;
   try {
@@ -281,7 +295,7 @@ function loadLevel(n, opts = {}) {
     boss = new Boss(scene, shadow, cfg, L.arena, bossCtx);
     $('bossName').textContent = n === 1 ? 'SHADOW MAN' : (story().worlds[worldOf(n)].bossName || 'SHADOW MAN');
   }
-  if (!opts.silent) music(theme.music || 'a');
+  if (!opts.silent) { if (n !== G.lastMusicN || !AU.cur || AU.cur === TRACKS.boss) { AU.manual = false; } G.lastMusicN = n; music('level'); }
 }
 function updateMissionHUD() {
   if (!L) return; const m = L.mission; const tpl = story().catMissions[m.type] || '{n}';
@@ -367,7 +381,7 @@ function togglePause(force) {
   const p = force !== undefined ? force : G.state === 'play';
   if ($('codes').classList.contains('show')) return; // finish with the codes card first (BACK returns to pause)
   G.state = p ? 'paused' : 'play'; show('pause', p); show('select', false);
-  if (p) { const t = PLAYLIST.find(x => x.src === AU.cur); $('nowPlaying').textContent = t ? '♪ ' + t.name : ''; }
+  if (p) { const t = ROTATION.concat(PLAYLIST).find(x => x.src === AU.cur); $('nowPlaying').textContent = t ? '♪ ' + t.name : ''; }
   if (p && G.n === 0 && TR.list[TR.i] && TR.list[TR.i].key === 'pause') TR.paused = true;
   if (!p) { $('hud').classList.remove('hidden'); if (isTouch) $('touch').classList.remove('hidden'); }
   if (AU.el) { if (p) AU.el.pause(); else if (!AU.muted) AU.el.play().catch(() => {}); }

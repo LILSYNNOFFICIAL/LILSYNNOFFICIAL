@@ -62,6 +62,10 @@ The ending screen then shows: "Something waits for you at the start of Road To H
 
 The key is **not** written if any of these are true: ROSIE or BOSS MASTER was ever used, a gameplay cheat is on (GOD MODE, INFINITE HEARTS, SHADOW MAN, CELLO, LIL SYNN), or the URL has `?dev=1` or `?level=`.
 
+## Music (shuffle)
+
+Every level start picks a **random** song, and when a song ends another random one plays. Songs come from `/game/audio/tracks.json` (written by `.github/workflows/sync-music.yml` from the Drive music folder into `game/audio/music/`; entries with `"rotation": false` are skipped). If that manifest is missing or empty, the built-in `PLAYLIST` in `main.js` is used. Boss fights keep the boss track (it loops). N / ] and B / [ (or the ◀ ▶ buttons in pause) still step next/back; a manual pick holds until the next level starts.
+
 ## Pause menu
 
 Esc or P (or the round II button, top right, thumb-sized on touch) pauses. The pause menu has Resume, Mute, Restart Level, Level Select and **Main Menu**. Main Menu stops the music and gameplay, clears input, and rebuilds the title backdrop with the same renderer and loop (no duplicate canvases or listeners).
@@ -76,7 +80,7 @@ three.js r160 is self-hosted under `vendor/three/` (no CDN). The import map in `
 
 ## Cache busting (lilsynn.com sits behind Cloudflare)
 
-Cloudflare caches `.js` / `.css` for up to 4 hours, so players could get a new `index.html` with old code (that's what broke the pause **MAIN MENU** button on 2026-12-01). Every classic file is loaded with a `?v=` version tag (`index.html` → `main.js` / `game.css`, every `import` between modules, and `story.json`). **When you change any classic file, bump the tag everywhere** (one find-and-replace of the old tag, e.g. `20261201c`).
+Cloudflare caches `.js` / `.css` for up to 4 hours, so players could get a new `index.html` with old code (that's what broke the pause **MAIN MENU** button on 2026-12-01). Every classic file is loaded with a `?v=` version tag (`index.html` → `main.js` / `game.css`, every `import` between modules, and `story.json`). **When you change any classic file, bump the tag everywhere** (one find-and-replace of the old tag, e.g. `20261201d`).
 
 ## 📋 Planned next (Jarred, 2026-12-01) — queued, not started
 
