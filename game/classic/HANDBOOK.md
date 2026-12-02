@@ -116,6 +116,7 @@ Built procedurally in `characters.js`. **Rule: upgrades are stats/effects only.*
 | `index.html` | 170 | Stage, HUD markup, menus (title, level select, pause, codes, cards, story card, level card), import map → `vendor/three/`. Loads `main.js?v=TAG` and `game.css?v=TAG`. |
 | `game.css` | 130 | All 2D UI styling (HUD, hotbar, menus, touch buttons). Portrait-first. |
 | `main.js` | 1270 | The game: renderer, quality, assets, audio/music, input (keys, mouse click-to-move, touch, gamepad), state machine `G`, player `P`, physics, camera, level flow, intro/portal cutscene staging, training (`TR`), codes, cat, bosses hookup, minimap, daily challenge, cosmetics, jukebox, `window.__LSBH`. |
+| `camera.js` | 150 | Follow camera: collision sphere cast vs colliders, fast-in/slow-out, occluder fade, springs, look-ahead, recenter, interiors, lock-on/boss framing, camera settings (section 14). |
 | `world.js` | 805 | Level building: `buildLevel()` returns `L` (root group, colliders, hearts, checkpoints, exit, mobs spawn data, pockets…), the **api** used by chunks (`floor`, `box`, `plat`, `wisp`, `heartSlot`, `checkpoint`, `exit`, `sign`, `sideWalls`, `wallMat`, `decor`, `arena`, `hiddenSlot`…), `training(api)` (Level 0 house + grounds), `level1(api)`, `CHUNKS`, `pocket()`, `generate(api, n)`, sky (`makeSky`), broken heart meshes. |
 | `decor.js` | 450 | Per-world art direction: `PROC` canvas textures, `STYLES` per world (materials, hazards, wisps, particles, set pieces), `decorPiece()`, `makeAmbient()`, `decorMats()`, `underDetail()`. Shared geometries `SHARED_GEOS`. |
 | `themes.js` | 36 | `THEMES` (sky, fog, hemi, moon light, exposure, bloom, ground type solid/void, palette, decor key, wall type, music) incl. `meadow` for training; `WORLD_THEMES`, `LEVELS_PER_WORLD=41`, `TOTAL_LEVELS=369`, `worldOf`, `levelInWorld`, `isBossLevel`, `themeFor`, `difficulty(n)` (0..1 sawtooth per world on a global ramp). |
@@ -259,7 +260,7 @@ See 5.3. HUD hides (`body.incut`). Scenes: intro, bowGive, portalScene, world sc
 
 ## 7. Conventions
 
-- **Cache tag:** every import between modules, `index.html → main.js/game.css`, and the `story.json` fetch carry `?v=YYYYMMDDx`. Bump the letter on every code push (current `20261202h`): find/replace the old tag (find/replace in `game/classic`), then grep for leftovers. Docs-only pushes don't need a bump.
+- **Cache tag:** every import between modules, `index.html → main.js/game.css`, and the `story.json` fetch carry `?v=YYYYMMDDx`. Bump the letter on every code push (current `20261202i`): find/replace the old tag (find/replace in `game/classic`), then grep for leftovers. Docs-only pushes don't need a bump.
 - **Commit:** identity in rule 9; clear messages ("Broken Hearts: …"). Push to `main`. GitHub Pages / Cloudflare picks it up within minutes; JS may be cached up to 4 h without a new tag.
 - **Comments:** one line explaining *why* above non-obvious code. Keep the file style (compact, two-space indent).
 - **Story text** only in `story.json`; UI strings may live in `main.js`.
@@ -328,3 +329,11 @@ From `game/README.md` (accounts section): one login for **both games**. Supabase
 
 ## 13. Graphics presets and post chain (2026-12-02)
 `quality.js` → `Q` (preset auto/low/medium/high/ultra; `localStorage lsbh_quality`; `?q=` overrides). Post chain in `main.js`: RenderPass → GTAOPass (ultra) → UnrealBloom → Grade/vignette ShaderPass (medium+) → OutputPass (ACES + sRGB) → FXAA (low/medium) | SMAA (ultra). Shadows: map size per preset, `snapShadow()` keeps them stable while following the player. Liquids: `fx.js waterize(mat)` (animated ripple normals; `FX.time` advanced in `frame()`). Vendor new addons from three **r160** into `vendor/three/examples/jsm/` (same folder layout) so they match the self-hosted build. `adapt()` still lowers pixel ratio / shadows / bloom at runtime if fps drops. `tests/gfx_test.py` must pass after renderer changes.
+
+## 14. Camera (`camera.js`, 2026-12-02)
+- `makeFollowCam({camera, cam, P, getL, getBoss, getLock, getState, isLow})` → `FC` in `main.js` (`updateCamera` calls `FC.update(dt, cam.shake)` for every state except the staged `win` / `cine` boss shots; `cut` still returns early when `CUT.update` drives the camera). `cam` keeps the player's wish (`yaw`, `pitch`, `dist`, `manualT`); `FC` owns the smoothed values. Always orbit / zoom through `FC.orbit(dx, dy)` / `FC.zoom(d)` so sensitivity, invert Y and the recenter idle timer apply.
+- **Collision rule:** the camera may only stop against solid AABB colliders. A new collider that must not block the camera (invisible guard, trigger volume) gets `rail: true`, `noCam: true` or `trigger: true`. Pull-in is instant, ease-out is a spring; never smooth the final position (that is how cameras end up inside walls).
+- **Occluder fade** works on plain meshes under `L.root` (gathered once per level). Set `mesh.userData.noFade = true` for something that must never fade. Meshes larger than 9 m (ground, merged floors) never fade.
+- Shake moves the aim, not the position. Teleports > 8 m, a new level, and returning to `play` from a cutscene snap the springs.
+- Settings live in `localStorage['lsbh_cam']` (`{sens, invertY}`), not in the save.
+- Test: `tests/camera_test.py` (steps `FC.update` directly because headless WebGL draws only a few frames a second).
