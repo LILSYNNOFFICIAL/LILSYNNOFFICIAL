@@ -8,18 +8,19 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
-import { FX } from './fx.js?v=20261202h';
-import { makeQuality, getPref, setPref, nextPref, qualityLabel } from './quality.js?v=20261202h';
-import { makeLilSynn, makeGirl, makeShadowMan, makeCat, makeBow, tryGLB, setLensTexture } from './characters.js?v=20261202h';
-import { buildLevel, makeSky, glowTexture, makeBrokenHeart } from './world.js?v=20261202h';
-import { houseVisibility } from './house.js?v=20261202h';
-import { Boss, BOSSES } from './boss.js?v=20261202h';
-import { THEMES, WORLD_THEMES, LEVELS_PER_WORLD, TOTAL_LEVELS, worldOf, levelInWorld, isBossLevel, themeFor, difficulty } from './themes.js?v=20261202h';
-import * as SAVE from './progress.js?v=20261202h';
-import { makeCutscenes } from './cutscene.js?v=20261202h';
-import { makeRPG, rpgDefaults, switchCharacter, WEAPONS } from './rpg.js?v=20261202h';
-import { makeExplore } from './explore.js?v=20261202h';
-import { makeUI } from './ui.js?v=20261202h';
+import { FX } from './fx.js?v=20261202i';
+import { makeQuality, getPref, setPref, nextPref, qualityLabel } from './quality.js?v=20261202i';
+import { makeLilSynn, makeGirl, makeShadowMan, makeCat, makeBow, tryGLB, setLensTexture } from './characters.js?v=20261202i';
+import { buildLevel, makeSky, glowTexture, makeBrokenHeart } from './world.js?v=20261202i';
+import { houseVisibility } from './house.js?v=20261202i';
+import { Boss, BOSSES } from './boss.js?v=20261202i';
+import { THEMES, WORLD_THEMES, LEVELS_PER_WORLD, TOTAL_LEVELS, worldOf, levelInWorld, isBossLevel, themeFor, difficulty } from './themes.js?v=20261202i';
+import * as SAVE from './progress.js?v=20261202i';
+import { makeCutscenes } from './cutscene.js?v=20261202i';
+import { makeRPG, rpgDefaults, switchCharacter, WEAPONS } from './rpg.js?v=20261202i';
+import { makeExplore } from './explore.js?v=20261202i';
+import { makeUI } from './ui.js?v=20261202i';
+import { makeFollowCam, nextSens, sensLabel } from './camera.js?v=20261202i';
 
 const V3 = THREE.Vector3;
 const $ = (id) => document.getElementById(id);
@@ -90,7 +91,7 @@ let STORY = null;
 const assetsReady = Promise.all([
   ...[['sky', 'sky/sky_nebula_equirect_2048x1024.webp'], ['lens', 'textures/tex_galaxy_lens_512.webp'], ['asphalt', 'textures/tex_wet_asphalt_neon_1024.webp'], ['rubber', 'textures/tex_rubber_playground_1024.webp'], ['metal', 'textures/tex_painted_neon_metal_1024.webp'], ['brick', 'textures/tex_graffiti_brick_1024.webp'], ['wisp', 'sprites/sprite_static_wisp_512.png'], ['orb', 'sprites/sprite_shadow_orb_512.png']]
     .map(([k, p]) => loadTex(p).then(t => { if (t) TEX[k] = t; })),
-  fetch('/game/classic/story.json?v=20261202h').then(r => r.ok ? r.json() : null).then(j => { STORY = j; }).catch(() => {}),
+  fetch('/game/classic/story.json?v=20261202i').then(r => r.ok ? r.json() : null).then(j => { STORY = j; }).catch(() => {}),
 ]).then(() => { if (TEX.lens) setLensTexture(TEX.lens); $('loadMsg').textContent = ''; });
 const story = () => STORY || { worlds: Array.from({ length: 9 }, (_, i) => ({ name: THEMES[WORLD_THEMES[i]].name, lessons: ['…'], preBoss: '…', postBoss: '…', intro: '' })), reveal: ['TO BE CONTINUED…'], rewards: [], catMissions: { kittens: 'Find {n} lost kittens', notes: 'Collect {n} music notes', crowns: 'Find {n} hidden crowns' }, level1Encounter: { before: '…', after: '…' } };
 
@@ -262,7 +263,7 @@ cv.addEventListener('pointermove', e => {
   } else if (e.pointerId === drag.id) {
     if (e.pointerId === press.id) press.moved = Math.max(press.moved, Math.hypot(e.clientX - press.x, e.clientY - press.y));
     const s = e.pointerType === 'mouse' ? 0.005 : 0.008;
-    cam.yaw -= (e.clientX - drag.x) * s; cam.pitch = THREE.MathUtils.clamp(cam.pitch + (e.clientY - drag.y) * s, -0.15, 1.2);
+    FC.orbit((e.clientX - drag.x) * s, (e.clientY - drag.y) * s);
     drag.x = e.clientX; drag.y = e.clientY;
   }
 });
@@ -273,7 +274,7 @@ const endPtr = e => {
     if (e.type === 'pointerup' && press.moved < 7) { const now = performance.now(); const held = now - press.t > 380; const dbl = now - press.last < 320; press.last = now; clickWorld(e.clientX, e.clientY, held || dbl); } }
 };
 cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
-cv.addEventListener('wheel', e => { cam.dist = THREE.MathUtils.clamp(cam.dist + e.deltaY * 0.005, 3.5, 11); }, { passive: true });
+cv.addEventListener('wheel', e => { FC.zoom(e.deltaY * 0.005); }, { passive: true });
 const tbtn = (id, fn) => $(id).addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); fn(); });
 tbtn('tJump', () => inp.jump = 0.15); tbtn('tDash', () => inp.dash = 0.12); tbtn('tCello', () => useCello());
 
@@ -332,6 +333,8 @@ if (params.get('dev') === '1') SAVEDATA.unlocked = TOTAL_LEVELS;
 const G = { state: 'title', time: 0, levelTime: 0, cine: 0, n: 1, cpIndex: -1, after: null };
 const P = { pos: new V3(0, 0, 8), vel: new V3(), r: 0.35, h: 1.8, onGround: false, ground: null, coyote: 0, jumps: 0, face: Math.PI, hp: 10, maxHp: 10, inv: 0, dashT: 0, dashCd: 0, airDash: true, dashDir: new V3(), hang: null, regrab: 0, climb: null, hearts: 0, lastSafe: new V3(0, 0, 8), knock: 0, groundY: 0 };
 let L = null, boss = null, sky = null;
+// follow camera (camera.js): collision, springs, recenter, interiors, boss framing, occluder fade
+const FC = makeFollowCam({ camera, cam, P, getL: () => L, getBoss: () => boss, getLock: () => RPG.lock, getState: () => G.state, isLow: () => !!Q.low });
 const CUT = makeCutscenes({ stage, camera, sfx, getState: () => G.state, setState: (s) => { G.state = s; } });
 const RPG = makeRPG({ scene, stage, camera, P, G, Q, isTouch, getL: () => L, getSave: () => SAVEDATA, persist: () => SAVE.save(SAVEDATA), getBoss: () => boss,
   toast, sfx, burst: (...a) => burst(...a), heal: (a) => heal(a), shake: (s) => { cam.shake = Math.max(cam.shake, s); },
@@ -507,13 +510,17 @@ $('btnCharBack').onclick = () => { show('charSel', false); show('intro'); };
 // sign in / account: the cloud-save module installs window.LSAuth; until then, explain that progress is saved on this device
 function openAccount() { if (window.LSAuth && typeof window.LSAuth.open === 'function') { try { window.LSAuth.open(); } catch (e) { console.warn(e); } return; } toast('Accounts need a connection. Your progress is saved on this device.', 2.6); }
 // cloud saves: auth.js is local; it loads supabase-js from the network only when needed, so offline play is unaffected
-import('./auth.js?v=20261202h').then((m) => m.initAuth({ SAVE, getSave: () => SAVEDATA, setSave: (s) => { SAVEDATA = rpgDefaults(s); }, toast })).catch((e) => console.warn('auth', e));
+import('./auth.js?v=20261202i').then((m) => m.initAuth({ SAVE, getSave: () => SAVEDATA, setSave: (s) => { SAVEDATA = rpgDefaults(s); }, toast })).catch((e) => console.warn('auth', e));
 // GRAPHICS setting (title + pause): cycles AUTO/LOW/MEDIUM/HIGH/ULTRA; from the title it reloads now, from pause it applies next load
 function drawGraphicsBtn() { const t = 'GRAPHICS: ' + qualityLabel(getPref()) + (getPref() === 'auto' ? ' (' + qualityLabel(Q.preset) + ')' : ''); for (const id of ['btnGfx', 'btnGfxP']) if ($(id)) $(id).textContent = '🎨 ' + t; }
 function cycleGraphics(fromPause) { const p = nextPref(getPref()); setPref(p); drawGraphicsBtn();
   if (!fromPause && !params.get('q')) { toast('Graphics: ' + qualityLabel(p) + '. Reloading…', 1.2); setTimeout(() => location.reload(), 700); }
   else toast('Graphics: ' + qualityLabel(p) + '. Applies next time the game loads.', 2.4); }
 if ($('btnGfx')) $('btnGfx').onclick = () => cycleGraphics(false); if ($('btnGfxP')) $('btnGfxP').onclick = () => cycleGraphics(true); drawGraphicsBtn();
+// CAMERA settings (pause): orbit sensitivity + invert Y, kept in localStorage 'lsbh_cam' (outside the save, so old saves never change)
+function drawCamBtns() { if ($('btnCamSens')) $('btnCamSens').textContent = '🎥 CAMERA: ' + sensLabel(FC.prefs.sens); if ($('btnCamInv')) $('btnCamInv').textContent = '⇅ INVERT Y: ' + (FC.prefs.invertY ? 'ON' : 'OFF'); }
+if ($('btnCamSens')) $('btnCamSens').onclick = () => { FC.prefs.sens = nextSens(FC.prefs.sens); FC.savePrefs(); drawCamBtns(); };
+if ($('btnCamInv')) $('btnCamInv').onclick = () => { FC.prefs.invertY = !FC.prefs.invertY; FC.savePrefs(); drawCamBtns(); }; drawCamBtns();
 $('btnAccount').onclick = () => openAccount(); $('btnAccountP').onclick = () => openAccount();
 $('btnJournalP').onclick = () => EXP.openJournal();
 $('btnSkipTrain').onclick = () => { if (G.n !== 0) return; if (G.asGirl) SAVEDATA.girlTrained = 'skipped'; else SAVEDATA.training = 'skipped'; SAVE.save(SAVEDATA); startLevel(Math.min(SAVEDATA.last || 1, SAVEDATA.unlocked)); };
@@ -1110,18 +1117,18 @@ function updateWin(dt) {
 const tmpOff = new V3();
 function updateCamera(dt) {
   if (G.state === 'cut' && CUT.update(dt)) { if (sky) sky.position.copy(camera.position); keyLight.position.copy(camera.position); return; }
-  let tgt, dist = cam.dist, yaw = cam.yaw, pitch = cam.pitch;
-  if (G.state === 'win' && boss) {
-    if (W.phase === 0 || W.phase === 9) { tgt = boss.pos.clone().add(new V3(0, 2, 0)); dist = 9; }
-    else { tgt = girl.root.position.clone().lerp(P.pos, 0.5).add(new V3(0, 1.2, 0)); dist = 6.5; cam.yaw += dt * 0.25; pitch = 0.22; }
-  } else if (G.state === 'cine' && boss) { tgt = boss.pos.clone().add(new V3(0, 2.6, 0)); dist = 8; pitch = 0.15; yaw = Math.atan2(P.pos.x - boss.pos.x, P.pos.z - boss.pos.z); }
-  else { tgt = P.pos.clone().add(new V3(0, 1.5, 0)); if (boss && boss.active) dist += 1.5; }
-  cam.target.lerp(tgt, 1 - Math.exp(-10 * dt));
-  tmpOff.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(dist);
-  const want = cam.target.clone().add(tmpOff); if (L && L.theme.ground !== 'void' && want.y < 0.3) want.y = 0.3;
-  camera.position.lerp(want, 1 - Math.exp(-(G.state === 'play' ? 14 : 3) * dt));
-  if (cam.shake > 0) { cam.shake = Math.max(0, cam.shake - dt); const s = cam.shake * 0.5; camera.position.add(new V3((Math.random() - 0.5) * s, (Math.random() - 0.5) * s, (Math.random() - 0.5) * s)); }
-  camera.lookAt(cam.target);
+  if ((G.state === 'win' || G.state === 'cine') && boss) { // staged boss / ending shots (unchanged)
+    let tgt, dist = cam.dist, yaw = cam.yaw, pitch = cam.pitch;
+    if (G.state === 'win') {
+      if (W.phase === 0 || W.phase === 9) { tgt = boss.pos.clone().add(new V3(0, 2, 0)); dist = 9; }
+      else { tgt = girl.root.position.clone().lerp(P.pos, 0.5).add(new V3(0, 1.2, 0)); dist = 6.5; cam.yaw += dt * 0.25; pitch = 0.22; }
+    } else { tgt = boss.pos.clone().add(new V3(0, 2.6, 0)); dist = 8; pitch = 0.15; yaw = Math.atan2(P.pos.x - boss.pos.x, P.pos.z - boss.pos.z); }
+    cam.target.lerp(tgt, 1 - Math.exp(-10 * dt));
+    tmpOff.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(dist);
+    const want = cam.target.clone().add(tmpOff); if (L && L.theme.ground !== 'void' && want.y < 0.3) want.y = 0.3;
+    camera.position.lerp(want, 1 - Math.exp(-3 * dt)); camera.lookAt(cam.target);
+  } else FC.update(dt, cam.shake);
+  if (cam.shake > 0) cam.shake = Math.max(0, cam.shake - dt);
   if (sky) sky.position.copy(camera.position);
   snapShadow(P.pos); // shadow camera follows the player, snapped to shadow-map texels in light space (no shimmer)
   keyLight.position.copy(camera.position).lerp(P.pos, 0.55).add(new V3(0, 1.2, 0));
@@ -1180,7 +1187,8 @@ function pollPad(dt) {
   const dz = (v) => Math.abs(v) < 0.18 ? 0 : v; const b = p.buttons.map(x => x.pressed); const edge = (i) => b[i] && !GP.prev[i]; GP.prev = b;
   const lx = dz(p.axes[0] || 0), ly = dz(p.axes[1] || 0), rx = dz(p.axes[2] || 0), ry = dz(p.axes[3] || 0);
   if (lx || ly || GP.active) { GP.active = !!(lx || ly); if (stick.id === null) inp.stick.set(lx, -ly); }
-  if (rx || ry) { cam.yaw -= rx * dt * 2.6; cam.pitch = THREE.MathUtils.clamp(cam.pitch + ry * dt * 1.8, -0.15, 1.2); }
+  if (rx || ry) FC.orbit(rx * dt * 2.6, ry * dt * 1.8);
+  if (edge(11)) { cam.dist = cam.dist > 8 ? 4.5 : cam.dist > 5.5 ? 9 : 6.5; cam.manualT = performance.now() / 1000; } // R3 cycles zoom
   if (edge(9)) togglePause(); if (edge(8)) RPG.openCards();
   if (G.state === 'cut' && (edge(0) || edge(2))) { CUT.advance(); return; }
   if (G.state !== 'play' && G.state !== 'cut') { UI.pad(b, edge); return; }
@@ -1414,4 +1422,4 @@ assetsReady.then(() => {
 frame();
 
 // test / screenshot hooks (harmless in production)
-window.__LSBH = { RPG, EXP, TR, clickWorld, CUT, camera, shadow, get girl() { return girl; }, get hero() { return lil; }, setCharacter, chooseCharacter: (c) => chooseCharacter(c), trainingGoto: (i) => { TR.i = i; TR.t = 0; trainingShow(); trainingPlaceShadow(false); }, G, P, get B() { return boss; }, get L() { return L; }, Q, SAVE: () => SAVEDATA, startLevel, loadLevel, levelComplete, cam };
+window.__LSBH = { FC, RPG, EXP, TR, clickWorld, CUT, camera, shadow, get girl() { return girl; }, get hero() { return lil; }, setCharacter, chooseCharacter: (c) => chooseCharacter(c), trainingGoto: (i) => { TR.i = i; TR.t = 0; trainingShow(); trainingPlaceShadow(false); }, G, P, get B() { return boss; }, get L() { return L; }, Q, SAVE: () => SAVEDATA, startLevel, loadLevel, levelComplete, cam };
