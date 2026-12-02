@@ -80,9 +80,8 @@ The lessons, in order:
 
 The Girl in the Yellow Dress follows LIL SYNN through the whole training run (like the cat).
 
-- On a fresh save, PLAY offers the training first (TRAIN or SKIP TRAINING). Players who already have progress go straight to their level.
-- You can replay it any time with **TRAINING** on the main menu.
-- Training never touches level progress. It only sets `training: "done" | "skipped"` in the save.
+- **PLAY starts training (2026-12-01 night build).** There is no TRAINING button any more. The first PLAY on a fresh save plays the opening cutscene and goes straight into training. Training must be finished before **Level Select** and the **Daily Challenge** open (they show "Finish training first. Press PLAY."). Codes that unlock levels (ROSIE) still skip it, as before. After training, PLAY continues at your last level. Old saves that already have level progress are not forced back into training.
+- Training never touches level progress. It only sets `training: "done"` in the save.
 
 ## Secret codes
 
@@ -233,7 +232,7 @@ three.js r160 is self-hosted under `vendor/three/` (no CDN). The import map in `
 
 ## Cache busting (lilsynn.com sits behind Cloudflare)
 
-Cloudflare caches `.js` / `.css` for up to 4 hours, so players could get a new `index.html` with old code (that's what broke the pause **MAIN MENU** button on 2026-12-01). Every classic file is loaded with a `?v=` version tag (`index.html` → `main.js` / `game.css`, every `import` between modules, and `story.json`). **When you change any classic file, bump the tag everywhere** (one find-and-replace of the old tag, e.g. `20261201s`).
+Cloudflare caches `.js` / `.css` for up to 4 hours, so players could get a new `index.html` with old code (that's what broke the pause **MAIN MENU** button on 2026-12-01). Every classic file is loaded with a `?v=` version tag (`index.html` → `main.js` / `game.css`, every `import` between modules, and `story.json`). **When you change any classic file, bump the tag everywhere** (one find-and-replace of the old tag, e.g. `20261201t`).
 
 ## 📋 Older plan (2026-12-01)
 
@@ -242,7 +241,7 @@ Most of this list is now in the Overhaul 2026-12 table above (animated intro, st
 ## Next build plan (requested 2026-12-01 10:14 PM, status: Planned)
 Road To Her stays as is. All of this is for Broken Hearts.
 
-1. **No TRAINING button.** Pressing PLAY the first time starts training. Training must be finished before the levels open.
+1. ✅ Done: **No TRAINING button.** Pressing PLAY the first time starts training. Training must be finished before the levels open.
 2. **Opening cutscene rewrite (start of training).** LIL SYNN and the girl argue at home. He snaps: "That's why you're stupid!" She runs off crying. Shadow Man appears and talks with LIL SYNN: there's a lesson in hurting someone; become kind and patient with others, and most of all yourself. The fate of you two is in jeopardy, and I must train you to win her heart back. Then come the broken hearts trail, the yellow bow, and her following him calmly. The ending is unchanged (Shadow Man takes the bow, the portal turns black). Camera work, pacing and acting beats need to feel natural, not awkward.
 3. **The house becomes a big wooden house** with red carpets and tons to explore:
    - Upstairs (bedrooms, a balcony) and a basement.
@@ -257,5 +256,5 @@ Road To Her stays as is. All of this is for Broken Hearts.
    - Real reflective water for the pool and rivers, instanced grass and foliage with wind, better skies.
    - Smoother character shading.
    - Quality presets keep low-end phones playable (q=low turns off the heavy effects).
-5. **Cloud saves with player login (Supabase).** Email login (magic link or password). Saves sync to Supabase so progress survives clearing the browser or switching devices; the local save stays as a backup. Needs the Supabase project URL and the public anon key. The anon key is safe in code; the service key is never in the repo.
+5. **Cloud saves with player login (Supabase).** Hook ready: `progress.js` → `setCloudAdapter({ pull, push })` and `syncFromCloud(local)` (local-first, newer save wins); not connected until Jarred sends the project URL + anon key. Email login (magic link or password). Saves sync to Supabase so progress survives clearing the browser or switching devices; the local save stays as a backup. Needs the Supabase project URL and the public anon key. The anon key is safe in code; the service key is never in the repo.
 6. **Playable girl on the YELLOWDRESS code.** Roles are reversed, glasses replace the bow, and she's a mage (bow & arrow, magic cards).
