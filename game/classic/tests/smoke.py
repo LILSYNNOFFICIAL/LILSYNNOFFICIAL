@@ -2,8 +2,8 @@
 import asyncio, json, sys, subprocess, time, os
 from playwright.async_api import async_playwright
 
-ROOT = '/workspace/work/repo'
-PORT = 8765
+ROOT = os.environ.get('ROOT', '/workspace/work/repo')
+PORT = int(os.environ.get('PORT', 8765))
 BASE = f'http://localhost:{PORT}/game/classic/?q=low'
 
 async def main():
@@ -51,7 +51,7 @@ async def main():
             out['paused'] = await pg.evaluate('__LSBH.G.state')
             await pg.click('#btnMainMenu'); await pg.wait_for_timeout(1500)
             out['menu'] = await pg.evaluate('__LSBH.G.state')
-            await pg.screenshot(path='/workspace/work/tests/smoke_title.png')
+            await pg.screenshot(path=os.environ.get('SHOT', '/tmp/smoke_title.png'))
             await b.close()
     finally:
         srv.terminate()
