@@ -6,7 +6,7 @@ from playwright.async_api import async_playwright
 ROOT = os.environ.get('ROOT', '/workspace/work/repo'); PORT = int(os.environ.get('PORT', 8769))
 CHECK = r"""
 window.__camCheck = async () => {
-  const C = await import('/game/classic/camera.js?v=20261202p');
+  const C = await import('/game/classic/camera.js?v=20261202q');
   const X = __LSBH, P = X.P, L = X.L, cp = X.camera.position;
   const solid = L.colliders.filter(c => !c.disabled && !c.rail && !c.noCam && !c.trigger);
   const inside = !Number.isFinite(cp.x + cp.y + cp.z) || solid.some(c => C.insideBox(cp, c, 0.12));
