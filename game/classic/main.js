@@ -4,6 +4,10 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
+import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
+import { makeQuality, getPref, setPref, nextPref, qualityLabel } from './quality.js?v=20261202e';
 import { makeLilSynn, makeGirl, makeShadowMan, makeCat, makeBow, tryGLB, setLensTexture } from './characters.js?v=20261202e';
 import { buildLevel, makeSky, glowTexture, makeBrokenHeart } from './world.js?v=20261202e';
 import { houseVisibility } from './house.js?v=20261202e';
@@ -23,9 +27,9 @@ const params = new URLSearchParams(location.search);
 // ---------------- quality ----------------
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 let isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (isTouch && Math.min(screen.width, screen.height) < 900);
-if (params.get('q') === 'low') isMobile = true;
-if (params.get('q') === 'high') isMobile = false;
-const Q = { low: isMobile, shadows: !isMobile, reflections: !isMobile, pixelRatio: Math.min(devicePixelRatio || 1, isMobile ? 1.25 : 2), bloom: isMobile ? 0.65 : 0.95 };
+// graphics presets (quality.js): auto / low / medium / high / ultra; ?q= overrides for one visit
+const Q = makeQuality(isMobile, params.get('q'));
+isMobile = Q.low;
 if (isTouch) document.body.classList.add('touch');
 
 // ---------------- 9:16 stage ----------------
@@ -36,22 +40,36 @@ if (localStorage.getItem('lsbh_fill') === '1' && !isTouch) document.body.classLi
 // ---------------- renderer ----------------
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: params.has('shot') });
 renderer.setPixelRatio(Q.pixelRatio); renderer.setSize(SW(), SH());
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; // applied by OutputPass
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.shadowMap.enabled = Q.shadows; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 $('app').appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0x160826, 0.016);
 const camera = new THREE.PerspectiveCamera(70, SW() / SH(), 0.1, isMobile ? 130 : 190);
-const rt = new THREE.WebGLRenderTarget(SW() * Q.pixelRatio, SH() * Q.pixelRatio, { type: THREE.HalfFloatType, samples: Q.low ? 0 : 4 });
+const rt = new THREE.WebGLRenderTarget(SW() * Q.pixelRatio, SH() * Q.pixelRatio, { type: THREE.HalfFloatType, samples: Q.msaa });
 const composer = new EffectComposer(renderer, rt); composer.setPixelRatio(Q.pixelRatio);
 composer.addPass(new RenderPass(scene, camera));
-const bloomScale = Q.low ? 0.5 : 1;
+const bloomScale = Q.bloomScale;
 const bloom = new UnrealBloomPass(new THREE.Vector2(SW() * bloomScale, SH() * bloomScale), Q.bloom, 0.5, 0.72);
-composer.addPass(bloom); composer.addPass(new OutputPass());
+composer.addPass(bloom);
+// colour grade + vignette (linear HDR, before tone mapping): gentle contrast, a touch of saturation, violet shadows / warm highlights
+const GradeShader = { uniforms: { tDiffuse: { value: null }, vig: { value: 0.32 }, sat: { value: 1.08 }, contrast: { value: 1.05 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float vig, sat, contrast; varying vec2 vUv;
+  void main(){ vec4 c = texture2D(tDiffuse, vUv); float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
+    c.rgb = mix(vec3(l), c.rgb, sat); c.rgb = max(vec3(0.0), (c.rgb - 0.18) * contrast + 0.18);
+    float t = smoothstep(0.0, 1.0, l); c.rgb *= mix(vec3(0.97, 0.94, 1.05), vec3(1.04, 1.0, 0.96), t);
+    vec2 d = vUv - 0.5; c.rgb *= 1.0 - vig * smoothstep(0.25, 0.85, dot(d, d) * 2.2); gl_FragColor = c; }` };
+const grade = new ShaderPass(GradeShader); grade.enabled = Q.grade; composer.addPass(grade);
+composer.addPass(new OutputPass());
+// anti-aliasing after tone mapping: FXAA (low/medium, no MSAA) or SMAA (ultra, on top of MSAA)
+let fxaa = null; if (Q.aa === 'fxaa') { fxaa = new ShaderPass(FXAAShader); composer.addPass(fxaa); }
+if (Q.aa === 'smaa') composer.addPass(new SMAAPass(SW() * Q.pixelRatio, SH() * Q.pixelRatio));
+const setFxaa = () => { if (fxaa) { const pr = renderer.getPixelRatio(); fxaa.material.uniforms.resolution.value.set(1 / (SW() * pr), 1 / (SH() * pr)); } }; setFxaa();
 const hemi = new THREE.HemisphereLight(0x9a7cff, 0x1a0620, 0.75); scene.add(hemi);
 const moon = new THREE.DirectionalLight(0xc8b8ff, 1.3); moon.position.set(12, 25, 10); moon.castShadow = Q.shadows;
-moon.shadow.mapSize.set(2048, 2048); Object.assign(moon.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 80 }); moon.shadow.bias = -0.0005;
+moon.shadow.mapSize.set(Q.shadowSize, Q.shadowSize); moon.shadow.radius = Q.low ? 2 : 4; moon.shadow.normalBias = 0.02; Object.assign(moon.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 80 }); moon.shadow.bias = -0.0005;
 scene.add(moon, moon.target);
 const keyLight = new THREE.PointLight(0xffb0e8, 7, 7, 2); scene.add(keyLight);
 const pmrem = new THREE.PMREMGenerator(renderer);
@@ -482,6 +500,12 @@ $('btnCharBack').onclick = () => { show('charSel', false); show('intro'); };
 function openAccount() { if (window.LSAuth && typeof window.LSAuth.open === 'function') { try { window.LSAuth.open(); } catch (e) { console.warn(e); } return; } toast('Accounts need a connection. Your progress is saved on this device.', 2.6); }
 // cloud saves: auth.js is local; it loads supabase-js from the network only when needed, so offline play is unaffected
 import('./auth.js?v=20261202e').then((m) => m.initAuth({ SAVE, getSave: () => SAVEDATA, setSave: (s) => { SAVEDATA = rpgDefaults(s); }, toast })).catch((e) => console.warn('auth', e));
+// GRAPHICS setting (title + pause): cycles AUTO/LOW/MEDIUM/HIGH/ULTRA; from the title it reloads now, from pause it applies next load
+function drawGraphicsBtn() { const t = 'GRAPHICS: ' + qualityLabel(getPref()) + (getPref() === 'auto' ? ' (' + qualityLabel(Q.preset) + ')' : ''); for (const id of ['btnGfx', 'btnGfxP']) if ($(id)) $(id).textContent = '🎨 ' + t; }
+function cycleGraphics(fromPause) { const p = nextPref(getPref()); setPref(p); drawGraphicsBtn();
+  if (!fromPause && !params.get('q')) { toast('Graphics: ' + qualityLabel(p) + '. Reloading…', 1.2); setTimeout(() => location.reload(), 700); }
+  else toast('Graphics: ' + qualityLabel(p) + '. Applies next time the game loads.', 2.4); }
+if ($('btnGfx')) $('btnGfx').onclick = () => cycleGraphics(false); if ($('btnGfxP')) $('btnGfxP').onclick = () => cycleGraphics(true); drawGraphicsBtn();
 $('btnAccount').onclick = () => openAccount(); $('btnAccountP').onclick = () => openAccount();
 $('btnJournalP').onclick = () => EXP.openJournal();
 $('btnSkipTrain').onclick = () => { if (G.n !== 0) return; if (G.asGirl) SAVEDATA.girlTrained = 'skipped'; else SAVEDATA.training = 'skipped'; SAVE.save(SAVEDATA); startLevel(Math.min(SAVEDATA.last || 1, SAVEDATA.unlocked)); };
@@ -1109,7 +1133,7 @@ function adapt(dt) {
 }
 function onResize() {
   const w = SW(), h = SH(); camera.aspect = w / h; camera.fov = w / h < 0.8 ? 70 : 58; camera.updateProjectionMatrix();
-  renderer.setSize(w, h); composer.setSize(w, h); bloom.resolution.set(w * bloomScale, h * bloomScale);
+  renderer.setSize(w, h); composer.setSize(w, h); bloom.resolution.set(w * bloomScale, h * bloomScale); setFxaa();
 }
 addEventListener('resize', onResize);
 if (window.ResizeObserver) new ResizeObserver(() => onResize()).observe(stage);
