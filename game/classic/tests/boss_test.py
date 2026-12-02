@@ -1,15 +1,15 @@
 # Boss smoke: start level 41 (World 1 boss), walk into the arena, let the fight run, strike while staggered; no page errors.
-import asyncio, subprocess, time, sys
+import os, asyncio, subprocess, time, sys
 from playwright.async_api import async_playwright
 async def main():
-    srv = subprocess.Popen(['python3','-m','http.server','8769'], cwd='/workspace/work/repo', stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
+    srv = subprocess.Popen(['python3','-m','http.server',os.environ.get('PORT','8769')], cwd=os.environ.get('ROOT','/workspace/work/repo'), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
     errs=[]; out=[]
     try:
         async with async_playwright() as p:
             b = await p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
             pg = await b.new_page(viewport={'width': 270, 'height': 480})
             pg.on('pageerror', lambda e: errs.append(str(e)))
-            await pg.goto('http://localhost:8769/game/classic/?q=low&dev=1')
+            await pg.goto('http://localhost:'+os.environ.get('PORT','8769')+'/game/classic/?q=low&dev=1')
             await pg.wait_for_function('window.__LSBH && window.__LSBH.L', timeout=60000)
             for lv in [41, 123, 369]:
                 await pg.evaluate(f"(()=>{{const X=__LSBH; X.SAVE().cheats.godMode=true; X.startLevel({lv});}})()"); await pg.wait_for_timeout(800)

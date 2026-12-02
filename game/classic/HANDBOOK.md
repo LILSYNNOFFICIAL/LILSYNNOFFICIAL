@@ -183,12 +183,12 @@ The text below this line describes the older platform generator and is kept only
 ## 6. Every system
 
 ### 6.1 Controls
-Desktop: WASD/arrows move; **click ground to walk** (double-click or held click runs; ring marker), drag to look, wheel zoom; Space jump/double jump; Shift dash; 1-8 hotbar; J attack; click a mob to lock + attack; Tab cycle lock-on; E interact (merchant/chest); I cards; Esc/P pause; C Pink Cello (code); N or ] next song, B or [ previous, `,` / `.` also previous/next; M mute; F fullscreen. Cutscenes: Space/Enter/J/click advance, Esc skip.
-Touch: left thumbstick or tap-to-move; drag on the right to look; JUMP, DASH, tap hotbar slots, tap a mob to lock, tap the yellow prompt, II pause, ♫ cello.
-Gamepad (`pollPad`): left stick move, right stick camera, A jump (and advance cutscenes), B dash, X/Y/LB/RB/LT/RT = hotbar 1-6, D-pad up/down lock-on, left/right interact, Back = cards, Start = pause.
+Desktop: WASD/arrows move; **click ground to walk** (double-click or held click runs; ring marker), drag to look, wheel zoom; Space jump/double jump; **hold Shift = run** (walk is the default, 3.8 m/s; run 7.2), **quick Shift tap or X = dash**; **Q = headbutt** (Girl: shove); 1-8 hotbar; J attack; click a mob to lock + attack; Tab cycle lock-on; E interact (merchant/chest); I cards; Esc/P pause; C Pink Cello (code); N or ] next song, B or [ previous, `,` / `.` also previous/next; M mute; F fullscreen. Cutscenes: Space/Enter/J/click advance, Esc skip.
+Touch: left thumbstick or tap-to-move; drag on the right to look; JUMP, DASH, RUN (toggle), 🤕 (headbutt / shove), tap hotbar slots, tap a mob to lock, tap the yellow prompt, II pause, ♫ cello.
+Gamepad (`pollPad`): left stick move, right stick camera, A jump (and advance cutscenes), B dash, L3 run (until the stick is released), X/Y/LB/RB/LT/RT = hotbar 1-6, D-pad up lock-on, down journal, left interact, right interact or headbutt, Back = cards, Start = pause.
 `clickWorld(cx, cy, run)` raycasts the ground for click-to-move; a drag is told from a click by movement distance.
 
-**Planned (Jarred, 2026-12-02 11:02 PT; README HANDOFF (5) J1-J4):** the 📖 journal button moves from the bottom-left to the top of the screen; walking gets a real walk speed with eased accel/turning (today one `RUN = 7.2` m/s speed feels too fast); a dedicated **RUN** control; an unarmed **HEADBUTT** melee when he can't use a weapon. Update this section when they ship.
+**Shipped 2026-12-02 (J1-J4; J2-J4 re-landed after the red-screen fix):** the journal button is in the top HUD row; walk/run/dash/headbutt as above. Original plan text:  the 📖 journal button moves from the bottom-left to the top of the screen; walking gets a real walk speed with eased accel/turning (today one `RUN = 7.2` m/s speed feels too fast); a dedicated **RUN** control; an unarmed **HEADBUTT** melee when he can't use a weapon. Update this section when they ship.
 
 ### 6.2 Hotbar & cards
 8 slots, cooldown sweeps, keys 1-8. Defaults: 1 Strike, 2 Shockwave, 3 Heart Potion. Cards panel (I / 🂠 / pause → CARDS & GEAR): drag a card to a slot, or tap card then slot; swap slots; CLEAR. Strike can't be removed. Saved as `hotbar` and `cards`. The panel doubles as the equipment panel.
@@ -233,7 +233,7 @@ Up to 3 ★ per level: all hearts, the cat mission, under par (45 s + 5 s per he
 `dailyLevel(dateKey)` picks a level from the date; best times in `daily` (last 30 days). No level progress. Online board waits on accounts.
 
 ### 6.16 Cat helper & cat missions
-The cat follows, fetches dropped mob hearts, hisses + arrow when a mob is near. Each level has a cat mission (kittens / notes / crowns) for a cat token. Tokens unlock `rewards` (max hearts, trails, Cat Dash) and buy cosmetics in the 🐾 shop (Level Select): dash trails, pickup sparkles — effects only; `cosmetics.spent`.
+The cat follows, fetches dropped mob hearts, hisses + arrow when a mob is near. After training (every level except Level 0, both stories) it also picks up loose broken hearts near the player: within 3.5 m of LIL SYNN, |dy| < 2 m, line of sight, one at a time (0.4 s gap), never more than 6 m away; same credit as a player pickup (`main.js catPickTarget`, `collectHeart`). Each level has a cat mission (kittens / notes / crowns) for a cat token. Tokens unlock `rewards` (max hearts, trails, Cat Dash) and buy cosmetics in the 🐾 shop (Level Select): dash trails, pickup sparkles — effects only; `cosmetics.spent`.
 
 ### 6.17 Music & jukebox
 - Library: **65 songs** from Jarred's Drive music folder (ACOUSTIC / SINGLES / ALBUMS: HELLO GOODBYE, ENOUGH, HEAL), as 96 kbps loudness-levelled MP3s in `/game/audio/music/<slug>.mp3` (~186 MB, committed), listed in `/game/audio/tracks.json` (`id, title, file, driveId, driveMd5, album, folder, duration, rotation`, optional `bpm`).

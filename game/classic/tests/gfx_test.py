@@ -1,7 +1,7 @@
 # Graphics presets test: boots each preset (?q=low|medium|high|ultra), enters level 2, checks zero page errors, saves a screenshot.
-import asyncio, subprocess, time, sys
+import os, asyncio, subprocess, time, sys
 from playwright.async_api import async_playwright
-ROOT = '/workspace/work/repo'; PORT = 8768
+ROOT = os.environ.get('ROOT', '/workspace/work/repo'); PORT = int(os.environ.get('PORT', 8768))
 async def main():
     srv = subprocess.Popen(['python3', '-m', 'http.server', str(PORT)], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1); ok = True
     try:

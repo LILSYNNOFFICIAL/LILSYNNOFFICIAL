@@ -1,10 +1,10 @@
 // Level construction: builder API, hand-made Level 1, and the seeded chunk generator for levels 2-369.
 import * as THREE from 'three';
-import { buildHouse, HF } from './house.js?v=20261202n';
+import { buildHouse, HF } from './house.js?v=20261202o';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { waterize } from './fx.js?v=20261202n';
-import { difficulty, isBossLevel, worldOf, levelInWorld } from './themes.js?v=20261202n';
-import { STYLES, styleTex, PROC, decorPiece, decorMats, makeAmbient, underDetail, wispGeo, SHARED_GEOS, WISP_GEOS } from './decor.js?v=20261202n';
+import { waterize } from './fx.js?v=20261202o';
+import { difficulty, isBossLevel, worldOf, levelInWorld } from './themes.js?v=20261202o';
+import { STYLES, styleTex, PROC, decorPiece, decorMats, makeAmbient, underDetail, wispGeo, SHARED_GEOS, WISP_GEOS } from './decor.js?v=20261202o';
 
 // ---------- seeded RNG ----------
 export function mulberry32(seed) {

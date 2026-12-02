@@ -3,14 +3,14 @@ import asyncio, json, sys, subprocess, time, os
 from playwright.async_api import async_playwright
 GIRL = os.environ.get('GIRL') == '1'
 async def main():
-    srv = subprocess.Popen(['python3', '-m', 'http.server', '8767'], cwd='/workspace/work/repo', stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
+    srv = subprocess.Popen(['python3', '-m', 'http.server', os.environ.get('PORT', '8767')], cwd=os.environ.get('ROOT', '/workspace/work/repo'), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
     errs = []; log = []
     try:
         async with async_playwright() as p:
             b = await p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
             pg = await b.new_page(viewport={'width': 270, 'height': 480})
-            pg.on('pageerror', lambda e: errs.append(str(e)))
-            await pg.goto('http://localhost:8767/game/classic/?q=low')
+            pg.set_default_timeout(int(os.environ.get('PW_TIMEOUT', 180000))); pg.on('pageerror', lambda e: errs.append(str(e)))
+            await pg.goto('http://localhost:'+os.environ.get('PORT','8767')+'/game/classic/?q=low')
             await pg.wait_for_function('window.__LSBH && window.__LSBH.L', timeout=60000)
             if GIRL:
                 await pg.evaluate("(()=>{const s=__LSBH.SAVE(); s.girlUnlocked=true; })()")
@@ -20,9 +20,9 @@ async def main():
                 await pg.click('#btnPlay')
             await pg.wait_for_timeout(1500)
             n = 0
-            while await pg.evaluate('__LSBH.G.state') == 'cut' and n < 60: await pg.evaluate('__LSBH.CUT.advance()'); await pg.wait_for_timeout(60); n += 1
+            while await pg.evaluate('__LSBH.G.state') in ('cut', 'title', 'select') and n < 300: await pg.evaluate('__LSBH.CUT.active && __LSBH.CUT.advance()'); await pg.wait_for_timeout(100); n += 1
             log.append(('intro shots advanced', n, await pg.evaluate('__LSBH.G.state')))
-            await pg.click('#btnGo'); await pg.wait_for_timeout(300)
+            await pg.wait_for_function("__LSBH.G.state==='levelcard'", timeout=60000); await pg.evaluate("document.querySelector('#btnGo').click()"); await pg.wait_for_timeout(300)
             H = "const X=__LSBH, P=X.P, L=X.L, V=(x,y,z)=>{P.pos.set(x,y,z); P.vel.set(0,0,0);};"
             async def ev(js): return await pg.evaluate("(()=>{" + H + js + "})()")
             async def wait_lesson(i, timeout=40):

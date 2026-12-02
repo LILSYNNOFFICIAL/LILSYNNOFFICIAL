@@ -36,6 +36,10 @@ export function rayBox(o, d, maxT, c, r) {
 }
 export const insideBox = (p, c, r = 0) => p.x > c.min.x - r && p.x < c.max.x + r && p.y > c.min.y - r && p.y < c.max.y + r && p.z > c.min.z - r && p.z < c.max.z + r;
 
+// ramps (stairs): the steps' volume = under the slope plus one step (0.3 m) and the camera radius
+function rampAt(r, p, m) { if (p.x < r.minX - m || p.x > r.maxX + m) return null; const k = (p.z - r.z0) / (r.z1 - r.z0); if (k < -m / Math.abs(r.z1 - r.z0) || k > 1 + m / Math.abs(r.z1 - r.z0)) return null; return r.y0 + (r.y1 - r.y0) * THREE.MathUtils.clamp(k, 0, 1); }
+export function inRamp(ramps, p) { for (const r of ramps) { const sy = rampAt(r, p, CAM_RADIUS); if (sy !== null && p.y < sy + 0.3 + CAM_RADIUS && p.y > Math.min(r.y0, r.y1) - 0.05 - CAM_RADIUS) return true; } return false; }
+function rampTop(ramps, p) { let y = -Infinity; for (const r of ramps) { const sy = rampAt(r, p, CAM_RADIUS); if (sy !== null && p.y > Math.min(r.y0, r.y1) - 0.05 - CAM_RADIUS) y = Math.max(y, sy + 0.3); } return Number.isFinite(y) ? y : p.y; }
 // sphere cast: how far a sphere of radius r can travel from o along d before touching a solid collider
 export function sphereCast(colliders, o, d, maxT, r) {
   let best = maxT; const ex = d.x * maxT, ey = d.y * maxT, ez = d.z * maxT;
@@ -164,6 +168,16 @@ export function makeFollowCam({ camera, cam, P, getL, getBoss, getLock, getState
     if (S.dist > safe) { S.dist = safe; st.dist = 0; }
     const d = Math.max(Math.min(S.dist, safe), Math.min(MIN_DIST, safe));
     camera.position.copy(org).addScaledVector(dir, d);
+    // stairs / ramps are visual-only boxes (no colliders): never park the camera inside a flight of steps (a near wall of carpet = solid red screen)
+    if (L.ramps && L.ramps.length && !globalThis.__noRampFix && inRamp(L.ramps, camera.position)) { // __noRampFix: test-only switch (before/after screenshots)
+      let t = d; while (t > 0.15 && inRamp(L.ramps, camera.position.copy(org).addScaledVector(dir, t))) t -= 0.1;
+      if (t < 1.6 || inRamp(L.ramps, camera.position)) { // pulling in would put us in his back: rise above the steps instead (if that spot is free)
+        tmp.copy(org).addScaledVector(dir, d); tmp.y = rampTop(L.ramps, tmp) + CAM_RADIUS + 0.05;
+        if (!L.colliders.some(c => camSolid(c) && insideBox(tmp, c, CAM_RADIUS))) { camera.position.copy(tmp); t = d; }
+      }
+      if (inRamp(L.ramps, camera.position)) camera.position.y = rampTop(L.ramps, camera.position) + CAM_RADIUS + 0.05; // last resort: on top of the steps
+      S.dist = Math.min(S.dist, Math.max(t, 0.15)); st.dist = 0; dbg.rampFix = (dbg.rampFix || 0) + 1;
+    }
     if (!Number.isFinite(camera.position.x + camera.position.y + camera.position.z)) { snap(); camera.position.copy(org).addScaledVector(dir.set(0, 0.3, 1).normalize(), 0.3); } // never hand NaN to the scene
     aim.set(S.px + S.lax + S.ax, S.py + AIM_Y + S.ay, S.pz + S.laz + S.az);
     if (shake > 0) { const s = shake * 0.35; aim.x += (Math.random() - 0.5) * s; aim.y += (Math.random() - 0.5) * s; aim.z += (Math.random() - 0.5) * s; } // shake the aim, not the position (never into a wall)

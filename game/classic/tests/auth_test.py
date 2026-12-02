@@ -4,7 +4,7 @@ from playwright.async_api import async_playwright
 from urllib.parse import urlparse
 _u = urlparse(os.environ.get('HTTPS_PROXY', ''))
 PROXY = {'proxy': {'server': f'{_u.scheme}://{_u.hostname}:{_u.port}', 'bypass': 'localhost', **({'username': _u.username, 'password': _u.password or ''} if _u.username else {})}} if _u.hostname else {}
-ROOT = '/workspace/work/repo'; PORT = 8767
+ROOT = os.environ.get('ROOT', '/workspace/work/repo'); PORT = int(os.environ.get('PORT', 8767))
 BASE = f'http://localhost:{PORT}/game/classic/?q=low'
 async def run(p, offline):
     b = await p.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], **PROXY)

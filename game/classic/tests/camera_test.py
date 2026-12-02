@@ -1,12 +1,12 @@
 # Follow-camera test: walks the player along a level wall (camera pushed toward the wall) and through the meadow house
 # (every floor, every direction), and asserts the camera is never inside collision geometry and the player is never
 # hidden behind a collider for more than a brief moment. Also checks settings (sensitivity / invert Y) and zero page errors.
-import asyncio, json, subprocess, time, sys
+import os, asyncio, json, subprocess, time, sys
 from playwright.async_api import async_playwright
-ROOT = '/workspace/work/repo'; PORT = 8769
+ROOT = os.environ.get('ROOT', '/workspace/work/repo'); PORT = int(os.environ.get('PORT', 8769))
 CHECK = r"""
 window.__camCheck = async () => {
-  const C = await import('/game/classic/camera.js?v=20261202m');
+  const C = await import('/game/classic/camera.js?v=20261202o');
   const X = __LSBH, P = X.P, L = X.L, cp = X.camera.position;
   const solid = L.colliders.filter(c => !c.disabled && !c.rail && !c.noCam && !c.trigger);
   const inside = !Number.isFinite(cp.x + cp.y + cp.z) || solid.some(c => C.insideBox(cp, c, 0.12));

@@ -1,7 +1,7 @@
 // LIL SYNN: Broken Hearts — RPG layer: card hotbar, combat, mobs, gear, SYN coin, merchant shop, chests.
 // Everything is procedural geometry. Lead characters are untouched: gear changes stats and effects only.
 import * as THREE from 'three';
-import { glowTexture, makeBrokenHeart } from './world.js?v=20261202n';
+import { glowTexture, makeBrokenHeart } from './world.js?v=20261202o';
 
 const V3 = THREE.Vector3;
 export const RATE = 10; // 10 broken hearts = 1 SYN
@@ -267,7 +267,10 @@ export function makeRPG(ctx) {
       if (m.state !== 'chase' && dist < m.cfg.aggro && Math.abs(dy) < 4) m.state = 'chase';
       if (m.state === 'chase' && (dist > m.cfg.aggro * 1.8 || homeD > 16)) m.state = 'return';
       let mv = null, spd = m.speed;
-      if (m.state === 'chase') { if (dist > m.cfg.reach * 0.8) mv = to.normalize(); else if (m.atk <= 0 && canHurt && Math.abs(dy) < 2.2) { m.atk = m.type === 'brute' ? 1.8 : 1.2; m.lunge = 0.25; ctx.mobHit(p, m.dmg); } }
+      if (m.kv && !Number.isFinite(m.kv.x + m.kv.y + m.kv.z)) m.kv.set(0, 0, 0); // guard: never slide a mob to NaN
+      if (m.kv && m.kv.lengthSq() > 1e-4) { p.addScaledVector(m.kv, dt); m.kv.multiplyScalar(Math.exp(-7 * dt)); } // J4 knock-back slide
+      if (m.stun > 0) { m.stun -= dt; m.atk = Math.max(m.atk, 0.3); m.g.rotation.z = Math.sin(t * 30) * 0.12 * Math.min(1, m.stun * 3); if (m.stun <= 0) m.g.rotation.z = 0; m.state = 'chase'; } // J4: brief stun (dizzy wobble)
+      else if (m.state === 'chase') { if (dist > m.cfg.reach * 0.8) mv = to.normalize(); else if (m.atk <= 0 && canHurt && Math.abs(dy) < 2.2) { m.atk = m.type === 'brute' ? 1.8 : 1.2; m.lunge = 0.25; ctx.mobHit(p, m.dmg); } }
       else if (m.state === 'return') { const h = m.home.clone().sub(p).setY(0); if (h.length() < 0.5) m.state = 'idle'; else mv = h.normalize(); }
       else { if (m.t > 2.5 || !m.wander.lengthSq()) { m.t = 0; m.wander.set(m.home.x + (Math.random() - 0.5) * 5, 0, m.home.z + (Math.random() - 0.5) * 5); } const w = m.wander.clone().sub(p).setY(0); if (w.length() > 0.3) { mv = w.normalize(); spd *= 0.35; } }
       if (mv) { p.addScaledVector(mv, spd * dt); m.g.rotation.y = Math.atan2(mv.x, mv.z); }
@@ -294,12 +297,15 @@ export function makeRPG(ctx) {
     if (G.state !== 'play') return; const c = CARDS[id]; const s = S(); if (!c) return;
     if (c.who && c.who !== who()) { ctx.toast(`${c.name} is her magic.`, 1.2); return; }
     const now = G.time; if ((R.cds[id] || 0) > now) return;
-    const W = WEAPONS[s.weapon]; const lvl = s.weapons[s.weapon] || 1; let dmg = Math.round(weaponDmg(s.weapon, lvl) * lvlMul());
+    const W = WEAPONS[s.weapon]; const lvl = s.weapons[s.weapon] || 1; let dmg = W ? Math.round(weaponDmg(s.weapon, lvl) * lvlMul()) : 0;
     const offensive = id === 'strike' || c.kind === 'aoe' || c.kind === 'shot';
     if (offensive && ctx.onBeat && ctx.onBeat()) { dmg = Math.round(dmg * 1.25); dmgNum(P.pos.clone().setY(P.pos.y + 2.4), '♪ ON BEAT', '#ff7ad9'); }
     if (R.lock && (R.lock.dead || R.lock.g.position.distanceTo(P.pos) > 18)) setLock(null);
     if (slot !== undefined) flashSlot(slot);
     const fwd = new V3(Math.sin(P.face), 0, Math.cos(P.face));
+    if (id === 'strike' && (!W || (W.ranged && !R.lock && nearestMob(1.2)))) { // J4: can't use the weapon (none, or a ranged weapon point-blank): headbutt / shove instead
+      if (headbutt()) { R.used.strike = (R.used.strike || 0) + 1; } return;
+    }
     if (id === 'strike') {
       R.cds[id] = now + W.cd;
       if (W.ranged) { ctx.onAttack && ctx.onAttack(true); const tg = (R.lock && R.lock.g.position.distanceTo(P.pos) < W.range + 2) ? R.lock : nearestMob(W.range); const Bs = ctx.getBoss(); const bossT = !tg && Bs && Bs.active && !Bs.dead && Bs.pos.distanceTo(P.pos) < W.range + 3 ? Bs : null;
@@ -340,6 +346,36 @@ export function makeRPG(ctx) {
       R.cds[id] = now + c.cd; s.potions--; ctx.heal(c.heal); ctx.sfx('pack'); ctx.burst(P.pos.clone().setY(P.pos.y + 1), 0x2aff8a, 18, 3); ctx.persist(); drawBar(); dmgNum(P.pos.clone().setY(P.pos.y + 2.1), '+2 ♥', '#2aff8a');
       R.used.potion = (R.used.potion || 0) + 1;
     }
+  }
+
+  // ---------- J4: unarmed melee (2026-12-02) ----------
+  // LIL SYNN headbutts (lean back, snap the hooded head forward); the Girl shoves (provisional, see README J4).
+  // Short reach, small damage, knock-back + a brief stun. Works on mobs, wisps, boss minions and a staggered boss. Never needs a jump.
+  const MELEE = { lil: { dmg: 8, reach: 1.0, knock: 6, stun: 0.9, color: 0xff2fa8, word: 'BONK!' }, girl: { dmg: 5, reach: 1.0, knock: 9, stun: 0.6, color: 0xffe36a, word: 'SHOVE!' } };
+  function headbutt() {
+    if (G.state !== 'play' || (ctx.canMelee && !ctx.canMelee())) return false;
+    const now = G.time; if ((R.cds.headbutt || 0) > now) return false; R.cds.headbutt = now + 0.8;
+    const girl = who() === 'girl', M = girl ? MELEE.girl : MELEE.lil;
+    if (R.lock && (R.lock.dead || R.lock.g.position.distanceTo(P.pos) > 18)) setLock(null);
+    const tg = (R.lock && R.lock.g.position.distanceTo(P.pos) < 2.8) ? R.lock : nearestMob(2.8);
+    if (tg) { const d = tg.g.position.clone().sub(P.pos); P.face = Math.atan2(d.x, d.z); }
+    else { const B = ctx.getBoss(); if (B && B.active && !B.dead && B.state === 'stunned' && Math.hypot(B.pos.x - P.pos.x, B.pos.z - P.pos.z) < 3.4) P.face = Math.atan2(B.pos.x - P.pos.x, B.pos.z - P.pos.z); }
+    const fwd = new V3(Math.sin(P.face), 0, Math.cos(P.face));
+    ctx.onHeadbutt && ctx.onHeadbutt(fwd, girl); ctx.sfx('dash');
+    let dmg = Math.round(M.dmg * lvlMul() * (1 + 0.04 * ((S().armor || 1) - 1)));
+    if (ctx.onBeat && ctx.onBeat()) { dmg = Math.round(dmg * 1.25); dmgNum(P.pos.clone().setY(P.pos.y + 2.4), '♪ ON BEAT', '#ff7ad9'); }
+    R.used.headbutt = (R.used.headbutt || 0) + 1;
+    setTimeout(() => {
+      if (G.state !== 'play') return;
+      const c = P.pos.clone().addScaledVector(fwd, 0.6); const hitMobs = [];
+      for (const m of R.mobs) { if (m.dead) continue; const d = m.g.position.clone().sub(c); const hy = Math.abs(d.y - (m.cfg.fly ? 1.2 : 0)); d.y = 0; const l = d.length(); if (l <= M.reach + 0.4 && hy <= 2.6 && (l < 0.6 || d.normalize().dot(fwd) > 0.1)) hitMobs.push(m); }
+      const n = hitArea(c, M.reach, dmg, fwd);
+      for (const m of hitMobs) { const k = m.type === 'brute' ? 0.45 : 1; m.kv = fwd.clone().multiplyScalar(M.knock * k); m.stun = M.stun * k; m.atk = Math.max(m.atk, M.stun * k + 0.2); }
+      const at = c.clone().setY(P.pos.y + (girl ? 1.1 : 1.55));
+      if (n) { ctx.sfx('hit'); ctx.shake(0.18); ring(c.clone().setY(P.pos.y), M.color, 1.4, 0.3); ctx.burst(at, 0xffffff, 12, 3.2, 0.25, 0.35); ctx.burst(at, M.color, 10, 2.4, 0.3, 0.4); dmgNum(at.clone().setY(at.y + 0.7), M.word, '#ffffff'); }
+      else ctx.burst(at, M.color, 5, 1.2, 0.2, 0.25);
+    }, 190);
+    return true;
   }
 
   // ---------- popups / unlocks ----------
@@ -594,7 +630,7 @@ export function makeRPG(ctx) {
   function nearestFoe(p, maxD) { let b = null, bd = maxD; for (const m of R.mobs) { if (m.dead) continue; const dd = m.g.position.distanceTo(p); if (dd < bd) { bd = dd; b = m; } } return b; }
   const campCleared = (id) => { const ms = R.mobs.filter(m => m.camp === id); return !ms.length || ms.every(m => m.dead); };
   const weaponInfo = () => { const s = S(); const W = WEAPONS[s.weapon]; return { icon: W.icon, name: W.name, lv: s.weapons[s.weapon] || 1, owned: Object.keys(s.weapons).filter(k => WEAPONS[k] && WEAPONS[k].line === who()).map(k => WEAPONS[k].icon + ' ' + WEAPONS[k].name + ' ' + s.weapons[k]).join(', ') }; };
-  return { campCleared, weaponInfo, level: lvlInfo, gainXp, starterWeapon: () => STARTER[who()], calmed: () => G.time < R.buff.calm, nearestDrop, nearestFoe, setLock, cycleLock, get lock() { return R.lock; }, popup, unlockCard, bossCard, speedMul, shielded, update, setupLevel, clearMobs, useSlot, useCard, interact, openShop, openCards, closeShop, closeCards, drawBar, drawInfo, setVisible, blocks, extraHearts, nearestMob, spawnAt, damageMob, dmgNum,
+  return { campCleared, weaponInfo, level: lvlInfo, gainXp, starterWeapon: () => STARTER[who()], calmed: () => G.time < R.buff.calm, nearestDrop, nearestFoe, setLock, cycleLock, get lock() { return R.lock; }, popup, unlockCard, bossCard, speedMul, shielded, update, setupLevel, clearMobs, useSlot, useCard, headbutt, interact, openShop, openCards, closeShop, closeCards, drawBar, drawInfo, setVisible, blocks, extraHearts, nearestMob, spawnAt, damageMob, dmgNum,
     get mobs() { return R.mobs; }, get used() { return R.used; }, get kills() { return R.kills; }, get merchant() { return R.merchant; }, get chests() { return R.chests; },
     isOpen: () => shop.classList.contains('show') || cp.classList.contains('show') };
 }

@@ -2,8 +2,8 @@
 import asyncio, json, sys, subprocess, time, os
 from playwright.async_api import async_playwright
 
-ROOT = '/workspace/work/repo'
-PORT = 8765
+ROOT = os.environ.get('ROOT', '/workspace/work/repo')
+PORT = int(os.environ.get('PORT', 8765))
 BASE = f'http://localhost:{PORT}/game/classic/?q=low'
 
 async def main():
@@ -15,7 +15,7 @@ async def main():
         async with async_playwright() as p:
             b = await p.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
             pg = await b.new_page(viewport={'width': 540, 'height': 960})
-            pg.on('pageerror', lambda e: errs.append(str(e)))
+            pg.set_default_timeout(int(os.environ.get('PW_TIMEOUT', 180000))); pg.on('pageerror', lambda e: errs.append(str(e)))
             pg.on('console', lambda m: cons.append(m.type + ': ' + m.text) if m.type in ('error', 'warning') else None)
             await pg.goto(BASE)
             await pg.wait_for_function('window.__LSBH && window.__LSBH.L', timeout=60000)
@@ -51,7 +51,7 @@ async def main():
             out['paused'] = await pg.evaluate('__LSBH.G.state')
             await pg.click('#btnMainMenu'); await pg.wait_for_timeout(1500)
             out['menu'] = await pg.evaluate('__LSBH.G.state')
-            await pg.screenshot(path='/workspace/work/tests/smoke_title.png')
+            await pg.screenshot(path=os.environ.get('SHOT', '/tmp/smoke_title.png'))
             await b.close()
     finally:
         srv.terminate()
