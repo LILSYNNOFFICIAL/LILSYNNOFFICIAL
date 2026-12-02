@@ -161,9 +161,11 @@ export function makeLilSynn() {
 
 function animateHumanoid(rig, t, dt, st) {
   const sp = Math.min(st.speed / 7, 1.4);
-  rig.phase = (rig.phase || 0) + dt * (4 + sp * 8) * (sp > 0.05 ? 1 : 0);
+  // J2: leg swing grows with speed and cadence follows ground speed / stride, so feet don't slide at walk (3.8) or run (7.2)
+  const amp = sp > 0.05 ? Math.min(1.0, 0.3 + 0.62 * sp) : 0, stride = 1.74 * Math.sin(Math.max(amp, 0.15));
+  rig.phase = (rig.phase || 0) + dt * (sp > 0.05 ? Math.PI * st.speed / stride : 0);
   const p = rig.phase;
-  let legA = Math.sin(p) * 0.9 * sp, armA = -Math.sin(p) * 0.8 * sp, bob = Math.abs(Math.sin(p)) * 0.06 * sp;
+  let legA = Math.sin(p) * amp, armA = -Math.sin(p) * 0.8 * sp, bob = Math.abs(Math.sin(p)) * 0.06 * sp;
   let lean = sp * 0.18, armUp = 0, knee = 0;
   const idle = Math.sin(t * 2) * 0.015;
   if (st.mode === 'air') { legA = 0.5; armA = -0.6; knee = 0.9; bob = 0; lean = 0.1; armUp = 0.6; }
@@ -182,6 +184,8 @@ function animateHumanoid(rig, t, dt, st) {
   if (st.mode === 'reach') { armR = [-1.25, -0.3]; armL = [-1.1, -0.35]; lean = 0.15; }
   if (st.mode === 'look') { headY = Math.sin(t * 0.8) * 0.6; }
   if (st.mode === 'cast') { const k = Math.min(1, (st.cast ?? 1)); armR = [-1.7 * k - 0.2, -0.2]; armL = [-0.6 * k, -0.7]; lean = -0.05; }
+  if (st.mode === 'headbutt') { const k = st.butt || 0; const f = k < 0.3 ? -k / 0.3 : k < 0.5 ? -1 + (k - 0.3) / 0.2 * 2.2 : 1.2 * (1 - (k - 0.5) / 0.5); lean = 0.45 * f; headX = 0.5 * f; armR = [0.3, -0.5]; armL = [0.3, -0.5]; legA = 0.25; bob = 0; } // J4 headbutt: lean back, snap forward
+  if (st.mode === 'shove') { const k = st.butt || 0; const f = k < 0.3 ? k / 0.3 * 0.4 : k < 0.5 ? 0.4 + (k - 0.3) / 0.2 * 0.6 : 1 - (k - 0.5) / 0.5; armR = [-0.4 - 1.1 * f, -0.6 * (1 - f)]; armL = [-0.4 - 1.1 * f, -0.6 * (1 - f)]; lean = 0.3 * f - 0.08; legA = 0.3; bob = 0; } // J4 her shove (provisional)
   if (st.mode === 'kneel') { lean = 0.45; headX = 0.4; knee = 1.4; legA = 0.9; bob = -0.25; }
   rig.body.position.y = bob + idle;
   rig.torso.rotation.x = lean;

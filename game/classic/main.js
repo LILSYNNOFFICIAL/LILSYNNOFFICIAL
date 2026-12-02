@@ -198,7 +198,7 @@ setMuted(AU.muted);
 
 // ---------------- input ----------------
 const keys = new Set();
-const inp = { jump: 0, dash: 0, stick: new THREE.Vector2() };
+const inp = { jump: 0, dash: 0, stick: new THREE.Vector2(), run: false, runToggle: false, padRun: false, shiftT: 0 }; // J3: run = hold Shift / RUN toggle (touch) / L3 (gamepad)
 addEventListener('keydown', e => {
   if (e.target && e.target.tagName === 'INPUT') { if (e.key === 'Enter') submitCode(); if (e.code === 'Escape') closeCodes(); return; }
   if ((e.key === 'Control' || e.code === 'ControlLeft' || e.code === 'ControlRight') && canOpenCodes()) { e.preventDefault(); openCodes(); return; }
@@ -206,7 +206,9 @@ addEventListener('keydown', e => {
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
   if (e.repeat) return; keys.add(e.code);
   if (e.code === 'Space') inp.jump = 0.15;
-  if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') inp.dash = 0.12;
+  if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') inp.shiftT = performance.now(); // J3: hold Shift = run, a quick tap (< 0.2 s) = dash
+  if (e.code === 'KeyX' && G.state === 'play') inp.dash = 0.12; // J3: X = dash
+  if (e.code === 'KeyQ' && G.state === 'play') RPG.headbutt(); // J4: unarmed melee (headbutt / her shove)
   if (e.code === 'Escape' || e.code === 'KeyP') togglePause();
   if (e.code === 'KeyM') setMuted(!AU.muted);
   if (e.code === 'KeyN' || e.code === 'BracketRight') skipTrack(1);
@@ -223,8 +225,10 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyL' && (G.state === 'play' || G.state === 'paused')) EXP.toggleJournal();
   if (P.goto && /^(Key[WASD]|Arrow)/.test(e.code)) { P.goto = null; goMarker.visible = false; }
 });
-addEventListener('keyup', e => keys.delete(e.code));
-addEventListener('blur', () => { keys.clear(); if (G.state === 'play') togglePause(true); });
+addEventListener('keyup', e => { keys.delete(e.code);
+  if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && inp.shiftT && performance.now() - inp.shiftT < 200 && G.state === 'play') inp.dash = 0.12; // quick Shift tap still dashes
+  if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') inp.shiftT = 0; });
+addEventListener('blur', () => { keys.clear(); inp.shiftT = 0; if (G.state === 'play') togglePause(true); });
 const cam = { yaw: 0, pitch: 0.32, dist: 6.5, target: new V3(), shake: 0 };
 const drag = { id: null, x: 0, y: 0 }, stick = { id: null, ox: 0, oy: 0 };
 const cv = renderer.domElement;
@@ -279,6 +283,18 @@ cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', e
 cv.addEventListener('wheel', e => { FC.zoom(e.deltaY * 0.005); }, { passive: true });
 const tbtn = (id, fn) => $(id).addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); fn(); });
 tbtn('tJump', () => inp.jump = 0.15); tbtn('tDash', () => inp.dash = 0.12); tbtn('tCello', () => useCello());
+// J3 / J4 touch buttons: RUN (toggle) and MELEE (headbutt / her shove). Built here so index.html / game.css stay untouched;
+// the menus/UI overhaul may restyle them through .tbtn, #tRun, #tMelee and #tRun.on.
+(() => {
+  const st = document.createElement('style');
+  st.textContent = '#tRun{right:calc(7% + 104px);bottom:calc(12% + 6px + env(safe-area-inset-bottom));width:66px;height:66px;font-size:12px}#tRun.on{background:rgba(255,47,168,.55);box-shadow:0 0 16px var(--pink,#ff2fa8)}#tMelee{right:calc(7% + 112px);bottom:calc(12% + 92px + env(safe-area-inset-bottom));width:62px;height:62px;font-size:24px}';
+  document.head.appendChild(st);
+  const mk = (id, txt, label) => { const b = document.createElement('button'); b.id = id; b.className = 'tbtn'; b.textContent = txt; b.setAttribute('aria-label', label); $('touch').appendChild(b); return b; };
+  const r = mk('tRun', 'RUN', 'Run (toggle)'); mk('tMelee', '🤕', 'Headbutt');
+  tbtn('tRun', () => { inp.runToggle = !inp.runToggle; r.classList.toggle('on', inp.runToggle); });
+  tbtn('tMelee', () => RPG.headbutt());
+})();
+function setRunToggle(on) { inp.runToggle = on; const b = $('tRun'); if (b) b.classList.toggle('on', on); }
 
 function toggleFullscreen() {
   const el = document.documentElement; const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
@@ -344,6 +360,8 @@ const RPG = makeRPG({ scene, stage, camera, P, G, Q, isTouch, getL: () => L, get
   onBeat: () => { if (!AU.el || AU.el.paused || AU.muted) return false; const t = ROTATION.concat(PLAYLIST).find(x => x.src === AU.cur); const bpm = (t && t.bpm) || 120; const ph = (AU.el.currentTime * bpm / 60) % 1; return ph < 0.14 || ph > 0.86; },
   catFetch: (pos) => cat.root.position.distanceTo(pos) < 0.9,
   onAttack: (ranged) => { if (ranged || G.asGirl) P.castT = 0.4; },
+  onHeadbutt: (dir, girl) => { P.butt = { t: 0.46, dur: 0.46, dir: dir.clone(), girl }; P.dashT = 0; P.goto = null; goMarker.visible = false; }, // J4
+  canMelee: () => G.state === 'play' && !P.hang && !P.climb && P.knock <= 0 && !(P.butt && P.butt.t > 0),
   onChest: () => {}, // girl mode unlocks ONLY with the YELLOW DRESS code (Jarred, 2026-12-02)
   onArmor: () => { const mx = maxHpNow(); if (mx !== P.maxHp) { P.hp += mx - P.maxHp; P.maxHp = mx; buildHealthHUD(); } } });
 // exploration: NPCs + side quests, world memories, obelisks, the journal
@@ -670,7 +688,7 @@ function goMainMenu() {
   if (CUT.active) CUT.finish(true);
   resetTrackPick();
   hideCards(); G.after = null; G.cine = 0; W.t = 0; W.phase = 0;
-  keys.clear(); inp.jump = 0; inp.dash = 0; inp.stick.set(0, 0); stick.id = null; drag.id = null; $('stickKnob').style.transform = '';
+  keys.clear(); inp.jump = 0; inp.dash = 0; inp.stick.set(0, 0); inp.padRun = false; inp.shiftT = 0; setRunToggle(false); stick.id = null; drag.id = null; $('stickKnob').style.transform = '';
   $('hud').classList.add('hidden'); $('touch').classList.add('hidden'); $('train').classList.add('hidden'); $('boss').classList.add('hidden');
   $('toast').classList.remove('on'); toastT = 0; $('catHint').textContent = '';
   if (AU.el) { AU.el.pause(); try { AU.el.currentTime = 0; } catch (e) {} } AU.cur = '';
@@ -758,6 +776,11 @@ function updateParts(dt) {
 
 // ---------------- physics ----------------
 const GRAV = -26, RUN = 7.2, JUMP = 9.6, DJUMP = 8.6, DASH = 19, HAND = 2.0;
+// J2 (2026-12-02): a real walk is the default; RUN (7.2 m/s, the old single speed) is held / toggled (J3).
+// Ground acceleration eases in (ACC) and out a little faster (DEC); air control stays loose. Sticks keep their magnitude.
+const WALK = 3.8, ACC = 7.5, DEC = 10, AIR = 4;
+const MOVE = { run: false, speed: 0 };
+function wantsRun() { return !!(inp.shiftT || keys.has('ShiftLeft') || keys.has('ShiftRight') || inp.runToggle || inp.padRun || (P.goto && P.goto.run)); }
 function overlaps(c, pos) {
   return !c.disabled && pos.x - P.r < c.max.x && pos.x + P.r > c.min.x && pos.z - P.r < c.max.z && pos.z + P.r > c.min.z && pos.y < c.max.y - 0.001 && pos.y + P.h > c.min.y;
 }
@@ -772,7 +795,7 @@ function moveDir() {
     const to = P.goto.p.clone().sub(P.pos).setY(0); const l = to.length(); P.goto.t = (P.goto.t || 0) + 1 / 60;
     const reach = P.goto.mob ? P.goto.mob.cfg.reach + 0.9 : 0.3;
     if (l < reach || P.goto.t > 14) { if (P.goto.mob) RPG.useCard('strike'); P.goto = null; goMarker.visible = false; return new V3(); }
-    return to.normalize().multiplyScalar(P.goto.run ? 1 : 0.6);
+    return to.normalize();
   }
   const fwd = new V3(-Math.sin(cam.yaw), 0, -Math.cos(cam.yaw)), right = new V3(Math.cos(cam.yaw), 0, -Math.sin(cam.yaw));
   const d = fwd.multiplyScalar(iz).add(right.multiplyScalar(ix)); if (d.length() > 1) d.normalize(); return d;
@@ -862,11 +885,14 @@ function updatePlayer(dt) {
     }
     animateLil(dt, 'hang', d.length() * 5); return;
   }
-  const ctrl = P.knock > 0 ? 0 : (P.onGround ? 16 : 7);
-  if (P.dashT > 0) {
+  MOVE.run = wantsRun();
+  const ctrl = P.knock > 0 ? 0 : (P.onGround ? (d.lengthSq() > 0.01 ? ACC : DEC) : AIR);
+  if (P.butt && P.butt.t > 0) { P.butt.t -= dt; const el = P.butt.dur - P.butt.t; // J4: wind-up (lean back), short lunge, recover
+    if (el > 0.13 && el < 0.25) { P.vel.x = P.butt.dir.x * 5.5; P.vel.z = P.butt.dir.z * 5.5; } else { P.vel.x *= Math.exp(-14 * dt); P.vel.z *= Math.exp(-14 * dt); } mode = P.butt.girl ? 'shove' : 'headbutt'; }
+  else if (P.dashT > 0) {
     P.dashT -= dt; P.vel.x = P.dashDir.x * DASH; P.vel.z = P.dashDir.z * DASH; P.vel.y = 0; mode = 'dash';
     if (Math.random() < 0.7) burst(P.pos.clone().setY(P.pos.y + 0.9), trailNow(), 1, 0.5, 0.5, 0.35);
-  } else { const k = 1 - Math.exp(-ctrl * dt), rs = RUN * RPG.speedMul(); P.vel.x += (d.x * rs - P.vel.x) * k; P.vel.z += (d.z * rs - P.vel.z) * k; }
+  } else { const k = 1 - Math.exp(-ctrl * dt), rs = (MOVE.run ? RUN : WALK) * RPG.speedMul(); P.vel.x += (d.x * rs - P.vel.x) * k; P.vel.z += (d.z * rs - P.vel.z) * k; }
   if (P.onGround) { P.coyote = 0.1; P.jumps = 0; P.airDash = true; } else P.coyote -= dt;
   if (inp.jump > 0 && P.knock <= 0) {
     if (P.coyote > 0) { P.vel.y = JUMP; P.jumps = 1; P.coyote = 0; inp.jump = 0; sfx('jump'); P.dashT = 0; }
@@ -891,16 +917,19 @@ function updatePlayer(dt) {
   if (P.pos.y < L.killY) fellOff();
   if (boss && boss.active && !boss.dead) { const A = L.arena; const off = P.pos.clone().sub(A.center).setY(0); const l = off.length(); if (l > A.radius) { off.multiplyScalar(A.radius / l); P.pos.x = A.center.x + off.x; P.pos.z = A.center.z + off.z; } }
   const hs = Math.hypot(P.vel.x, P.vel.z);
-  if (hs > 0.3 && P.dashT <= 0) P.face = Math.atan2(P.vel.x, P.vel.z);
+  MOVE.speed = hs;
+  if (hs > 0.3 && P.dashT <= 0 && !(P.butt && P.butt.t > 0)) P.face = Math.atan2(P.vel.x, P.vel.z);
   if (P.dashT > 0) P.face = Math.atan2(P.dashDir.x, P.dashDir.z);
-  if (!P.onGround && mode !== 'dash') mode = 'air'; if (P.knock > 0) mode = 'hurt';
+  if (!P.onGround && mode !== 'dash' && mode !== 'headbutt' && mode !== 'shove') mode = 'air'; if (P.knock > 0) mode = 'hurt';
   animateLil(dt, mode, P.onGround ? hs : 0);
 }
 function animateLil(dt, mode, speed) {
   if (P.castT > 0) { P.castT -= dt; if (mode === 'run' && speed < 0.5) mode = 'cast'; else if (mode === 'run') mode = 'cast'; }
   lil.root.position.copy(P.pos);
-  const cur = lil.root.rotation.y; let diff = P.face - cur; diff = Math.atan2(Math.sin(diff), Math.cos(diff)); lil.root.rotation.y = cur + diff * Math.min(1, dt * 14);
-  lil.animate(G.time, dt, { mode, speed, cast: Math.min(1, (P.castT || 0) * 4) });
+  const cur = lil.root.rotation.y; let diff = P.face - cur; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+  const turn = diff * (1 - Math.exp(-(G.state === 'play' ? 10 : 14) * dt)), maxT = (G.state === 'play' && P.dashT <= 0 && !(P.butt && P.butt.t > 0) ? 11 : 40) * dt; // J2: eased turn, capped rate (no instant snaps)
+  lil.root.rotation.y = cur + THREE.MathUtils.clamp(turn, -maxT, maxT);
+  lil.animate(G.time, dt, { mode, speed, cast: Math.min(1, (P.castT || 0) * 4), butt: P.butt && P.butt.t > 0 ? 1 - P.butt.t / P.butt.dur : 0 });
   lil.root.visible = G.lilHidden ? false : P.inv > 0 && G.state === 'play' ? Math.floor(G.time * 16) % 2 === 0 : true;
 }
 
@@ -1183,7 +1212,7 @@ function updateMiniMap(dt) {
   g.restore(); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(48, 42); g.lineTo(52, 52); g.lineTo(44, 52); g.fill();
 }
 
-// ---------------- gamepad (A jump, B dash, X/Y/LB/RB/LT/RT = hotbar 1-6, Back = cards, Start = pause, right stick = camera) ----------------
+// ---------------- gamepad (A jump, B dash, L3 run, D-pad right headbutt, X/Y/LB/RB/LT/RT = hotbar 1-6, Back = cards, Start = pause, right stick = camera) ----------------
 const GP = { prev: [], active: false };
 function pollPad(dt) {
   const pads = navigator.getGamepads ? navigator.getGamepads() : []; const p = pads && [...pads].find(x => x && x.connected); if (!p) { if (GP.active) { GP.active = false; if (stick.id === null) inp.stick.set(0, 0); } return; }
@@ -1197,8 +1226,9 @@ function pollPad(dt) {
   if (G.state !== 'play' && G.state !== 'cut') { UI.pad(b, edge); return; }
   if (G.state !== 'play') return;
   if (edge(0)) inp.jump = 0.15; if (edge(1)) inp.dash = 0.12;
+  if (edge(10)) inp.padRun = !inp.padRun; if (!lx && !ly) inp.padRun = false; // J3: L3 click = run until the stick is released
   [2, 3, 4, 5, 6, 7].forEach((bi, slot) => { if (edge(bi)) RPG.useSlot(slot); });
-  if (edge(12)) RPG.cycleLock(); if (edge(13)) EXP.toggleJournal(); if (edge(14) || edge(15)) RPG.interact();
+  if (edge(12)) RPG.cycleLock(); if (edge(13)) EXP.toggleJournal(); if (edge(14)) RPG.interact(); if (edge(15)) { if (!RPG.interact()) RPG.headbutt(); } // J4: D-pad right = interact when a prompt is up, else headbutt
 }
 
 // ---------------- main loop ----------------
