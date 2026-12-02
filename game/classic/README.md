@@ -41,6 +41,8 @@ Jarred's "pimp out Broken Hearts" plan. Marks are kept current with each push.
 | 25. World openers, boss lines, finale and reveal rewritten so the 9 worlds read as one story about kindness and patience (each boss is a part of LIL SYNN: fear, pride, impatience, anger, shame...) | ✅ Done |
 | 26. LIL SYNN look fix (procedural stand-in): one continuous closed hoodie (lathe-built body from waistband to collar, shoulder caps, elbow joints, cuffs, ribbed waistband, collar where the hood meets the body), no split sides. Sunglasses are now dark magenta-tinted wayfarer lenses (rounded rectangles, wider at the top) with a pink frame, bridge and temple arms. Hood, matte-black face covering, crown pendant and colours unchanged. The cat keeps its own round shades | ✅ Done |
 | 27. Less platforming, more adventure (Tomb Raider meets Final Fantasy): the level generator now mostly builds ground-based land. New chunks: **trail** (open land, winding stone path, broken pillars, rubble, a ramp up to a lookout ledge with a hidden item), **ruins** (courtyard with an archway and walled alcoves holding chests), **bridge** (a river or gap crossed on a wide walkable bridge with rails and ramps), **cave** (canyon passage with boulders and a side niche with a chest). Floating platform chains, monkey bars and moving platforms are now rare. Jump still works and is handy for ledges. Applies to all 369 levels; boss arenas and the portal at the end are unchanged | ✅ Done |
+| 28. Playable girl (mage) with the role-reversed story: she plays, LIL SYNN gets upset and runs, she calms him with his glasses, Shadow Man takes the glasses at the portal; bow and arrow + magic staff/orb weapon line; Arcane Arrow, Star Burst and Moon Heal cards. The role-reversed lines are already written in `story.json` → `girlMode`, and the cutscene code already switches on a girl-mode flag, but she is **not playable yet**: Broken Hearts currently has no girl unlock (the `YELLOWDRESS` code only shows the Road To Her message), so the unlock, her player model, weapons and cards are still to build. Plan: unlock with the `YELLOWDRESS` code or by opening 10 chests | ⏳ Planned |
+| 29. README: story, training, music bar + Drive songs, look fixes, adventure direction, girl mode | ✅ Done |
 
 ## Training (Level 0)
 
@@ -229,7 +231,7 @@ three.js r160 is self-hosted under `vendor/three/` (no CDN). The import map in `
 
 ## Cache busting (lilsynn.com sits behind Cloudflare)
 
-Cloudflare caches `.js` / `.css` for up to 4 hours, so players could get a new `index.html` with old code (that's what broke the pause **MAIN MENU** button on 2026-12-01). Every classic file is loaded with a `?v=` version tag (`index.html` → `main.js` / `game.css`, every `import` between modules, and `story.json`). **When you change any classic file, bump the tag everywhere** (one find-and-replace of the old tag, e.g. `20261201r`).
+Cloudflare caches `.js` / `.css` for up to 4 hours, so players could get a new `index.html` with old code (that's what broke the pause **MAIN MENU** button on 2026-12-01). Every classic file is loaded with a `?v=` version tag (`index.html` → `main.js` / `game.css`, every `import` between modules, and `story.json`). **When you change any classic file, bump the tag everywhere** (one find-and-replace of the old tag, e.g. `20261201s`).
 
 ## 📋 Older plan (2026-12-01)
 
