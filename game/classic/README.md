@@ -216,6 +216,40 @@ Action-RPG follow camera (Tomb Raider / FF style). **Collision:** a sphere cast 
 
 > ⚠️ **Feedback 2026-12-02 (Jarred):** this camera follows **too close** and can end up inside LIL SYNN. Next AI: restore the previous follow distance and add selectable view modes (NORMAL that turns with the character, FIRST PERSON, OVERHEAD). Full spec: HANDOFF (5) item 00.
 
+### 7.10 Store: real-money SYN and items (Jarred, 2026-12-02 11:06 PT) 📋 planned, nothing built yet
+> **Decision change:** Broken Hearts now **gets a real-money store** (earlier docs said "Broken Hearts stays classic: no currency, no store, no admin"; this replaces that). SYN stays the one in-game currency (the merchant's 10 💔 = 1 ◈ SYN trade keeps working).
+
+**What players can buy**
+- **SYN** (the game's currency) in packs.
+- **Mounts** that move faster than running; some mounts also **attack** (e.g. a charge, a stomp or a ranged blast) as their own hotbar card while mounted.
+- **Items** (potions, keys, boosts), **weapons**, **accessories**, **clothing**, **different sunglasses**, and more.
+- Most items can be bought **with SYN** (earned or bought); SYN packs are the only thing bought directly with real money (simplest to run, one checkout flow). *Hark's proposal; confirm.*
+
+**Price tiers (USD):** $5, $10, $20, $30, $50, $60, $100, $150, $200, $250, $300, $325, $400, $450, $500, $700. ❓ SYN amount per tier: Jarred to set (suggestion: a flat rate such as 100 SYN per $1, with bonus SYN on the larger packs). **All sales final** (shown at checkout and in the Terms).
+
+**Fairness:** "not pay to win, but can be" (Jarred). Everything that helps in fights (weapons, mounts that attack) must also be **earnable in play**; money is a shortcut, never the only way. Story, levels, bosses and the true clear (`lilsynn.classicCleared`) never require a purchase. *Hark's proposal:* purchases made with real-money SYN don't block the Road To Her classic-clear reward (only cheat codes do).
+
+**⚠️ Conflict with the locked looks (rule 0.1 / canon 1.0) — needs Jarred's answer:** clothing and different sunglasses change how characters look, but canon says gear "changes stats and effects only, never the look" and LIL SYNN always wears the pink star/nebula aviators. Options: (a) cosmetics are allowed to change the look **outside cutscenes**, and every story cutscene always shows the canon look; (b) cosmetics are effects only (glows, trails, lens reflections, auras) and the silhouette never changes; (c) cosmetics only for gameplay outside the story mode. Until Jarred picks, build nothing that alters the canon look.
+
+**How payments work (recommended: Stripe + Supabase together)**
+- **Supabase cannot take payments by itself**; it is the database and accounts. **Stripe** takes the money. Use both:
+  1. Player must be **signed in** (existing `auth.js`, Supabase) to buy; purchases attach to their account, so they follow them across devices.
+  2. The store calls a **Supabase Edge Function `create-checkout`** with the pack id → it creates a **Stripe Checkout Session** (price ids live server-side) and returns the URL → the player pays on Stripe's hosted page (cards, Apple Pay, Google Pay; no card data ever touches our code).
+  3. Stripe calls a **webhook** → Supabase Edge Function **`stripe-webhook`** verifies the Stripe signature, then credits SYN (or grants the item) to the player **server-side only**. The game client can never add SYN or paid items itself.
+  4. Every purchase and credit goes in a **`ledger`** table (user, pack, amount, Stripe session id, time) and an **`entitlements`** / `inventory` table for owned items; the save's `syn` balance becomes server-owned for signed-in players (local play keeps earned SYN as today).
+  5. Secrets (Stripe secret key, webhook secret, Supabase service key) live **only** in Supabase Edge Function secrets. Only the publishable keys ever appear in client code.
+- **Alternatives considered:** Stripe Payment Links (no server code, but crediting still needs the webhook, so no real saving); Paddle / Lemon Squeezy as merchant of record (they handle sales tax/VAT for a higher fee; worth it if selling a lot outside the US). Recommendation: **Stripe Checkout + Supabase Edge Functions**; turn on **Stripe Tax** if needed.
+- **Admin:** reuse the Road To Her `/game/admin` plan (`game/README.md`): one-time-code sign-in for contact@lilsynn.com, look up players, grant SYN/items for "didn't receive my SYN" tickets, every change logged in the `ledger`.
+
+**Needs before building**
+1. A **Stripe account** for LIL SYNN / SYNTIENT RECORDS (business details, bank for payouts). Jarred creates it or tells Hark to.
+2. SYN per price tier, the first item catalogue (mounts, weapons, accessories, clothing, sunglasses) with SYN prices, and the answer on the look conflict above.
+3. Terms of Service + refund policy update: virtual currency, no cash value, all sales final, age (under-18 purchases need a parent).
+4. Supabase on a **paid plan** before launch (free projects pause after a week idle; a paused project would block purchases).
+5. Mount system (riding, speed, mount attacks) built in the game first; then the store UI (title + pause → 🛒 STORE).
+
+**Multiplayer:** none (single player). A community **/game/forum** may be built later (would reuse the same Supabase accounts).
+
 ## 8. Menus
 One cohesive fantasy-adventure UI (gold-trimmed violet panels, serif headings; `game.css` overhaul block). **Title** (PLAY · 🗺 WORLD MAP · DAILY CHALLENGE · ✦ CODES · 👤 SIGN IN · ACCOUNT), **character select**, **world map** (nine world nodes on a winding road, progress x/41, 👑 when the boss is beaten, then that world's level grid with stars), **level card**, **pause** (RESUME, JOURNAL, CARDS & GEAR, JUKEBOX, WORLD MAP, RESTART AREA, CODES, ACCOUNT, MUTE, MAIN MENU, track ◀ ▶), **cards & gear**, **merchant**, **journal**, **codes**. Keyboard: arrows move focus, Enter/Space choose, Esc back. Gamepad: D-pad move, A choose, B back. Touch: big buttons. **SIGN IN / ACCOUNT** opens the account panel (`auth.js`, `window.LSAuth.open()`): sign in, create account, email me a sign-in link, sync now, sign out, sync status. **🎨 GRAPHICS** cycles the quality preset (reloads from the title; from pause it applies next load).
 
@@ -309,6 +343,8 @@ G. **GRAPHICS UPDATE: push three.js much harder (Jarred, 2026-12-02 11:02 PT) �
    - **Characters (biggest visible win):** do items 01 (LIL SYNN head), 02 (look pass vs. reference renders) and the look half of 03 (pink star/nebula aviators, black cloth face, leather gloves, jeans + silver chain, combat boots, golden cross; the Girl's flowy yellow high-low dress, brown hair, hazel eyes, pink flats, silver locket; the cat as a black Maine Coon in a hoodie with the pink aviators and purple eyes; Shadow Man with red eyes, razor teeth, fedora + neon feather, giant fountain pen, LYRICS book, Gothic boots, tailcoat). Organic shells (lathe / merged + smoothed geometry), procedural fabric/leather/denim/metal maps, `MeshPhysicalMaterial` sheen/clearcoat where it sells the material, secondary motion on hood, dress, hair and chain. Locked looks never change.
    - **World:** the step-B leftovers in item 0: procedural PBR texture set (`textures.js`), height fog + light shafts, instanced wind grass, better skies, water, cutscene DOF, hit/heart FX.
    - *Accept:* before/after screenshots (characters front/side/back and in the intro; training house + garden; levels 2, 41, 200, 369) clearly better; LOW preset still ≥30 fps on a mid phone; zero console errors; all tests green; cache tag bumped; this README + HANDBOOK sections 3, 11 and 13 updated.
+
+S. **STORE (real money) — after G and J1-J4, unless Jarred moves it up.** Full spec: section 7.10 (Stripe Checkout + Supabase Edge Functions + webhook crediting, price tiers $5-$700, SYN/mounts/items/weapons/accessories/clothing/sunglasses, not pay-to-win, look-conflict question, needs list). *Accept:* a test-mode purchase credits SYN server-side to the signed-in player and shows in the ledger; the client can't grant itself SYN; offline play unaffected.
 
 J1. **JOURNAL BUTTON MOVES UP TOP (Jarred, 2026-12-02 11:02 PT).** The 📖 journal button (`#btnJournal`, created and styled in `explore.js`, today `left:8px; bottom:…` = bottom-left, where it sits on top of the move stick / touch area) must move **somewhere along the top of the screen**, in the HUD row with the other top controls (e.g. top-left beside the health hearts / adventurer level, or next to the pause button), clear of the minimap (top right), the now-playing bar (top centre) and phone notches (`env(safe-area-inset-top)`). Keep the L key, gamepad D-pad down and the pause-menu JOURNAL button. *Accept:* the button is at the top on desktop and phone (portrait 9:16 stage), overlaps nothing at 390×844 and 1280×720, touch target ≥44 px, tests green.
 

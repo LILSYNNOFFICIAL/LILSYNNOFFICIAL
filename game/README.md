@@ -8,7 +8,7 @@
 | Piece | State |
 |---|---|
 | `/game/` coming-soon page | ✅ live (poster, story chapters, character turnarounds; final boss now Purple Dragon) |
-| Broken Hearts `/game/classic/` | ✅ Level 0 training (11 steps, Shadow Man), main-menu secret codes, classic-cleared flag for Road To Her (commit 8709460). Not browser-tested yet. Stays classic: no currency, no admin. |
+| Broken Hearts `/game/classic/` | ✅ Level 0 training (11 steps, Shadow Man), main-menu secret codes, classic-cleared flag for Road To Her (commit 8709460). Not browser-tested yet. Real-money store planned too (2026-12-02): see `game/classic/README.md` 7.10. |
 | Broken Hearts next (Jarred, 2026-12-02 11:02 PT) | 1) **graphics update** (characters rebuilt in code to canon spec, push three.js harder), then 2) journal button to the top, walk/run feel, RUN button, HEADBUTT melee. Details: `game/classic/README.md` HANDOFF (5) items G, J1-J4. Broken Hearts uses no model files; the GLBs are for Road To Her. |
 | Road To Her rebuild `/game2/` | 🔨 engine + meadow scaffold paused; 4 locked rigged characters ready. Plan: `game2/GAME-BIBLE.md` |
 | Accounts (one login for both games) | 🔨 Supabase project created (Free, us-west-1). Sign-in: **Google + email only, no Apple**. One `saves` table, one row per player per game (`classic`, `roadtoher`); Road To Her reads the `classic` slot for a true clear. Only the public anon key in client code. |
@@ -74,7 +74,7 @@ Works like the airship in Final Fantasy: a home base you can always return to.
 - This replaces the earlier "Dreaming Whale" idea as the whale's main role (the whale is pink).
 
 ## 💎 SYN currency, store and /game/admin (Jarred, 2026-11-30) 📋 planned, nothing built yet
-Road To Her only. **Broken Hearts (`/game/classic/`) stays classic: no currency, no store, no admin.**
+**Updated 2026-12-02:** Broken Hearts (`/game/classic/`) gets a real-money store as well (spec in `game/classic/README.md` 7.10); both games share the Supabase accounts, Stripe flow and admin.
 
 ### SYN
 - In-game currency (the Pink Whale currency). Buys forging materials, weapon and attack upgrades, gear upgrades, repairs.

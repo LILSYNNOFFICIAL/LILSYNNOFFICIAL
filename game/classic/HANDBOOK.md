@@ -212,7 +212,7 @@ One per world (`BOSSES[0..8]` + `prologue`), phases of attack patterns, stagger 
 Weapons Lv1-10: Pink Mic (starter), Melody Blade (15 SYN), Bass Hammer (30), Star Wand (25, ranged). +16% dmg/level; upgrade cost level×3 SYN. Armor **Neon Hoodie** Lv1-10 (cost level×4): +5.5% block chance per level (max 50%), +1 max heart at Lv4/7/10. **Gear never changes the look.**
 
 ### 6.9 SYN
-Broken hearts go into the heart bank (`bank`). The merchant trades **10 💔 = 1 ◈ SYN** (`RATE`). SYN buys potions (2), cards, weapons, upgrades. (Real-money SYN is a Road To Her/admin plan, not in Broken Hearts.)
+Broken hearts go into the heart bank (`bank`). The merchant trades **10 💔 = 1 ◈ SYN** (`RATE`). SYN buys potions (2), cards, weapons, upgrades. (**Changed 2026-12-02:** Broken Hearts will get a real-money store too: SYN packs $5-$700 via Stripe Checkout + Supabase Edge Functions, mounts, items, weapons, accessories, clothing, sunglasses. Spec: README section 7.10.)
 
 ### 6.10 Merchant
 Hooded lantern NPC in training and near the first checkpoint of each level. Tabs: TRADE, ITEMS, WEAPONS, ARMOR. E / tap prompt.
@@ -323,7 +323,7 @@ From `game/README.md` (accounts section): one login for **both games**. Supabase
 
 ### 12.3 Open questions for Jarred
 - Shadow Man's prop: settled (README 1.0); boss "fan" becomes an ink fan from the pen.
-- Real-money SYN only in Road To Her, or Broken Hearts too?
+- ~~Real-money SYN only in Road To Her, or Broken Hearts too?~~ Both (2026-12-02, README 7.10). Open: SYN per tier; can clothing/sunglasses change the locked look?
 - Daily challenge online board (needs accounts).
 - Two new characters announced (details TBD).
 - ~~Graphics upgrade (section 11) priority vs. new content.~~ Answered 2026-12-02: graphics first (README HANDOFF (5) item G), then J1-J4.
