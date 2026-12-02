@@ -236,3 +236,24 @@ Cloudflare caches `.js` / `.css` for up to 4 hours, so players could get a new `
 ## 📋 Older plan (2026-12-01)
 
 Most of this list is now in the Overhaul 2026-12 table above (animated intro, star ratings, teasers, daily challenge, controller support are done). The **cat token shop** is done too: Level Select → 🐾 Cat token shop sells dash trails (Mint, Sunset, Ice, Prism) and heart-pickup sparkles (Gold, Cyan). Effects only, no character look changes. Spent tokens are tracked in `cosmetics.spent`, so spending never re-locks the token rewards.
+
+## Next build plan (requested 2026-12-01 10:14 PM, status: Planned)
+Road To Her stays as is. All of this is for Broken Hearts.
+
+1. **No TRAINING button.** Pressing PLAY the first time starts training. Training must be finished before the levels open.
+2. **Opening cutscene rewrite (start of training).** LIL SYNN and the girl argue at home. He snaps: "That's why you're stupid!" She runs off crying. Shadow Man appears and talks with LIL SYNN: there's a lesson in hurting someone; become kind and patient with others, and most of all yourself. The fate of you two is in jeopardy, and I must train you to win her heart back. Then come the broken hearts trail, the yellow bow, and her following him calmly. The ending is unchanged (Shadow Man takes the bow, the portal turns black). Camera work, pacing and acting beats need to feel natural, not awkward.
+3. **The house becomes a big wooden house** with red carpets and tons to explore:
+   - Upstairs (bedrooms, a balcony) and a basement.
+   - Hidden doors that open a space in the wall, triggered by things like pulling a book, a lever, playing a note on the piano, or stepping on a rug pattern.
+   - An indoor/outdoor pool.
+   - **A music studio**, where LIL SYNN stays out during the fight (mixing desk, monitors, mic booth, neon).
+   - Extra ideas: an attic with old photos (story lore), a secret wine-cellar-style tunnel to the garden, a fireplace passage, a rooftop stargazing spot, collectible memories (photos/notes of the couple) that reveal backstory, and a cat bed and toys for the cat.
+4. **Graphics pushed to the max (procedural, no models) for training, all 369 levels and cutscenes:**
+   - Physically based materials with procedural textures (wood grain, carpet, stone, water).
+   - Image-based lighting/environment maps, soft shadows, and ambient occlusion (SSAO/GTAO).
+   - Bloom, color grading/tone mapping, depth of field in cutscenes, and volumetric-style fog and light shafts.
+   - Real reflective water for the pool and rivers, instanced grass and foliage with wind, better skies.
+   - Smoother character shading.
+   - Quality presets keep low-end phones playable (q=low turns off the heavy effects).
+5. **Cloud saves with player login (Supabase).** Email login (magic link or password). Saves sync to Supabase so progress survives clearing the browser or switching devices; the local save stays as a backup. Needs the Supabase project URL and the public anon key. The anon key is safe in code; the service key is never in the repo.
+6. **Playable girl on the YELLOWDRESS code.** Roles are reversed, glasses replace the bow, and she's a mage (bow & arrow, magic cards).
