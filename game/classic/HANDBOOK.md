@@ -332,6 +332,8 @@ From `game/README.md` (accounts section): one login for **both games**. Supabase
 
 **Ambient motes** (`particles.js`, 2026-12-02): `makeMotes({scene,Q,theme,renderer})` → `{points, update(center), dispose()}`; one Points draw call, GPU drift (kind 0 firefly · 1 ember · 2 petal · 3 dust) wrapped in a 34×9×34 box around the player with edge fade; realm → kind/colour table `BY_THEME` keyed by `theme.name`; counts per preset in `COUNT` (low off). Created after `buildLevel` and disposed on every `loadLevel`; time comes from `FX.time`. New realm? add a `BY_THEME` row (missing row = no motes).
 
+**Rim light** (`fx.js rimify`, 2026-12-02): fresnel rim on character materials, MEDIUM+; skips transparent materials and any material that already has an `onBeforeCompile` hook (e.g. `waterize`); tags `material.userData.rim`. Call it again on any new character mesh (e.g. a GLB swap).
+
 ## 14. Camera (`camera.js`, 2026-12-02)
 - `makeFollowCam({camera, cam, P, getL, getBoss, getLock, getState, isLow})` → `FC` in `main.js` (`updateCamera` calls `FC.update(dt, cam.shake)` for every state except the staged `win` / `cine` boss shots; `cut` still returns early when `CUT.update` drives the camera). `cam` keeps the player's wish (`yaw`, `pitch`, `dist`, `manualT`); `FC` owns the smoothed values. Always orbit / zoom through `FC.orbit(dx, dy)` / `FC.zoom(d)` so sensitivity, invert Y and the recenter idle timer apply.
 - **Collision rule:** the camera may only stop against solid AABB colliders. A new collider that must not block the camera (invisible guard, trigger volume) gets `rail: true`, `noCam: true` or `trigger: true`. Pull-in is instant, ease-out is a spring; never smooth the final position (that is how cameras end up inside walls).

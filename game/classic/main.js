@@ -8,7 +8,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
-import { FX } from './fx.js?v=20261202j';
+import { FX, rimify } from './fx.js?v=20261202j';
 import { makeQuality, getPref, setPref, nextPref, qualityLabel } from './quality.js?v=20261202j';
 import { makeLilSynn, makeGirl, makeShadowMan, makeCat, makeBow, tryGLB, setLensTexture } from './characters.js?v=20261202j';
 import { buildLevel, makeSky, glowTexture, makeBrokenHeart } from './world.js?v=20261202j';
@@ -104,6 +104,7 @@ const cat = makeCat(); scene.add(cat.root);
 const girlRig = makeGirl(); scene.add(girlRig.root);
 let lil = lilRig, girl = girlRig;
 const shadow = makeShadowMan(); scene.add(shadow.root);
+if (Q.preset !== 'low') { rimify(lilRig.root, 0xff8ad8, 0.32); rimify(girlRig.root, 0xfff0c8, 0.22); rimify(shadow.root, 0x9a5aff, 0.55); } // fresnel rim light, medium+ (fx.js)
 const MODELS = BASE + 'models/';
 tryGLB(lilRig, MODELS + 'lil-synn.glb', 1.85); tryGLB(girlRig, MODELS + 'girl.glb', 1.7); tryGLB(shadow, MODELS + 'shadow-man.glb', 2.3); tryGLB(cat, MODELS + 'cat.glb', 0.7);
 
