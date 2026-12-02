@@ -74,11 +74,49 @@ tryGLB(lil, MODELS + 'lil-synn.glb', 1.85); tryGLB(girl, MODELS + 'girl.glb', 1.
 // ---------------- audio ----------------
 const AU = { muted: localStorage.getItem('lsbh_muted') === '1', el: null, ctx: null, cur: '' };
 const TRACKS = { a: '/assets/other/Oblivion_out.mp3', b: '/assets/other/Ties Remain2.mp3', boss: '/assets/other/Before(1).mp3' };
-function music(which) {
-  const src = TRACKS[which]; if (!src || AU.cur === src) { if (AU.el && AU.el.paused && !AU.muted) AU.el.play().catch(() => {}); return; }
-  if (!AU.el) { AU.el = new Audio(); AU.el.loop = true; AU.el.preload = 'auto'; AU.el.volume = 0.5; }
-  AU.cur = src; AU.el.src = encodeURI(src); AU.el.muted = AU.muted; AU.el.play().catch(() => {});
+// Track list for next/back: the game's own tracks first, then LIL SYNN songs already hosted on the site.
+const PLAYLIST = [
+  { name: 'Oblivion', src: '/assets/other/Oblivion_out.mp3' },
+  { name: 'Ties Remain', src: '/assets/other/Ties Remain2.mp3' },
+  { name: 'Before', src: '/assets/other/Before(1).mp3' },
+  { name: 'Already Famous', src: '/legacy/road-to-her-v1/audio/music/already-famous.mp3' },
+  { name: 'Back From The Blackout', src: '/legacy/road-to-her-v1/audio/music/back-from-the-blackout.mp3' },
+  { name: 'Burn It Down', src: '/legacy/road-to-her-v1/audio/music/burn-it-down.mp3' },
+  { name: 'Every Heartbeat', src: '/legacy/road-to-her-v1/audio/music/every-heartbeat.mp3' },
+  { name: 'Faith', src: '/legacy/road-to-her-v1/audio/music/faith.mp3' },
+  { name: 'Fly', src: '/legacy/road-to-her-v1/audio/music/fly.mp3' },
+  { name: 'Heal', src: '/legacy/road-to-her-v1/audio/music/heal.mp3' },
+  { name: 'Hello Goodbye', src: '/legacy/road-to-her-v1/audio/music/hello-goodbye.mp3' },
+  { name: 'Home', src: '/legacy/road-to-her-v1/audio/music/home.mp3' },
+  { name: 'It\'s You', src: '/legacy/road-to-her-v1/audio/music/its-you.mp3' },
+  { name: 'Light', src: '/legacy/road-to-her-v1/audio/music/light.mp3' },
+  { name: 'Manic Side', src: '/legacy/road-to-her-v1/audio/music/manic-side.mp3' },
+  { name: 'My Light', src: '/legacy/road-to-her-v1/audio/music/my-light.mp3' },
+  { name: 'Static On My Tongue', src: '/legacy/road-to-her-v1/audio/music/static-on-my-tongue.mp3' },
+  { name: 'Through The Flames', src: '/legacy/road-to-her-v1/audio/music/through-the-flames.mp3' }
+];
+function ensureAudio() {
+  if (!AU.el) {
+    AU.el = new Audio(); AU.el.loop = true; AU.el.preload = 'auto'; AU.el.volume = 0.5;
+    AU.el.addEventListener('ended', () => { if (AU.manual) skipTrack(1, true); });
+  }
 }
+function playSrc(src) { ensureAudio(); AU.cur = src; AU.el.src = encodeURI(src); AU.el.muted = AU.muted; AU.el.play().catch(() => {}); }
+function music(which) {
+  const src = TRACKS[which];
+  // once the player picks a track with next/back, keep their pick until they return to the main menu
+  if (AU.manual && which !== 'boss') { if (AU.el && AU.el.paused && !AU.muted) AU.el.play().catch(() => {}); return; }
+  if (!src || AU.cur === src) { if (AU.el && AU.el.paused && !AU.muted) AU.el.play().catch(() => {}); return; }
+  ensureAudio(); AU.el.loop = true; playSrc(src);
+}
+function skipTrack(dir, auto) {
+  let i = PLAYLIST.findIndex(t => t.src === AU.cur); if (i < 0) i = dir > 0 ? -1 : 0;
+  i = (i + dir + PLAYLIST.length) % PLAYLIST.length;
+  AU.manual = true; ensureAudio(); AU.el.loop = false; playSrc(PLAYLIST[i].src);
+  const name = '♪ ' + PLAYLIST[i].name; const np = $('nowPlaying'); if (np) np.textContent = name;
+  if (!auto || G.state === 'play') toast(name, 2.2);
+}
+function resetTrackPick() { AU.manual = false; if (AU.el) AU.el.loop = true; }
 function sfx(type) {
   if (AU.muted) return;
   try {
@@ -109,6 +147,8 @@ addEventListener('keydown', e => {
   if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') inp.dash = 0.12;
   if (e.code === 'Escape' || e.code === 'KeyP') togglePause();
   if (e.code === 'KeyM') setMuted(!AU.muted);
+  if (e.code === 'KeyN' || e.code === 'BracketRight') skipTrack(1);
+  if (e.code === 'KeyB' || e.code === 'BracketLeft') skipTrack(-1);
   if (e.code === 'KeyF') toggleFullscreen();
   if (e.code === 'KeyC' && G.state === 'play') useCello();
 });
@@ -290,12 +330,17 @@ $('btnPause').onclick = () => togglePause();
 $('btnResume').onclick = () => togglePause(false);
 $('btnMute').onclick = () => setMuted(!AU.muted);
 $('btnMute2').onclick = () => setMuted(!AU.muted);
+$('btnPrevTrack').onclick = () => skipTrack(-1);
+$('btnNextTrack').onclick = () => skipTrack(1);
+$('btnPrevT').onclick = e => { e.stopPropagation(); skipTrack(-1); };
+$('btnNextT').onclick = e => { e.stopPropagation(); skipTrack(1); };
 $('btnRestart').onclick = () => { hideCards(); startLevel(G.n); };
 $('btnToSelect').onclick = () => openSelect();
 $('btnMainMenu').onclick = () => goMainMenu();
 // Pause → Main Menu: stop audio and gameplay, reset per-run state, rebuild the title backdrop. Reuses the one
 // renderer, scene and loop (nothing is re-created, so no duplicate listeners or canvases).
 function goMainMenu() {
+  resetTrackPick();
   hideCards(); G.after = null; G.cine = 0; W.t = 0; W.phase = 0;
   keys.clear(); inp.jump = 0; inp.dash = 0; inp.stick.set(0, 0); stick.id = null; drag.id = null; $('stickKnob').style.transform = '';
   $('hud').classList.add('hidden'); $('touch').classList.add('hidden'); $('train').classList.add('hidden'); $('boss').classList.add('hidden');
@@ -319,6 +364,7 @@ function togglePause(force) {
   if (G.state !== 'play' && G.state !== 'paused') return;
   const p = force !== undefined ? force : G.state === 'play';
   G.state = p ? 'paused' : 'play'; show('pause', p); show('select', false);
+  if (p) { const t = PLAYLIST.find(x => x.src === AU.cur); $('nowPlaying').textContent = t ? '♪ ' + t.name : ''; }
   if (p && G.n === 0 && TR.list[TR.i] && TR.list[TR.i].key === 'pause') TR.paused = true;
   if (!p) { $('hud').classList.remove('hidden'); if (isTouch) $('touch').classList.remove('hidden'); }
   if (AU.el) { if (p) AU.el.pause(); else if (!AU.muted) AU.el.play().catch(() => {}); }

@@ -115,3 +115,8 @@ body.touch #boss { top:calc(max(10px, env(safe-area-inset-top)) + 112px); }
 body.touch #train { top:calc(max(14px, env(safe-area-inset-top)) + 128px); }
 #pause .cardInner button { min-width:min(260px, 70cqw); }
 body.touch #catHint, body.touch #mission { max-width:52cqw; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+/* track skip in pause menu */
+#pause .trackRow { display:flex; gap:10px; justify-content:center; }
+#pause .cardInner .trackRow button { min-width:0; flex:1; max-width:min(125px, 34cqw); }
+#nowPlaying { margin:2px 0 0; min-height:1.2em; }

@@ -37,7 +37,9 @@
   <div class="topBtns">
     <button id="btnFill" class="deskOnly" title="Fill the whole window" aria-label="Fill screen">↔</button>
     <button id="btnFs" title="Fullscreen (F)" aria-label="Fullscreen">⛶</button>
+    <button id="btnPrevT" class="deskOnly" title="Back track (B)" aria-label="Back track">⏮</button>
     <button id="btnMute" title="Mute (M)" aria-label="Mute">♪</button>
+    <button id="btnNextT" class="deskOnly" title="Next track (N)" aria-label="Next track">⏭</button>
     <button id="btnPause" title="Pause (Esc / P)" aria-label="Pause">II</button>
   </div>
 </div>
@@ -61,7 +63,7 @@
     <button id="btnTrain">TRAINING</button>
     <div id="loadMsg" class="small">Loading the playground…</div>
     <div class="controls desk">
-      <span><kbd>WASD</kbd>/<kbd>arrows</kbd> move</span><span><kbd>Space</kbd> jump ×2</span><span><kbd>Shift</kbd> dash</span><span>drag: camera</span><span><kbd>Esc</kbd>/<kbd>P</kbd> pause · <kbd>M</kbd> mute · <kbd>F</kbd> fullscreen</span>
+      <span><kbd>WASD</kbd>/<kbd>arrows</kbd> move</span><span><kbd>Space</kbd> jump ×2</span><span><kbd>Shift</kbd> dash</span><span>drag: camera</span><span><kbd>Esc</kbd>/<kbd>P</kbd> pause · <kbd>M</kbd> mute · <kbd>B</kbd>/<kbd>N</kbd> back/next track · <kbd>F</kbd> fullscreen</span>
     </div>
     <div class="controls mob">Left thumb: move · right side: drag to look · JUMP / DASH buttons · II (top right) pauses</div>
     <div class="small dim">Dash or stomp the wisps. Jump into monkey bars to grab them. Jump at a ledge to climb it.</div>
@@ -120,6 +122,8 @@
   <div class="cardInner">
     <h2>PAUSED</h2>
     <button id="btnResume" class="big">RESUME</button>
+    <div class="trackRow"><button id="btnPrevTrack" aria-label="Back track">⏮ BACK</button><button id="btnNextTrack" aria-label="Next track">NEXT ⏭</button></div>
+    <p id="nowPlaying" class="small dim"></p>
     <button id="btnMute2">MUTE MUSIC</button>
     <button id="btnRestart">RESTART LEVEL</button>
     <button id="btnToSelect">LEVEL SELECT</button>
