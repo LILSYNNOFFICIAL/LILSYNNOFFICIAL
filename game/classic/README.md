@@ -19,7 +19,7 @@ Jarred's "pimp out Broken Hearts" plan. Marks are kept current with each push.
 | Card hotbar (Grand Fantasia style): 8 slots, keys 1-8, tap on touch, cooldown sweeps; attacks/AoEs/potions are cards; Cards panel with drag (or tap-card-then-slot) to arrange; saved | ✅ Done |
 | Click/tap-to-move: click ground to walk, double-click/hold to run, ground marker; drag still turns the camera; WASD + thumbstick stay | ✅ Done |
 | Shadow Man teaches everything in training: movement, hotbar + slotting a card, attack, AoE, a mob fight, trading hearts for SYN, buying/upgrading/equipping gear, portal | ✅ Done |
-| Exploration: wider areas, side paths, treasure chests (SYN/items), more set dressing, landmarks, fog/light variety | 🟡 Partial (chests done; wider areas, side paths, landmarks, fog variety planned) |
+| Exploration: side pockets off every rest stop (walled side rooms on solid worlds, floating islands on void worlds) with a glowing landmark obelisk, a treasure chest and often a guard mob; extra chests off the path; denser set dressing; per-level fog/light variety | ✅ Done |
 | Polish: damage numbers, level-up popups, equipment panel in pause | ⏳ Planned |
 | 8. Heal/buff cards: Healing Note, Shield Chorus, Speed Tempo | ⏳ Planned |
 | 9. Auto-target / lock-on (Tab on desktop, tap a mob on mobile) | ⏳ Planned |
@@ -128,6 +128,10 @@ Cards now: **Strike** (equipped weapon), **Shockwave** (AoE 4.5 m, 6 s cooldown,
 
 **Mobs** are built from primitives in the world's palette: **Shadow Blob** (hops), **Wisp-Bat** (flies, flaps), **Hulking Brute** (slow, heavy, 2 damage at high difficulty). They wander near home, chase when you're close, attack in reach, show an HP bar once hit, flash white on hits, burst on death and **drop broken hearts** (sometimes a potion). Count and HP scale with difficulty; void worlds are mostly bats. Attacks also break wisps, and a weapon or AoE hit counts as a hit on a **staggered boss** (like a dash).
 
+## Exploration
+
+Every rest stop (each 4th chunk) opens a **side pocket**: a walled side room on solid worlds, a floating island reached by a small stepping platform on void worlds. Each pocket has a glowing landmark obelisk with a spinning ring, a treasure chest, a heart spot and often a guard mob. 1-2 more chests sit off the main path. Set dressing is denser (one piece per 6 m, 11 m on q=low), and fog density, light and fog tint vary a little per level inside each world's theme.
+
 ## Gear and SYN coin
 
 - **SYN coin**: trade broken hearts at the merchant at a fixed **10 💔 = 1 ◈ SYN**. Every heart you pick up (and every mob drop) goes into your heart bank (`bank`).
@@ -167,7 +171,7 @@ three.js r160 is self-hosted under `vendor/three/` (no CDN). The import map in `
 
 ## Cache busting (lilsynn.com sits behind Cloudflare)
 
-Cloudflare caches `.js` / `.css` for up to 4 hours, so players could get a new `index.html` with old code (that's what broke the pause **MAIN MENU** button on 2026-12-01). Every classic file is loaded with a `?v=` version tag (`index.html` → `main.js` / `game.css`, every `import` between modules, and `story.json`). **When you change any classic file, bump the tag everywhere** (one find-and-replace of the old tag, e.g. `20261201g`).
+Cloudflare caches `.js` / `.css` for up to 4 hours, so players could get a new `index.html` with old code (that's what broke the pause **MAIN MENU** button on 2026-12-01). Every classic file is loaded with a `?v=` version tag (`index.html` → `main.js` / `game.css`, every `import` between modules, and `story.json`). **When you change any classic file, bump the tag everywhere** (one find-and-replace of the old tag, e.g. `20261201h`).
 
 ## 📋 Planned next (Jarred, 2026-12-01) — queued, not started
 

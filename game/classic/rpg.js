@@ -1,7 +1,7 @@
 // LIL SYNN: Broken Hearts — RPG layer: card hotbar, combat, mobs, gear, SYN coin, merchant shop, chests.
 // Everything is procedural geometry. Lead characters are untouched: gear changes stats and effects only.
 import * as THREE from 'three';
-import { glowTexture, makeBrokenHeart } from './world.js?v=20261201g';
+import { glowTexture, makeBrokenHeart } from './world.js?v=20261201h';
 
 const V3 = THREE.Vector3;
 export const RATE = 10; // 10 broken hearts = 1 SYN
@@ -427,12 +427,15 @@ export function makeRPG(ctx) {
       if (pos.distanceTo(L.start) < 7) continue;
       spawnMob(type, pos, pal, d);
     }
-    // chests (exploration): 1-3 per level, off to the side
-    const nc = 1 + (n % 3 === 0) + (d > 0.5 ? 1 : 0);
-    for (let i = 0; i < nc; i++) { const key = n + ':' + i; const side = i % 2 ? 1 : -1;
-      let pos; if (solid) pos = new V3(side * (5.5 + rng(i + 30) * 2.5), 0, z0 + (z1 - z0) * (0.3 + i * 0.25 + rng(i + 40) * 0.1));
+    // chests (exploration): one in every side pocket, plus 1-2 off the path
+    let ci = 0; const loot = (i) => ({ syn: 1 + Math.floor(d * 4) + (rng(i + 60) < 0.3 ? 2 : 0), potions: rng(i + 70) < 0.35 ? 1 : 0, hearts: rng(i + 80) < 0.5 ? 5 : 0 });
+    for (const pk of L.pockets || []) { if (L.arena && pk.z < L.arena.gateZ) continue; buildChest(new V3(pk.x, pk.y, pk.z), n + ':' + ci, loot(ci)); ci++;
+      if (rng(ci + 90) < 0.6 + d * 0.4) spawnMob(solid ? (rng(ci + 91) < 0.3 + d * 0.3 ? 'brute' : 'blob') : 'bat', new V3(pk.x - pk.s * 1.5, pk.y, pk.z + 2), pal, d); }
+    const nc = 1 + (n % 3 === 0);
+    for (let i = 0; i < nc; i++) { const key = n + ':x' + i; const side = i % 2 ? 1 : -1;
+      let pos; if (solid) pos = new V3(side * (7 + rng(i + 30) * 2.5), 0, z0 + (z1 - z0) * (0.3 + i * 0.3 + rng(i + 40) * 0.1));
       else { const hs = L.hiddenSlots[i] || (L.heartSlots[i * 3] && L.heartSlots[i * 3].p); if (!hs) continue; pos = hs.clone(); pos.y = Math.max(0, pos.y - 0.9); pos.x += 0.8; }
-      buildChest(pos, key, { syn: 1 + Math.floor(d * 4) + (rng(i + 60) < 0.3 ? 2 : 0), potions: rng(i + 70) < 0.35 ? 1 : 0, hearts: rng(i + 80) < 0.5 ? 5 : 0 }); }
+      buildChest(pos, key, loot(i + 20)); }
   }
   // spawn a single training mob / extra mobs on demand
   const spawnAt = (type, pos, pal, d = 0) => spawnMob(type, pos, pal, d);

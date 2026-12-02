@@ -1,8 +1,8 @@
 // Level construction: builder API, hand-made Level 1, and the seeded chunk generator for levels 2-369.
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { difficulty, isBossLevel, worldOf, levelInWorld } from './themes.js?v=20261201g';
-import { STYLES, styleTex, decorPiece, decorMats, makeAmbient, underDetail, wispGeo, SHARED_GEOS, WISP_GEOS } from './decor.js?v=20261201g';
+import { difficulty, isBossLevel, worldOf, levelInWorld } from './themes.js?v=20261201h';
+import { STYLES, styleTex, decorPiece, decorMats, makeAmbient, underDetail, wispGeo, SHARED_GEOS, WISP_GEOS } from './decor.js?v=20261201h';
 
 // ---------- seeded RNG ----------
 export function mulberry32(seed) {
@@ -148,7 +148,7 @@ export function buildLevel({ scene, Q, renderer, n, theme, TEX, story }) {
   const rng = mulberry32(n * 7919 + 17);
   const d = difficulty(n);
   const pal = theme.palette;
-  const L = { n, theme, root, d, colliders: [], ramps: [], bars: [], hearts: [], heartSlots: [], hiddenSlots: [], wisps: [], movers: [], swings: [], hazards: [], packs: [], catItems: [], switches: [], gates: [], keys: [], doors: [], checkpoints: [], anims: [], arenas: [], exit: null, arena: null, killY: theme.ground === 'void' ? theme.killY : -50, start: new THREE.Vector3(0, 0, 8), keysHeld: 0, minZ: 0, maxZ: 20 };
+  const L = { n, theme, root, d, pockets: [], spinners: [], colliders: [], ramps: [], bars: [], hearts: [], heartSlots: [], hiddenSlots: [], wisps: [], movers: [], swings: [], hazards: [], packs: [], catItems: [], switches: [], gates: [], keys: [], doors: [], checkpoints: [], anims: [], arenas: [], exit: null, arena: null, killY: theme.ground === 'void' ? theme.killY : -50, start: new THREE.Vector3(0, 0, 8), keysHeld: 0, minZ: 0, maxZ: 20 };
   const add = (o) => { root.add(o); return o; };
 
   // materials (per level)
@@ -366,6 +366,7 @@ export function buildLevel({ scene, Q, renderer, n, theme, TEX, story }) {
   }
 
   L.update = (t, dt, camPos) => {
+    for (const sp of L.spinners) { sp.rotation.y += dt * sp.userData.spin; sp.rotation.x = Math.sin(t * 0.7) * 0.3; }
     for (const s of L.swings) s.piv.rotation.z = Math.sin(t * 1.6 + s.ph) * 0.45;
     for (const mv of L.movers) {
       const off = Math.sin(t * mv.spd + mv.ph) * mv.amp; const np = mv.base.clone(); np[mv.ax] += off;
@@ -402,7 +403,7 @@ function makeRain(add, Q) {
 // ---------------- decoration per theme (no colliders, outside the path) ----------------
 function decorate(api, theme, z0, z1, add, neon, M, Q) {
   const { rng } = api; const kind = theme.decor; const len = Math.abs(z1 - z0);
-  const count = Math.max(1, Math.round(len / (Q.low ? 14 : 8)));
+  const count = Math.max(1, Math.round(len / (Q.low ? 11 : 6)));
   for (let i = 0; i < count; i++) {
     const z = z0 - (i + rng()) * len / count, s = rng() < 0.5 ? -1 : 1, x = s * (13 + rng() * 6);
     decorPiece(api, kind, x, z, s, i, add, neon, M);
@@ -633,6 +634,24 @@ const CHUNKS = {
   rest(api, z) { const len = 10; api.floor(-6, 6, z, z - len); api.checkpoint(-3.5, z - 4); api.pack(3, 0.8, z - 5); api.heartSlot(0, 1, z - 6); api.hiddenSlot(api.pick([-1, 1]) * 9.5, 0, z - 6); return z - len; },
 };
 
+// exploration pocket off a rest stop: a walled side room (solid worlds) or a floating side island (void worlds)
+// with a landmark; rpg.js puts treasure chests and mobs in L.pockets.
+function pocket(api, z0, z1, s) {
+  const { L, pal, rng } = api; const len = Math.abs(z1 - z0), cz = (z0 + z1) / 2; const c = pal[Math.floor(rng() * pal.length)];
+  const glow = api.neon(c, 2.2); let lx;
+  if (api.theme.ground === 'void') {
+    api.plat(s * 4.5, 0, cz, 3, 1.6, c); api.plat(s * 9.5, 0, cz, 5, 6, pal[(pal.indexOf(c) + 1) % pal.length]); lx = s * 11.2; L.pockets.push({ x: s * 9, y: 0, z: cz - 1, s });
+  } else {
+    api.box(-s * 11, 0, cz, 1, 5, len, api.wallMat(len)); // the other side stays walled
+    api.box(s * 21, 0, cz, 1, 5, len, api.wallMat(len));
+    for (const zz of [z0, z1]) api.box(s * 16, 0, zz, 10, 5, 1, api.wallMat(10));
+    lx = s * 19.2; L.pockets.push({ x: s * 15.5, y: 0, z: cz, s });
+    api.heartSlot(s * 17, 1, cz + 2);
+  }
+  // landmark: a glowing obelisk with a floating ring
+  const ob = api.box(lx, 0, cz, 0.9, 4.2 + rng() * 2, 0.9, glow, false); ob.rotation.y = Math.PI / 4;
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.07, 6, 28), glow); ring.position.set(lx, 6.2, cz); ring.userData.spin = 0.6 + rng(); L.root.add(ring); L.spinners.push(ring);
+}
 function generate(api, n) {
   const { L, rng, d } = api; const boss = isBossLevel(n); const w = worldOf(n);
   let z = 6; L.maxZ = 18;
@@ -644,7 +663,7 @@ function generate(api, n) {
   const count = boss ? 4 : 13 + Math.round(d * 6);
   let prev = null; const start = z;
   for (let i = 0; i < count; i++) {
-    if (i > 0 && i % 4 === 0) z = CHUNKS.rest(api, z);
+    if (i > 0 && i % 4 === 0) { const zr = z; z = CHUNKS.rest(api, z); pocket(api, zr, z, (i / 4) % 2 ? 1 : -1); }
     const c = i === 0 ? 'run' : pickChunk(prev); prev = c;
     const z0 = z; z = CHUNKS[c](api, z); api.sideWalls(z0, z, 11);
   }
