@@ -250,6 +250,9 @@ Action-RPG follow camera (Tomb Raider / FF style). **Collision:** a sphere cast 
 
 **All sales final** (shown at checkout and in the Terms).
 
+**Store terms (published 2026-12-02 in `/terms.html#game-store`; show this text in the in-game 🛒 STORE before checkout):**
+> **All sales are final. There are no refunds** on SYN purchases or on items bought with SYN, except where the law requires otherwise. SYN and in-game items are a limited, non-transferable license to use them inside the game; they have no cash value, can't be exchanged for money, and can't be sold or moved to another account. Under 18: a parent or guardian's permission is needed. Purchase didn't arrive? Email contact@lilsynn.com with your account email and receipt. Full terms: lilsynn.com/terms#game-store.
+
 **Fairness:** "not pay to win, but can be" (Jarred). Everything that helps in fights (weapons, mounts that attack) must also be **earnable in play**; money is a shortcut, never the only way. Story, levels, bosses and the true clear (`lilsynn.classicCleared`) never require a purchase. *Hark's proposal:* purchases made with real-money SYN don't block the Road To Her classic-clear reward (only cheat codes do).
 
 **Cosmetics vs the locked looks — DECIDED (Jarred, 2026-12-02 11:10 PT):** clothing, sunglasses, accessories and other cosmetics a player has **bought or unlocked** and equipped **show everywhere, cutscenes included**. The canon 1.0 look (README/rule 0.1) stays the **default look**: what every character wears with nothing equipped, what new saves start with, and what an "Unequip all / Canon look" button restores. Rule 0.1 now reads: *gear and levels change stats only; only equipped cosmetics change the look.* Cosmetics are built procedurally like everything else (no model files).
@@ -276,7 +279,7 @@ Action-RPG follow camera (Tomb Raider / FF style). **Collision:** a sphere cast 
 **Needs before building**
 1. A **Stripe account** for LIL SYNN / SYNTIENT RECORDS (business details, bank for payouts). Jarred creates it or tells Hark to.
 2. SYN per price tier, the first item catalogue (mounts, weapons, accessories, clothing, sunglasses) with SYN prices, and the answer on the look conflict above.
-3. Terms of Service + refund policy update: virtual currency, no cash value, all sales final, age (under-18 purchases need a parent).
+3. ✅ Terms of Service + refund policy update: virtual currency, no cash value, all sales final, age (under-18 purchases need a parent) — done 2026-12-02 (`/terms.html#game-store`); the in-game store must show the store-terms text above before checkout.
 4. Supabase on a **paid plan** before launch (free projects pause after a week idle; a paused project would block purchases).
 5. Mount system (riding, speed, mount attacks) built in the game first; then the store UI (title + pause → 🛒 STORE).
 
