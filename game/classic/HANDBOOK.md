@@ -323,7 +323,7 @@ From `game/README.md` (accounts section): one login for **both games**. Supabase
 
 ### 12.3 Open questions for Jarred
 - Shadow Man's prop: settled (README 1.0); boss "fan" becomes an ink fan from the pen.
-- ~~Real-money SYN only in Road To Her, or Broken Hearts too?~~ Both (2026-12-02, README 7.10). SYN per tier set (README 7.10, base 20 SYN/$1 + bonus up to 35%). Bought/unlocked cosmetics show everywhere, cutscenes included; canon look is the default.
+- ~~Real-money SYN only in Road To Her, or Broken Hearts too?~~ Both (2026-12-02, README 7.10). SYN per tier set (README 7.10, base 40 SYN/$1 + bonus up to 50%). Bought/unlocked cosmetics show everywhere, cutscenes included; canon look is the default.
 - Daily challenge online board (needs accounts).
 - Two new characters announced (details TBD).
 - ~~Graphics upgrade (section 11) priority vs. new content.~~ Answered 2026-12-02: graphics first (README HANDOFF (5) item G), then J1-J4.

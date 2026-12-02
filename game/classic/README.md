@@ -225,26 +225,26 @@ Action-RPG follow camera (Tomb Raider / FF style). **Collision:** a sphere cast 
 - **Items** (potions, keys, boosts), **weapons**, **accessories**, **clothing**, **different sunglasses**, and more.
 - Most items can be bought **with SYN** (earned or bought); SYN packs are the only thing bought directly with real money (simplest to run, one checkout flow). *Hark's proposal; confirm.*
 
-**Price tiers (USD):** $5, $10, $20, $30, $50, $60, $100, $150, $200, $250, $300, $325, $400, $450, $500, $700. SYN per tier **decided by Hark (Jarred: "you figure out how much syn unlocks", 2026-12-02)**. Base rate **20 SYN per $1**, chosen to fit the existing economy (weapons 15-30 SYN, upgrades level×3/×4, potions 2, and 10 💔 = 1 SYN from play), with a bonus that grows with the pack so bigger packs are always better value per dollar:
+**Price tiers (USD):** $5, $10, $20, $30, $50, $60, $100, $150, $200, $250, $300, $325, $400, $450, $500, $700. SYN per tier **set by Hark, then raised at Jarred's request (2026-12-02 11:12 PT: "up the amt of syn user gets per tier")**. Base rate **40 SYN per $1** (was 20), with a bonus that grows with the pack (0% at $5 up to +50% at $700), so bigger packs are always better value per dollar:
 
-| Price | Base SYN (20/$1) | Bonus | **SYN credited** | SYN per $ |
+| Price | Base SYN (40/$1) | Bonus | **SYN credited** | SYN per $ |
 |---|---|---|---|---|
-| $5 | 100 | +0% | **100** | 20.0 |
-| $10 | 200 | +5% | **210** | 21.0 |
-| $20 | 400 | +10% | **440** | 22.0 |
-| $30 | 600 | +12.5% | **675** | 22.5 |
-| $50 | 1,000 | +15% | **1,150** | 23.0 |
-| $60 | 1,200 | +17.5% | **1,410** | 23.5 |
-| $100 | 2,000 | +20% | **2,400** | 24.0 |
-| $150 | 3,000 | +22.5% | **3,675** | 24.5 |
-| $200 | 4,000 | +25% | **5,000** | 25.0 |
-| $250 | 5,000 | +26% | **6,300** | 25.2 |
-| $300 | 6,000 | +27.5% | **7,650** | 25.5 |
-| $325 | 6,500 | +28% | **8,320** | 25.6 |
-| $400 | 8,000 | +30% | **10,400** | 26.0 |
-| $450 | 9,000 | +31% | **11,790** | 26.2 |
-| $500 | 10,000 | +32.5% | **13,250** | 26.5 |
-| $700 | 14,000 | +35% | **18,900** | 27.0 |
+| $5 | 200 | +0% | **200** | 40.0 |
+| $10 | 400 | +5% | **420** | 42.0 |
+| $20 | 800 | +10% | **880** | 44.0 |
+| $30 | 1,200 | +15% | **1,380** | 46.0 |
+| $50 | 2,000 | +20% | **2,400** | 48.0 |
+| $60 | 2,400 | +22.5% | **2,940** | 49.0 |
+| $100 | 4,000 | +25% | **5,000** | 50.0 |
+| $150 | 6,000 | +30% | **7,800** | 52.0 |
+| $200 | 8,000 | +33% | **10,640** | 53.2 |
+| $250 | 10,000 | +35% | **13,500** | 54.0 |
+| $300 | 12,000 | +38% | **16,560** | 55.2 |
+| $325 | 13,000 | +40% | **18,200** | 56.0 |
+| $400 | 16,000 | +42.5% | **22,800** | 57.0 |
+| $450 | 18,000 | +45% | **26,100** | 58.0 |
+| $500 | 20,000 | +47.5% | **29,500** | 59.0 |
+| $700 | 28,000 | +50% | **42,000** | 60.0 |
 
 **Store SYN prices (same scale, guide for the catalogue):** sunglasses / small accessories 60-200 SYN; clothing pieces 150-500; full outfits 600-1,500; items/boosts 10-100; new weapons 300-1,200; speed-only mounts 800-2,500; mounts that attack 2,500-8,000; rare/legendary sets 10,000+. Earn rate stays as is (10 💔 = 1 SYN, chests, boss loot), so everything combat-related is reachable by playing. Stripe Price ids for each tier live only in the Edge Function config.
 
