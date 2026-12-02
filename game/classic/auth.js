@@ -169,4 +169,6 @@ export async function initAuth(c) {
     if (data && data.session) onSignedIn(data.session.user);
   } catch (e) { syncState = 'offline'; }
 }
-window.LSAuth = { open, close, status: () => syncState, user: () => user };
+// LSAuth.client(): the one supabase-js client (Promise), shared with the 🛒 shop (shop.js / game/shop/shop-core.js) so the
+// game never builds a second auth client on the same 'lsbh_auth' storage key.
+window.LSAuth = { open, close, status: () => syncState, user: () => user, client: () => loadClient() };
