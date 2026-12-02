@@ -1,9 +1,10 @@
 // Level construction: builder API, hand-made Level 1, and the seeded chunk generator for levels 2-369.
 import * as THREE from 'three';
-import { buildHouse, HF } from './house.js?v=20261202e';
+import { buildHouse, HF } from './house.js?v=20261202f';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { difficulty, isBossLevel, worldOf, levelInWorld } from './themes.js?v=20261202e';
-import { STYLES, styleTex, PROC, decorPiece, decorMats, makeAmbient, underDetail, wispGeo, SHARED_GEOS, WISP_GEOS } from './decor.js?v=20261202e';
+import { waterize } from './fx.js?v=20261202f';
+import { difficulty, isBossLevel, worldOf, levelInWorld } from './themes.js?v=20261202f';
+import { STYLES, styleTex, PROC, decorPiece, decorMats, makeAmbient, underDetail, wispGeo, SHARED_GEOS, WISP_GEOS } from './decor.js?v=20261202f';
 
 // ---------- seeded RNG ----------
 export function mulberry32(seed) {
@@ -223,7 +224,7 @@ export function buildLevel({ scene, Q, renderer, n, theme, TEX, story }) {
     L.hazards.push({ minX: x0, maxX: x1, minZ: Math.min(z0, z1), maxZ: Math.max(z0, z1) });
   };
   const HZ = ST.hazard || STYLES.playground.hazard; L.hazardMsg = HZ.msg;
-  const hazardMat = new THREE.MeshStandardMaterial({ color: HZ.color, emissive: HZ.emissive, emissiveIntensity: HZ.ei, roughness: 0.05, metalness: 0.5, transparent: true, opacity: 0.88 });
+  const hazardMat = new THREE.MeshStandardMaterial({ color: HZ.color, emissive: HZ.emissive, emissiveIntensity: HZ.ei, roughness: 0.05, metalness: 0.5, transparent: true, opacity: 0.88 }); waterize(hazardMat); // animated ripples + shimmer (fx.js)
   L.anims.push(t => { hazardMat.emissiveIntensity = HZ.ei * (0.8 + Math.sin(t * 2.2) * 0.2); });
   const WS = ST.wisp; const heartGlow = ST.heart.glow;
   const wispCoreMat = new THREE.MeshStandardMaterial({ color: WS.core, emissive: WS.emissive, emissiveIntensity: 2.4, roughness: 0.2, flatShading: true });
