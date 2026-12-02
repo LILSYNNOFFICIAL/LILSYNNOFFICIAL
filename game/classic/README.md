@@ -254,6 +254,15 @@ Action-RPG follow camera (Tomb Raider / FF style). **Collision:** a sphere cast 
 
 **Cosmetics vs the locked looks — DECIDED (Jarred, 2026-12-02 11:10 PT):** clothing, sunglasses, accessories and other cosmetics a player has **bought or unlocked** and equipped **show everywhere, cutscenes included**. The canon 1.0 look (README/rule 0.1) stays the **default look**: what every character wears with nothing equipped, what new saves start with, and what an "Unequip all / Canon look" button restores. Rule 0.1 now reads: *gear and levels change stats only; only equipped cosmetics change the look.* Cosmetics are built procedurally like everything else (no model files).
 
+**Shop item stats (Jarred, 2026-12-02 11:14 PT: "stats on items player gets in shop (not from merchant) must be good enough for player to want to buy it"):**
+- The **store (🛒, SYN from packs)** is a separate, premium catalogue from the in-game **merchant** (hearts → SYN, potions, starter weapons/upgrades). Store gear must be **clearly better** than merchant gear at the same point in the game:
+  - **Weapons:** base damage about **1.5-2× the best merchant weapon at Lv1**, upgrade cap **Lv15** (merchant cap Lv10), plus **one unique effect** each (e.g. lifesteal hearts, chain lightning, beat-synced crits, knockback, burn/freeze), and their own attack animation/FX.
+  - **Armor/clothing with stats:** higher block chance cap (up to 65% vs merchant 50%), extra max hearts earlier, and a set bonus for wearing a full outfit (e.g. +10% damage or faster dash cooldown).
+  - **Accessories / sunglasses:** small passive stats (+crit, +SYN from hearts, +pickup radius, faster card cooldowns) on top of the look.
+  - **Mounts:** 1.4-2.2× running speed by tier; attacking mounts add a mount-only hotbar attack (charge, stomp, ranged blast) that is stronger than any merchant card.
+  - **Items/boosts:** stronger than merchant potions (full heal + shield, 2× hearts for 10 min, revive token).
+- **Balance guard:** bosses and levels stay beatable with merchant gear only (tests and the true clear assume no purchases). Every **combat** store item has an **earnable version** in play (rare boss drop / world completion / achievement) at the same stats but slower to get; store-only items may be cosmetic or convenience. Show stats side by side with the player's current gear in the store ("+48% dmg vs your Bass Hammer") so the upgrade is obvious.
+
 **How payments work (recommended: Stripe + Supabase together)**
 - **Supabase cannot take payments by itself**; it is the database and accounts. **Stripe** takes the money. Use both:
   1. Player must be **signed in** (existing `auth.js`, Supabase) to buy; purchases attach to their account, so they follow them across devices.
