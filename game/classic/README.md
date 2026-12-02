@@ -21,7 +21,7 @@ All dialogue lives in `story.json` (keys in brackets). Cutscenes are staged in c
 - **Black leather gloves**: no skin or wrists ever show.
 - **Dark blue jeans with a silver chain** on them; **black combat boots**.
 - **Necklace: a golden Christian cross**, a gift from the Girl at breakfast (opening). It is a symbol of the faith in him; the story does not talk about religion, the image of the cross is enough.
-- **The crown necklace comes later**, towards the end of the game (not at the start). *Hark's proposal:* Shadow Man gives it to him after the Purple Dragon falls, right before the final fight; he keeps the cross on too. (Exact moment and whether he wears both: ask Jarred.)
+- **The crown necklace comes later**, towards the end of the game (not at the start). *(Approved by Jarred, 2026-12-02.)* Shadow Man gives it to him after the Purple Dragon falls, right before the final fight; he keeps the cross on too.
 - **His eyes are never shown**, with one exception: in the **Yellow Dress version** (the player enters the code YELLOW DRESS and plays as the Girl, section 1.7) he starts without his glasses, and for the first time he is seen with **strikingly beautiful blue eyes**, until she gives the glasses back to calm him.
 
 **The Girl in the Yellow Dress**
@@ -50,7 +50,7 @@ LIL SYNN walks to her and gives her the bow (`training.bowGive`): *"I'm sorry. I
 
 ### 1.3 The magical duck and the portal (`training.portalScene`) — rewritten to canon
 Near the end of training a **magical, glowing duck** waddles out by the old portal stones. She laughs (the first time since the fight) and **chases it**. The duck hops through the stones; she follows, and **the yellow bow slips off her hair**. Her touch **activates the portal** and **she falls through**. It snaps shut behind her.
-LIL SYNN reaches the stones too late. He **starts crying all over again**. *Hark's proposal (keeps the ending working):* he picks the **yellow bow** up off the grass and keeps it. Shadow Man: *"Nine worlds. Three hundred and sixty-nine steps. Every piece of your broken heart is out there. Gather them all, or you won't be whole enough to face what waits at the end."* LIL SYNN: *"I'll find you. And this time I'll be someone who deserves you."* He steps through, and **his broken hearts scatter through every level** of every world. She is not seen again until the end.
+LIL SYNN reaches the stones too late. He **starts crying all over again**. *(Approved by Jarred, 2026-12-02.)* He picks the **yellow bow** up off the grass and keeps it. Shadow Man: *"Nine worlds. Three hundred and sixty-nine steps. Every piece of your broken heart is out there. Gather them all, or you won't be whole enough to face what waits at the end."* LIL SYNN: *"I'll find you. And this time I'll be someone who deserves you."* He steps through, and **his broken hearts scatter through every level** of every world. She is not seen again until the end.
 (Replaces the old version where Shadow Man took the bow, the portal turned black and her heart broke into hearts he gathered.)
 
 ### 1.4 The nine worlds (41 levels each; every 41st level is a boss)
@@ -76,8 +76,8 @@ Golden picture frames that tell the couple's backstory; picking one up plays a s
 - **18 across the worlds** (`story.json → memories[world]`, two per world, on level-in-world **9** and **27**, at a landmark spot): e.g. *The First Swing*, *The Mural*, *Sunrise*, *Golden Hour*, *The Umbrella*, *The Buried Letter*, *The Recording*, *The Pink Star*, *Home*.
 
 ### 1.6 Ending — the dragon, himself, and home (`finale`, `reveal`)
-- **Every broken heart:** LIL SYNN must have **picked up every broken heart** (all levels) to defeat the final boss. *Hark's proposal for fairness:* the final fight can be entered any time, but its last phase only breaks when the heart count is complete; the pause/journal shows "Broken hearts: X / total" and the world map marks levels with hearts still missing.
-- **The Purple Dragon** is the boss right before the end (level 369, first fight at the heart of the portal; *Hark's proposal*: it guards the cage she's held in). After it falls, Shadow Man gives him the **crown necklace** (*Hark's proposal*, see 1.0).
+- **Every broken heart:** LIL SYNN must have **picked up every broken heart** (all levels) to defeat the final boss. *(Approved by Jarred, 2026-12-02.)* The final fight can be entered any time, but its last phase only breaks when the heart count is complete; the pause/journal shows "Broken hearts: X / total" and the world map marks levels with hearts still missing.
+- **The Purple Dragon** is the boss right before the end (level 369, first fight at the heart of the portal; *Hark's proposal*: it guards the cage she's held in). After it falls, Shadow Man gives him the **crown necklace** (approved, see 1.0).
 - **The final boss is himself:** LIL SYNN's own shadow self, him at his worst (the voice that said "That's why you're stupid"). It mirrors his moves and weapons. He wins not by out-hitting it but by what Shadow Man taught: love and respect **himself first**. (*Hark's proposal:* the last hit is a non-damaging "forgive" action that only works with every heart collected.)
 - **Reunion:** the cage cracks. *"You came. All this way."* — *"I'm sorry. For what I said, and for how long it took me to learn how to say this."* He holds out **the yellow bow** she lost chasing the duck. Shadow Man's shadows fall away: *"I was never your enemy. I was the patient part of you."* She ties the bow back: *"I forgive you. Let's go home."* Final line: **"Be kind. Be patient. And when you hurt someone, be brave enough to make it right."** → TO BE CONTINUED… A true clear writes `lilsynn.classicCleared` for Road To Her (section 9).
 
