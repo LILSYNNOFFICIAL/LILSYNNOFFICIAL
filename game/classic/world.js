@@ -1,8 +1,8 @@
 // Level construction: builder API, hand-made Level 1, and the seeded chunk generator for levels 2-369.
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { difficulty, isBossLevel, worldOf, levelInWorld } from './themes.js?v=20261201f';
-import { STYLES, styleTex, decorPiece, decorMats, makeAmbient, underDetail, wispGeo, SHARED_GEOS, WISP_GEOS } from './decor.js?v=20261201f';
+import { difficulty, isBossLevel, worldOf, levelInWorld } from './themes.js?v=20261201g';
+import { STYLES, styleTex, decorPiece, decorMats, makeAmbient, underDetail, wispGeo, SHARED_GEOS, WISP_GEOS } from './decor.js?v=20261201g';
 
 // ---------- seeded RNG ----------
 export function mulberry32(seed) {
@@ -505,7 +505,7 @@ function training(api) {
   L.maxZ = 20;
   api.box(0, 0, 16, 24, 6, 1, api.wallMat(24));
   api.sign('TRAINING', '#9a4dff', 0, 4.2, 15.45, 8, Math.PI);
-  api.sideWalls(16, -92, 11);
+  api.sideWalls(16, -128, 11);
   const label = (t, c, z, y = 4.6) => api.sign(t, c, 0, y, z, 5);
   api.plat(0, 1.1, -1, 3, 3, P[1]); label('JUMP', '#29e0ff', -1, 3.4);                         // 3 jump
   api.box(0, 0, -7, 6, 2.7, 2.5); api.trim(0, 2.7, -7, 6, 2.5, P[0]); label('DOUBLE JUMP', '#ff2fa8', -7, 4.6); // 4 double jump
@@ -523,9 +523,12 @@ function training(api) {
   api.plat(0, 2.2, -67.2, 3, 2.4, P[1]); label('MONKEY BARS', '#29e0ff', -56.8, 6.2);
   const id = L.gates.length; api.wisp(0, 1.0, -72, 1.5, 0.8, id);                             // 12 wisp + gate
   const g = api.gate(0, -76, 22, 'arena', 1, id); g.label = api.sign('BREAK THE WISP', '#ff3a5a', 0, 4.8, -75.7, 6);
-  api.exit(0, -84);                                                                           // 14 portal
-  L.minZ = -92;
-  api.decor(16, -92);
+  label('HOTBAR', '#ffd23a', -80);                                                            // 14-16 hotbar, slot a card, AoE
+  label('COMBAT YARD', '#ff3a5a', -90);                                                       // 17 mob fight
+  api.sign('MERCHANT', '#ffd23a', -5, 3.6, -99.5, 4);                                         // 18-20 trade, buy/upgrade, equip
+  api.exit(0, -120);                                                                          // 21 portal
+  L.minZ = -128;
+  api.decor(16, -128);
 }
 
 // ======================================================================

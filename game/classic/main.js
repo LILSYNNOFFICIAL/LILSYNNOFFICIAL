@@ -4,13 +4,13 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { makeLilSynn, makeGirl, makeShadowMan, makeCat, tryGLB, setLensTexture } from './characters.js?v=20261201f';
-import { buildLevel, makeSky, glowTexture } from './world.js?v=20261201f';
-import { Boss, BOSSES } from './boss.js?v=20261201f';
-import { THEMES, WORLD_THEMES, LEVELS_PER_WORLD, TOTAL_LEVELS, worldOf, levelInWorld, isBossLevel, themeFor, difficulty } from './themes.js?v=20261201f';
-import * as SAVE from './progress.js?v=20261201f';
-import { makeCutscenes } from './cutscene.js?v=20261201f';
-import { makeRPG, rpgDefaults } from './rpg.js?v=20261201f';
+import { makeLilSynn, makeGirl, makeShadowMan, makeCat, tryGLB, setLensTexture } from './characters.js?v=20261201g';
+import { buildLevel, makeSky, glowTexture } from './world.js?v=20261201g';
+import { Boss, BOSSES } from './boss.js?v=20261201g';
+import { THEMES, WORLD_THEMES, LEVELS_PER_WORLD, TOTAL_LEVELS, worldOf, levelInWorld, isBossLevel, themeFor, difficulty } from './themes.js?v=20261201g';
+import * as SAVE from './progress.js?v=20261201g';
+import { makeCutscenes } from './cutscene.js?v=20261201g';
+import { makeRPG, rpgDefaults } from './rpg.js?v=20261201g';
 
 const V3 = THREE.Vector3;
 const $ = (id) => document.getElementById(id);
@@ -61,7 +61,7 @@ let STORY = null;
 const assetsReady = Promise.all([
   ...[['sky', 'sky/sky_nebula_equirect_2048x1024.webp'], ['lens', 'textures/tex_galaxy_lens_512.webp'], ['asphalt', 'textures/tex_wet_asphalt_neon_1024.webp'], ['rubber', 'textures/tex_rubber_playground_1024.webp'], ['metal', 'textures/tex_painted_neon_metal_1024.webp'], ['brick', 'textures/tex_graffiti_brick_1024.webp'], ['wisp', 'sprites/sprite_static_wisp_512.png'], ['orb', 'sprites/sprite_shadow_orb_512.png']]
     .map(([k, p]) => loadTex(p).then(t => { if (t) TEX[k] = t; })),
-  fetch('/game/classic/story.json?v=20261201f').then(r => r.ok ? r.json() : null).then(j => { STORY = j; }).catch(() => {}),
+  fetch('/game/classic/story.json?v=20261201g').then(r => r.ok ? r.json() : null).then(j => { STORY = j; }).catch(() => {}),
 ]).then(() => { if (TEX.lens) setLensTexture(TEX.lens); $('loadMsg').textContent = ''; });
 const story = () => STORY || { worlds: Array.from({ length: 9 }, (_, i) => ({ name: THEMES[WORLD_THEMES[i]].name, lessons: ['…'], preBoss: '…', postBoss: '…', intro: '' })), reveal: ['TO BE CONTINUED…'], rewards: [], catMissions: { kittens: 'Find {n} lost kittens', notes: 'Collect {n} music notes', crowns: 'Find {n} hidden crowns' }, level1Encounter: { before: '…', after: '…' } };
 
@@ -930,7 +930,7 @@ function frame() {
 applyCatCheats();
 
 // ---------------- training (Level 0) ----------------
-const TR = { i: 0, t: 0, yaw0: 0, dist0: 0, paused: false, early: false, hung: false, climbed: false, smAt: new V3(), list: [
+const TR = { started: new Set(), i: 0, t: 0, yaw0: 0, dist0: 0, paused: false, early: false, hung: false, climbed: false, smAt: new V3(), list: [
   { key: 'move', line: 'Before you chase me, prove you can walk.', desk: 'WASD / arrow keys to move', touch: 'Left thumb: drag to move', at: [0, 0, 3], sm: [6, 6], done: () => P.pos.z < 3.5 },
   { key: 'look', line: "Look around. I'm never where you expect.", desk: 'Drag with the mouse to turn the camera · wheel to zoom', touch: 'Drag on the right side of the screen to look', sm: [-7, 10], done: () => Math.abs(cam.yaw - TR.yaw0) > 0.7 || Math.abs(cam.dist - TR.dist0) > 1.2 },
   { key: 'jump', line: "The ground won't always hold you. Get up on the light.", desk: 'Space to jump onto the platform', touch: 'Tap JUMP to get onto the platform', at: [0, 1.1, -1], sm: [5, -2], done: () => P.onGround && P.pos.y > 1.0 },
@@ -944,7 +944,17 @@ const TR = { i: 0, t: 0, yaw0: 0, dist0: 0, paused: false, early: false, hung: f
   { key: 'bars', line: 'Hang on. Hands first, fear second.', desk: 'From the high platform, jump up into the monkey bars, move along them, jump or drop off the end', touch: 'From the high platform, JUMP into the monkey bars, move along, JUMP off the end', at: [0, 4.2, -61], sm: [6, -55], done: () => TR.hung && P.pos.z < -66 && P.onGround || P.pos.z < -68.5 },
   { key: 'wisp', line: "My wisps don't bleed. Break them anyway.", desk: 'Dash into the wisp, or land on it, to open the gate', touch: 'DASH into the wisp, or land on it, to open the gate', at: [0, 1, -72], sm: [-6, -70], done: () => L.wisps.every(w => !w.alive) },
   { key: 'pause', line: 'Even I let you breathe. Once.', desk: 'Press Esc or P (or the II button) to pause, then resume', touch: 'Tap the II button (top right) to pause, then resume', sm: [6, -78], done: () => TR.paused },
-  { key: 'portal', line: 'Go on. The real playground is waiting. So am I.', desk: 'Step into the portal', at: [0, 0, -84], sm: [-4, -87], done: () => false },
+  { key: 'hotbar', line: 'Your songs are weapons now. The bar at the bottom holds your cards.', desk: 'Press 1 (or click slot 1 ⚔️) to Strike. Strike twice', touch: 'Tap slot 1 (⚔️) on the hotbar to Strike. Strike twice', at: [0, 0, -82], sm: [5, -82], done: () => (RPG.used.strike || 0) >= 2 },
+  { key: 'slot', line: "A card does nothing in your pocket. Put it where your hand can reach it.", desk: 'Open Cards (I, or the 🂠 button), drag Shockwave 💥 onto slot 4 (or click it, then click the slot), then DONE', touch: 'Tap 🂠, tap Shockwave 💥, tap a slot, then DONE', sm: [-5, -83], done: () => RPG.used.slot && !RPG.isOpen() },
+  { key: 'aoe', line: 'When they surround you, make the whole room hear you.', desk: 'Use Shockwave 💥 from the hotbar (its number key)', touch: 'Tap the Shockwave 💥 slot', sm: [5, -86], done: () => (RPG.used.shockwave || 0) >= 1 },
+  { key: 'mobs', line: 'These ones are mine. Make them yours.', desk: 'Defeat the shadow blobs: Strike, Shockwave, or click one to attack it. They drop broken hearts', touch: 'Defeat the shadow blobs: tap slot 1, Shockwave, or tap a blob. They drop broken hearts', at: [0, 0, -94], sm: [-6, -92],
+    onStart: () => { const pal = L.theme.palette; RPG.spawnAt('blob', new V3(-2, 0, -95), pal, 0); RPG.spawnAt('blob', new V3(2.5, 0, -97), pal, 0); TR.mobsUp = true; }, done: () => TR.mobsUp && RPG.mobs.every(m => m.dead) },
+  { key: 'trade', line: "Hearts get heavy. The merchant turns them into SYN coin.", desk: 'Go to the merchant 🏮, press E (or click the prompt). TRADE: 10 💔 = 1 SYN', touch: 'Walk to the merchant 🏮, tap the yellow prompt. TRADE: 10 💔 = 1 SYN', at: [-5, 0, -101], sm: [-8, -98],
+    onStart: () => { if (SAVEDATA.bank < 20) { SAVEDATA.bank = 20; SAVE.save(SAVEDATA); RPG.drawInfo(); toast('Shadow Man drops a pouch of broken hearts in your bag (20 💔)', 2.2); } }, done: () => RPG.used.trade },
+  { key: 'buy', line: 'Coin is only worth what it becomes.', desk: 'Spend SYN: buy a Heart Potion (ITEMS) or UPgrade your Pink Mic (WEAPONS) or Neon Hoodie (ARMOR)', sm: [-8, -98], done: () => RPG.used.buy },
+  { key: 'equip', line: "A gift. A Melody Blade. Don't get used to gifts.", desk: 'In the WEAPONS tab, EQUIP the Melody Blade 🗡️, then LEAVE', sm: [-8, -98],
+    onStart: () => { if (!SAVEDATA.weapons.melodyBlade) { SAVEDATA.weapons.melodyBlade = 1; SAVE.save(SAVEDATA); } }, done: () => (RPG.used.equip || SAVEDATA.weapon !== 'pinkMic') && !RPG.isOpen() },
+  { key: 'portal', line: 'Go on. The real worlds are waiting. So is she. So am I.', desk: 'Step into the portal', at: [0, 0, -120], sm: [-4, -123], done: () => false },
 ] };
 // objective beacon: a soft column of light over the current lesson's target
 TR.beacon = (() => {
@@ -961,11 +971,11 @@ function trainingPlaceShadow(instant) {
   TR.smAt.copy(to); shadow.root.position.copy(to);
 }
 function trainingShow() {
-  const s = TR.list[TR.i]; $('trainLine').textContent = s.line; $('trainHint').textContent = (isTouch && s.touch) || s.desk;
+  const s = TR.list[TR.i]; if (s.onStart && !TR.started.has(s.key)) { TR.started.add(s.key); try { s.onStart(); } catch (e) { console.warn(e); } } $('trainLine').textContent = s.line; $('trainHint').textContent = (isTouch && s.touch) || s.desk;
   const el = $('train'); el.classList.remove('hidden', 'pop'); void el.offsetWidth; el.classList.add('pop');
   if (s.at) { TR.beacon.position.set(s.at[0], s.at[1], s.at[2]); TR.beacon.visible = true; } else TR.beacon.visible = false;
 }
-function trainingStart() { TR.i = 0; TR.t = 0; TR.paused = false; TR.early = false; TR.hung = false; TR.climbed = false; TR.yaw0 = 0; TR.dist0 = cam.dist; trainingShow(); trainingPlaceShadow(true); }
+function trainingStart() { TR.started = new Set(); TR.mobsUp = false; TR.i = 0; TR.t = 0; TR.paused = false; TR.early = false; TR.hung = false; TR.climbed = false; TR.yaw0 = 0; TR.dist0 = cam.dist; trainingShow(); trainingPlaceShadow(true); }
 const trainingReady = () => TR.i >= TR.list.length - 1;
 function updateTraining(dt) {
   TR.t += dt; const s = TR.list[TR.i];

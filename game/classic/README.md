@@ -18,7 +18,7 @@ Jarred's "pimp out Broken Hearts" plan. Marks are kept current with each push.
 | SYN coin (broken hearts → SYN at a fixed rate) and a Merchant NPC with a shop | ✅ Done |
 | Card hotbar (Grand Fantasia style): 8 slots, keys 1-8, tap on touch, cooldown sweeps; attacks/AoEs/potions are cards; Cards panel with drag (or tap-card-then-slot) to arrange; saved | ✅ Done |
 | Click/tap-to-move: click ground to walk, double-click/hold to run, ground marker; drag still turns the camera; WASD + thumbstick stay | ✅ Done |
-| Shadow Man teaches everything in training: movement, hotbar + slotting a card, attack, AoE, a mob fight, trading hearts for SYN, buying/upgrading/equipping gear, portal | ⏳ Planned |
+| Shadow Man teaches everything in training: movement, hotbar + slotting a card, attack, AoE, a mob fight, trading hearts for SYN, buying/upgrading/equipping gear, portal | ✅ Done |
 | Exploration: wider areas, side paths, treasure chests (SYN/items), more set dressing, landmarks, fog/light variety | 🟡 Partial (chests done; wider areas, side paths, landmarks, fog variety planned) |
 | Polish: damage numbers, level-up popups, equipment panel in pause | ⏳ Planned |
 | 8. Heal/buff cards: Healing Note, Shield Chorus, Speed Tempo | ⏳ Planned |
@@ -50,7 +50,16 @@ A short, hand-made Neon Playground run before Level 1. Shadow Man stands beside 
 11. Monkey bars over a second pool
 12. Break a wisp (dash into it or stomp it) to open the gate
 13. Pause and resume (Esc / P, or the II button)
-14. Step into the portal
+14. Hotbar: Strike twice with slot 1 (key 1, click or tap the slot)
+15. Slot a card: open Cards (I or 🂠) and put Shockwave in a slot (drag, or tap card then slot)
+16. AoE: use Shockwave
+17. Mob fight: defeat two shadow blobs in the Combat Yard (they drop broken hearts)
+18. Trade hearts for SYN at the merchant 🏮 (10 💔 = 1 SYN; Shadow Man tops your bag up to 20 hearts if needed)
+19. Spend SYN: buy a potion or upgrade the Pink Mic / Neon Hoodie
+20. Equip a weapon: Shadow Man gifts the Melody Blade; equip it in the WEAPONS tab
+21. Step into the portal (now at the far end, past the Combat Yard)
+
+The Girl in the Yellow Dress follows LIL SYNN through the whole training run (like the cat).
 
 - On a fresh save, PLAY offers the training first (TRAIN or SKIP TRAINING). Players who already have progress go straight to their level.
 - You can replay it any time with **TRAINING** on the main menu.
@@ -158,7 +167,7 @@ three.js r160 is self-hosted under `vendor/three/` (no CDN). The import map in `
 
 ## Cache busting (lilsynn.com sits behind Cloudflare)
 
-Cloudflare caches `.js` / `.css` for up to 4 hours, so players could get a new `index.html` with old code (that's what broke the pause **MAIN MENU** button on 2026-12-01). Every classic file is loaded with a `?v=` version tag (`index.html` → `main.js` / `game.css`, every `import` between modules, and `story.json`). **When you change any classic file, bump the tag everywhere** (one find-and-replace of the old tag, e.g. `20261201f`).
+Cloudflare caches `.js` / `.css` for up to 4 hours, so players could get a new `index.html` with old code (that's what broke the pause **MAIN MENU** button on 2026-12-01). Every classic file is loaded with a `?v=` version tag (`index.html` → `main.js` / `game.css`, every `import` between modules, and `story.json`). **When you change any classic file, bump the tag everywhere** (one find-and-replace of the old tag, e.g. `20261201g`).
 
 ## 📋 Planned next (Jarred, 2026-12-01) — queued, not started
 
