@@ -1,8 +1,8 @@
 // Level construction: builder API, hand-made Level 1, and the seeded chunk generator for levels 2-369.
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { difficulty, isBossLevel, worldOf, levelInWorld } from './themes.js?v=20261201q';
-import { STYLES, styleTex, PROC, decorPiece, decorMats, makeAmbient, underDetail, wispGeo, SHARED_GEOS, WISP_GEOS } from './decor.js?v=20261201q';
+import { difficulty, isBossLevel, worldOf, levelInWorld } from './themes.js?v=20261201r';
+import { STYLES, styleTex, PROC, decorPiece, decorMats, makeAmbient, underDetail, wispGeo, SHARED_GEOS, WISP_GEOS } from './decor.js?v=20261201r';
 
 // ---------- seeded RNG ----------
 export function mulberry32(seed) {
@@ -687,8 +687,71 @@ const CHUNKS = {
     api.heartSlot(x, h + 0.9, z - 5); api.heartSlot(x, h * 0.5 + 0.9, z - 6.1 - h * 1.15);
     return z - len;
   },
+  // ---- adventure chunks (ground-based exploring: Tomb Raider meets Final Fantasy). Mostly walking, a ramp or a low ledge
+  // now and then, ruins to walk around, side alcoves with chests (L.pockets), and open floor for mobs.
+  trail(api, z) { // open land: a winding stone path between broken pillars and rubble, a ramp up to a lookout ledge
+    const { r, d, rng, pal } = api; const len = 24; api.floor(-10, 10, z, z - len);
+    const stone = ruinMat(api); let px = 0;
+    for (let t = 2; t < len - 1; t += 1.6) { px = Math.max(-4, Math.min(4, px + r(-1.2, 1.2))); const st = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.6, 0.06, 8), stone); st.position.set(px, 0.03, z - t); st.receiveShadow = true; api.L.root.add(st); if (t % 4.8 < 1.6) api.heartSlot(px, 1, z - t); }
+    for (let i = 0; i < 4; i++) { const sx = (i % 2 ? 1 : -1), x = sx * r(5.5, 8.5), zz = z - 3 - i * 5.5 - r(0, 2); const h = r(1.2, 3.4); api.box(x, 0, zz, 0.9, h, 0.9, stone); if (rng() < 0.5) { const top = new THREE.Mesh(UNIT, stone); top.scale.set(0.8, 0.5, 0.8); top.position.set(x + sx * 0.9, 0.25, zz + 0.6); top.rotation.y = r(0, 3); api.L.root.add(top); } }
+    for (let i = 0; i < 2; i++) { const x = r(-6, 6), zz = z - 6 - i * 9; api.box(x, 0, zz, r(1.6, 3), r(0.5, 0.9), 0.7, stone); }
+    const s = rng() < 0.5 ? -1 : 1, lz = z - len / 2 - 2, lh = 1.4 + d * 0.6;
+    api.box(s * 7.5, 0, lz - 2, 3.4, lh, 3.4, stone); api.trim(s * 7.5, lh, lz - 2, 3.4, 3.4, pal[3]);
+    api.ramp(s * 7.5, lz + 2.6, lz - 0.3, 0.02, lh, pal[0]);
+    api.heartSlot(s * 7.5, lh + 0.9, lz - 2); api.hiddenSlot(s * 7.5, lh, lz - 2.6);
+    if (d > 0.3 && rng() < 0.6) api.wisp(r(-4, 4), 1.1, z - len * 0.7, 2, 1.0);
+    return z - len;
+  },
+  ruins(api, z) { // a ruined courtyard: an archway over the path and two walled alcoves (one holds a chest)
+    const { r, d, rng, pal } = api; const len = 26; api.floor(-11, 11, z, z - len);
+    const stone = ruinMat(api); const cz = z - len / 2;
+    for (const sx of [-1.8, 1.8]) api.box(sx, 0, cz, 0.9, 3.6, 0.9, stone);
+    const lintel = new THREE.Mesh(UNIT, stone); lintel.scale.set(4.6, 0.6, 1.0); lintel.position.set(0, 3.9, cz); lintel.castShadow = true; api.L.root.add(lintel);
+    for (const sd of [-1, 1]) {
+      const ax = sd * 8, az = cz + sd * 4; const wh = 2.2 - rng() * 0.6;
+      api.box(ax + sd * 2.2, 0, az, 0.6, wh, 5, stone); api.box(ax, 0, az - 2.5, 5, wh * 0.8, 0.6, stone); api.box(ax, 0, az + 2.5, 5, wh * 0.9, 0.6, stone);
+      api.heartSlot(ax, 1, az); if (sd < 0 || rng() < 0.4) api.L.pockets.push({ x: ax + sd * 0.8, y: 0, z: az, s: sd });
+    }
+    for (let i = 0; i < 3; i++) { const x = r(-5, 5), zz = z - 3 - rng() * (len - 6); if (Math.abs(zz - cz) < 2) continue; const rb = new THREE.Mesh(new THREE.DodecahedronGeometry(0.5, 0), stone); rb.position.set(x, 0.3, zz); rb.scale.set(r(0.8, 1.6), r(0.6, 1), r(0.8, 1.6)); api.L.root.add(rb); }
+    api.heartSlot(0, 1, cz + 3); api.heartSlot(0, 1, cz - 3); api.hiddenSlot(api.pick([-1, 1]) * 4, 0, cz - 1.5);
+    if (d > 0.45) api.pack(r(-3, 3), 0.8, z - len + 4);
+    return z - len;
+  },
+  bridge(api, z) { // a river (or a gap) crossed on a wide walkable bridge with rails
+    const { r, d, pal } = api; const span = 9 + d * 5; api.floor(-8, 8, z, z - 3);
+    const z0 = z - 3, z1 = z0 - span; const bw = 3.2, top = 0.4, cz = (z0 + z1) / 2;
+    api.hazard(-10, 10, z0, z1);
+    const wood = new THREE.MeshStandardMaterial({ color: 0x8a5a3a, roughness: 0.85, map: null });
+    api.box(0, top - 0.3, cz, bw, 0.3, span + 0.4, wood);
+    api.ramp(0, z0 + 1.6, z0 + 0.1, 0.01, top, pal[0]); api.ramp(0, z1 - 1.6, z1 - 0.1, 0.01, top, pal[0]);
+    for (const sx of [-1, 1]) { api.tube([sx * bw / 2, top + 0.9, z0], [sx * bw / 2, top + 0.9, z1], 0.05, wood); for (let t = 0; t <= span; t += 2.2) api.tube([sx * bw / 2, top, z0 - t], [sx * bw / 2, top + 0.9, z0 - t], 0.05, wood); }
+    for (let t = 1.5; t < span; t += 3) api.heartSlot(0, top + 1, z0 - t);
+    if (d > 0.35) api.wisp(r(-1, 1), top + 1.2, cz, 1.2, 1.2);
+    api.floor(-8, 8, z1, z1 - 4);
+    return z1 - 4;
+  },
+  cave(api, z) { // a canyon / cave passage: close walls, boulders, a side niche with a chest
+    const { r, d, rng } = api; const len = 22; api.floor(-10, 10, z, z - len);
+    const stone = ruinMat(api, 0.75); const s = rng() < 0.5 ? -1 : 1; const nz = z - len / 2;
+    for (const sd of [-1, 1]) {
+      // walls stop 3 m short of each end so the space behind them is never sealed off (cat items and chests can land there)
+      if (sd === s) { const a0 = z - 3, a1 = nz + 1.6, b0 = nz - 1.6, b1 = z - len + 3; api.box(sd * 4.8, 0, (a0 + a1) / 2, 1, 4.2, a0 - a1, stone); api.box(sd * 4.8, 0, (b0 + b1) / 2, 1, 4.2, b0 - b1, stone);
+        api.box(sd * 8.6, 0, nz, 1, 3.6, 4.2, stone); api.box(sd * 6.7, 0, nz + 2.2, 3.8, 3.6, 0.6, stone); api.box(sd * 6.7, 0, nz - 2.2, 3.8, 3.6, 0.6, stone);
+        api.L.pockets.push({ x: sd * 7, y: 0, z: nz, s: sd }); api.heartSlot(sd * 6.6, 1, nz + 1); }
+      else api.box(sd * 4.8, 0, z - len / 2, 1, 4.2, len - 6, stone);
+    }
+    for (let i = 0; i < 3; i++) { const x = r(-2.6, 2.6), zz = z - 4 - i * 6; if (Math.abs(x) > 1.2) api.box(x, 0, zz, 1.1, r(0.6, 1.1), 1.1, stone); api.heartSlot(-x * 0.5, 1, zz - 2.5); }
+    api.hiddenSlot(-s * 3.4, 0, z - len + 3);
+    if (d > 0.25) api.wisp(0, 1.2, z - len * 0.65, 1.2, 1.1);
+    return z - len;
+  },
   rest(api, z) { const len = 10; api.floor(-6, 6, z, z - len); api.checkpoint(-3.5, z - 4); api.pack(3, 0.8, z - 5); api.heartSlot(0, 1, z - 6); api.hiddenSlot(api.pick([-1, 1]) * 9.5, 0, z - 6); return z - len; },
 };
+
+// weathered stone for the adventure chunks, tinted toward the world's ground colour
+const _ruinMats = {};
+function ruinMat(api, k = 1) { const key = api.theme.name + k; if (_ruinMats[key]) return _ruinMats[key]; const c = new THREE.Color(api.theme.groundTint).lerp(new THREE.Color(0x9a9088), 0.6).multiplyScalar(k);
+  return (_ruinMats[key] = new THREE.MeshStandardMaterial({ color: c, roughness: 0.95, metalness: 0.05, flatShading: true })); }
 
 // exploration pocket off a rest stop: a walled side room (solid worlds) or a floating side island (void worlds)
 // with a landmark; rpg.js puts treasure chests and mobs in L.pockets.
@@ -714,9 +777,11 @@ function generate(api, n) {
   api.floor(-7, 7, 18, 6); api.box(0, 0, 18, 24, 5, 1, api.theme.ground === 'void' ? undefined : api.wallMat(24)); // back wall
   api.sign(`${w + 1}-${levelInWorld(n)}`, '#29e0ff', 0, 3.4, 17.45, 4, Math.PI);
   // weighted chunk pool by difficulty / world
-  const pool = [['run', 1.2 - d], ['steps', 1.5], ['zigzag', 1.2], ['tower', 1], ['ledges', 0.6 + d], ['bars', 1.1], ['movers', 0.7 + d], ['arena', 0.6 + d * 1.2], ['switches', 0.3 + d], ['keydoor', 0.3 + d * 0.8], ['slide', 0.6]];
+  // adventure first: mostly ground-based exploring (trail, ruins, bridge, cave, mob arenas); platform chains are rare spice
+  const pool = [['trail', 2.4], ['ruins', 1.8], ['bridge', 1.2], ['cave', api.theme.ground === 'void' ? 0.5 : 1.4], ['arena', 0.9 + d * 0.8], ['run', 0.6], ['switches', 0.25 + d * 0.4], ['keydoor', 0.25 + d * 0.4], ['slide', 0.35],
+    ['ledges', 0.2 + d * 0.2], ['steps', 0.18], ['zigzag', 0.12], ['tower', 0.15], ['bars', 0.15], ['movers', 0.1 + d * 0.1]];
   const pickChunk = (prev) => { let tot = 0; const p = pool.filter(c => c[0] !== prev); p.forEach(c => tot += c[1]); let x = rng() * tot; for (const c of p) { x -= c[1]; if (x <= 0) return c[0]; } return p[0][0]; };
-  const count = boss ? 4 : 13 + Math.round(d * 6);
+  const count = boss ? 4 : 11 + Math.round(d * 5); // adventure chunks are longer, so a few fewer of them
   let prev = null; const start = z;
   for (let i = 0; i < count; i++) {
     if (i > 0 && i % 4 === 0) { const zr = z; z = CHUNKS.rest(api, z); pocket(api, zr, z, (i / 4) % 2 ? 1 : -1); }

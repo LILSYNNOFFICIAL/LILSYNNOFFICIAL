@@ -40,6 +40,7 @@ Jarred's "pimp out Broken Hearts" plan. Marks are kept current with each push.
 | 24. End of training scene: they walk to the portal, LIL SYNN steps through, Shadow Man takes the bow, the portal turns black, her heart breaks into broken hearts and Shadow Man gathers them. She is not seen again until level 369 | ✅ Done |
 | 25. World openers, boss lines, finale and reveal rewritten so the 9 worlds read as one story about kindness and patience (each boss is a part of LIL SYNN: fear, pride, impatience, anger, shame...) | ✅ Done |
 | 26. LIL SYNN look fix (procedural stand-in): one continuous closed hoodie (lathe-built body from waistband to collar, shoulder caps, elbow joints, cuffs, ribbed waistband, collar where the hood meets the body), no split sides. Sunglasses are now dark magenta-tinted wayfarer lenses (rounded rectangles, wider at the top) with a pink frame, bridge and temple arms. Hood, matte-black face covering, crown pendant and colours unchanged. The cat keeps its own round shades | ✅ Done |
+| 27. Less platforming, more adventure (Tomb Raider meets Final Fantasy): the level generator now mostly builds ground-based land. New chunks: **trail** (open land, winding stone path, broken pillars, rubble, a ramp up to a lookout ledge with a hidden item), **ruins** (courtyard with an archway and walled alcoves holding chests), **bridge** (a river or gap crossed on a wide walkable bridge with rails and ramps), **cave** (canyon passage with boulders and a side niche with a chest). Floating platform chains, monkey bars and moving platforms are now rare. Jump still works and is handy for ledges. Applies to all 369 levels; boss arenas and the portal at the end are unchanged | ✅ Done |
 
 ## Training (Level 0)
 
@@ -173,6 +174,8 @@ Cards now: **Strike** (equipped weapon), **Shockwave** (AoE 4.5 m, 6 s cooldown,
 
 Every rest stop (each 4th chunk) opens a **side pocket**: a walled side room on solid worlds, a floating island reached by a small stepping platform on void worlds. Each pocket has a glowing landmark obelisk with a spinning ring, a treasure chest, a heart spot and often a guard mob. 1-2 more chests sit off the main path. Set dressing is denser (one piece per 6 m, 11 m on q=low), and fog density, light and fog tint vary a little per level inside each world's theme.
 
+**Adventure direction (2026-12):** levels are mostly walkable land now (trails, ruins, bridges, caves) instead of jumping between floating platforms. The chunk pool in `world.js` → `generate()` weights `trail`, `ruins`, `bridge`, `cave` and mob arenas highest; the old platforming chunks (`steps`, `zigzag`, `tower`, `bars`, `movers`) still appear now and then as a small extra. Ruins alcoves and cave niches add to `L.pockets`, so they get treasure chests and sometimes a guard.
+
 ## Gear and SYN coin
 
 - **SYN coin**: trade broken hearts at the merchant at a fixed **10 💔 = 1 ◈ SYN**. Every heart you pick up (and every mob drop) goes into your heart bank (`bank`).
@@ -226,7 +229,7 @@ three.js r160 is self-hosted under `vendor/three/` (no CDN). The import map in `
 
 ## Cache busting (lilsynn.com sits behind Cloudflare)
 
-Cloudflare caches `.js` / `.css` for up to 4 hours, so players could get a new `index.html` with old code (that's what broke the pause **MAIN MENU** button on 2026-12-01). Every classic file is loaded with a `?v=` version tag (`index.html` → `main.js` / `game.css`, every `import` between modules, and `story.json`). **When you change any classic file, bump the tag everywhere** (one find-and-replace of the old tag, e.g. `20261201q`).
+Cloudflare caches `.js` / `.css` for up to 4 hours, so players could get a new `index.html` with old code (that's what broke the pause **MAIN MENU** button on 2026-12-01). Every classic file is loaded with a `?v=` version tag (`index.html` → `main.js` / `game.css`, every `import` between modules, and `story.json`). **When you change any classic file, bump the tag everywhere** (one find-and-replace of the old tag, e.g. `20261201r`).
 
 ## 📋 Older plan (2026-12-01)
 
