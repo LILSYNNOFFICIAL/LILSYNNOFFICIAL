@@ -1,3 +1,5 @@
+import { Color as THREE_Color, Material } from 'three';
+const DEFAULT_OBC = Material.prototype.onBeforeCompile;
 // Shared shader effects. FX.time is advanced by main.js every frame.
 // waterize(mat): animated ripple normals (world-space, three layered waves) + a gentle emissive shimmer on any
 // MeshStandardMaterial liquid (streams, pools, lava, tar, data streams). Cheap: a few sin/cos per pixel, no textures.
@@ -17,4 +19,24 @@ export function waterize(mat, strength = 0.14) {
   };
   mat.customProgramCacheKey = () => 'lsbh-water';
   return mat;
+}
+// rimify(root, color, strength): subtle fresnel rim (view-space, added to emissive) on every opaque MeshStandardMaterial
+// under root that has no shader hook yet. Characters only, MEDIUM+ (main.js). Colour/shape of the looks are unchanged;
+// it only lifts silhouettes off dark backgrounds. One shared uniform pair per call; materials are tagged so it runs once.
+export function rimify(root, color = 0xffffff, strength = 0.3) {
+  const uCol = { value: new THREE_Color(color) }, uStr = { value: strength };
+  root.traverse((o) => {
+    const mats = o.isMesh ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+    for (const m of mats) {
+      if (!m || !m.isMeshStandardMaterial || m.transparent || m.onBeforeCompile !== DEFAULT_OBC || m.userData.rim) continue;
+      m.userData.rim = true;
+      m.onBeforeCompile = (sh) => {
+        sh.uniforms.uRimCol = uCol; sh.uniforms.uRimStr = uStr;
+        sh.fragmentShader = 'uniform vec3 uRimCol; uniform float uRimStr;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+  { float rimF = 1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0); totalEmissiveRadiance += uRimCol * (rimF * rimF * rimF * uRimStr); }`);
+      };
+      m.customProgramCacheKey = () => 'lsbh-rim'; m.needsUpdate = true;
+    }
+  });
+  return { color: uCol, strength: uStr };
 }
