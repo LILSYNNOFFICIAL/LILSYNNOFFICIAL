@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="/site.webmanifest"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
-<title>LIL SYNN: Road To Her | Coming Soon</title>
-<meta name="description" content="Road To Her, a 3D fantasy adventure powered by LIL SYNN's music. Meet LIL SYNN, the girl in the yellow dress, Shadow Man and the cat. Coming soon from Synova Media.">
+<title>LIL SYNN Games | Broken Hearts &amp; Road To Her</title>
+<meta name="description" content="LIL SYNN Games, a Synova Media company. Play Broken Hearts, a 3D adventure RPG with nine worlds, 369 levels, bosses, cards, gear and side quests. Road To Her: story coming soon.">
 <link rel="canonical" href="https://lilsynn.com/game/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="LIL SYNN">
-<meta property="og:title" content="LIL SYNN: Road To Her | Coming Soon">
-<meta property="og:description" content="Destiny is written in shadow. Love is the only light. A Synova Media game, coming soon.">
+<meta property="og:title" content="LIL SYNN Games | Broken Hearts &amp; Road To Her">
+<meta property="og:description" content="Play LIL SYNN: Broken Hearts now. Nine worlds, 369 levels, one love story. Road To Her: story coming soon.">
 <meta property="og:url" content="https://lilsynn.com/game/">
 <meta property="og:image" content="https://lilsynn.com/assets/img/og/road-to-her.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -51,6 +51,43 @@
 .lore-rail a span,.lore-rail a.active span{opacity:0!important}.lore-rail a:hover span,.lore-rail a:focus-visible span{opacity:1!important}
 .sm-break.right img{right:2vw}
 @media(max-width:700px){.scene.story .scene-bg img{object-position:62% 35%}.sm-break{display:none}}
+.lsg-logo{display:block;width:clamp(96px,14vw,150px);height:auto;margin:0 auto 6px;filter:drop-shadow(0 0 24px rgba(255,0,143,.45))}
+.story-tabs{position:sticky;top:64px;z-index:20;display:flex;gap:0;max-width:640px;margin:46px auto 0;border:1px solid rgba(255,0,143,.55);background:rgba(2,2,4,.88);backdrop-filter:blur(8px)}
+.story-tabs button{flex:1;min-height:52px;padding:12px 10px;border:0;background:transparent;color:#bbb;font:700 12px Orbitron,sans-serif;letter-spacing:.16em;text-transform:uppercase;cursor:pointer;transition:.2s}
+.story-tabs button+button{border-left:1px solid rgba(255,0,143,.35)}
+.story-tabs button[aria-selected=true]{background:linear-gradient(180deg,rgba(255,0,143,.42),rgba(255,79,216,.18));color:#fff;box-shadow:inset 0 -2px 0 var(--hot)}
+.story-tabs button:focus-visible{outline:2px solid var(--hot);outline-offset:-4px}
+#broken-hearts .lore-section,.rth-intro{width:min(1120px,90vw);margin-left:auto;margin-right:auto}.story-tabs{width:min(640px,92vw)}.story-panel:focus{outline:none}.story-panel[hidden]{display:none!important}
+body.tab-bh .lore-rail{display:none}
+.lead{max-width:820px;color:#cfcfd6!important;font-size:17px!important;line-height:1.65!important}
+.bh-intro,.rth-intro{text-align:center}.bh-intro .lead,.rth-intro .lead{margin:0 auto}
+.stat-row{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;max-width:860px;margin:30px auto 0}
+.stat-row div{padding:16px 8px;border:1px solid rgba(255,79,216,.28);background:rgba(255,0,143,.05)}
+.stat-row b{display:block;font:800 clamp(24px,3.4vw,36px) Orbitron,sans-serif;color:#fff;text-shadow:0 0 18px rgba(255,0,143,.6)}
+.stat-row small{color:var(--hot);font:700 9px Orbitron,sans-serif;letter-spacing:.18em;text-transform:uppercase}
+.split{display:grid;grid-template-columns:1.1fr 1fr;gap:28px;align-items:center;margin-top:18px}
+.two-shots{grid-template-columns:1fr 1fr;align-items:start;max-width:760px;margin:26px auto 0}
+.shot{margin:0}.shot img{display:block;width:100%;height:auto;border:1px solid rgba(255,79,216,.3);box-shadow:0 0 34px rgba(255,0,143,.16)}
+.shot figcaption{margin-top:7px;font:700 9px Orbitron,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#888}
+.worlds{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:24px 0 30px}
+.worlds div{padding:14px 16px;border:1px solid rgba(255,255,255,.1);background:linear-gradient(135deg,rgba(255,0,143,.08),rgba(255,255,255,.02))}
+.worlds i{font:800 10px Orbitron,sans-serif;color:var(--hot);font-style:normal;letter-spacing:.2em}
+.worlds b{display:block;color:#fff;font:700 14px Orbitron,sans-serif;margin:4px 0 3px}.worlds span{color:#aaa;font-size:14px}
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:24px}
+.features div{padding:18px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.025);transition:.2s}
+.features div:hover{border-color:rgba(255,0,143,.5);background:rgba(255,0,143,.06)}
+.features b{display:block;color:#fff;font:700 13px Orbitron,sans-serif;letter-spacing:.02em}
+.features p{margin:8px 0 0!important;font-size:14.5px!important;line-height:1.55!important}
+.store-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:22px 0}
+.store-grid div{padding:16px 12px;text-align:center;border:1px solid rgba(255,79,216,.3);background:rgba(255,0,143,.06)}
+.store-grid b{display:block;color:#fff;font:700 13px Orbitron,sans-serif}.store-grid small{color:#aaa;font-size:13px}
+.deal{display:flex;align-items:center;gap:18px;padding:20px 22px;margin:8px 0 18px;border:1px solid var(--pink);background:linear-gradient(90deg,rgba(255,0,143,.28),rgba(255,79,216,.06));box-shadow:0 0 40px rgba(255,0,143,.2)}
+.deal .badge{flex:none;padding:10px 12px;background:var(--pink);color:#fff;font:800 14px Orbitron,sans-serif;letter-spacing:.06em}
+.deal b{display:block;color:#fff;font:700 clamp(15px,2.2vw,20px) Orbitron,sans-serif}.deal small{color:#ddd;font-size:15px}
+.fine li{font-size:15px}
+.bh-cta{text-align:center}.bh-cta p{margin:0}
+@media(max-width:800px){.split,.two-shots{grid-template-columns:1fr}.features{grid-template-columns:1fr 1fr}.store-grid{grid-template-columns:1fr 1fr}.worlds{grid-template-columns:1fr 1fr}.stat-row{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:520px){.features,.worlds{grid-template-columns:1fr}.story-tabs{top:56px}.story-tabs button{font-size:11px;letter-spacing:.1em}.deal{flex-direction:column;align-items:flex-start}}
 </style>
 <noscript><style>.reveal,.sm-break img{opacity:1!important;transform:none!important}</style></noscript>
 </head>
@@ -59,18 +96,141 @@
 <nav class="lore-rail" aria-label="Game chapters"><div class="rail-fill"></div><a href="#ch-01" aria-label="01 The Meadow"><span>01 THE MEADOW</span></a><a href="#ch-02" aria-label="02 The Portal"><span>02 THE PORTAL</span></a><a href="#ch-03" aria-label="03 The Road"><span>03 THE ROAD</span></a><a href="#ch-04" aria-label="04 Lil Synn"><span>04 LIL SYNN</span></a><a href="#ch-05" aria-label="05 The Girl"><span>05 THE GIRL</span></a><a href="#ch-06" aria-label="06 Shadow Man"><span>06 SHADOW MAN</span></a><a href="#ch-07" aria-label="07 The Cat"><span>07 THE CAT</span></a><a href="#ch-08" aria-label="08 Destiny"><span>08 DESTINY</span></a></nav>
 <main class="lore-page" id="main-content">
 <header class="lore-hero" id="game-top"><div class="hero-cosmos" aria-hidden="true"></div><div class="hero-nebula" aria-hidden="true"></div><div class="hero-ring" aria-hidden="true"></div>
-<div class="eyebrow">A SYNOVA MEDIA GAME / COMING SOON</div>
-<h1>ROAD TO <span>HER</span></h1>
-<p class="subtitle">Destiny is written in shadow. Love is the only light.</p>
-<p class="subtitle soon">A 3D fantasy adventure powered by LIL SYNN's music. Nine realms. 369 levels. One song to follow.</p>
+<img class="lsg-logo" src="/assets/img/lsg/lsg-front.webp" alt="LIL SYNN GAMES" width="150" height="150" decoding="async">
+<div class="eyebrow">A SYNOVA MEDIA COMPANY</div>
+<h1>LIL SYNN <span>GAMES</span></h1>
+<p class="subtitle">Two stories. One neon world. Destiny is written in shadow. Love is the only light.</p>
+<p class="subtitle soon">Broken Hearts is playable now. Road To Her: story coming soon.</p>
 <div class="hero-btns"><a class="gbtn" href="/#signal">Get notified</a><a class="gbtn alt" href="/game/classic/">Play the classic Broken Hearts</a></div>
 <div class="scroll-cue" aria-hidden="true">Scroll the story</div></header>
+<div class="story-tabs" role="tablist" aria-label="Choose a story">
+<button type="button" role="tab" id="tab-bh" aria-controls="broken-hearts" aria-selected="true">Broken Hearts</button>
+<button type="button" role="tab" id="tab-rth" aria-controls="road-to-her" aria-selected="false" tabindex="-1">Road To Her</button>
+</div>
+<div class="story-panel" id="broken-hearts" role="tabpanel" aria-labelledby="tab-bh" tabindex="-1">
+
+<section class="lore-section bh-intro">
+<div class="eyebrow">STORY 01 / PLAYABLE NOW IN YOUR BROWSER</div>
+<h2>LIL SYNN: <span>BROKEN HEARTS</span></h2>
+<p class="lead">A third-person 3D adventure RPG set in LIL SYNN's neon world. Think <strong>Final Fantasy meets Grand Fantasia meets Tomb Raider</strong>: wide landscapes to explore, mobs to fight, NPCs, secrets, merchants, bosses and cinematic cutscenes. It's not a platformer. It's a whole world, and a love story about one hard lesson: <strong>be kind and patient with others, and most of all with yourself.</strong></p>
+<div class="stat-row"><div><b>9</b><small>worlds</small></div><div><b>369</b><small>levels + training</small></div><div><b>9</b><small>world bosses</small></div><div><b>26</b><small>memories to find</small></div><div><b>36</b><small>side quests</small></div></div>
+</section>
+
+<section class="lore-section bh-block">
+<div class="section-number">01 / THE STORY</div>
+<h2>One sentence <span>broke everything</span></h2>
+<div class="split">
+<div>
+<p>Morning in a big wooden house in the meadow. At breakfast, <strong>the Girl in the Yellow Dress</strong> gives LIL SYNN a small box: a <strong>golden cross on a chain</strong>. He puts it on and heads to his music studio to work.</p>
+<p>Later she walks in and asks to hear the sunrise song. She just wants to be part of it. He snaps. And then he says it: <em>"That's why you're stupid!"</em></p>
+<p>She runs out of the house crying, <strong>dropping broken hearts</strong> with every step. The studio lights dim, and <strong>Shadow Man</strong> rises out of the floor: red eyes, a fedora with a neon feather, a giant fountain pen and a book that says LYRICS.</p>
+</div>
+<figure class="shot"><img src="/game/img/bh/bh-cast.webp" alt="Shadow Man, LIL SYNN, the black Maine Coon cat and the Girl in the Yellow Dress in the meadow" loading="lazy" decoding="async" width="800" height="450"><figcaption>Shadow Man, LIL SYNN, the cat and the Girl · in-development build</figcaption></figure>
+</div>
+<div class="quote">"There's a lesson to be learned from hurting someone. You must become kind and patient with others, and most importantly, yourself. I must train you if you want to win her heart back."</div>
+<h3>Training, a yellow bow, and a magical duck</h3>
+<p>Shadow Man hands LIL SYNN a <strong>yellow bow</strong>, the only thing that can calm her. He gives it to her gently: <em>"I'm sorry. I didn't mean it."</em> She stays close, and training begins at home, with Shadow Man teaching and LIL SYNN's black Maine Coon cat helping.</p>
+<p>Near the end of training a <strong>glowing, magical duck</strong> waddles out by the old portal stones. She laughs for the first time since the fight and chases it. The bow slips from her hair, her touch <strong>activates the portal</strong>, and she falls through. It snaps shut.</p>
+<p>LIL SYNN gets there too late and starts crying all over again. He picks up the yellow bow and steps through after her, and <strong>his broken hearts scatter through every level of every world</strong>.</p>
+<div class="quote">"Nine worlds. Three hundred and sixty-nine steps. Every piece of your broken heart is out there. Gather them all, or you won't be whole enough to face what waits at the end."</div>
+</section>
+
+<section class="lore-section bh-block">
+<div class="section-number">02 / THE NINE WORLDS</div>
+<h2>369 levels. <span>Nine lessons.</span></h2>
+<p>Every world has 41 levels and every 41st level is a boss: Shadow Man, wearing a piece of LIL SYNN himself. A teacher in a scary form. Each fight is in an open arena with telegraphed attacks: shadow orbs, feather fans, shock rings, shadow hands, sweeping beams, shadow rain and charges. Read the ground, dodge, and strike when he staggers.</p>
+<div class="worlds">
+<div><i>01</i><b>Neon Playground</b><span>Boss: Fear</span></div>
+<div><i>02</i><b>Graffiti Alley</b><span>Boss: Pride</span></div>
+<div><i>03</i><b>Sunrise Rooftops</b><span>Boss: Impatience</span></div>
+<div><i>04</i><b>Sunset City</b><span>Boss: The Crowd</span></div>
+<div><i>05</i><b>Rainy Neon Street</b><span>Boss: Anger</span></div>
+<div><i>06</i><b>Underground Relics</b><span>Boss: Shame</span></div>
+<div><i>07</i><b>Archive Vault</b><span>Boss: The Record</span></div>
+<div><i>08</i><b>Nebula Path</b><span>Boss: The Void</span></div>
+<div><i>09</i><b>Cosmic Portal</b><span>Boss: The Mirror</span></div>
+</div>
+<div class="split">
+<figure class="shot"><img src="/game/img/bh/bh-world.webp" alt="LIL SYNN and the cat on a neon path under a starry sky in the Neon Playground" loading="lazy" decoding="async" width="800" height="450"><figcaption>Neon Playground · in-development build</figcaption></figure>
+<div>
+<h3>Memories</h3>
+<p>Golden picture frames hide the couple's backstory: 8 inside the house and 18 across the worlds. Find one and a short scene plays; reread them any time in your journal.</p>
+<h3>The end of the road</h3>
+<p>At the heart of the portal waits the <strong>Purple Dragon</strong>. And after it, the hardest fight in the game: <strong>LIL SYNN himself</strong>, him at his worst, mirroring every move. You won't win by hitting harder. You'll need every broken heart you gathered, and everything Shadow Man taught you.</p>
+<h3>A secret, reversed story</h3>
+<p>A hidden code unlocks <strong>the Girl in the Yellow Dress</strong> as a playable mage. Same journey, roles reversed, and the only time you'll ever see LIL SYNN's eyes.</p>
+</div>
+</div>
+</section>
+
+<section class="lore-section bh-block">
+<div class="section-number">03 / WHAT YOU CAN DO</div>
+<h2>A real <span>RPG</span></h2>
+<div class="features">
+<div><b>⚔️ Card hotbar combat</b><p>An 8-slot attack bar: drag cards on, fire with 1-8, tap or gamepad. Chain Strikes into combos like <em>Triple Verse</em> and <em>Encore</em>, and hit on the beat of the song for bonus damage.</p></div>
+<div><b>🂠 Collect cards</b><p>Shockwave, Bass Drop, Healing Note, Speed Tempo, Kind Word, Patience and more, plus a unique loot card from every world boss.</p></div>
+<div><b>🎤 Weapons &amp; upgrades</b><p>LIL SYNN's line: Pink Mic, Melody Blade, Bass Hammer, Star Wand. Hers: Heart Bow, Moon Staff, Star Orb. Upgrade weapons to Lv 10 and the Neon Hoodie for block chance and extra hearts.</p></div>
+<div><b>✦ Level up</b><p>Earn XP from mobs, chests, memories and side quests. Every adventurer level adds damage and SYN.</p></div>
+<div><b>🎒 Backpack &amp; journal</b><p>Track hearts, SYN, potions, keys, weapons, cards and cat tokens. The journal holds your quests, memories, chests and backpack.</p></div>
+<div><b>◈ SYN &amp; merchants</b><p>Trade broken hearts for SYN with the hooded merchant near the start of every level, then buy potions, cards, weapons and armor.</p></div>
+<div><b>🗝️ Explore</b><p>Hidden chests in alcoves, vaults and camps. Landmark obelisks that reveal a level's chests. Letters, levers, statues, books and secret doors.</p></div>
+<div><b>❗ NPCs &amp; side quests</b><p>Travelers with a gold ! in every world: find keepsakes, hunt shadows, clear mob camps. Rewards include SYN, potions, XP and new cards.</p></div>
+<div><b>🐾 The cat</b><p>Your cat fetches hearts and hisses at mobs. Cat missions earn tokens for max hearts, trails, Cat Dash and cat cosmetics.</p></div>
+<div><b>🏃 Move your way</b><p>Walk, run, dash, jump and climb across broad landscapes. Out of options? Headbutt.</p></div>
+<div><b>🎥 Action camera</b><p>A follow camera that steers around walls, frames boss fights, and lets you set sensitivity and invert Y.</p></div>
+<div><b>☁️ Cloud saves</b><p>Sign in and your progress follows you across devices. Play on desktop, phone or gamepad, with graphics presets from LOW to ULTRA.</p></div>
+</div>
+<div class="split two-shots">
+<figure class="shot"><img src="/game/img/bh/bh-cards.webp" alt="Cards and Gear menu showing weapon, armor, SYN and the hotbar" loading="lazy" decoding="async" width="440" height="560"><figcaption>Cards &amp; Gear · in-development build</figcaption></figure>
+<figure class="shot"><img src="/game/img/bh/bh-merchant.webp" alt="The merchant's trade menu: broken hearts for SYN" loading="lazy" decoding="async" width="440" height="400"><figcaption>The merchant · in-development build</figcaption></figure>
+</div>
+</section>
+
+<section class="lore-section bh-block store">
+<div class="section-number">04 / THE STORE · COMING SOON</div>
+<h2>Gear up. <span>Stand out.</span></h2>
+<p>The Broken Hearts store is on the way, in the game and on the web. Stock up on SYN and spend it on the good stuff:</p>
+<div class="store-grid">
+<div><b>◈ SYN packs</b><small>the game's currency</small></div>
+<div><b>🐎 Fast mounts</b><small>outrun anything</small></div>
+<div><b>🔥 Attack mounts</b><small>ride and fight</small></div>
+<div><b>🗡️ Weapons</b><small>premium lines</small></div>
+<div><b>🧥 Clothing</b><small>pieces &amp; outfits</small></div>
+<div><b>🕶️ Sunglasses</b><small>new looks</small></div>
+<div><b>💍 Accessories</b><small>with perks</small></div>
+<div><b>🧪 Items</b><small>potions, keys, boosts</small></div>
+</div>
+<div class="deal"><span class="badge">40% OFF</span><div><b>Launch deal: $100 = 100,000 SYN</b><small>Enough for a fast mount or a full outfit.</small></div></div>
+<ul class="fine">
+<li><strong>Your look, everywhere.</strong> Equipped clothing, sunglasses and accessories show in the world and in cutscenes. One tap brings back the classic look.</li>
+<li><strong>Fair play.</strong> Broken Hearts is fully beatable without buying anything. Combat gear can also be earned in play; money is just the fast route.</li>
+<li><strong>All sales are final.</strong> See the <a class="links-inline" href="/terms.html#game-store">store terms</a>.</li>
+</ul>
+</section>
+
+<section class="lore-section bh-cta">
+<h2>Her heart is <span>out there</span></h2>
+<p>Pick up the first piece.</p>
+<div class="hero-btns"><a class="gbtn" href="/game/classic/">Play Broken Hearts</a></div>
+</section>
+</div>
+
+<div class="story-panel" id="road-to-her" role="tabpanel" aria-labelledby="tab-rth" tabindex="-1" hidden>
+<section class="lore-section rth-intro"><div class="eyebrow">STORY 02 / STORY COMING SOON</div><h2>ROAD TO <span>HER</span></h2><p class="lead">A 3D fantasy adventure powered by LIL SYNN's music. The full story is coming soon. Here's the first look at the world and its cast.</p></section>
 <section class="lore-section scene story" id="ch-01" aria-labelledby="ch-01-t"><div class="scene-bg"><img data-src="/assets/images/lore/neon-playground.webp" alt="LIL SYNN near the girl in the yellow dress at sunset" decoding="async" width="1376" height="768"></div><div class="scene-veil"></div><div class="panel reveal"><div class="section-number">01 / THE ENCHANTED MEADOW</div><h2 id="ch-01-t">Where it <span>Begins</span></h2><p>It begins in an enchanted meadow, where <strong>LIL SYNN</strong> lives in peace beside a mysterious <strong>girl in a yellow dress</strong> and his fluffy black <strong>cat</strong>.</p><p>Beneath the beauty sleeps an ancient power. LIL SYNN is about to learn that music is more than sound.</p><div class="quote">Music is magic. Through his microphone, the hearts left behind by fallen enemies become pink energy for every musical attack.</div></div></section><div class="sm-break right peek" aria-hidden="true"><img src="/assets/images/lore/shadowman-peek.webp" alt="" loading="lazy" decoding="async"></div><section class="lore-section scene story" id="ch-02" aria-labelledby="ch-02-t"><div class="scene-bg"><img data-src="/assets/img/game-teaser/intro.webp" alt="Shadow Man carries the girl in the yellow dress away as LIL SYNN reaches after them" decoding="async" width="1100" height="614"></div><div class="scene-veil"></div><div class="panel reveal"><div class="section-number">02 / THE PORTAL</div><h2 id="ch-02-t">Shadow Man <span>Took Her</span></h2><p>Then a figure called <strong>Shadow Man</strong> steps out of the dark and carries the girl through an unstable portal.</p><p>There is no time to understand why. With his cat at his side, LIL SYNN does the only thing he can.</p><div class="quote">"If you want her back, follow the music."</div></div></section><section class="lore-section scene story" id="ch-03" aria-labelledby="ch-03-t"><div class="scene-bg"><img data-src="/assets/images/lore/lineage-path.webp" alt="LIL SYNN walking a glowing path across a nebula" decoding="async" width="1376" height="700"></div><div class="scene-veil"></div><div class="panel reveal"><div class="section-number">03 / THE ROAD</div><h2 id="ch-03-t">Nine <span>Realms</span></h2><p>The trail runs through enchanted forests, ancient kingdoms, underwater cities, floating islands, corrupted cities, forgotten realms and the far reaches of space.</p><p>Every challenge Shadow Man leaves behind asks the same question: how brave, how strong, and how kind can you be?</p><div class="quote">Somewhere at the end of it all waits a mystery as old as musical magic itself, and a magnificent Purple Dragon.</div></div></section><section class="lore-section scene cast" id="ch-04" aria-labelledby="ch-04-t"><div class="panel wide reveal"><div class="section-number">04 / THE HERO</div><h2 id="ch-04-t">LIL <span>SYNN</span></h2><p>Hooded, masked and crowned. LIL SYNN never shows his face; the glow of his pink galaxy aviators and the gold crown on his chain say everything.</p><p>His weapon is his voice. His microphone turns hearts into pink magic.</p><div class="turn"><figure><button class="zoom" data-full="/game/img/art/lil-synn-front.webp" aria-label="Enlarge LIL SYNN front view"><img src="/game/img/art/lil-synn-front.webp" alt="LIL SYNN front view" loading="lazy" decoding="async"></button><figcaption>Front</figcaption></figure><figure><button class="zoom" data-full="/game/img/art/lil-synn-side.webp" aria-label="Enlarge LIL SYNN side view"><img src="/game/img/art/lil-synn-side.webp" alt="LIL SYNN side view" loading="lazy" decoding="async"></button><figcaption>Side</figcaption></figure><figure><button class="zoom" data-full="/game/img/art/lil-synn-back.webp" aria-label="Enlarge LIL SYNN back view"><img src="/game/img/art/lil-synn-back.webp" alt="LIL SYNN back view" loading="lazy" decoding="async"></button><figcaption>Back</figcaption></figure><figure><button class="zoom" data-full="/game/img/art/lil-synn-tpose.webp" aria-label="Enlarge LIL SYNN T-pose"><img src="/game/img/art/lil-synn-tpose.webp" alt="LIL SYNN T-pose" loading="lazy" decoding="async"></button><figcaption>T-pose</figcaption></figure></div></div></section><section class="lore-section scene cast" id="ch-05" aria-labelledby="ch-05-t"><div class="panel wide reveal"><div class="section-number">05 / THE GIRL IN THE YELLOW DRESS</div><h2 id="ch-05-t">The <span>Girl</span></h2><p>The light in every scene she stands in. When the portal takes her, she becomes the reason for every step of the road.</p><div class="turn"><figure><button class="zoom" data-full="/game/img/art/girl-front.webp" aria-label="Enlarge The girl in the yellow dress, front view"><img src="/game/img/art/girl-front.webp" alt="The girl in the yellow dress, front view" loading="lazy" decoding="async"></button><figcaption>Front</figcaption></figure><figure><button class="zoom" data-full="/game/img/art/girl-side.webp" aria-label="Enlarge The girl in the yellow dress, side view"><img src="/game/img/art/girl-side.webp" alt="The girl in the yellow dress, side view" loading="lazy" decoding="async"></button><figcaption>Side</figcaption></figure><figure><button class="zoom" data-full="/game/img/art/girl-back.webp" aria-label="Enlarge The girl in the yellow dress, back view"><img src="/game/img/art/girl-back.webp" alt="The girl in the yellow dress, back view" loading="lazy" decoding="async"></button><figcaption>Back</figcaption></figure></div></div></section><div class="sm-break right peek" aria-hidden="true"><img src="/assets/images/lore/shadowman-peek.webp" alt="" loading="lazy" decoding="async"></div><section class="lore-section scene cast" id="ch-06" aria-labelledby="ch-06-t"><div class="panel wide reveal"><div class="section-number">06 / SHADOW MAN</div><h2 id="ch-06-t">Shadow <span>Man</span></h2><p>Red eyes, a feathered hat, a coat stitched with a golden S, and shadows that crawl off him like smoke.</p><p>He took the girl. He knows the way. And he has a plan nobody understands yet.</p><div class="quote">"Not ready yet, little star… but you will be."</div><div class="turn"><figure><button class="zoom" data-full="/game/img/art/shadow-man-front.webp" aria-label="Enlarge Shadow Man front view"><img src="/game/img/art/shadow-man-front.webp" alt="Shadow Man front view" loading="lazy" decoding="async"></button><figcaption>Front</figcaption></figure><figure><button class="zoom" data-full="/game/img/art/shadow-man-side.webp" aria-label="Enlarge Shadow Man side view"><img src="/game/img/art/shadow-man-side.webp" alt="Shadow Man side view" loading="lazy" decoding="async"></button><figcaption>Side</figcaption></figure><figure><button class="zoom" data-full="/game/img/art/shadow-man-back.webp" aria-label="Enlarge Shadow Man back view"><img src="/game/img/art/shadow-man-back.webp" alt="Shadow Man back view" loading="lazy" decoding="async"></button><figcaption>Back</figcaption></figure><figure><button class="zoom" data-full="/game/img/art/shadow-man-tpose.webp" aria-label="Enlarge Shadow Man T-pose, front"><img src="/game/img/art/shadow-man-tpose.webp" alt="Shadow Man T-pose, front" loading="lazy" decoding="async"></button><figcaption>T-pose front</figcaption></figure><figure><button class="zoom" data-full="/game/img/art/shadow-man-tpose-back.webp" aria-label="Enlarge Shadow Man T-pose, back"><img src="/game/img/art/shadow-man-tpose-back.webp" alt="Shadow Man T-pose, back" loading="lazy" decoding="async"></button><figcaption>T-pose back</figcaption></figure></div></div></section><section class="lore-section scene cast" id="ch-07" aria-labelledby="ch-07-t"><div class="panel wide reveal"><div class="section-number">07 / THE CAT</div><h2 id="ch-07-t">The <span>Cat</span></h2><p>Fluffy, black and fearless, in a hoodie, shades and a crown chain to match his best friend. He sees things in the shadows before anyone else does.</p><div class="turn"><figure><button class="zoom" data-full="/game/img/art/cat-front.webp" aria-label="Enlarge The cat sitting, front view"><img src="/game/img/art/cat-front.webp" alt="The cat sitting, front view" loading="lazy" decoding="async"></button><figcaption>Sitting</figcaption></figure><figure><button class="zoom" data-full="/game/img/art/cat-standing-front.webp" aria-label="Enlarge The cat standing, front view"><img src="/game/img/art/cat-standing-front.webp" alt="The cat standing, front view" loading="lazy" decoding="async"></button><figcaption>Standing front</figcaption></figure><figure><button class="zoom" data-full="/game/img/art/cat-standing-side.webp" aria-label="Enlarge The cat standing, side view"><img src="/game/img/art/cat-standing-side.webp" alt="The cat standing, side view" loading="lazy" decoding="async"></button><figcaption>Standing side</figcaption></figure><figure><button class="zoom" data-full="/game/img/art/cat-standing-back.webp" aria-label="Enlarge The cat standing, back view"><img src="/game/img/art/cat-standing-back.webp" alt="The cat standing, back view" loading="lazy" decoding="async"></button><figcaption>Standing back</figcaption></figure></div></div></section><section class="essence scene" id="ch-08" aria-labelledby="ch-08-t"><div class="scene-bg"><img data-src="/assets/images/lore/whole-crew.webp" data-srcset="/assets/images/lore/whole-crew-800.webp 800w, /assets/images/lore/whole-crew.webp 1600w" sizes="100vw" alt="Shadow Man, LIL SYNN, the girl in the yellow dress and the cat together at sunset" decoding="async" width="1600" height="808"></div><div class="scene-veil"></div><div class="panel wide reveal"><div class="section-number">08 / DESTINY</div><h2 id="ch-08-t">Coming <span>Soon</span></h2><p>Destiny is written in shadow. Love is the only light.</p><div class="posters"><button class="zoom" data-full="/game/img/art/road-to-her-poster.webp" aria-label="Enlarge Road To Her poster"><img src="/game/img/art/road-to-her-poster.webp" alt="Road To Her poster: LIL SYNN and his cat as the girl is pulled into a vortex and Shadow Man looms" loading="lazy" decoding="async"></button><button class="zoom" data-full="/game/img/art/destiny-poster.webp" aria-label="Enlarge Destiny poster"><img src="/game/img/art/destiny-poster.webp" alt="Road To Her Destiny poster: Shadow Man, LIL SYNN, the cat and the girl beneath a dragon" loading="lazy" decoding="async"></button></div><div class="hero-btns"><a class="gbtn" href="/#signal">Get notified</a><a class="gbtn alt" href="/lore">Read the LIL SYNN lore</a></div></div></section>
+</div>
 </main>
 <div id="lb" role="dialog" aria-label="Concept art" aria-hidden="true"><img alt=""></div>
 <script src="/site-shell.js?v=20261120-p4"></script>
 <script src="/lore-scroll.js?v=20261127-p3" defer></script>
 <script>
+(function(){var tabs=[].slice.call(document.querySelectorAll('.story-tabs [role=tab]'));
+function sel(id,focus,push){tabs.forEach(function(t){var on=t.getAttribute('aria-controls')===id;t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1;document.getElementById(t.getAttribute('aria-controls')).hidden=!on;if(on&&focus)t.focus()});
+document.body.classList.toggle('tab-bh',id==='broken-hearts');if(push&&history.replaceState)history.replaceState(null,'','#'+id);window.dispatchEvent(new Event('scroll'));window.dispatchEvent(new Event('resize'))}
+function fromHash(){var h=location.hash.slice(1);if(h==='road-to-her'||/^ch-0\d$/.test(h)){sel('road-to-her');if(h!=='road-to-her'){var el=document.getElementById(h);if(el)setTimeout(function(){el.scrollIntoView()},50)}else document.querySelector('.story-tabs').scrollIntoView()}else{sel('broken-hearts');if(h==='broken-hearts')document.querySelector('.story-tabs').scrollIntoView()}}
+tabs.forEach(function(t,i){t.addEventListener('click',function(){sel(t.getAttribute('aria-controls'),false,true)});
+t.addEventListener('keydown',function(e){var k=e.key,j=k==='ArrowRight'?i+1:k==='ArrowLeft'?i-1:k==='Home'?0:k==='End'?tabs.length-1:null;if(j===null)return;e.preventDefault();j=(j+tabs.length)%tabs.length;sel(tabs[j].getAttribute('aria-controls'),true,true)})});
+window.addEventListener('hashchange',fromHash);fromHash();})();
 (function(){var lb=document.getElementById('lb'),im=lb.querySelector('img');
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.zoom');if(b){im.src=b.dataset.full;im.alt=(b.querySelector('img')||{}).alt||'';lb.classList.add('on');lb.setAttribute('aria-hidden','false');return}if(e.target===lb||e.target===im){lb.classList.remove('on');lb.setAttribute('aria-hidden','true')}});
 document.addEventListener('keydown',function(e){if(e.key==='Escape')lb.classList.remove('on')});
