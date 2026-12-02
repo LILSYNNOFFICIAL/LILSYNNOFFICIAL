@@ -1,0 +1,28 @@
+<!doctype html><html><head><meta charset="utf-8"><title>LSBH character viewer</title>
+<style>html,body{margin:0;background:#120618;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/game/classic/vendor/three/build/three.module.js","three/addons/":"/game/classic/vendor/three/examples/jsm/"}}</script></head>
+<body><script type="module">
+// Character viewer for screenshots: ?view=front|side|back|close&q=low|high. Shows LIL SYNN, the Girl, the cat and Shadow Man in a row.
+import * as THREE from 'three';
+import * as C from '../characters.js';
+import { rimify } from '../fx.js';
+const P = new URLSearchParams(location.search), view = P.get('view') || 'front', q = P.get('q') || 'high';
+const r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(innerWidth, innerHeight); r.toneMapping = THREE.ACESFilmicToneMapping; r.outputColorSpace = THREE.SRGBColorSpace; r.shadowMap.enabled = true; document.body.appendChild(r.domElement);
+const s = new THREE.Scene(); s.background = new THREE.Color(0x1a0a26);
+s.add(new THREE.HemisphereLight(0x9a7cff, 0x1a0620, 0.9)); const d = new THREE.DirectionalLight(0xfff0f8, 2.2); d.position.set(3, 6, 5); d.castShadow = true; s.add(d);
+const k = new THREE.PointLight(0xffb0e8, 6, 8, 2); k.position.set(-2, 2.5, 3); s.add(k);
+const gr = new THREE.Mesh(new THREE.CircleGeometry(8, 40), new THREE.MeshStandardMaterial({ color: 0x2a1438, roughness: 0.9 })); gr.rotation.x = -Math.PI / 2; gr.receiveShadow = true; s.add(gr);
+if (C.setCharQuality) C.setCharQuality({ preset: q });
+const lil = C.makeLilSynn(), girl = C.makeGirl(), cat = C.makeCat(), sm = C.makeShadowMan();
+const rigs = [[lil, -1.6], [girl, -0.4], [cat, 0.6], [sm, 2.2]];
+for (const [g, x] of rigs) { g.root.position.x = x; s.add(g.root); }
+if (q !== 'low') { rimify(lil.root, 0xff8ad8, 0.32); rimify(girl.root, 0xfff0c8, 0.22); rimify(sm.root, 0x9a5aff, 0.55); }
+const yaw = { front: 0, side: Math.PI / 2, back: Math.PI, close: 0, three: 0.6 }[view] ?? 0;
+for (const [g] of rigs) g.root.rotation.y = yaw;
+const cam = new THREE.PerspectiveCamera(view === 'close' ? 22 : 35, innerWidth / innerHeight, 0.05, 100);
+if (view === 'sm') { cam.position.set(2.2, 3.3, 4.2); cam.lookAt(2.2, 2.7, 0); } else if (view === 'close') { cam.position.set(-1.6, 1.72, 1.5); cam.lookAt(-1.6, 1.62, 0); } else { cam.position.set(0.3, 1.6, 8.2); cam.lookAt(0.3, 1.25, 0); }
+{ const es = new THREE.Scene(); es.add(new THREE.Mesh(new THREE.SphereGeometry(10, 16, 8), new THREE.MeshBasicMaterial({ color: 0x3a2050, side: THREE.BackSide }))); const lp = new THREE.Mesh(new THREE.PlaneGeometry(6, 3), new THREE.MeshBasicMaterial({ color: 0xffffff })); lp.position.set(0, 6, 4); lp.lookAt(0, 0, 0); es.add(lp); const l2 = lp.clone(); l2.material = new THREE.MeshBasicMaterial({ color: 0xff7ad9 }); l2.position.set(-6, 2, 2); l2.lookAt(0, 0, 0); es.add(l2); s.environment = new THREE.PMREMGenerator(r).fromScene(es, 0.02).texture; }
+let t = 0, fr = 0; const clk = new THREE.Clock(); window.__ok = false;
+function loop() { const dt = Math.min(clk.getDelta(), 0.05); t += dt; for (const [g] of rigs) g.animate(t, dt, { mode: 'idle', speed: 0 }); r.render(s, cam); if (++fr >= 8) { window.__ok = true; return; } requestAnimationFrame(loop); }
+loop();
+</script></body></html>

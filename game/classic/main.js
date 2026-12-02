@@ -10,7 +10,7 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { FX, rimify } from './fx.js?v=20261202p';
 import { makeQuality, getPref, setPref, nextPref, qualityLabel } from './quality.js?v=20261202p';
-import { makeLilSynn, makeGirl, makeShadowMan, makeCat, makeBow, tryGLB, setLensTexture } from './characters.js?v=20261202p';
+import { makeLilSynn, makeGirl, makeShadowMan, makeCat, makeBow, tryGLB, setLensTexture, setCharQuality } from './characters.js?v=20261202p';
 import { buildLevel, makeSky, glowTexture, makeBrokenHeart } from './world.js?v=20261202p';
 import { houseVisibility } from './house.js?v=20261202p';
 import { Boss, BOSSES } from './boss.js?v=20261202p';
@@ -113,6 +113,7 @@ const story = () => STORY || { worlds: Array.from({ length: 9 }, (_, i) => ({ na
 // ---------------- characters ----------------
 // lilRig / girlRig are the two lead characters. `lil` is whoever the PLAYER controls and `girl` is the PARTNER (the one who
 // gets hurt, follows in training and waits at level 369). Normal story: lil = LIL SYNN, girl = the Girl. Girl mode swaps them.
+setCharQuality(Q); // LOW builds lighter character shells (characters.js)
 const lilRig = makeLilSynn(); scene.add(lilRig.root);
 const cat = makeCat(); scene.add(cat.root);
 const girlRig = makeGirl(); scene.add(girlRig.root);
@@ -120,7 +121,7 @@ let lil = lilRig, girl = girlRig;
 const shadow = makeShadowMan(); scene.add(shadow.root);
 if (Q.preset !== 'low') { rimify(lilRig.root, 0xff8ad8, 0.32); rimify(girlRig.root, 0xfff0c8, 0.22); rimify(shadow.root, 0x9a5aff, 0.55); } // fresnel rim light, medium+ (fx.js)
 const MODELS = BASE + 'models/';
-tryGLB(lilRig, MODELS + 'lil-synn.glb', 1.85); tryGLB(girlRig, MODELS + 'girl.glb', 1.7); tryGLB(shadow, MODELS + 'shadow-man.glb', 2.3); tryGLB(cat, MODELS + 'cat.glb', 0.7);
+void MODELS; void tryGLB; // procedural only (README rule): no GLB probes, so no 404s in the console
 
 // ---------------- audio ----------------
 const AU = { muted: localStorage.getItem('lsbh_muted') === '1', el: null, ctx: null, cur: '' };
