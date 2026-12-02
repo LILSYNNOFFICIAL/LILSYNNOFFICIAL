@@ -31,7 +31,7 @@ Jarred's "pimp out Broken Hearts" plan. Marks are kept current with each push.
 | 15. Cat helper: fetches dropped hearts, warns about nearby mobs (look unchanged) | ✅ Done |
 | 16. Song unlocks: jukebox in pause, one track per world cleared | ✅ Done |
 | 17. Gamepad support (hotbar on face + shoulder buttons) | ✅ Done |
-| 18. Star ratings ✅ Done · Road To Her teasers ✅ Done · daily challenge ✅ Done (local best; online board waits on player accounts) · cat-token cosmetic shop (effects/trails only) ⏳ Planned |
+| 18. Star ratings ✅ Done · Road To Her teasers ✅ Done · daily challenge ✅ Done (local best; online board waits on player accounts) · cat-token cosmetic shop (effects/trails only) ✅ Done |
 
 ## Training (Level 0)
 
@@ -198,8 +198,8 @@ three.js r160 is self-hosted under `vendor/three/` (no CDN). The import map in `
 
 ## Cache busting (lilsynn.com sits behind Cloudflare)
 
-Cloudflare caches `.js` / `.css` for up to 4 hours, so players could get a new `index.html` with old code (that's what broke the pause **MAIN MENU** button on 2026-12-01). Every classic file is loaded with a `?v=` version tag (`index.html` → `main.js` / `game.css`, every `import` between modules, and `story.json`). **When you change any classic file, bump the tag everywhere** (one find-and-replace of the old tag, e.g. `20261201m`).
+Cloudflare caches `.js` / `.css` for up to 4 hours, so players could get a new `index.html` with old code (that's what broke the pause **MAIN MENU** button on 2026-12-01). Every classic file is loaded with a `?v=` version tag (`index.html` → `main.js` / `game.css`, every `import` between modules, and `story.json`). **When you change any classic file, bump the tag everywhere** (one find-and-replace of the old tag, e.g. `20261201n`).
 
 ## 📋 Older plan (2026-12-01)
 
-Most of this list is now in the Overhaul 2026-12 table above (animated intro, star ratings, teasers, daily challenge, controller support are done). Still open: the **cat token shop** (cosmetics only: effects/trails, no character look changes).
+Most of this list is now in the Overhaul 2026-12 table above (animated intro, star ratings, teasers, daily challenge, controller support are done). The **cat token shop** is done too: Level Select → 🐾 Cat token shop sells dash trails (Mint, Sunset, Ice, Prism) and heart-pickup sparkles (Gold, Cyan). Effects only, no character look changes. Spent tokens are tracked in `cosmetics.spent`, so spending never re-locks the token rewards.
