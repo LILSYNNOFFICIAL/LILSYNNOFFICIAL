@@ -385,7 +385,7 @@ A three.js **r187** study guide named **THREEJS.txt**, in the root of Jarred's G
 - `bh-graphics-g` — G characters to canon 1.0, base textures/fog/grass/sky/DOF, hit FX, G2 neon UI, J1 journal button (part 1 committed `03954ee`, not yet on main).
 - `bh-graphics2` — per-world looks for the nine worlds, boss arenas, ability/pickup/portal VFX, post-processing.
 - `bh-gameplay-j` — J2 walk speed/camera damping, J3 RUN, J4 unarmed headbutt (girl mode shove, provisional), then remaining gameplay items.
-- `/game/` landing page — new story copy, one button for Broken Hearts (classic), one for Road To Her ("story coming soon"), selling plot, features, shop and items.
+- ✅ `/game/` landing page DONE (`06967e2`): LIL SYNN GAMES hero (existing PLAY button kept), story tabs BROKEN HEARTS (default; plot, features, store coming soon) / ROAD TO HER (story coming soon, existing lore + cast), deep links `#broken-hearts` / `#road-to-her`.
 **Store build (local branch `bh-shop`, not on main):** Supabase migration + Edge Functions `stripe-webhook`, `shop-buy` deployed to project `hmhyfzwxvghagmkqlquh`. Still to do: Stripe test-mode products/prices/Payment Links for all 16 tiers, webhook endpoint + `STRIPE_WEBHOOK_SECRET`, in-game store UI and `/game/shop` page (after graphics merge), test purchase.
 **Open decisions (Jarred):** $100 40%-off deal end date; build Stripe products in test mode first; girl-mode headbutt (shove vs hair flip); RUN vs dash key and melee key (Q or G); camera spec (HANDOFF 00); shared SYN across games or per game; keep "except where the law requires otherwise" in the no-refunds line.
 
