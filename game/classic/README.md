@@ -7,12 +7,12 @@ Jarred's "pimp out Broken Hearts" plan. Marks are kept current with each push.
 | Item | Status |
 |---|---|
 | Random music: random song each level start and on song end (tracks.json, fallback playlist); boss track kept | ✅ Done |
-| Story arc in `story.json`: Shadow Man took the girl, LIL SYNN chases her through 9 worlds, she is saved only at level 369 | ⏳ Planned |
-| Cutscene system: letterbox, camera moves, speaker + typed text, tap/Space to advance, SKIP. Intro on first PLAY, world openers, boss intros, final rescue | ⏳ Planned |
-| Girl removed from level 1 (no cage); she appears only in training (follows LIL SYNN) and in the final rescue | ⏳ Planned |
-| Girl follows LIL SYNN in training (like the cat) | ⏳ Planned |
+| Story arc in `story.json`: Shadow Man took the girl, LIL SYNN chases her through 9 worlds, she is saved only at level 369 | ✅ Done |
+| Cutscene system: letterbox, camera moves, speaker + typed text, tap/Space to advance, SKIP. Intro on first PLAY, world openers, boss intros, final rescue | ✅ Done |
+| Girl removed from level 1 (no cage); she appears only in training (follows LIL SYNN) and in the final rescue | ✅ Done |
+| Girl follows LIL SYNN in training (like the cat) | ✅ Done |
 | Mobs: shadow blob, wisp-bat, brute (procedural, theme colors), AI, HP bars, hit flash, death burst, drop broken hearts, scale with difficulty | ⏳ Planned |
-| Bosses: one per world (existing Boss system) with cutscene intros | ⏳ Planned |
+| Bosses: one per world (existing Boss system) with cutscene intros | ✅ Done |
 | Weapons (Pink Mic, Melody Blade, Bass Hammer, Star Wand) levels 1-10 | ⏳ Planned |
 | Armor levels 1-10 (max HP / defense) | ⏳ Planned |
 | SYN coin (broken hearts → SYN at a fixed rate) and a Merchant NPC with a shop | ⏳ Planned |
@@ -21,6 +21,17 @@ Jarred's "pimp out Broken Hearts" plan. Marks are kept current with each push.
 | Shadow Man teaches everything in training: movement, hotbar + slotting a card, attack, AoE, a mob fight, trading hearts for SYN, buying/upgrading/equipping gear, portal | ⏳ Planned |
 | Exploration: wider areas, side paths, treasure chests (SYN/items), more set dressing, landmarks, fog/light variety | ⏳ Planned |
 | Polish: damage numbers, level-up popups, equipment panel in pause | ⏳ Planned |
+| 8. Heal/buff cards: Healing Note, Shield Chorus, Speed Tempo | ⏳ Planned |
+| 9. Auto-target / lock-on (Tab on desktop, tap a mob on mobile) | ⏳ Planned |
+| 10. Combo chains: set card orders trigger a bonus hit | ⏳ Planned |
+| 11. Beat-timed attacks: bonus when a hit lands near the track's beat | ⏳ Planned |
+| 12. Checkpoint heart shrines mid-level | ⏳ Planned |
+| 13. Mini-map + quest arrow | ⏳ Planned |
+| 14. Boss loot: each boss drops a unique card | ⏳ Planned |
+| 15. Cat helper: fetches dropped hearts, warns about nearby mobs (look unchanged) | ⏳ Planned |
+| 16. Song unlocks: jukebox in pause, one track per world cleared | ⏳ Planned |
+| 17. Gamepad support (hotbar on face + shoulder buttons) | ⏳ Planned |
+| 18. Star ratings, cat-token cosmetic shop (effects/trails only), Road To Her teasers, daily challenge | ⏳ Planned |
 
 ## Training (Level 0)
 
@@ -84,6 +95,18 @@ The ending screen then shows: "Something waits for you at the start of Road To H
 
 The key is **not** written if any of these are true: ROSIE or BOSS MASTER was ever used, a gameplay cheat is on (GOD MODE, INFINITE HEARTS, SHADOW MAN, CELLO, LIL SYNN), or the URL has `?dev=1` or `?level=`.
 
+## Story and cutscenes
+
+`story.json` → `arc` is the general story: one night in the Neon Playground Shadow Man takes the Girl in the Yellow Dress; LIL SYNN chases him through all nine worlds, and she is only found at the very end, in the cage at the heart of the Cosmic Portal (level 369).
+
+`cutscene.js` is the reusable in-engine cutscene system: letterbox bars, camera moves (each shot frames a point and drifts), speaker name + typed text. **Tap / click / Space / Enter / J** advances (first press finishes the typing), **SKIP ▶▶** or **Esc** skips the whole scene. The HUD hides while a scene plays. Scenes:
+- `introScene`: plays on the first PLAY (save flag `introSeen`), before the training offer. Shadow Man appears in the playground and takes her.
+- `worlds[i].scene`: a short scene the first time you start each world's first level (save list `scenesSeen`).
+- Boss intros: boss name + `preBoss` line, LIL SYNN's answer, then `bossTaunt` (camera cuts between them).
+- Final rescue (level 369): `finale` lines, then the `reveal` lines, then the ending screen.
+
+The girl is **not** in level 1 or any world-boss arena any more (no cage). She appears only in training, where she follows LIL SYNN (opposite side from the cat), and in the final rescue at level 369.
+
 ## Music (shuffle)
 
 Every level start picks a **random** song, and when a song ends another random one plays. Songs come from `/game/audio/tracks.json` (written by `.github/workflows/sync-music.yml` from the Drive music folder into `game/audio/music/`; entries with `"rotation": false` are skipped). If that manifest is missing or empty, the built-in `PLAYLIST` in `main.js` is used. Boss fights keep the boss track (it loops). N / ] and B / [ (or the ◀ ▶ buttons in pause) still step next/back; a manual pick holds until the next level starts.
@@ -102,7 +125,7 @@ three.js r160 is self-hosted under `vendor/three/` (no CDN). The import map in `
 
 ## Cache busting (lilsynn.com sits behind Cloudflare)
 
-Cloudflare caches `.js` / `.css` for up to 4 hours, so players could get a new `index.html` with old code (that's what broke the pause **MAIN MENU** button on 2026-12-01). Every classic file is loaded with a `?v=` version tag (`index.html` → `main.js` / `game.css`, every `import` between modules, and `story.json`). **When you change any classic file, bump the tag everywhere** (one find-and-replace of the old tag, e.g. `20261201d`).
+Cloudflare caches `.js` / `.css` for up to 4 hours, so players could get a new `index.html` with old code (that's what broke the pause **MAIN MENU** button on 2026-12-01). Every classic file is loaded with a `?v=` version tag (`index.html` → `main.js` / `game.css`, every `import` between modules, and `story.json`). **When you change any classic file, bump the tag everywhere** (one find-and-replace of the old tag, e.g. `20261201e`).
 
 ## 📋 Planned next (Jarred, 2026-12-01) — queued, not started
 

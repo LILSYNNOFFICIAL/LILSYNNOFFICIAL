@@ -4,11 +4,12 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { makeLilSynn, makeGirl, makeShadowMan, makeCat, tryGLB, setLensTexture } from './characters.js?v=20261201d';
-import { buildLevel, makeSky, glowTexture } from './world.js?v=20261201d';
-import { Boss, BOSSES } from './boss.js?v=20261201d';
-import { THEMES, WORLD_THEMES, LEVELS_PER_WORLD, TOTAL_LEVELS, worldOf, levelInWorld, isBossLevel, themeFor } from './themes.js?v=20261201d';
-import * as SAVE from './progress.js?v=20261201d';
+import { makeLilSynn, makeGirl, makeShadowMan, makeCat, tryGLB, setLensTexture } from './characters.js?v=20261201e';
+import { buildLevel, makeSky, glowTexture } from './world.js?v=20261201e';
+import { Boss, BOSSES } from './boss.js?v=20261201e';
+import { THEMES, WORLD_THEMES, LEVELS_PER_WORLD, TOTAL_LEVELS, worldOf, levelInWorld, isBossLevel, themeFor } from './themes.js?v=20261201e';
+import * as SAVE from './progress.js?v=20261201e';
+import { makeCutscenes } from './cutscene.js?v=20261201e';
 
 const V3 = THREE.Vector3;
 const $ = (id) => document.getElementById(id);
@@ -59,7 +60,7 @@ let STORY = null;
 const assetsReady = Promise.all([
   ...[['sky', 'sky/sky_nebula_equirect_2048x1024.webp'], ['lens', 'textures/tex_galaxy_lens_512.webp'], ['asphalt', 'textures/tex_wet_asphalt_neon_1024.webp'], ['rubber', 'textures/tex_rubber_playground_1024.webp'], ['metal', 'textures/tex_painted_neon_metal_1024.webp'], ['brick', 'textures/tex_graffiti_brick_1024.webp'], ['wisp', 'sprites/sprite_static_wisp_512.png'], ['orb', 'sprites/sprite_shadow_orb_512.png']]
     .map(([k, p]) => loadTex(p).then(t => { if (t) TEX[k] = t; })),
-  fetch('/game/classic/story.json?v=20261201d').then(r => r.ok ? r.json() : null).then(j => { STORY = j; }).catch(() => {}),
+  fetch('/game/classic/story.json?v=20261201e').then(r => r.ok ? r.json() : null).then(j => { STORY = j; }).catch(() => {}),
 ]).then(() => { if (TEX.lens) setLensTexture(TEX.lens); $('loadMsg').textContent = ''; });
 const story = () => STORY || { worlds: Array.from({ length: 9 }, (_, i) => ({ name: THEMES[WORLD_THEMES[i]].name, lessons: ['…'], preBoss: '…', postBoss: '…', intro: '' })), reveal: ['TO BE CONTINUED…'], rewards: [], catMissions: { kittens: 'Find {n} lost kittens', notes: 'Collect {n} music notes', crowns: 'Find {n} hidden crowns' }, level1Encounter: { before: '…', after: '…' } };
 
@@ -254,6 +255,12 @@ if (params.get('dev') === '1') SAVEDATA.unlocked = TOTAL_LEVELS;
 const G = { state: 'title', time: 0, levelTime: 0, cine: 0, n: 1, cpIndex: -1, after: null };
 const P = { pos: new V3(0, 0, 8), vel: new V3(), r: 0.35, h: 1.8, onGround: false, ground: null, coyote: 0, jumps: 0, face: Math.PI, hp: 10, maxHp: 10, inv: 0, dashT: 0, dashCd: 0, airDash: true, dashDir: new V3(), hang: null, regrab: 0, climb: null, hearts: 0, lastSafe: new V3(0, 0, 8), knock: 0, groundY: 0 };
 let L = null, boss = null, sky = null;
+const CUT = makeCutscenes({ stage, camera, sfx, getState: () => G.state, setState: (s) => { G.state = s; } });
+const vadd = (v, x, y, z) => [v.x + x, v.y + y, v.z + z];
+// shots helper: lines [{who,text}] with a camera that frames a point from a side, drifting slowly
+function shotsAt(lines, focus, side = 1, dist = 5, h = 1.6) {
+  return lines.map((l, i) => { const a = side * (0.5 + i * 0.35); return { who: l.who, text: l.text, on: l.on, cam: { pos: vadd(focus, Math.sin(a) * dist, h + 0.4, -Math.cos(a) * dist), pos2: vadd(focus, Math.sin(a + 0.3 * side) * dist * 0.9, h + 0.6, -Math.cos(a + 0.3 * side) * dist * 0.9), look: vadd(focus, 0, 1.2, 0) } }; });
+}
 const W = { t: 0, phase: 0 };
 
 // ---------------- level loading ----------------
@@ -281,16 +288,17 @@ function loadLevel(n, opts = {}) {
   cat.root.position.set(1.5, 0, 9.5);
   $('heartCount').textContent = 0; $('heartTotal').textContent = L.hearts.length;
   $('lvlTag').textContent = n === 0 ? 'LEVEL 0 · TRAINING' : `${worldOf(n) + 1}-${levelInWorld(n)} · ${theme.name.toUpperCase()}`;
-  $('train').classList.add('hidden'); if (n === 0) trainingStart();
+  $('train').classList.add('hidden'); if (n === 0) { trainingStart(); girl.root.position.set(-1.5, 0, 9.5); girl.root.rotation.set(0, Math.PI, 0); }
   $('tCello').classList.toggle('hidden', !SAVEDATA.cheats.cello);
   $('boss').classList.add('hidden'); $('keys').textContent = '';
   updateMissionHUD();
   // girl, Shadow Man and boss
-  shadow.root.visible = !!L.arena || n === 0; girl.root.visible = !!L.arena; shadow.root.scale.setScalar(n === 0 ? 1.15 : 1.35);
+  const finalArena = !!L.arena && n === TOTAL_LEVELS;
+  shadow.root.visible = !!L.arena || n === 0; girl.root.visible = finalArena || n === 0; if (L.arena && !finalArena) L.arena.cage.visible = false; shadow.root.scale.setScalar(n === 0 ? 1.15 : 1.35);
   TR.beacon.visible = false; if (n === 0) trainingPlaceShadow(true);
   shadow.shadow && shadow.shadow.emissive.set(0x0a0016);
   if (L.arena) {
-    girl.root.position.copy(L.arena.cagePos); girl.root.rotation.set(0, 0, 0);
+    if (finalArena) { girl.root.position.copy(L.arena.cagePos); girl.root.rotation.set(0, 0, 0); }
     const cfg = n === 1 ? BOSSES.prologue : BOSSES[worldOf(n)];
     boss = new Boss(scene, shadow, cfg, L.arena, bossCtx);
     $('bossName').textContent = n === 1 ? 'SHADOW MAN' : (story().worlds[worldOf(n)].bossName || 'SHADOW MAN');
@@ -325,6 +333,7 @@ const freshSave = () => !SAVEDATA.training && SAVEDATA.unlocked <= 1 && !Object.
 $('btnPlay').onclick = () => {
   sfx('heart'); music('a');
   assetsReady.then(() => {
+    if (!SAVEDATA.introSeen) { hideCards(); playIntro(() => { SAVEDATA.introSeen = true; SAVE.save(SAVEDATA); $('btnPlay').onclick(); }); return; }
     if (freshSave()) {
       hideCards();
       storyCard('BEFORE LEVEL 1', 'TRAINING', 'SHADOW MAN', 'New here? Then let me show you how this works, before I show you how it hurts.', 'TRAIN', () => startLevel(0));
@@ -333,6 +342,35 @@ $('btnPlay').onclick = () => {
     startLevel(Math.min(SAVEDATA.last || 1, SAVEDATA.unlocked));
   });
 };
+// animated intro: the night Shadow Man took her (Level 1 backdrop)
+function playIntro(done) {
+  const S = story(); const lines = (S.introScene || []).slice(); if (!lines.length) { done(); return; }
+  const at = L.start.clone(); P.pos.copy(at); P.face = Math.PI;
+  girl.root.visible = true; girl.root.position.copy(at).add(new V3(1.3, 0, -0.6)); girl.root.rotation.set(0, -Math.PI / 2, 0);
+  shadow.root.visible = false; const smAt = at.clone().add(new V3(-2.2, 0, -4));
+  const iSm = lines.findIndex(l => l.who === 'SHADOW MAN'), iGone = lines.findIndex((l, i) => i > iSm && l.who === 'THE GIRL');
+  const shots = shotsAt(lines, at, 1, 5.5);
+  const dark = lines.findIndex(l => /lights|dark/i.test(l.text));
+  if (dark >= 0) shots[dark].on = () => { hemi.intensity *= 0.35; burst(at.clone().setY(3), 0x5a1aa8, 30, 6, 0.6, 1.2); sfx('boss'); cam.shake = 0.4; };
+  if (iSm >= 0) { shots[iSm].on = () => { shadow.root.visible = true; shadow.root.position.copy(smAt); shadow.root.scale.setScalar(1.35); shadow.root.rotation.y = Math.atan2(at.x - smAt.x, at.z - smAt.z); burst(smAt.clone().setY(1.5), 0x9a4dff, 24, 5); };
+    shots[iSm].cam = { pos: vadd(smAt, 3, 2.4, -4.5), look: vadd(smAt, 0, 1.8, 0) }; }
+  if (iGone >= 0) shots[iGone].on = () => { burst(girl.root.position.clone().setY(1.2), 0xffd23a, 26, 5); sfx('hurt'); };
+  if (iGone >= 0 && shots[iGone + 1]) shots[iGone + 1].on = () => { girl.root.visible = false; burst(smAt.clone().setY(1.5), 0x5a1aa8, 20, 4); };
+  const last = shots[shots.length - 1]; const prevOn = last.on; last.on = () => { prevOn && prevOn(); girl.root.visible = false; shadow.root.visible = false; };
+  last.cam = { pos: vadd(at, 0, 1.9, -3.2), look: vadd(at, 0, 1.5, 0), pos2: vadd(at, 0, 1.6, -2.4) };
+  music('level');
+  CUT.play(shots, () => { girl.root.visible = false; shadow.root.visible = !!L.arena; applyTheme(themeFor(1)); done(); }, { resume: 'title' });
+}
+// short scene at the first level of each world (once per save)
+function maybeWorldScene() {
+  const n = G.n; if (n < 1 || levelInWorld(n) !== 1) return; const w = worldOf(n);
+  SAVEDATA.scenesSeen = SAVEDATA.scenesSeen || []; if (SAVEDATA.scenesSeen.includes(w)) return;
+  const lines = story().worlds[w].scene; if (!lines || !lines.length) return;
+  SAVEDATA.scenesSeen.push(w); SAVE.save(SAVEDATA);
+  const shots = shotsAt(lines, P.pos.clone(), w % 2 ? -1 : 1, 6, 2.2);
+  shots[0].cam = { pos: vadd(P.pos, 0, 7, -14), pos2: vadd(P.pos, 0, 4, -8), look: vadd(P.pos, 0, 1, -2) };
+  CUT.play(shots, null, { resume: 'play' });
+}
 $('btnTrain').onclick = () => { sfx('heart'); music('a'); assetsReady.then(() => startLevel(0)); };
 $('btnStorySkip').onclick = () => { G.after = null; show('storyCard', false); SAVEDATA.training = 'skipped'; SAVE.save(SAVEDATA); startLevel(1); };
 $('codeTap').onclick = () => { if (canOpenCodes()) openCodes(); };
@@ -341,7 +379,7 @@ $('btnCodesP').onclick = () => { if (canOpenCodes()) openCodes(); };
 $('btnCodeOk').onclick = () => submitCode();
 $('btnCodeBack').onclick = () => closeCodes();
 $('btnSelect').onclick = () => openSelect();
-$('btnGo').onclick = () => { hideCards(); $('hud').classList.remove('hidden'); if (isTouch) $('touch').classList.remove('hidden'); G.state = 'play'; cam.yaw = 0; if (AU.el && AU.el.paused) AU.el.play().catch(() => {}); };
+$('btnGo').onclick = () => { hideCards(); $('hud').classList.remove('hidden'); if (isTouch) $('touch').classList.remove('hidden'); G.state = 'play'; cam.yaw = 0; if (AU.el && AU.el.paused) AU.el.play().catch(() => {}); maybeWorldScene(); };
 $('btnPause').onclick = () => togglePause();
 $('btnResume').onclick = () => togglePause(false);
 $('btnMute').onclick = () => setMuted(!AU.muted);
@@ -356,6 +394,7 @@ $('btnMainMenu').onclick = () => goMainMenu();
 // Pause → Main Menu: stop audio and gameplay, reset per-run state, rebuild the title backdrop. Reuses the one
 // renderer, scene and loop (nothing is re-created, so no duplicate listeners or canvases).
 function goMainMenu() {
+  if (CUT.active) CUT.finish(true);
   resetTrackPick();
   hideCards(); G.after = null; G.cine = 0; W.t = 0; W.phase = 0;
   keys.clear(); inp.jump = 0; inp.dash = 0; inp.stick.set(0, 0); stick.id = null; drag.id = null; $('stickKnob').style.transform = '';
@@ -637,6 +676,15 @@ function updateWorld(dt) {
   if (L.exit && G.state === 'play' && (G.n !== 0 || trainingReady()) && Math.hypot(P.pos.x - L.exit.pos.x, P.pos.z - L.exit.pos.z) < 1.8 && P.pos.y - L.exit.pos.y < 3) levelComplete();
   updateCat(dt);
 }
+function updateGirlFollow(dt) { // training only: she walks beside LIL SYNN, opposite side from the cat
+  const back = new V3(Math.sin(P.face), 0, Math.cos(P.face)).multiplyScalar(-1.9), side = new V3(Math.cos(P.face), 0, -Math.sin(P.face)).multiplyScalar(-1.1);
+  const goal = P.pos.clone().add(back).add(side); goal.y = P.groundY;
+  const gp = girl.root.position; const to = goal.clone().sub(gp).setY(0); const dist = to.length();
+  if (dist > 16) gp.copy(goal); else if (dist > 0.45) gp.addScaledVector(to.normalize(), Math.min(THREE.MathUtils.clamp(dist * 2.6, 0, 9) * dt, dist));
+  gp.y += (goal.y - gp.y) * Math.min(1, dt * 6);
+  const yaw = dist > 0.5 ? Math.atan2(to.x, to.z) : P.face; let df = yaw - girl.root.rotation.y; df = Math.atan2(Math.sin(df), Math.cos(df)); girl.root.rotation.y += df * Math.min(1, dt * 6);
+  girl.animate(G.time, dt, { mode: dist > 0.5 ? 'run' : 'idle', speed: dist > 0.5 ? Math.min(dist * 2.6, 9) : 0 });
+}
 function updateCat(dt) {
   const back = new V3(Math.sin(P.face), 0, Math.cos(P.face)).multiplyScalar(-1.5), side = new V3(Math.cos(P.face), 0, -Math.sin(P.face)).multiplyScalar(0.9);
   const goal = P.pos.clone().add(back).add(side); if (P.onGround && !P.hang) P.groundY = P.pos.y; goal.y = P.groundY;
@@ -680,9 +728,16 @@ const bossCtx = {
 function updateBossBar() { if (!boss) return; $('bossFill').style.width = (boss.hp * 100) + '%'; $('bossPhase').textContent = `PHASE ${Math.min(boss.phase + 1, boss.cfg.phases.length)} / ${boss.cfg.phases.length}`; }
 function startBoss() {
   boss.start(); G.cpIndex = Math.max(G.cpIndex, L.checkpoints.findIndex(c => c.arena));
-  G.state = 'cine'; G.cine = 2.8; $('boss').classList.remove('hidden'); updateBossBar(); music('boss'); sfx('boss'); cam.shake = 0.5;
+  $('boss').classList.remove('hidden'); updateBossBar(); music('boss'); sfx('boss'); cam.shake = 0.5;
   const S = story(); const line = G.n === 1 ? S.level1Encounter.before : S.worlds[worldOf(G.n)].preBoss;
-  toast('“' + line + '”', 3.2);
+  const name = G.n === 1 ? 'SHADOW MAN' : (S.worlds[worldOf(G.n)].bossName || 'SHADOW MAN');
+  const bp = boss.pos.clone(); const dir = P.pos.clone().sub(bp).setY(0).normalize(); const side = new V3(dir.z, 0, -dir.x);
+  const camA = bp.clone().addScaledVector(dir, 7).addScaledVector(side, 2.5), camB = P.pos.clone().addScaledVector(dir, 3.5).addScaledVector(side, -1.5);
+  const lines = [{ who: name, text: line }];
+  if (G.n === TOTAL_LEVELS) lines.push({ who: 'THE GIRL', text: 'LIL SYNN! I knew you would come!' });
+  lines.push({ who: 'LIL SYNN', text: G.n === TOTAL_LEVELS ? 'Let her go. This ends now.' : 'Where is she?' }, { who: 'SHADOW MAN', text: S.bossTaunt || 'Show me what you learned.' });
+  const shots = lines.map((l, i) => ({ ...l, cam: l.who === 'LIL SYNN' ? { pos: [camB.x, P.pos.y + 2, camB.z], look: vadd(P.pos, 0, 1.4, 0) } : l.who === 'THE GIRL' && L.arena ? { pos: vadd(L.arena.cagePos, 0, 1.5, 5), look: vadd(L.arena.cagePos, 0, 1, 0) } : { pos: [camA.x, bp.y + 2.6 + i * 0.3, camA.z], look: [bp.x, bp.y + 2.4, bp.z] } }));
+  G.state = 'play'; CUT.play(shots, null, { resume: 'play' });
 }
 
 // ---------------- endings ----------------
@@ -715,12 +770,12 @@ function updateWin(dt) {
     else { shadow.root.scale.setScalar(Math.max(0.01, 1.35 * (1 - k))); shadow.root.rotation.y += dt * (4 + W.t * 6); }
     if (Math.random() < 0.6) burst(boss.pos.clone().setY(1 + Math.random() * 3), Math.random() < 0.5 ? boss.cfg.aura : 0xffffff, 2, 3, 0.5, 0.8);
     if (W.t > 2.2) {
-      W.phase = 1; W.t = 0; $('boss').classList.add('hidden'); boss.stars.forEach(s => s.visible = false);
+      W.cut = false; W.phase = 1; W.t = 0; $('boss').classList.add('hidden'); boss.stars.forEach(s => s.visible = false);
       if (!final) {
         shadow.root.visible = false;
         const line = G.n === 1 ? S.level1Encounter.after : S.worlds[worldOf(G.n)].postBoss;
         // he takes the girl away again: the cage fades out in a burst
-        burst(A.cage.position.clone().setY(3), boss.cfg.aura, 30, 6, 0.5, 1.2); A.cage.visible = false; girl.root.visible = false;
+        burst(boss.pos.clone().setY(3), boss.cfg.aura, 30, 6, 0.5, 1.2); A.cage.visible = false; girl.root.visible = false;
         storyCard(G.n === 1 ? 'PROLOGUE' : `WORLD ${worldOf(G.n) + 1} CLEARED`, 'SHADOW MAN', 'SHADOW MAN', line, 'CONTINUE', () => levelComplete());
         W.phase = 9;
       } else { sfx('win'); burst(A.cage.position.clone().setY(3), 0xffd23a, 30, 6, 0.5, 1.2); }
@@ -737,8 +792,15 @@ function updateWin(dt) {
     girl.animate(G.time, dt, { mode: 'cheer', speed: 0 });
     if (Math.random() < 0.3) burst(girl.root.position.clone().lerp(P.pos, 0.5).setY(2.2), [0xff2fa8, 0xffd23a, 0x29e0ff][Math.floor(Math.random() * 3)], 2, 2.5, 0.4, 1);
     if (!G.after && !$('storyCard').classList.contains('show')) {
-      const lines = S.reveal; if (W.ri < lines.length - 1) { const i = W.ri++; storyCard('THE TRUTH', i === 0 ? 'SHADOW MAN' : '', i === 3 ? 'THE GIRL' : 'SHADOW MAN', lines[i], 'CONTINUE', () => {}); }
-      else { W.phase = 4; const legit = markClassicCleared(); levelComplete(); setTimeout(() => { show('complete', false); $('endSecret').classList.toggle('hidden', !legit); $('endStats').textContent = `Cat tokens: ${SAVEDATA.tokens} · Levels cleared: ${Object.keys(SAVEDATA.levels).length}/369`; show('end'); }, 1200); }
+      if (!W.cut) { W.cut = true;
+        const rv = (S.reveal || []).filter(x => !/TO BE CONTINUED/i.test(x)).map((x, k) => ({ who: /^The Girl/i.test(x) ? 'THE GIRL' : x.startsWith('"') ? 'SHADOW MAN' : 'NARRATOR', text: x }));
+        const mid = girl.root.position.clone().lerp(P.pos, 0.5);
+        const shots = shotsAt((S.finale || []).concat(rv), mid, 1, 5.5, 1.4);
+        const ish = shots.findIndex(x => x.who === 'SHADOW MAN'); if (ish >= 0) shots[ish].cam = { pos: vadd(shadow.root.position, 0, 2.4, 6), look: vadd(shadow.root.position, 0, 2, 0) };
+        CUT.play(shots, () => {
+          W.phase = 4; const legit = markClassicCleared(); levelComplete(); setTimeout(() => { show('complete', false); $('endSecret').classList.toggle('hidden', !legit); $('endStats').textContent = `Cat tokens: ${SAVEDATA.tokens} · Levels cleared: ${Object.keys(SAVEDATA.levels).length}/369`; show('end'); }, 1200);
+        }, { resume: 'win' });
+      }
     }
   }
   if (W.phase >= 2 && W.phase < 9) { lil.root.rotation.y = Math.atan2(girl.root.position.x - P.pos.x, girl.root.position.z - P.pos.z); lil.root.position.copy(P.pos); lil.root.visible = true; lil.animate(G.time, dt, { mode: W.phase >= 3 ? 'cheer' : 'idle', speed: 0 }); }
@@ -750,6 +812,7 @@ function updateWin(dt) {
 // ---------------- camera ----------------
 const tmpOff = new V3();
 function updateCamera(dt) {
+  if (G.state === 'cut' && CUT.update(dt)) { if (sky) sky.position.copy(camera.position); keyLight.position.copy(camera.position); return; }
   let tgt, dist = cam.dist, yaw = cam.yaw, pitch = cam.pitch;
   if (G.state === 'win' && boss) {
     if (W.phase === 0 || W.phase === 9) { tgt = boss.pos.clone().add(new V3(0, 2, 0)); dist = 9; }
@@ -799,6 +862,10 @@ function frame() {
     if (boss && !boss.active && L.arena && P.pos.z < L.arena.gateZ - 3) startBoss();
   } else if (G.state === 'levelcard' || G.state === 'title' || G.state === 'select') {
     lil.root.position.copy(P.pos); lil.root.rotation.y = Math.PI; lil.animate(G.time, dt, { mode: 'idle', speed: 0 }); cam.yaw = Math.sin(G.time * 0.15) * 0.6;
+  } else if (G.state === 'cut') {
+    animateLil(dt, 'idle', 0); if (shadow.root.visible && !(boss && boss.active)) shadow.animate(G.time, dt, { mode: 'idle', speed: 0 });
+    if (girl.root.visible) girl.animate(G.time, dt, { mode: G.n === TOTAL_LEVELS && W.phase >= 3 ? 'cheer' : 'idle', speed: 0 });
+    if (G.n === 0) updateGirlFollow(dt);
   } else if (G.state === 'cine') { G.cine -= dt; animateLil(dt, 'idle', 0); if (G.cine <= 0) G.state = 'play'; }
   else if (G.state === 'dead') animateLil(dt, 'hurt', 0);
   if (G.state !== 'paused') {
@@ -806,8 +873,8 @@ function frame() {
     if (G.state === 'win') updateWin(dt);
     else {
       if (G.state !== 'complete') updateWorld(dt);
-      if (boss) boss.update(dt, G.time);
-      if (L.arena && girl.root.visible) { girl.animate(G.time, dt, { mode: 'idle', speed: 0 }); girl.root.rotation.y = Math.sin(G.time * 0.5) * 0.4; girl.root.position.y = L.arena.cagePos.y + Math.sin(G.time * 1.3) * 0.03; }
+      if (boss && !(G.state === 'cut' && !boss.active)) boss.update(dt, G.time);
+      if (L.arena && girl.root.visible && G.n === TOTAL_LEVELS) { girl.animate(G.time, dt, { mode: 'idle', speed: 0 }); girl.root.rotation.y = Math.sin(G.time * 0.5) * 0.4; girl.root.position.y = L.arena.cagePos.y + Math.sin(G.time * 1.3) * 0.03; }
     }
     if (L.arena) { const b = L.arena.barrier.material; b.opacity = boss && boss.active && !boss.dead ? Math.min(0.22, b.opacity + dt * 0.2) : Math.max(0, b.opacity - dt * 0.2); }
     updateParts(dt); updateCamera(dt); adapt(dt);
@@ -856,7 +923,7 @@ function trainingStart() { TR.i = 0; TR.t = 0; TR.paused = false; TR.early = fal
 const trainingReady = () => TR.i >= TR.list.length - 1;
 function updateTraining(dt) {
   TR.t += dt; const s = TR.list[TR.i];
-  if (P.hang) TR.hung = true; if (P.climb) TR.climbed = true;
+  if (P.hang) TR.hung = true; if (P.climb) TR.climbed = true; updateGirlFollow(dt);
   if (!trainingReady() && TR.t > (s.min || 0.6) && s.done()) { TR.i++; TR.t = 0; TR.yaw0 = cam.yaw; TR.dist0 = cam.dist; sfx('gate'); trainingShow(); trainingPlaceShadow(false); }
   if (!trainingReady() && L.exit && Math.hypot(P.pos.x - L.exit.pos.x, P.pos.z - L.exit.pos.z) < 1.8 && !TR.early) { TR.early = true; toast('Not yet. Finish the lesson.', 1.6); }
   // Shadow Man watches from the side of each station
@@ -955,4 +1022,4 @@ assetsReady.then(() => {
 frame();
 
 // test / screenshot hooks (harmless in production)
-window.__LSBH = { trainingGoto: (i) => { TR.i = i; TR.t = 0; trainingShow(); trainingPlaceShadow(false); }, G, P, get B() { return boss; }, get L() { return L; }, Q, SAVE: () => SAVEDATA, startLevel, loadLevel, levelComplete, cam };
+window.__LSBH = { CUT, camera, shadow, girl, trainingGoto: (i) => { TR.i = i; TR.t = 0; trainingShow(); trainingPlaceShadow(false); }, G, P, get B() { return boss; }, get L() { return L; }, Q, SAVE: () => SAVEDATA, startLevel, loadLevel, levelComplete, cam };
