@@ -8,19 +8,20 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
-import { FX } from './fx.js?v=20261202i';
-import { makeQuality, getPref, setPref, nextPref, qualityLabel } from './quality.js?v=20261202i';
-import { makeLilSynn, makeGirl, makeShadowMan, makeCat, makeBow, tryGLB, setLensTexture } from './characters.js?v=20261202i';
-import { buildLevel, makeSky, glowTexture, makeBrokenHeart } from './world.js?v=20261202i';
-import { houseVisibility } from './house.js?v=20261202i';
-import { Boss, BOSSES } from './boss.js?v=20261202i';
-import { THEMES, WORLD_THEMES, LEVELS_PER_WORLD, TOTAL_LEVELS, worldOf, levelInWorld, isBossLevel, themeFor, difficulty } from './themes.js?v=20261202i';
-import * as SAVE from './progress.js?v=20261202i';
-import { makeCutscenes } from './cutscene.js?v=20261202i';
-import { makeRPG, rpgDefaults, switchCharacter, WEAPONS } from './rpg.js?v=20261202i';
-import { makeExplore } from './explore.js?v=20261202i';
-import { makeUI } from './ui.js?v=20261202i';
-import { makeFollowCam, nextSens, sensLabel } from './camera.js?v=20261202i';
+import { FX } from './fx.js?v=20261202j';
+import { makeQuality, getPref, setPref, nextPref, qualityLabel } from './quality.js?v=20261202j';
+import { makeLilSynn, makeGirl, makeShadowMan, makeCat, makeBow, tryGLB, setLensTexture } from './characters.js?v=20261202j';
+import { buildLevel, makeSky, glowTexture, makeBrokenHeart } from './world.js?v=20261202j';
+import { houseVisibility } from './house.js?v=20261202j';
+import { Boss, BOSSES } from './boss.js?v=20261202j';
+import { THEMES, WORLD_THEMES, LEVELS_PER_WORLD, TOTAL_LEVELS, worldOf, levelInWorld, isBossLevel, themeFor, difficulty } from './themes.js?v=20261202j';
+import * as SAVE from './progress.js?v=20261202j';
+import { makeCutscenes } from './cutscene.js?v=20261202j';
+import { makeRPG, rpgDefaults, switchCharacter, WEAPONS } from './rpg.js?v=20261202j';
+import { makeExplore } from './explore.js?v=20261202j';
+import { makeUI } from './ui.js?v=20261202j';
+import { makeFollowCam, nextSens, sensLabel } from './camera.js?v=20261202j';
+import { makeMotes } from './particles.js?v=20261202j';
 
 const V3 = THREE.Vector3;
 const $ = (id) => document.getElementById(id);
@@ -91,7 +92,7 @@ let STORY = null;
 const assetsReady = Promise.all([
   ...[['sky', 'sky/sky_nebula_equirect_2048x1024.webp'], ['lens', 'textures/tex_galaxy_lens_512.webp'], ['asphalt', 'textures/tex_wet_asphalt_neon_1024.webp'], ['rubber', 'textures/tex_rubber_playground_1024.webp'], ['metal', 'textures/tex_painted_neon_metal_1024.webp'], ['brick', 'textures/tex_graffiti_brick_1024.webp'], ['wisp', 'sprites/sprite_static_wisp_512.png'], ['orb', 'sprites/sprite_shadow_orb_512.png']]
     .map(([k, p]) => loadTex(p).then(t => { if (t) TEX[k] = t; })),
-  fetch('/game/classic/story.json?v=20261202i').then(r => r.ok ? r.json() : null).then(j => { STORY = j; }).catch(() => {}),
+  fetch('/game/classic/story.json?v=20261202j').then(r => r.ok ? r.json() : null).then(j => { STORY = j; }).catch(() => {}),
 ]).then(() => { if (TEX.lens) setLensTexture(TEX.lens); $('loadMsg').textContent = ''; });
 const story = () => STORY || { worlds: Array.from({ length: 9 }, (_, i) => ({ name: THEMES[WORLD_THEMES[i]].name, lessons: ['…'], preBoss: '…', postBoss: '…', intro: '' })), reveal: ['TO BE CONTINUED…'], rewards: [], catMissions: { kittens: 'Find {n} lost kittens', notes: 'Collect {n} music notes', crowns: 'Find {n} hidden crowns' }, level1Encounter: { before: '…', after: '…' } };
 
@@ -332,7 +333,7 @@ let SAVEDATA = rpgDefaults(SAVE.load());
 if (params.get('dev') === '1') SAVEDATA.unlocked = TOTAL_LEVELS;
 const G = { state: 'title', time: 0, levelTime: 0, cine: 0, n: 1, cpIndex: -1, after: null };
 const P = { pos: new V3(0, 0, 8), vel: new V3(), r: 0.35, h: 1.8, onGround: false, ground: null, coyote: 0, jumps: 0, face: Math.PI, hp: 10, maxHp: 10, inv: 0, dashT: 0, dashCd: 0, airDash: true, dashDir: new V3(), hang: null, regrab: 0, climb: null, hearts: 0, lastSafe: new V3(0, 0, 8), knock: 0, groundY: 0 };
-let L = null, boss = null, sky = null;
+let L = null, boss = null, sky = null, motes = null;
 // follow camera (camera.js): collision, springs, recenter, interiors, boss framing, occluder fade
 const FC = makeFollowCam({ camera, cam, P, getL: () => L, getBoss: () => boss, getLock: () => RPG.lock, getState: () => G.state, isLow: () => !!Q.low });
 const CUT = makeCutscenes({ stage, camera, sfx, getState: () => G.state, setState: (s) => { G.state = s; } });
@@ -391,6 +392,7 @@ function loadLevel(n, opts = {}) {
   applyTheme(theme);
   if (n > 0) { const v = ((n * 37) % 11) / 10; scene.fog.density *= 0.75 + v * 0.55; hemi.intensity *= 0.88 + ((n * 13) % 7) / 25; scene.fog.color.offsetHSL(((n * 7) % 9 - 4) / 300, 0, ((n * 5) % 7 - 3) / 200); }
   L = buildLevel({ scene, Q, renderer, n, theme, TEX, story: story() });
+  if (motes) motes.dispose(); motes = makeMotes({ scene, Q, theme, renderer }); // ambient realm particles (particles.js)
   // player
   P.maxHp = maxHpNow(); P.hp = P.maxHp; buildHealthHUD(); P.goto = null; goMarker.visible = false;
   P.pos.copy(L.start); P.vel.set(0, 0, 0); P.hang = P.climb = null; P.hearts = 0; P.face = Math.PI; P.inv = 0; P.lastSafe.copy(L.start); P.groundY = 0;
@@ -510,7 +512,7 @@ $('btnCharBack').onclick = () => { show('charSel', false); show('intro'); };
 // sign in / account: the cloud-save module installs window.LSAuth; until then, explain that progress is saved on this device
 function openAccount() { if (window.LSAuth && typeof window.LSAuth.open === 'function') { try { window.LSAuth.open(); } catch (e) { console.warn(e); } return; } toast('Accounts need a connection. Your progress is saved on this device.', 2.6); }
 // cloud saves: auth.js is local; it loads supabase-js from the network only when needed, so offline play is unaffected
-import('./auth.js?v=20261202i').then((m) => m.initAuth({ SAVE, getSave: () => SAVEDATA, setSave: (s) => { SAVEDATA = rpgDefaults(s); }, toast })).catch((e) => console.warn('auth', e));
+import('./auth.js?v=20261202j').then((m) => m.initAuth({ SAVE, getSave: () => SAVEDATA, setSave: (s) => { SAVEDATA = rpgDefaults(s); }, toast })).catch((e) => console.warn('auth', e));
 // GRAPHICS setting (title + pause): cycles AUTO/LOW/MEDIUM/HIGH/ULTRA; from the title it reloads now, from pause it applies next load
 function drawGraphicsBtn() { const t = 'GRAPHICS: ' + qualityLabel(getPref()) + (getPref() === 'auto' ? ' (' + qualityLabel(Q.preset) + ')' : ''); for (const id of ['btnGfx', 'btnGfxP']) if ($(id)) $(id).textContent = '🎨 ' + t; }
 function cycleGraphics(fromPause) { const p = nextPref(getPref()); setPref(p); drawGraphicsBtn();
@@ -1230,7 +1232,7 @@ function frame() {
     }
     if (L.arena) { const b = L.arena.barrier.material; b.opacity = boss && boss.active && !boss.dead ? Math.min(0.22, b.opacity + dt * 0.2) : Math.max(0, b.opacity - dt * 0.2); }
     if (L.whale) { L.whale.position.x = -40 + Math.sin(G.time * 0.05) * 30; L.whale.position.y = 48 + Math.sin(G.time * 0.3) * 2; } if (L.wing) L.wing.rotation.z = Math.sin(G.time * 0.6) * 0.06;
-    RPG.update(dt, G.time); EXP.update(dt, G.time); updateMiniMap(dt); updateParts(dt); updateCamera(dt); adapt(dt);
+    if (motes) motes.update(P.pos); RPG.update(dt, G.time); EXP.update(dt, G.time); updateMiniMap(dt); updateParts(dt); updateCamera(dt); adapt(dt);
   }
   if (L && L.house) houseVisibility(L.house, G.state === 'cut' ? camera.position : P.pos);
   composer.render(dt);
@@ -1422,4 +1424,4 @@ assetsReady.then(() => {
 frame();
 
 // test / screenshot hooks (harmless in production)
-window.__LSBH = { FC, RPG, EXP, TR, clickWorld, CUT, camera, shadow, get girl() { return girl; }, get hero() { return lil; }, setCharacter, chooseCharacter: (c) => chooseCharacter(c), trainingGoto: (i) => { TR.i = i; TR.t = 0; trainingShow(); trainingPlaceShadow(false); }, G, P, get B() { return boss; }, get L() { return L; }, Q, SAVE: () => SAVEDATA, startLevel, loadLevel, levelComplete, cam };
+window.__LSBH = { FC, RPG, EXP, TR, clickWorld, CUT, camera, shadow, get girl() { return girl; }, get hero() { return lil; }, setCharacter, chooseCharacter: (c) => chooseCharacter(c), trainingGoto: (i) => { TR.i = i; TR.t = 0; trainingShow(); trainingPlaceShadow(false); }, G, P, get B() { return boss; }, get L() { return L; }, get motes() { return motes; }, Q, SAVE: () => SAVEDATA, startLevel, loadLevel, levelComplete, cam };
