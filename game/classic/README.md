@@ -11,15 +11,15 @@ Jarred's "pimp out Broken Hearts" plan. Marks are kept current with each push.
 | Cutscene system: letterbox, camera moves, speaker + typed text, tap/Space to advance, SKIP. Intro on first PLAY, world openers, boss intros, final rescue | ✅ Done |
 | Girl removed from level 1 (no cage); she appears only in training (follows LIL SYNN) and in the final rescue | ✅ Done |
 | Girl follows LIL SYNN in training (like the cat) | ✅ Done |
-| Mobs: shadow blob, wisp-bat, brute (procedural, theme colors), AI, HP bars, hit flash, death burst, drop broken hearts, scale with difficulty | ⏳ Planned |
+| Mobs: shadow blob, wisp-bat, brute (procedural, theme colors), AI, HP bars, hit flash, death burst, drop broken hearts, scale with difficulty | ✅ Done |
 | Bosses: one per world (existing Boss system) with cutscene intros | ✅ Done |
-| Weapons (Pink Mic, Melody Blade, Bass Hammer, Star Wand) levels 1-10 | ⏳ Planned |
-| Armor levels 1-10 (max HP / defense) | ⏳ Planned |
-| SYN coin (broken hearts → SYN at a fixed rate) and a Merchant NPC with a shop | ⏳ Planned |
-| Card hotbar (Grand Fantasia style): 8 slots, keys 1-8, tap on touch, cooldown sweeps; attacks/AoEs/potions are cards; Cards panel with drag (or tap-card-then-slot) to arrange; saved | ⏳ Planned |
-| Click/tap-to-move: click ground to walk, double-click/hold to run, ground marker; drag still turns the camera; WASD + thumbstick stay | ⏳ Planned |
+| Weapons (Pink Mic, Melody Blade, Bass Hammer, Star Wand) levels 1-10 | ✅ Done |
+| Armor levels 1-10 (max HP / defense) | ✅ Done |
+| SYN coin (broken hearts → SYN at a fixed rate) and a Merchant NPC with a shop | ✅ Done |
+| Card hotbar (Grand Fantasia style): 8 slots, keys 1-8, tap on touch, cooldown sweeps; attacks/AoEs/potions are cards; Cards panel with drag (or tap-card-then-slot) to arrange; saved | ✅ Done |
+| Click/tap-to-move: click ground to walk, double-click/hold to run, ground marker; drag still turns the camera; WASD + thumbstick stay | ✅ Done |
 | Shadow Man teaches everything in training: movement, hotbar + slotting a card, attack, AoE, a mob fight, trading hearts for SYN, buying/upgrading/equipping gear, portal | ⏳ Planned |
-| Exploration: wider areas, side paths, treasure chests (SYN/items), more set dressing, landmarks, fog/light variety | ⏳ Planned |
+| Exploration: wider areas, side paths, treasure chests (SYN/items), more set dressing, landmarks, fog/light variety | 🟡 Partial (chests done; wider areas, side paths, landmarks, fog variety planned) |
 | Polish: damage numbers, level-up popups, equipment panel in pause | ⏳ Planned |
 | 8. Heal/buff cards: Healing Note, Shield Chorus, Speed Tempo | ⏳ Planned |
 | 9. Auto-target / lock-on (Tab on desktop, tap a mob on mobile) | ⏳ Planned |
@@ -95,6 +95,39 @@ The ending screen then shows: "Something waits for you at the start of Road To H
 
 The key is **not** written if any of these are true: ROSIE or BOSS MASTER was ever used, a gameplay cheat is on (GOD MODE, INFINITE HEARTS, SHADOW MAN, CELLO, LIL SYNN), or the URL has `?dev=1` or `?level=`.
 
+## Controls
+
+| Action | Desktop | Touch |
+|---|---|---|
+| Move | WASD / arrows, or **click the ground** to walk there (double-click or a held click runs). A ring marks the spot. | Left thumbstick, or **tap the ground** to walk there |
+| Look | Drag (a drag is told from a click by movement), wheel zooms | Drag on the right side |
+| Jump / double jump | Space | JUMP |
+| Dash | Shift | DASH |
+| Hotbar slots 1-8 | Keys **1-8** (or click a slot) | Tap a slot |
+| Basic attack | Slot 1 by default (Strike), also **J**, or click a mob | Slot 1, or tap a mob |
+| Cards panel | **I**, the 🂠 button at the end of the hotbar, or CARDS & GEAR in pause | 🂠 button |
+| Merchant / chest | **E** (or click the yellow prompt) when close | Tap the yellow prompt |
+| Pause | Esc / P / II | II |
+| Pink Cello (code) | C | ♫ |
+| Music next / back, mute, fullscreen | N or ] / B or [, M, F | pause menu |
+
+## Combat, mobs and the card hotbar
+
+`rpg.js` holds the RPG layer. The **hotbar** (Grand Fantasia style) sits at the bottom: 8 slots with key numbers and cooldown sweeps. Attacks, AoEs and potions are **cards**. Default layout: 1 Strike, 2 Shockwave, 3 Heart Potion. Open **Cards** to rearrange: drag a card onto a slot (desktop) or tap a card then tap a slot (touch); tap/drag two slots to swap; CLEAR empties a slot. Strike can't be removed from the bar. The layout is saved (`hotbar`, `cards`).
+
+Cards now: **Strike** (equipped weapon), **Shockwave** (AoE 4.5 m, 6 s cooldown, pink rings), **Bass Drop** (AoE 6.5 m, 12 s, bought from the merchant), **Heart Potion** (mends 2 hearts, uses a potion).
+
+**Mobs** are built from primitives in the world's palette: **Shadow Blob** (hops), **Wisp-Bat** (flies, flaps), **Hulking Brute** (slow, heavy, 2 damage at high difficulty). They wander near home, chase when you're close, attack in reach, show an HP bar once hit, flash white on hits, burst on death and **drop broken hearts** (sometimes a potion). Count and HP scale with difficulty; void worlds are mostly bats. Attacks also break wisps, and a weapon or AoE hit counts as a hit on a **staggered boss** (like a dash).
+
+## Gear and SYN coin
+
+- **SYN coin**: trade broken hearts at the merchant at a fixed **10 💔 = 1 ◈ SYN**. Every heart you pick up (and every mob drop) goes into your heart bank (`bank`).
+- **Weapons** (levels 1-10, +16% damage per level, upgrade costs level × 3 SYN): Pink Mic 🎤 (starter, fast), Melody Blade 🗡️ (15 SYN, longer reach), Bass Hammer 🔨 (30 SYN, slow, heavy splash), Star Wand 🪄 (25 SYN, shoots a star at the nearest foe up to 7.5 m).
+- **Armor**: Neon Hoodie, levels 1-10 (upgrade costs level × 4 SYN). Each level adds a 5.5% chance to block a hit (max 50%), plus +1 max heart at Lv 4, 7 and 10.
+- **Merchant**: a hooded figure with a lantern, in training and near the first checkpoint of each level (or the start). Shop tabs: TRADE, ITEMS (potions 2 SYN, cards), WEAPONS (buy, equip, upgrade), ARMOR.
+- **Treasure chests**: 1-3 per level, off to the sides; they give SYN, potions or hearts, and stay open once looted (`chests`).
+- Save fields added (all default safely for old saves): `syn`, `bank`, `weapons`, `weapon`, `armor`, `potions`, `cards`, `hotbar`, `chests`, `introSeen`, `scenesSeen`.
+
 ## Story and cutscenes
 
 `story.json` → `arc` is the general story: one night in the Neon Playground Shadow Man takes the Girl in the Yellow Dress; LIL SYNN chases him through all nine worlds, and she is only found at the very end, in the cage at the heart of the Cosmic Portal (level 369).
@@ -125,7 +158,7 @@ three.js r160 is self-hosted under `vendor/three/` (no CDN). The import map in `
 
 ## Cache busting (lilsynn.com sits behind Cloudflare)
 
-Cloudflare caches `.js` / `.css` for up to 4 hours, so players could get a new `index.html` with old code (that's what broke the pause **MAIN MENU** button on 2026-12-01). Every classic file is loaded with a `?v=` version tag (`index.html` → `main.js` / `game.css`, every `import` between modules, and `story.json`). **When you change any classic file, bump the tag everywhere** (one find-and-replace of the old tag, e.g. `20261201e`).
+Cloudflare caches `.js` / `.css` for up to 4 hours, so players could get a new `index.html` with old code (that's what broke the pause **MAIN MENU** button on 2026-12-01). Every classic file is loaded with a `?v=` version tag (`index.html` → `main.js` / `game.css`, every `import` between modules, and `story.json`). **When you change any classic file, bump the tag everywhere** (one find-and-replace of the old tag, e.g. `20261201f`).
 
 ## 📋 Planned next (Jarred, 2026-12-01) — queued, not started
 

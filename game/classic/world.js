@@ -1,8 +1,8 @@
 // Level construction: builder API, hand-made Level 1, and the seeded chunk generator for levels 2-369.
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { difficulty, isBossLevel, worldOf, levelInWorld } from './themes.js?v=20261201e';
-import { STYLES, styleTex, decorPiece, decorMats, makeAmbient, underDetail, wispGeo, SHARED_GEOS, WISP_GEOS } from './decor.js?v=20261201e';
+import { difficulty, isBossLevel, worldOf, levelInWorld } from './themes.js?v=20261201f';
+import { STYLES, styleTex, decorPiece, decorMats, makeAmbient, underDetail, wispGeo, SHARED_GEOS, WISP_GEOS } from './decor.js?v=20261201f';
 
 // ---------- seeded RNG ----------
 export function mulberry32(seed) {

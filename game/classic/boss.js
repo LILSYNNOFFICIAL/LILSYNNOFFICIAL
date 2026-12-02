@@ -2,8 +2,8 @@
 // A phase runs its pattern sequence IN ORDER (learnable). Surviving the whole sequence makes him stagger:
 // DASH into him while he staggers to land a hit. Enough hits ends the phase.
 import * as THREE from 'three';
-import { makePeacockFeather } from './characters.js?v=20261201e';
-import { glowTexture } from './world.js?v=20261201e';
+import { makePeacockFeather } from './characters.js?v=20261201f';
+import { glowTexture } from './world.js?v=20261201f';
 
 const ph = (seq, hits, stun, speed = 1) => ({ seq, hits, stun, speed });
 export const BOSSES = {
@@ -38,6 +38,11 @@ export class Boss {
     for (let i = 0; i < 3; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: 0xffd23a, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); s.scale.setScalar(0.45); s.visible = false; this.group.add(s); this.stars.push(s); }
   }
   get P() { return this.ctx.P; }
+  // a weapon / AoE hit from the RPG layer lands like a dash while he staggers
+  takeStrike() {
+    if (this.state !== 'stunned' || this.dead) return false; const ctx = this.ctx;
+    this.hits++; this.done++; this.state = 'hit'; this.t = 0; ctx.sfx('hit'); ctx.shake(0.4); ctx.burst(this.pos.clone().setY(2.5), 0xffffff, 20, 6, 0.5); ctx.onBossHit(); return true;
+  }
   get hp() { return 1 - this.done / this.total; }
   start() { this.active = true; this.state = 'intro'; this.t = 0; }
   clearHazards() {

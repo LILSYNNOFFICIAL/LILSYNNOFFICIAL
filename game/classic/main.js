@@ -4,12 +4,13 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { makeLilSynn, makeGirl, makeShadowMan, makeCat, tryGLB, setLensTexture } from './characters.js?v=20261201e';
-import { buildLevel, makeSky, glowTexture } from './world.js?v=20261201e';
-import { Boss, BOSSES } from './boss.js?v=20261201e';
-import { THEMES, WORLD_THEMES, LEVELS_PER_WORLD, TOTAL_LEVELS, worldOf, levelInWorld, isBossLevel, themeFor } from './themes.js?v=20261201e';
-import * as SAVE from './progress.js?v=20261201e';
-import { makeCutscenes } from './cutscene.js?v=20261201e';
+import { makeLilSynn, makeGirl, makeShadowMan, makeCat, tryGLB, setLensTexture } from './characters.js?v=20261201f';
+import { buildLevel, makeSky, glowTexture } from './world.js?v=20261201f';
+import { Boss, BOSSES } from './boss.js?v=20261201f';
+import { THEMES, WORLD_THEMES, LEVELS_PER_WORLD, TOTAL_LEVELS, worldOf, levelInWorld, isBossLevel, themeFor, difficulty } from './themes.js?v=20261201f';
+import * as SAVE from './progress.js?v=20261201f';
+import { makeCutscenes } from './cutscene.js?v=20261201f';
+import { makeRPG, rpgDefaults } from './rpg.js?v=20261201f';
 
 const V3 = THREE.Vector3;
 const $ = (id) => document.getElementById(id);
@@ -60,7 +61,7 @@ let STORY = null;
 const assetsReady = Promise.all([
   ...[['sky', 'sky/sky_nebula_equirect_2048x1024.webp'], ['lens', 'textures/tex_galaxy_lens_512.webp'], ['asphalt', 'textures/tex_wet_asphalt_neon_1024.webp'], ['rubber', 'textures/tex_rubber_playground_1024.webp'], ['metal', 'textures/tex_painted_neon_metal_1024.webp'], ['brick', 'textures/tex_graffiti_brick_1024.webp'], ['wisp', 'sprites/sprite_static_wisp_512.png'], ['orb', 'sprites/sprite_shadow_orb_512.png']]
     .map(([k, p]) => loadTex(p).then(t => { if (t) TEX[k] = t; })),
-  fetch('/game/classic/story.json?v=20261201e').then(r => r.ok ? r.json() : null).then(j => { STORY = j; }).catch(() => {}),
+  fetch('/game/classic/story.json?v=20261201f').then(r => r.ok ? r.json() : null).then(j => { STORY = j; }).catch(() => {}),
 ]).then(() => { if (TEX.lens) setLensTexture(TEX.lens); $('loadMsg').textContent = ''; });
 const story = () => STORY || { worlds: Array.from({ length: 9 }, (_, i) => ({ name: THEMES[WORLD_THEMES[i]].name, lessons: ['…'], preBoss: '…', postBoss: '…', intro: '' })), reveal: ['TO BE CONTINUED…'], rewards: [], catMissions: { kittens: 'Find {n} lost kittens', notes: 'Collect {n} music notes', crowns: 'Find {n} hidden crowns' }, level1Encounter: { before: '…', after: '…' } };
 
@@ -166,18 +167,44 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyB' || e.code === 'BracketLeft') skipTrack(-1);
   if (e.code === 'KeyF') toggleFullscreen();
   if (e.code === 'KeyC' && G.state === 'play') useCello();
+  if (/^Digit[1-8]$/.test(e.code) && G.state === 'play') RPG.useSlot(+e.code.slice(5) - 1);
+  if (e.code === 'KeyJ' && G.state === 'play') RPG.useCard('strike');
+  if (e.code === 'KeyE' && G.state === 'play') RPG.interact();
+  if (e.code === 'KeyI' && (G.state === 'play' || G.state === 'paused')) RPG.openCards();
+  if (P.goto && /^(Key[WASD]|Arrow)/.test(e.code)) { P.goto = null; goMarker.visible = false; }
 });
 addEventListener('keyup', e => keys.delete(e.code));
 addEventListener('blur', () => { keys.clear(); if (G.state === 'play') togglePause(true); });
 const cam = { yaw: 0, pitch: 0.32, dist: 6.5, target: new V3(), shake: 0 };
 const drag = { id: null, x: 0, y: 0 }, stick = { id: null, ox: 0, oy: 0 };
 const cv = renderer.domElement;
+// click / tap to move: a short press without movement walks there (double-click or a held press runs). Clicking a mob attacks it.
+const goMarker = (() => { const m = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.05, 6, 28), new THREE.MeshBasicMaterial({ color: 0x29e0ff, transparent: true, opacity: 0.85, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.visible = false; scene.add(m); return m; })();
+const press = { id: null, x: 0, y: 0, t: 0, moved: 0, last: 0 };
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+function clickWorld(cx, cy, run) {
+  if (G.state !== 'play' || !L) return;
+  const rc = stage.getBoundingClientRect(); const sx = cx - rc.left, sy = cy - rc.top;
+  // a mob under the pointer? attack it
+  const v = new V3(); let best = null, bd = 34;
+  for (const m of RPG.mobs) { if (m.dead) continue; v.copy(m.g.position).setY(m.g.position.y + m.cfg.h * 0.5).project(camera); if (v.z > 1) continue;
+    const d = Math.hypot((v.x * 0.5 + 0.5) * rc.width - sx, (-v.y * 0.5 + 0.5) * rc.height - sy); if (d < bd) { bd = d; best = m; } }
+  if (best) { const d = best.g.position.clone().sub(P.pos); P.face = Math.atan2(d.x, d.z);
+    if (d.setY(0).length() > (best.cfg.reach + 1.2) && SAVEDATA.weapon !== 'starWand') { P.goto = { p: best.g.position.clone(), run: true, mob: best }; } else RPG.useCard('strike'); return; }
+  ndc.set(sx / rc.width * 2 - 1, -(sy / rc.height) * 2 + 1); ray.setFromCamera(ndc, camera);
+  const hits = ray.intersectObject(L.root, true); let pt = null;
+  for (const h of hits) { if (h.object.isSprite || (h.object.material && h.object.material.transparent && h.object.material.opacity < 0.5)) continue; if (h.face && h.face.normal && Math.abs(h.face.normal.y) < 0.4 && h.object.geometry.type === 'BoxGeometry') continue; pt = h.point; break; }
+  if (!pt) { const pl = new THREE.Plane(new V3(0, 1, 0), -P.groundY); pt = new V3(); if (!ray.ray.intersectPlane(pl, pt)) return; }
+  if (pt.distanceTo(P.pos) > 45) return;
+  P.goto = { p: pt.clone(), run, t: 0 }; goMarker.position.copy(pt).add(new V3(0, 0.06, 0)); goMarker.visible = true; goMarker.material.color.set(run ? 0xff2fa8 : 0x29e0ff);
+}
 cv.addEventListener('pointerdown', e => {
   const rc = stage.getBoundingClientRect();
   if (e.pointerType !== 'mouse' && e.clientX - rc.left < rc.width * 0.5 && e.clientY - rc.top > rc.height * 0.35 && stick.id === null) {
     stick.id = e.pointerId; stick.ox = e.clientX; stick.oy = e.clientY;
     const b = $('stickBase'); b.style.left = (e.clientX - rc.left - 60) + 'px'; b.style.top = (e.clientY - rc.top - 60) + 'px'; b.style.bottom = 'auto'; b.style.opacity = 1;
   } else if (drag.id === null) { drag.id = e.pointerId; drag.x = e.clientX; drag.y = e.clientY; }
+  if (e.pointerId !== stick.id) { press.id = e.pointerId; press.x = e.clientX; press.y = e.clientY; press.t = performance.now(); press.moved = 0; press.held = false; }
   cv.setPointerCapture?.(e.pointerId);
 });
 cv.addEventListener('pointermove', e => {
@@ -186,6 +213,7 @@ cv.addEventListener('pointermove', e => {
     if (l > m) { dx *= m / l; dy *= m / l; }
     inp.stick.set(dx / m, -dy / m); $('stickKnob').style.transform = `translate(${dx}px, ${dy}px)`;
   } else if (e.pointerId === drag.id) {
+    if (e.pointerId === press.id) press.moved = Math.max(press.moved, Math.hypot(e.clientX - press.x, e.clientY - press.y));
     const s = e.pointerType === 'mouse' ? 0.005 : 0.008;
     cam.yaw -= (e.clientX - drag.x) * s; cam.pitch = THREE.MathUtils.clamp(cam.pitch + (e.clientY - drag.y) * s, -0.15, 1.2);
     drag.x = e.clientX; drag.y = e.clientY;
@@ -194,6 +222,8 @@ cv.addEventListener('pointermove', e => {
 const endPtr = e => {
   if (e.pointerId === stick.id) { stick.id = null; inp.stick.set(0, 0); $('stickKnob').style.transform = ''; $('stickBase').style.opacity = 0.6; }
   if (e.pointerId === drag.id) drag.id = null;
+  if (e.pointerId === press.id) { press.id = null;
+    if (e.type === 'pointerup' && press.moved < 7) { const now = performance.now(); const held = now - press.t > 380; const dbl = now - press.last < 320; press.last = now; clickWorld(e.clientX, e.clientY, held || dbl); } }
 };
 cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
 cv.addEventListener('wheel', e => { cam.dist = THREE.MathUtils.clamp(cam.dist + e.deltaY * 0.005, 3.5, 11); }, { passive: true });
@@ -250,12 +280,17 @@ function drawHealth(silent) {
 }
 
 // ---------------- state ----------------
-let SAVEDATA = SAVE.load();
+let SAVEDATA = rpgDefaults(SAVE.load());
 if (params.get('dev') === '1') SAVEDATA.unlocked = TOTAL_LEVELS;
 const G = { state: 'title', time: 0, levelTime: 0, cine: 0, n: 1, cpIndex: -1, after: null };
 const P = { pos: new V3(0, 0, 8), vel: new V3(), r: 0.35, h: 1.8, onGround: false, ground: null, coyote: 0, jumps: 0, face: Math.PI, hp: 10, maxHp: 10, inv: 0, dashT: 0, dashCd: 0, airDash: true, dashDir: new V3(), hang: null, regrab: 0, climb: null, hearts: 0, lastSafe: new V3(0, 0, 8), knock: 0, groundY: 0 };
 let L = null, boss = null, sky = null;
 const CUT = makeCutscenes({ stage, camera, sfx, getState: () => G.state, setState: (s) => { G.state = s; } });
+const RPG = makeRPG({ scene, stage, camera, P, G, Q, isTouch, getL: () => L, getSave: () => SAVEDATA, persist: () => SAVE.save(SAVEDATA), getBoss: () => boss,
+  toast, sfx, burst: (...a) => burst(...a), heal: (a) => heal(a), shake: (s) => { cam.shake = Math.max(cam.shake, s); },
+  mobHit: (from, dmg) => { if (P.inv > 0) return; if (RPG.blocks()) { P.inv = 0.6; RPG.dmgNum(P.pos.clone().setY(P.pos.y + 2), 'BLOCK', '#29e0ff'); sfx('gate'); return; } hurt(from, dmg); },
+  onArmor: () => { const mx = maxHpNow(); if (mx !== P.maxHp) { P.hp += mx - P.maxHp; P.maxHp = mx; buildHealthHUD(); } } });
+const maxHpNow = () => (SAVE.maxHearts(SAVEDATA) + RPG.extraHearts()) * 2;
 const vadd = (v, x, y, z) => [v.x + x, v.y + y, v.z + z];
 // shots helper: lines [{who,text}] with a camera that frames a point from a side, drifting slowly
 function shotsAt(lines, focus, side = 1, dist = 5, h = 1.6) {
@@ -282,7 +317,7 @@ function loadLevel(n, opts = {}) {
   applyTheme(theme);
   L = buildLevel({ scene, Q, renderer, n, theme, TEX, story: story() });
   // player
-  P.maxHp = SAVE.maxHearts(SAVEDATA) * 2; P.hp = P.maxHp; buildHealthHUD();
+  P.maxHp = maxHpNow(); P.hp = P.maxHp; buildHealthHUD(); P.goto = null; goMarker.visible = false;
   P.pos.copy(L.start); P.vel.set(0, 0, 0); P.hang = P.climb = null; P.hearts = 0; P.face = Math.PI; P.inv = 0; P.lastSafe.copy(L.start); P.groundY = 0;
   G.cpIndex = -1; G.levelTime = 0; L.keysHeld = 0; cam.yaw = 0;
   cat.root.position.set(1.5, 0, 9.5);
@@ -303,6 +338,7 @@ function loadLevel(n, opts = {}) {
     boss = new Boss(scene, shadow, cfg, L.arena, bossCtx);
     $('bossName').textContent = n === 1 ? 'SHADOW MAN' : (story().worlds[worldOf(n)].bossName || 'SHADOW MAN');
   }
+  RPG.setupLevel(L, n, n === 0 ? 0 : difficulty(n)); RPG.drawBar();
   if (!opts.silent) { if (n !== G.lastMusicN || !AU.cur || AU.cur === TRACKS.boss) { AU.manual = false; } G.lastMusicN = n; music('level'); }
 }
 function updateMissionHUD() {
@@ -391,6 +427,7 @@ $('btnNextT').onclick = e => { e.stopPropagation(); skipTrack(1); };
 $('btnRestart').onclick = () => { hideCards(); startLevel(G.n); };
 $('btnToSelect').onclick = () => openSelect();
 $('btnMainMenu').onclick = () => goMainMenu();
+(() => { const b = document.createElement('button'); b.id = 'btnCardsP'; b.textContent = 'CARDS & GEAR'; $('btnMainMenu').before(b); b.onclick = () => RPG.openCards(); })();
 // Pause → Main Menu: stop audio and gameplay, reset per-run state, rebuild the title backdrop. Reuses the one
 // renderer, scene and loop (nothing is re-created, so no duplicate listeners or canvases).
 function goMainMenu() {
@@ -483,6 +520,14 @@ function moveDir() {
   if (keys.has('KeyW') || keys.has('ArrowUp')) iz += 1; if (keys.has('KeyS') || keys.has('ArrowDown')) iz -= 1;
   if (keys.has('KeyA') || keys.has('ArrowLeft')) ix -= 1; if (keys.has('KeyD') || keys.has('ArrowRight')) ix += 1;
   ix += inp.stick.x; iz += inp.stick.y;
+  if (P.goto && (ix || iz)) { P.goto = null; goMarker.visible = false; }
+  if (P.goto && !P.hang && !P.climb) {
+    if (P.goto.mob) { if (P.goto.mob.dead) { P.goto = null; return new V3(); } P.goto.p.copy(P.goto.mob.g.position); }
+    const to = P.goto.p.clone().sub(P.pos).setY(0); const l = to.length(); P.goto.t = (P.goto.t || 0) + 1 / 60;
+    const reach = P.goto.mob ? P.goto.mob.cfg.reach + 0.9 : 0.3;
+    if (l < reach || P.goto.t > 14) { if (P.goto.mob) RPG.useCard('strike'); P.goto = null; goMarker.visible = false; return new V3(); }
+    return to.normalize().multiplyScalar(P.goto.run ? 1 : 0.6);
+  }
   const fwd = new V3(-Math.sin(cam.yaw), 0, -Math.cos(cam.yaw)), right = new V3(Math.cos(cam.yaw), 0, -Math.sin(cam.yaw));
   const d = fwd.multiplyScalar(iz).add(right.multiplyScalar(ix)); if (d.length() > 1) d.normalize(); return d;
 }
@@ -618,7 +663,7 @@ function updateWorld(dt) {
   for (const h of L.hearts) {
     if (h.taken) continue; h.obj.rotation.y += dt * 2; h.obj.position.y = h.base + Math.sin(t * 2.5 + h.base) * 0.15;
     if (h.obj.position.distanceTo(center) < 1.15) {
-      h.taken = true; h.obj.visible = false; P.hearts++; $('heartCount').textContent = P.hearts; sfx('heart'); burst(h.obj.position, 0xff2fa8, 16, 4);
+      h.taken = true; h.obj.visible = false; P.hearts++; SAVEDATA.bank++; RPG.drawInfo(); $('heartCount').textContent = P.hearts; sfx('heart'); burst(h.obj.position, 0xff2fa8, 16, 4);
       if (P.hearts % 5 === 0 && heal(1)) toast(`${P.hearts} hearts gathered: a crack mends`, 1.8);
       else if (P.hearts === L.hearts.length) toast('Every broken heart found! 💖', 2.2);
     }
@@ -855,6 +900,7 @@ function frame() {
   requestAnimationFrame(frame);
   const dt = Math.min(clock.getDelta(), 1 / 20);
   if (G.state !== 'paused') G.time += dt;
+  if (goMarker.visible) { goMarker.rotation.z += dt * 3; goMarker.scale.setScalar(1 + Math.sin(G.time * 8) * 0.12); }
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('on'); }
   if (!L) { composer.render(dt); return; }
   if (G.state === 'play') {
@@ -877,7 +923,7 @@ function frame() {
       if (L.arena && girl.root.visible && G.n === TOTAL_LEVELS) { girl.animate(G.time, dt, { mode: 'idle', speed: 0 }); girl.root.rotation.y = Math.sin(G.time * 0.5) * 0.4; girl.root.position.y = L.arena.cagePos.y + Math.sin(G.time * 1.3) * 0.03; }
     }
     if (L.arena) { const b = L.arena.barrier.material; b.opacity = boss && boss.active && !boss.dead ? Math.min(0.22, b.opacity + dt * 0.2) : Math.max(0, b.opacity - dt * 0.2); }
-    updateParts(dt); updateCamera(dt); adapt(dt);
+    RPG.update(dt, G.time); updateParts(dt); updateCamera(dt); adapt(dt);
   }
   composer.render(dt);
 }
@@ -947,7 +993,7 @@ function closeCodes() {
 function applyCodesMidRun() {
   if (!L) return;
   $('tCello').classList.toggle('hidden', !SAVEDATA.cheats.cello);
-  const mx = SAVE.maxHearts(SAVEDATA) * 2;
+  const mx = maxHpNow();
   if (mx !== P.maxHp) { const gain = Math.max(0, mx - P.maxHp); P.maxHp = mx; P.hp = Math.min(mx, P.hp + gain); buildHealthHUD(); }
   applyCatCheats();
 }
@@ -1022,4 +1068,4 @@ assetsReady.then(() => {
 frame();
 
 // test / screenshot hooks (harmless in production)
-window.__LSBH = { CUT, camera, shadow, girl, trainingGoto: (i) => { TR.i = i; TR.t = 0; trainingShow(); trainingPlaceShadow(false); }, G, P, get B() { return boss; }, get L() { return L; }, Q, SAVE: () => SAVEDATA, startLevel, loadLevel, levelComplete, cam };
+window.__LSBH = { RPG, clickWorld, CUT, camera, shadow, girl, trainingGoto: (i) => { TR.i = i; TR.t = 0; trainingShow(); trainingPlaceShadow(false); }, G, P, get B() { return boss; }, get L() { return L; }, Q, SAVE: () => SAVEDATA, startLevel, loadLevel, levelComplete, cam };
