@@ -1,8 +1,8 @@
 // LIL SYNN: Broken Hearts — exploration layer: NPCs and their side quests, world memories, landmark obelisks, the journal
 // (quest log, memories, chests, bag). Procedural only. Story text lives in story.json (npcs, memories, wanderer).
 import * as THREE from 'three';
-import { glowTexture } from './world.js?v=20261202o';
-import { worldOf, levelInWorld, isBossLevel, TOTAL_LEVELS } from './themes.js?v=20261202o';
+import { glowTexture } from './world.js?v=20261202p';
+import { worldOf, levelInWorld, isBossLevel, TOTAL_LEVELS } from './themes.js?v=20261202p';
 
 const V3 = THREE.Vector3;
 export const QUEST_LEVELS = [3, 14, 25, 36]; // levelInWorld values that have a side-quest NPC

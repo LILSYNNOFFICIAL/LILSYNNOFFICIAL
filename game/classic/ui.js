@@ -21,7 +21,11 @@ export function makeUI({ stage, sfx, onBack }) {
     if (best) { best.focus(); best.scrollIntoView({ block: 'nearest' }); sfx && sfx('orb'); } return true;
   }
   function back() { const m = menu(); if (!m) return false; const b = [...m.querySelectorAll('[data-back]')].filter(vis)[0]; if (b) { b.click(); return true; } onBack && onBack(); return true; }
+  // G2: a visible focus ring for keyboard / gamepad players (body.navkeys), dropped as soon as the mouse or a finger is used
+  const navOn = () => document.body.classList.add('navkeys'), navOff = () => document.body.classList.remove('navkeys');
+  addEventListener('pointerdown', navOff, true);
   addEventListener('keydown', (e) => {
+    if (/^(Arrow|Tab|Enter|Space|Escape)/.test(e.code)) navOn();
     const m = menu(); if (!m) return; const inInput = e.target && e.target.tagName === 'INPUT';
     const dirs = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
     if (dirs[e.code] && !(inInput && (e.code === 'ArrowLeft' || e.code === 'ArrowRight'))) { e.preventDefault(); e.stopImmediatePropagation(); move(...dirs[e.code]); return; }
@@ -34,6 +38,7 @@ export function makeUI({ stage, sfx, onBack }) {
   // gamepad: called by main.js pollPad while a menu (not gameplay) is up
   const padState = { t: 0 };
   function pad(b, edge, axes) {
+    if ([0, 1, 12, 13, 14, 15].some(i => edge(i))) navOn();
     if (edge(12)) move(0, -1); if (edge(13)) move(0, 1); if (edge(14)) move(-1, 0); if (edge(15)) move(1, 0);
     if (edge(0)) { const m = menu(); const el = document.activeElement; if (m && el && items(m).includes(el)) el.click(); else focusFirst(); }
     if (edge(1)) back();

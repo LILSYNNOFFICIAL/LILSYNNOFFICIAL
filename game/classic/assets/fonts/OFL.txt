@@ -1,0 +1,2 @@
+Orbitron (Matt McInerney) and Rajdhani (Indian Type Foundry) are licensed under the SIL Open Font License 1.1
+(https://openfontlicense.org). Self-hosted latin subsets from Google Fonts, the same fonts lilsynn.com uses.

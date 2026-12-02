@@ -1,3 +1,8 @@
+/* G2 fonts: lilsynn.com's Orbitron (display) + Rajdhani (UI), self-hosted latin subsets (SIL OFL, assets/fonts/OFL.txt) so menus look right offline too */
+@font-face { font-family:"Orbitron"; font-style:normal; font-weight:500 800; font-display:swap; src:url("/game/classic/assets/fonts/orbitron-latin.woff2") format("woff2"); }
+@font-face { font-family:"Rajdhani"; font-style:normal; font-weight:500; font-display:swap; src:url("/game/classic/assets/fonts/rajdhani-500.woff2") format("woff2"); }
+@font-face { font-family:"Rajdhani"; font-style:normal; font-weight:600; font-display:swap; src:url("/game/classic/assets/fonts/rajdhani-600.woff2") format("woff2"); }
+@font-face { font-family:"Rajdhani"; font-style:normal; font-weight:700; font-display:swap; src:url("/game/classic/assets/fonts/rajdhani-700.woff2") format("woff2"); }
 :root { --pink:#ff2fa8; --cyan:#29e0ff; --purple:#9a4dff; --yellow:#ffd23a; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin:0; height:100%; overflow:hidden; background:#07040d; color:#fff; font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; touch-action:none; user-select:none; -webkit-user-select:none; }
@@ -131,30 +136,15 @@ body.touch #catHint, body.touch #mission { max-width:52cqw; white-space:nowrap; 
 #hud #mission { top:calc(13% + 82px); }
 #hud #keys { top:calc(13% + 100px); }
 
-/* ===================== 2026-12 menu overhaul: one cohesive fantasy-adventure UI (FF / Grand Fantasia feel) =====================
-   Deep violet panels with a gold double trim, serif display headings, neon accents kept for LIL SYNN's world. */
-:root { --gold:#ffd88a; --gold2:#c8963a; --ink:#140824; --panel:linear-gradient(180deg, rgba(36,14,60,.94), rgba(12,4,26,.96)); }
-.card { background:radial-gradient(ellipse at 50% 30%, rgba(60,18,90,.55), rgba(4,2,10,.9) 70%); }
-.card .cardInner:not(.title) , .card .cardInner.panel { background:var(--panel); border:1px solid var(--gold2); outline:1px solid rgba(255,216,138,.25); outline-offset:4px; border-radius:16px; padding:18px 18px 16px; box-shadow:0 0 40px rgba(154,77,255,.35), inset 0 0 30px rgba(255,216,138,.06); }
-h2 { font-family:"Cinzel","Trajan Pro",Georgia,"Times New Roman",serif; font-weight:700; letter-spacing:.18em; color:var(--gold); text-shadow:0 0 14px rgba(255,190,90,.45), 0 2px 0 #000; font-size:clamp(1.4rem, 7cqw, 2.3rem); }
-.kicker { color:#9fe8ff; font-family:Georgia,serif; letter-spacing:.32em; }
-button { border-color:rgba(255,216,138,.55); background:linear-gradient(180deg, rgba(48,20,78,.92), rgba(22,8,40,.92)); box-shadow:0 2px 0 rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.08); transition:transform .08s, box-shadow .15s, border-color .15s; }
-button:hover, button:focus-visible { border-color:var(--gold); background:linear-gradient(180deg, rgba(90,36,130,.95), rgba(40,14,66,.95)); box-shadow:0 0 0 2px rgba(255,216,138,.35), 0 0 18px rgba(255,190,90,.35); outline:none; }
-button:focus-visible::before { content:"▸ "; color:var(--gold); }
-button:active { transform:translateY(1px); }
-button.big { border-color:var(--gold); color:#fff7e0; font-family:"Cinzel",Georgia,serif; letter-spacing:.2em; background:linear-gradient(180deg, #7a2a9a, #3a0f5a); box-shadow:0 0 22px rgba(255,47,168,.45), inset 0 0 14px rgba(255,216,138,.2); }
-/* title */
+/* structure kept from the 2026-12 menu overhaul (look now comes from the G2 neon block at the end) */
 .cardInner.title { gap:12px; }
 .cardInner.title nav.menu { display:flex; flex-direction:column; gap:8px; align-items:stretch; width:min(320px, 78cqw); }
 .cardInner.title nav.menu button { width:100%; }
-button.acct { border-style:dashed; font-size:.92em; }
-/* character select */
 .heroes { display:grid; grid-template-columns:1fr 1fr; gap:10px; width:100%; }
 .hero { display:flex; flex-direction:column; align-items:center; gap:6px; padding:12px 8px; border-radius:14px; text-align:center; min-height:44px; }
 .hero b { font-family:"Cinzel",Georgia,serif; color:var(--gold); letter-spacing:.08em; font-size:clamp(11px,3.4cqw,15px); }
 .hero small { opacity:.8; font-size:clamp(9px,2.7cqw,12px); line-height:1.35; }
 .hero em { font-size:clamp(9px,2.8cqw,12px); color:#ffd6f0; }
-.hero.on { border-color:var(--gold); box-shadow:0 0 0 2px rgba(255,216,138,.5), 0 0 24px rgba(255,190,90,.4); }
 .por { position:relative; width:84px; height:104px; border-radius:50% 50% 12px 12px; background:radial-gradient(circle at 50% 35%, rgba(255,255,255,.12), rgba(0,0,0,.2)); border:1px solid rgba(255,216,138,.4); overflow:hidden; }
 .por.lil::before { content:""; position:absolute; left:20px; top:14px; width:44px; height:50px; border-radius:50% 50% 40% 40%; background:#0b0b0e; box-shadow:0 0 0 6px #111116; }
 .por.lil i { position:absolute; left:26px; top:34px; width:32px; height:9px; border-radius:3px; background:linear-gradient(90deg,#c2187a 45%,#ff2fa8 45% 55%,#c2187a 55%); box-shadow:0 0 8px #ff2fa8; }
@@ -162,7 +152,6 @@ button.acct { border-style:dashed; font-size:.92em; }
 .por.girl::before { content:""; position:absolute; left:24px; top:16px; width:36px; height:44px; border-radius:50%; background:#e8b896; box-shadow:0 -6px 0 6px #5a3218; }
 .por.girl i { position:absolute; left:28px; top:4px; width:28px; height:14px; background:radial-gradient(circle at 25% 50%, #ffe14a 40%, transparent 42%), radial-gradient(circle at 75% 50%, #ffe14a 40%, transparent 42%); }
 .por.girl::after { content:""; position:absolute; left:14px; bottom:-4px; width:56px; height:42px; clip-path:polygon(30% 0,70% 0,100% 100%,0 100%); background:#ffd23a; }
-/* world map */
 .worldMap { position:relative; display:grid !important; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,auto); gap:10px 8px; width:100%; padding:6px; border-radius:12px; background:radial-gradient(ellipse at 50% 50%, rgba(255,216,138,.06), rgba(0,0,0,.25)); border:1px solid rgba(255,216,138,.2); }
 .worldMap .road { position:absolute; inset:6px; width:calc(100% - 12px); height:calc(100% - 12px); pointer-events:none; }
 .worldMap .road polyline { fill:none; stroke:rgba(255,216,138,.45); stroke-width:1.2; stroke-dasharray:2 2; vector-effect:non-scaling-stroke; }
@@ -173,22 +162,278 @@ button.acct { border-style:dashed; font-size:.92em; }
 .worldMap .node.on { border-color:var(--gold); box-shadow:0 0 0 2px var(--gold), 0 0 22px var(--a); }
 .worldMap .node.locked { filter:grayscale(.8) brightness(.6); }
 .worldMap .node.cleared .wn { text-shadow:0 0 8px #ffd23a; }
-#levelGrid button { background:linear-gradient(180deg, rgba(40,16,66,.9), rgba(18,6,32,.9)); }
-/* pause */
 .cardInner.panel { width:min(420px, 90cqw); }
 #pause .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; width:100%; }
 #pause .grid2 button { min-width:0 !important; font-size:clamp(11px,3.4cqw,14px); padding:.6em .4em; }
 #pause .cardInner > button.big { width:100%; }
-/* panels drawn by rpg.js / explore.js (merchant, cards & gear, journal, jukebox) share the same frame */
-#stage .rpgCard { background:rgba(4,0,12,.8); }
-#stage .rpgCard .in { background:var(--panel); border:1px solid var(--gold2); outline:1px solid rgba(255,216,138,.22); outline-offset:3px; border-radius:16px; box-shadow:0 0 40px rgba(154,77,255,.35); }
-#stage .rpgCard h2 { color:var(--gold); font-family:"Cinzel",Georgia,serif; letter-spacing:.12em; text-shadow:0 0 12px rgba(255,190,90,.4); }
-#stage .rpgCard .tabs button.on { background:linear-gradient(180deg,#b8327a,#6a1048); border-color:var(--gold); }
-#stage .rpgCard .row { border-bottom-color:rgba(255,216,138,.12); }
-#stage .rpgCard .kick { font:700 11px Georgia,serif; letter-spacing:.28em; color:#9fe8ff; margin-top:8px; }
-#rpgHud .lv { color:#9fe8ff; }
 body.touch #btnJournal { min-width:44px; min-height:44px; height:44px; }
 .topBtns { align-items:center; }
 /* J1: the journal joins the top-right HUD row. On the narrow desktop stage the duplicate ⏮/⏭ buttons step aside (the now-playing bar's ◀ ▶, the pause menu and B/N keys still skip tracks) and the hearts wrap instead of sliding under the row */
 body:not(.touch):not(.fill) #btnPrevT, body:not(.touch):not(.fill) #btnNextT { display:none; }
 body:not(.touch):not(.fill) #health { max-width:calc(100cqw - 300px); }
+
+/* ===================== G2 (2026-12-02): SLEEK DARK NEON UI — matches lilsynn.com =====================
+   Layered dark glass panels, magenta / pink / violet / cyan neon edges with glow, Orbitron display + Rajdhani UI type
+   (the site's own fonts and tokens: --pink #ff008f, --hot #ff4fd8), animated galaxy on the title, smooth panel transitions,
+   hover / press feedback and a bright keyboard / gamepad focus ring. Look only: every id, class hook and layout anchor is kept.
+   Panels injected by rpg.js / explore.js / cutscene.js / auth.js are re-skinned here with #stage-scoped selectors. */
+:root {
+  --pink:#ff008f; --hot:#ff4fd8; --violet:#9a4dff; --purple:#9a4dff; --cyan:#29e0ff; --yellow:#ffd23a; --gold:#ffd23a; --gold2:rgba(255,79,216,.45);
+  --ink:#04020a; --line:rgba(255,255,255,.12); --line2:rgba(255,79,216,.38);
+  --glass:linear-gradient(165deg, rgba(30,12,52,.80) 0%, rgba(12,5,26,.86) 45%, rgba(5,2,12,.92) 100%);
+  --glass2:linear-gradient(180deg, rgba(255,255,255,.075), rgba(255,255,255,.02));
+  --edge:linear-gradient(90deg, transparent, var(--pink) 18%, var(--hot) 40%, var(--violet) 65%, var(--cyan) 85%, transparent);
+  --display:"Orbitron", "Rajdhani", "Arial Narrow", system-ui, sans-serif;
+  --ui:"Rajdhani", "Arial Narrow", "Segoe UI", system-ui, sans-serif;
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+html, body { font-family:var(--ui); font-weight:600; background:#020204; }
+body { background:#020204 url("/game/classic/assets/sky/sky_nebula_equirect_2048x1024.webp") center/cover no-repeat; }
+body::before { background:rgba(2,1,6,.72); }
+#stage { background:#04020a; box-shadow:0 0 70px rgba(255,0,143,.22), 0 0 0 1px rgba(255,79,216,.22); }
+
+/* ---------- buttons ---------- */
+button { font-family:var(--ui); font-weight:700; text-transform:uppercase; letter-spacing:.12em; color:#f8f8fb;
+  background:var(--glass2), rgba(10,4,20,.72); border:1px solid var(--line2); border-radius:12px; min-height:44px; padding:.55em 1.1em;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08), 0 4px 14px rgba(0,0,0,.35);
+  transition:transform .14s var(--ease), box-shadow .2s, border-color .2s, background-color .2s, color .2s; }
+button:hover { border-color:var(--hot); background:linear-gradient(180deg, rgba(255,0,143,.20), rgba(255,0,143,.06)), rgba(14,5,26,.82);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12), 0 0 18px rgba(255,0,143,.32); }
+button:focus { outline:none; }
+button:focus-visible, body.navkeys button:focus, body.navkeys input:focus, body.navkeys a:focus {
+  outline:none; border-color:var(--cyan) !important; color:#fff;
+  box-shadow:0 0 0 2px rgba(41,224,255,.85), 0 0 22px rgba(41,224,255,.55), inset 0 0 14px rgba(41,224,255,.18) !important; }
+button:active { transform:scale(.965); transition-duration:.06s; }
+button:disabled { opacity:.38; cursor:default; transform:none; }
+button.big { font-family:var(--display); font-weight:800; font-size:clamp(1.05rem, 5.2cqw, 1.4rem); letter-spacing:.24em; color:#fff;
+  padding:.72em 1.8em; border:1px solid rgba(255,255,255,.28); position:relative; overflow:hidden; isolation:isolate;
+  background:linear-gradient(100deg, #ff008f 0%, #d61ab8 45%, #7d3cff 100%);
+  box-shadow:0 0 0 1px rgba(255,0,143,.4), 0 0 26px rgba(255,0,143,.5), 0 8px 24px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.35);
+  text-shadow:0 1px 8px rgba(80,0,40,.6); }
+button.big::after { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(110deg, transparent 30%, rgba(255,255,255,.32) 48%, transparent 66%);
+  transform:translateX(-120%); animation:g2Sheen 4.2s var(--ease) infinite; }
+button.big:hover { background:linear-gradient(100deg, #ff1a9c 0%, #e22cc6 45%, #8d50ff 100%); box-shadow:0 0 0 1px rgba(255,79,216,.7), 0 0 36px rgba(255,0,143,.7), 0 8px 24px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.4); }
+button.acct { border-style:solid; border-color:rgba(255,255,255,.14); font-size:.9em; color:#d9d9e4; }
+@keyframes g2Sheen { 0%, 55% { transform:translateX(-120%); } 85%, 100% { transform:translateX(120%); } }
+
+/* ---------- type ---------- */
+h1 { font-family:var(--display); font-weight:800; letter-spacing:.04em; text-shadow:0 0 10px rgba(255,0,143,.8), 0 0 34px rgba(255,0,143,.55), 0 0 70px rgba(154,77,255,.5); }
+h1.boss { text-shadow:0 0 10px #fff, 0 0 30px var(--violet), 0 0 70px #000; }
+h2 { font-family:var(--display); font-weight:700; color:#fff; letter-spacing:.14em; font-size:clamp(1.25rem, 6.4cqw, 2.1rem);
+  text-shadow:0 0 12px rgba(255,79,216,.75), 0 0 32px rgba(255,0,143,.35); }
+.kicker { font-family:var(--ui); font-weight:700; color:var(--hot); letter-spacing:.34em; font-size:12px; text-shadow:0 0 10px rgba(255,79,216,.45); }
+.story { font-family:var(--ui); font-weight:500; font-size:clamp(.95rem, 4.3cqw, 1.15rem); line-height:1.45; color:#e4e2ee; }
+.story b { color:#fff; text-shadow:0 0 12px rgba(255,79,216,.85); font-weight:700; }
+.small { font-size:14px; } .dim { color:#9696a1; opacity:.85; }
+a { color:var(--cyan); text-decoration:none; } a:hover { color:#fff; text-shadow:0 0 10px var(--cyan); }
+kbd { font-family:var(--ui); font-weight:700; border:1px solid rgba(255,79,216,.45); border-radius:6px; padding:0 6px; background:rgba(255,0,143,.08); color:#fff; }
+.controls { color:#b9b7c6; font-size:13px; }
+
+/* ---------- full-screen cards + glass panels ---------- */
+.card { background:radial-gradient(ellipse at 50% 18%, rgba(255,0,143,.16), transparent 55%), radial-gradient(ellipse at 80% 90%, rgba(41,224,255,.10), transparent 50%), rgba(3,1,8,.80);
+  backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px);
+  padding:max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
+.card.show { animation:g2Fade .22s ease-out; }
+.card .cardInner:not(.title), .card .cardInner.panel, #stage .rpgCard .in, #stage #journal .in {
+  position:relative; background:var(--edge) top center / 92% 2px no-repeat, var(--glass); border:1px solid var(--line); outline:none; border-radius:18px; padding:20px 18px 16px;
+  box-shadow:0 0 0 1px rgba(255,0,143,.10), 0 20px 60px rgba(0,0,0,.6), 0 0 48px rgba(255,0,143,.16), inset 0 1px 0 rgba(255,255,255,.07);
+  backdrop-filter:blur(16px) saturate(1.2); -webkit-backdrop-filter:blur(16px) saturate(1.2); }
+/* the neon top edge is a background layer (no pseudo element, so scroll + flex layouts stay untouched) */
+.card.show .cardInner, #stage .rpgCard.show .in, #stage #journal.show .in { animation:g2PanelIn .3s var(--ease); }
+@keyframes g2Fade { from { opacity:.4; } to { opacity:1; } }
+@keyframes g2PanelIn { from { opacity:.6; transform:translateY(10px) scale(.98); } to { opacity:1; transform:none; } }
+.cardInner { scrollbar-width:thin; scrollbar-color:rgba(255,79,216,.5) transparent; }
+
+/* ---------- title: animated galaxy behind the logo + glass menu ---------- */
+#intro { overflow:hidden; }
+#intro::before { content:""; position:absolute; inset:-30%; z-index:0; pointer-events:none; mix-blend-mode:screen; opacity:.75;
+  background:radial-gradient(closest-side at 30% 35%, rgba(255,0,143,.38), transparent), radial-gradient(closest-side at 72% 62%, rgba(125,60,255,.40), transparent),
+    radial-gradient(closest-side at 55% 20%, rgba(41,224,255,.20), transparent), radial-gradient(closest-side at 20% 80%, rgba(255,79,216,.22), transparent);
+  filter:blur(24px); animation:g2Nebula 26s ease-in-out infinite alternate; }
+#intro::after { content:""; position:absolute; inset:0 0 -200px 0; z-index:0; pointer-events:none; opacity:.8;
+  background-image:radial-gradient(1.3px 1.3px at 20px 30px, #fff, transparent), radial-gradient(1px 1px at 120px 80px, #ffd6f0, transparent),
+    radial-gradient(1.6px 1.6px at 60px 150px, #bff4ff, transparent), radial-gradient(1px 1px at 170px 190px, #fff, transparent), radial-gradient(1.2px 1.2px at 90px 220px, #ff9de2, transparent);
+  background-size:200px 240px; animation:g2Stars 40s linear infinite; }
+@keyframes g2Nebula { 0% { transform:rotate(0deg) scale(1); } 50% { transform:rotate(8deg) scale(1.08) translate(2%, -2%); } 100% { transform:rotate(-6deg) scale(1.02) translate(-2%, 2%); } }
+@keyframes g2Stars { from { transform:translateY(0); } to { transform:translateY(-240px); } }
+#intro .cardInner.title { position:relative; z-index:1; gap:12px; }
+#intro .cardInner.title > img { animation:g2Float 6s ease-in-out infinite; }
+@keyframes g2Float { 0%, 100% { transform:translateY(0); } 50% { transform:translateY(-5px); } }
+#intro #prologue { max-width:min(460px, 88cqw); padding:10px 14px; border-radius:14px; background:rgba(3,1,8,.48); border:1px solid rgba(255,255,255,.06);
+  backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); font-size:clamp(.92rem, 4.1cqw, 1.1rem); }
+.cardInner.title nav.menu { gap:9px; width:min(330px, 80cqw); }
+.cardInner.title nav.menu button:not(.big) { background:linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.02)), rgba(6,2,14,.7);
+  backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); }
+#intro .controls, #intro .small { text-shadow:0 1px 6px #000; }
+#codeTap { z-index:2; min-height:0; border:none !important; box-shadow:none !important; background:none !important; text-transform:none; }
+
+/* ---------- character select ---------- */
+.hero { border-radius:16px; padding:14px 8px 12px; text-transform:none; letter-spacing:.02em; background:var(--glass2), rgba(8,3,18,.75); border-color:var(--line); }
+.hero:hover { transform:translateY(-2px); }
+.hero b { font-family:var(--display); color:#fff; letter-spacing:.08em; font-size:clamp(10px,3.1cqw,14px); text-shadow:0 0 10px rgba(255,79,216,.6); }
+.hero small { color:#b9b7c6; opacity:1; font-weight:600; }
+.hero em { color:var(--hot); font-weight:600; }
+.hero.on { border-color:var(--hot); box-shadow:0 0 0 2px rgba(255,79,216,.55), 0 0 28px rgba(255,0,143,.45); }
+.por { border:1px solid rgba(255,79,216,.45); background:radial-gradient(circle at 50% 30%, rgba(255,0,143,.28), rgba(40,10,70,.4) 55%, rgba(0,0,0,.4)); box-shadow:0 0 18px rgba(255,0,143,.25), inset 0 0 18px rgba(0,0,0,.6); }
+
+/* ---------- codes / account inputs ---------- */
+#codeIn, #stage #account input { font-family:var(--display) !important; font-weight:600; letter-spacing:.18em; color:#fff !important;
+  background:rgba(3,1,8,.78) !important; border:1px solid rgba(255,79,216,.45) !important; border-radius:12px !important; box-shadow:inset 0 0 14px rgba(255,0,143,.12) !important; transition:border-color .2s, box-shadow .2s; }
+#stage #account input { font-family:var(--ui) !important; letter-spacing:.04em; font-size:16px !important; min-height:44px; }
+#codeIn:focus, #stage #account input:focus { outline:none; border-color:var(--cyan) !important; box-shadow:0 0 0 2px rgba(41,224,255,.5), 0 0 18px rgba(41,224,255,.35) !important; }
+#codeMsg.ok { color:#7dffb6; } #codeMsg.err { color:#ff9cc9; }
+#stage #account .cardInner { gap:10px; }
+#stage #account #acForm, #stage #account #acUser { display:flex; flex-direction:column; gap:8px; width:100%; align-items:stretch; }
+#stage #account #acUser[style*="none"] { display:none !important; }
+
+/* ---------- world map + level grid ---------- */
+.worldMap { gap:10px 8px; padding:8px; border-radius:16px; background:radial-gradient(ellipse at 50% 50%, rgba(255,0,143,.08), rgba(0,0,0,.35)); border:1px solid var(--line); }
+.worldMap .road polyline { stroke:rgba(255,79,216,.55); filter:drop-shadow(0 0 3px #ff008f); }
+.worldMap .node { border-radius:16px; text-transform:none; letter-spacing:.02em; border:1px solid color-mix(in srgb, var(--a, #ff4fd8) 70%, transparent);
+  background:radial-gradient(circle at 50% 25%, color-mix(in srgb, var(--a, #ff4fd8) 30%, transparent), rgba(6,2,14,.88) 75%);
+  box-shadow:0 0 16px color-mix(in srgb, var(--a, #ff4fd8) 35%, transparent), inset 0 1px 0 rgba(255,255,255,.08); }
+.worldMap .node .wn { font-family:var(--display); font-weight:800; font-size:16px; text-shadow:0 0 10px var(--a, #ff4fd8); }
+.worldMap .node .nm { font-family:var(--ui); font-weight:700; color:#fff; font-size:11px; letter-spacing:.08em; text-transform:uppercase; }
+.worldMap .node .pg { color:#b9b7c6; opacity:1; font-size:11px; }
+.worldMap .node.on { border-color:#fff; box-shadow:0 0 0 2px var(--a, #ff4fd8), 0 0 26px var(--a, #ff4fd8); }
+#worldName { margin-top:2px; }
+#levelGrid { gap:6px; }
+#levelGrid button { min-height:40px; padding:.3em 0; font-family:var(--display); font-weight:700; font-size:12px; letter-spacing:.04em; border-radius:10px;
+  background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.12); box-shadow:none; }
+#levelGrid button:hover { border-color:var(--hot); background:rgba(255,0,143,.15); }
+#levelGrid button.done { border-color:rgba(255,0,143,.75); background:linear-gradient(180deg, rgba(255,0,143,.24), rgba(255,0,143,.06)); box-shadow:0 0 10px rgba(255,0,143,.25); }
+#levelGrid button.boss { border-color:var(--yellow); color:var(--yellow); text-shadow:0 0 8px rgba(255,210,58,.6); }
+#levelGrid button:disabled { opacity:.22; }
+#levelGrid button .m { font-family:var(--ui); }
+#tokens { color:#e4e2ee; } #rewardList { color:#9696a1; }
+
+/* ---------- level card / story card dialogue line ---------- */
+.shadowLine { background:linear-gradient(90deg, rgba(154,77,255,.16), rgba(3,1,8,.55)); border:1px solid rgba(154,77,255,.28); border-left:3px solid var(--violet);
+  border-radius:12px; padding:10px 14px; box-shadow:-6px 0 18px -8px var(--violet); }
+.shadowLine .who, #train .who { font-family:var(--display); font-size:10px; letter-spacing:.3em; color:#c9a6ff; text-shadow:0 0 8px rgba(154,77,255,.8); }
+.shadowLine p { font-family:var(--ui); font-weight:500; font-style:italic; color:#efeaff; }
+
+/* ---------- pause ---------- */
+.cardInner.panel { width:min(430px, 92cqw); }
+#pause .grid2 { gap:8px; }
+#pause .grid2 button { font-size:clamp(11.5px, 3.5cqw, 14px); padding:.55em .35em; letter-spacing:.08em; }
+#pause #btnMainMenu { border-color:rgba(255,255,255,.18); }
+#pause .trackRow button { font-size:12px; }
+
+/* ---------- dead / complete / end ---------- */
+#dead h2 { color:#ffd6f0; text-shadow:0 0 14px rgba(255,0,143,.9), 0 0 40px rgba(255,0,143,.5); animation:g2Pulse 2.4s ease-in-out infinite; }
+@keyframes g2Pulse { 50% { text-shadow:0 0 6px rgba(255,0,143,.6), 0 0 18px rgba(255,0,143,.3); } }
+#complete #cpKicker { color:var(--cyan); text-shadow:0 0 10px rgba(41,224,255,.6); }
+#cpRewards { color:var(--yellow); font-weight:700; }
+
+/* ---------- HUD ---------- */
+#hud .topBtns button, #hud #btnJournal { min-width:40px; min-height:40px; height:40px; padding:0 .5em; font-size:17px; border-radius:12px; letter-spacing:0;
+  background:var(--glass2), rgba(5,2,12,.62); border:1px solid rgba(255,255,255,.16); box-shadow:0 4px 14px rgba(0,0,0,.45); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); }
+#hud .topBtns button:hover, #hud #btnJournal:hover { border-color:var(--hot); box-shadow:0 0 14px rgba(255,0,143,.45); }
+#hud #btnPause { border-color:rgba(41,224,255,.7); color:#fff; font-family:var(--display); box-shadow:0 0 14px rgba(41,224,255,.4); }
+#hud #btnJournal { border-color:rgba(255,79,216,.55); }
+body.touch #hud .topBtns button, body.touch #hud #btnJournal { min-width:44px; min-height:44px; height:44px; }
+body.touch #hud #btnPause { width:54px; height:54px; min-width:54px; border-radius:50%; font-size:20px; padding:0; }
+#health { filter:drop-shadow(0 0 6px rgba(255,0,143,.85)); }
+#hearts { font-family:var(--display); font-weight:700; font-size:17px; padding:3px 10px 3px 8px; border-radius:999px; background:rgba(5,2,12,.55); border:1px solid rgba(255,79,216,.35);
+  text-shadow:0 0 10px var(--pink); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); }
+#lvlTag { font-family:var(--display); font-weight:700; font-size:11px; letter-spacing:.18em; color:#fff; padding:3px 10px; border-radius:999px; background:rgba(5,2,12,.55); border:1px solid rgba(41,224,255,.35); text-shadow:0 0 8px var(--cyan); }
+#lvlTag:empty { display:none; }
+#mission, #catHint { font-family:var(--ui); font-weight:600; font-size:13px !important; color:#e4e2ee; text-shadow:0 1px 6px #000, 0 0 2px #000; }
+#keys { font-family:var(--ui); font-weight:700; }
+#toast { font-family:var(--display); font-weight:700; letter-spacing:.08em; color:#fff; text-shadow:0 0 12px var(--pink), 0 0 30px rgba(255,0,143,.5), 0 2px 4px #000;
+  transform:translateX(-50%) translateY(6px); transition:opacity .25s, transform .3s var(--ease); font-size:clamp(13px, 4cqw, 20px); }
+#toast.on { transform:translateX(-50%) translateY(0); }
+#boss .bossName { font-family:var(--display); font-weight:800; font-size:clamp(11px, 3.6cqw, 15px); letter-spacing:.32em; color:#fff; text-shadow:0 0 10px var(--violet), 0 0 24px rgba(255,0,143,.6); }
+#boss .bossBar { height:12px; border:1px solid rgba(255,255,255,.22); border-radius:999px; background:rgba(3,1,8,.7); box-shadow:0 0 16px rgba(154,77,255,.55), inset 0 1px 3px rgba(0,0,0,.8); position:relative; }
+#bossFill { position:relative; background:linear-gradient(90deg, var(--violet), var(--pink) 70%, var(--hot)); box-shadow:0 0 12px rgba(255,0,143,.8); overflow:hidden; border-radius:999px; }
+#bossFill::after { content:""; position:absolute; inset:0; background:linear-gradient(100deg, transparent 30%, rgba(255,255,255,.45) 50%, transparent 70%); animation:g2Sheen 2.6s linear infinite; }
+#bossPhase { font-family:var(--ui); font-weight:700; color:#c9a6ff; }
+#nowBar { background:rgba(5,2,12,.6); border:1px solid rgba(255,79,216,.35); box-shadow:0 4px 18px rgba(0,0,0,.4); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); font-size:13px; }
+#nowBar button { min-height:30px; min-width:30px; border-radius:10px; border:1px solid rgba(255,255,255,.12); background:rgba(255,255,255,.04); box-shadow:none; letter-spacing:0; font-size:11px; }
+#npTitle { font-family:var(--ui); font-weight:600; color:#ffd6f0; }
+#stage #miniMap { border:1px solid rgba(41,224,255,.6) !important; background:radial-gradient(circle, rgba(10,4,24,.5), rgba(3,1,8,.75)) !important;
+  box-shadow:0 0 0 3px rgba(5,2,12,.45), 0 0 18px rgba(41,224,255,.35), inset 0 0 14px rgba(41,224,255,.15); }
+#stage #rpgHud { font-family:var(--display); font-weight:700; font-size:clamp(10px, 2.8cqw, 13px); letter-spacing:.04em; text-shadow:0 1px 6px #000, 0 0 2px #000; }
+#stage #rpgHud .lv { color:var(--cyan); text-shadow:0 0 8px rgba(41,224,255,.7); }
+#stage #rpgHud .syn { color:var(--yellow); text-shadow:0 0 8px rgba(255,210,58,.6); }
+#stage #rpgPrompt { font-family:var(--ui); font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:#fff; padding:9px 18px;
+  background:linear-gradient(180deg, rgba(255,210,58,.22), rgba(255,210,58,.06)), rgba(5,2,12,.8); border:1px solid var(--yellow);
+  box-shadow:0 0 18px rgba(255,210,58,.45); animation:g2Bob 1.6s ease-in-out infinite; min-height:40px; }
+@keyframes g2Bob { 50% { box-shadow:0 0 8px rgba(255,210,58,.25); } }
+
+/* ---------- hotbar ---------- */
+#stage #hotbar { gap:4px; padding:4px; border-radius:14px; background:rgba(3,1,8,.42); border:1px solid rgba(255,255,255,.08); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); }
+#stage #hotbar .hs, #stage #cardsPanel .hs { border:1px solid rgba(255,255,255,.18); border-radius:10px; min-height:0; letter-spacing:0; text-transform:none;
+  background:linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.01)), rgba(8,3,18,.8); box-shadow:inset 0 1px 0 rgba(255,255,255,.1), 0 3px 10px rgba(0,0,0,.4); }
+#stage #hotbar .hs:hover, #stage #cardsPanel .hs:hover { border-color:var(--hot); }
+#stage #hotbar .hs .k { font:700 10px var(--display); color:var(--cyan); text-shadow:0 0 4px #000; }
+#stage #hotbar .hs .n { font:700 10px var(--display); }
+#stage #hotbar .hs.flash { border-color:var(--pink); box-shadow:0 0 14px var(--pink), inset 0 0 10px rgba(255,0,143,.4); }
+#stage #hotbar .cardsBtn { border-color:rgba(255,79,216,.7); color:var(--hot); }
+#stage #cardsPanel .hs.sel { border-color:var(--cyan); box-shadow:0 0 0 1px var(--cyan), 0 0 14px rgba(41,224,255,.6); }
+
+/* ---------- rpg / journal panels (cards & gear, merchant #shopCard, jukebox, journal) ---------- */
+#stage .rpgCard, #stage #journal { background:radial-gradient(ellipse at 50% 20%, rgba(255,0,143,.14), transparent 60%), rgba(3,1,8,.80);
+  padding:max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
+#stage .rpgCard .in, #stage #journal .in { font-family:var(--ui); font-weight:600; font-size:clamp(12.5px, 3.6cqw, 15px); line-height:1.35; color:#e4e2ee; }
+#stage .rpgCard h2, #stage #journal h2 { font-family:var(--display); font-weight:800; color:#fff; letter-spacing:.12em; font-size:clamp(15px, 5cqw, 21px); text-shadow:0 0 12px rgba(255,79,216,.75); margin:0 0 6px; }
+#stage .rpgCard button, #stage #journal button { font-family:var(--ui); font-weight:700; font-size:clamp(11px, 3.2cqw, 13.5px); letter-spacing:.1em; min-height:40px; padding:6px 12px; border-radius:10px; }
+#stage .rpgCard .tabs, #stage #journal .tabs { gap:6px; padding:4px; border-radius:12px; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.06); }
+#stage .rpgCard .tabs button, #stage #journal .tabs button { flex:1; min-width:0; background:transparent; border-color:transparent; box-shadow:none; color:#b9b7c6; }
+#stage .rpgCard .tabs button.on, #stage #journal .tabs button.on { background:linear-gradient(100deg, #ff008f, #a12bff); border-color:rgba(255,255,255,.25); color:#fff; box-shadow:0 0 16px rgba(255,0,143,.45); }
+#stage .rpgCard .row, #stage #journal .row { gap:10px; padding:8px 6px; margin:4px 0; border:1px solid rgba(255,255,255,.06); border-radius:12px; background:rgba(255,255,255,.03); transition:border-color .2s, background .2s; }
+#stage .rpgCard .row:hover, #stage #journal .row:hover { border-color:rgba(255,79,216,.3); background:rgba(255,0,143,.05); }
+#stage .rpgCard .row .ic, #stage #journal .row .ic { filter:drop-shadow(0 0 6px rgba(255,79,216,.45)); }
+#stage .rpgCard .row small, #stage #journal .row small { color:#9f9db0; opacity:1; font-weight:500; }
+#stage .rpgCard .bal { color:var(--yellow); text-shadow:0 0 8px rgba(255,210,58,.5); }
+#stage .rpgCard .kick, #stage #journal .kick { font:700 11px var(--ui); letter-spacing:.3em; color:var(--hot); margin-top:10px; }
+#stage #journal .obj { font-family:var(--display); font-weight:600; font-size:clamp(11.5px, 3.4cqw, 14px); color:#fff; text-shadow:0 0 8px rgba(255,79,216,.5); }
+#stage #journal .mem { border-left:2px solid var(--hot); background:rgba(255,0,143,.05); border-radius:0 10px 10px 0; }
+#stage #journal .mem b { color:var(--hot); }
+#stage #journal .bar { background:rgba(255,255,255,.08); }
+#stage #journal .bar i { background:linear-gradient(90deg, var(--cyan), var(--hot), var(--pink)); box-shadow:0 0 10px rgba(255,0,143,.7); }
+
+/* ---------- training text box ---------- */
+#train { background:linear-gradient(90deg, rgba(154,77,255,.18), rgba(3,1,8,.72) 40%); border:1px solid rgba(154,77,255,.3); border-left:3px solid var(--violet); border-radius:14px;
+  padding:9px 13px; box-shadow:0 10px 30px rgba(0,0,0,.45), -6px 0 20px -8px var(--violet); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); }
+#train #trainLine { font-family:var(--ui); font-weight:500; color:#f3efff; }
+#train #trainHint { font-family:var(--ui); font-weight:700; color:var(--cyan); letter-spacing:.1em; text-transform:uppercase; font-size:12px; }
+
+/* ---------- cutscene captions ---------- */
+#stage #cut .box { background:linear-gradient(180deg, rgba(14,5,28,.84), rgba(3,1,8,.92)); border:1px solid rgba(255,255,255,.12); border-radius:16px;
+  box-shadow:0 0 0 1px rgba(255,0,143,.14), 0 14px 40px rgba(0,0,0,.6), 0 0 30px rgba(255,0,143,.18); font-family:var(--ui); font-weight:600; font-size:clamp(11px, 4.4cqw, 20px); line-height:1.35;
+  backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); overflow:hidden; }
+#stage #cut .box::before { content:""; position:absolute; left:0; right:0; top:0; height:2px; background:var(--edge); box-shadow:0 0 12px rgba(255,0,143,.8); }
+#stage #cut .who { font-family:var(--display); font-weight:700; letter-spacing:.2em; font-size:clamp(9px, 3cqw, 13px); text-shadow:0 0 10px currentColor; }
+#stage #cut .nx { color:var(--hot); }
+#stage #cutSkip { font-family:var(--ui); font-weight:700; letter-spacing:.14em; min-height:34px; border:1px solid rgba(255,255,255,.3); background:rgba(3,1,8,.6); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); }
+
+/* ---------- touch controls (W1's #tRun / #tMelee use .tbtn too) ---------- */
+#stickBase { border:1px solid rgba(41,224,255,.55); background:radial-gradient(circle, rgba(41,224,255,.10), rgba(3,1,8,.35) 70%); box-shadow:0 0 18px rgba(41,224,255,.25), inset 0 0 20px rgba(41,224,255,.12); opacity:.75; }
+#stickKnob { background:radial-gradient(circle at 40% 35%, #ff6fd0, #ff008f 60%, #a1006a); box-shadow:0 0 18px rgba(255,0,143,.8), inset 0 1px 0 rgba(255,255,255,.35); }
+#stage .tbtn { font-family:var(--display); font-weight:700; font-size:12px; letter-spacing:.06em; color:#fff; border:1px solid rgba(255,79,216,.6);
+  background:radial-gradient(circle at 50% 35%, rgba(255,0,143,.28), rgba(5,2,12,.7) 70%); box-shadow:0 0 18px rgba(255,0,143,.35), inset 0 1px 0 rgba(255,255,255,.12);
+  backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); min-height:0; text-transform:uppercase; }
+#stage .tbtn:active { transform:scale(.92); box-shadow:0 0 28px rgba(255,0,143,.7); }
+#stage #tJump { border-color:rgba(41,224,255,.75); background:radial-gradient(circle at 50% 35%, rgba(41,224,255,.28), rgba(5,2,12,.7) 70%); box-shadow:0 0 18px rgba(41,224,255,.4), inset 0 1px 0 rgba(255,255,255,.12); }
+#stage #tCello { border-color:rgba(255,122,217,.8); }
+
+/* ---------- floating numbers / misc ---------- */
+#stage .dmgNum { font-family:var(--display); font-weight:800; }
+#loadMsg { font-family:var(--ui); font-weight:700; letter-spacing:.2em; text-transform:uppercase; color:var(--hot); font-size:12px; }
+#loadMsg:not(:empty)::after { content:""; display:inline-block; width:10px; height:10px; margin-left:8px; vertical-align:-1px; border-radius:50%; border:2px solid var(--hot); border-right-color:transparent; animation:g2Spin .8s linear infinite; }
+@keyframes g2Spin { to { transform:rotate(360deg); } }
+#credits { font-family:var(--ui); letter-spacing:.2em; text-transform:uppercase; font-size:10px; }
+
+@media (prefers-reduced-motion: reduce) {
+  #intro::before, #intro::after, #intro .cardInner.title > img, button.big::after, #bossFill::after, #stage #rpgPrompt, #dead h2 { animation:none !important; }
+  .card.show, .card.show .cardInner, #stage .rpgCard.show .in, #stage #journal.show .in { animation:none !important; }
+}
+#hud #catHint { top:calc(13% + 62px) !important; } /* was pinned under the now-playing bar on phones */
+/* G2 title menu: PLAY full width, the rest in a two-column grid so every button fits on a phone without scrolling (extra buttons such as a shop slot in automatically) */
+#stage .cardInner.title nav.menu { display:grid; grid-template-columns:1fr 1fr; gap:8px; width:min(360px, 86cqw); }
+#stage .cardInner.title nav.menu > button { width:100%; min-width:0; font-size:clamp(11px, 3.3cqw, 14px); letter-spacing:.07em; padding:.5em .4em; line-height:1.15; }
+#stage .cardInner.title nav.menu > button.big { grid-column:1 / -1; font-size:clamp(1.05rem, 5.2cqw, 1.4rem); letter-spacing:.24em; padding:.7em 1em; }
+#stage .cardInner.title nav.menu > button:last-child:nth-child(even) { grid-column:1 / -1; }
+#toast { width:max-content; max-width:88cqw; }
