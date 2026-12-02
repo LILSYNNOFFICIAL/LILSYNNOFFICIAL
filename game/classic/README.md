@@ -379,6 +379,16 @@ A three.js **r187** study guide named **THREEJS.txt**, in the root of Jarred's G
 - **Not done:** Google OAuth (add a "Continue with Google" button in `auth.js` with `signInWithOAuth({provider:'google'})` once the client is configured), and a conflict prompt when both sides changed (today: further progress wins, loser kept as backup).
 - **Never put a service_role key (or any secret) in the repo.**
 
+### (4b) LIVE STATUS — 2026-12-02 12:15 PT (who is doing what)
+**On main now:** README 7.10 store spec (tiers, gear rules, /game/shop + in-game shop, shared login/wallet, per-game `game` key), Terms "all sales final" (`terms.html#game-store`, `afa9ad8`), homepage animated LIL SYNN GAMES badge in header linking `/game` (`e2841b3`). Main green at cache tag `20261202j` (levelcheck 370 levels 0 failures, smoke zero page errors, old-save test pass).
+**In progress (branches, merge to main when tests pass):**
+- `bh-graphics-g` — G characters to canon 1.0, base textures/fog/grass/sky/DOF, hit FX, G2 neon UI, J1 journal button (part 1 committed `03954ee`, not yet on main).
+- `bh-graphics2` — per-world looks for the nine worlds, boss arenas, ability/pickup/portal VFX, post-processing.
+- `bh-gameplay-j` — J2 walk speed/camera damping, J3 RUN, J4 unarmed headbutt (girl mode shove, provisional), then remaining gameplay items.
+- `/game/` landing page — new story copy, one button for Broken Hearts (classic), one for Road To Her ("story coming soon"), selling plot, features, shop and items.
+**Store build (local branch `bh-shop`, not on main):** Supabase migration + Edge Functions `stripe-webhook`, `shop-buy` deployed to project `hmhyfzwxvghagmkqlquh`. Still to do: Stripe test-mode products/prices/Payment Links for all 16 tiers, webhook endpoint + `STRIPE_WEBHOOK_SECRET`, in-game store UI and `/game/shop` page (after graphics merge), test purchase.
+**Open decisions (Jarred):** $100 40%-off deal end date; build Stripe products in test mode first; girl-mode headbutt (shove vs hair flip); RUN vs dash key and melee key (Q or G); camera spec (HANDOFF 00); shared SYN across games or per game; keep "except where the law requires otherwise" in the no-refunds line.
+
 ### (5) WHAT COMES NEXT (in order, with acceptance criteria)
 > **ORDER SET BY JARRED (2026-12-02 11:02 PT):** do the **GRAPHICS UPDATE first** (item G below, which folds in items 01-03 and the step-B leftovers in item 0), then the gameplay feedback items J1-J4, then the rest of this list. Broken Hearts uses **no 3D model files**: every character is built in code to its canon spec (1.0). The triverse GLB models are for **Road To Her** (`/game2/`) only; do not load them here (`tryGLB` stays unused).
 
