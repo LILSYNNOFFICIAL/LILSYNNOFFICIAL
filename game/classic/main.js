@@ -4,16 +4,16 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { makeLilSynn, makeGirl, makeShadowMan, makeCat, makeBow, tryGLB, setLensTexture } from './characters.js?v=20261202a';
-import { buildLevel, makeSky, glowTexture, makeBrokenHeart } from './world.js?v=20261202a';
-import { houseVisibility } from './house.js?v=20261202a';
-import { Boss, BOSSES } from './boss.js?v=20261202a';
-import { THEMES, WORLD_THEMES, LEVELS_PER_WORLD, TOTAL_LEVELS, worldOf, levelInWorld, isBossLevel, themeFor, difficulty } from './themes.js?v=20261202a';
-import * as SAVE from './progress.js?v=20261202a';
-import { makeCutscenes } from './cutscene.js?v=20261202a';
-import { makeRPG, rpgDefaults, switchCharacter, WEAPONS } from './rpg.js?v=20261202a';
-import { makeExplore } from './explore.js?v=20261202a';
-import { makeUI } from './ui.js?v=20261202a';
+import { makeLilSynn, makeGirl, makeShadowMan, makeCat, makeBow, tryGLB, setLensTexture } from './characters.js?v=20261202c';
+import { buildLevel, makeSky, glowTexture, makeBrokenHeart } from './world.js?v=20261202c';
+import { houseVisibility } from './house.js?v=20261202c';
+import { Boss, BOSSES } from './boss.js?v=20261202c';
+import { THEMES, WORLD_THEMES, LEVELS_PER_WORLD, TOTAL_LEVELS, worldOf, levelInWorld, isBossLevel, themeFor, difficulty } from './themes.js?v=20261202c';
+import * as SAVE from './progress.js?v=20261202c';
+import { makeCutscenes } from './cutscene.js?v=20261202c';
+import { makeRPG, rpgDefaults, switchCharacter, WEAPONS } from './rpg.js?v=20261202c';
+import { makeExplore } from './explore.js?v=20261202c';
+import { makeUI } from './ui.js?v=20261202c';
 
 const V3 = THREE.Vector3;
 const $ = (id) => document.getElementById(id);
@@ -64,7 +64,7 @@ let STORY = null;
 const assetsReady = Promise.all([
   ...[['sky', 'sky/sky_nebula_equirect_2048x1024.webp'], ['lens', 'textures/tex_galaxy_lens_512.webp'], ['asphalt', 'textures/tex_wet_asphalt_neon_1024.webp'], ['rubber', 'textures/tex_rubber_playground_1024.webp'], ['metal', 'textures/tex_painted_neon_metal_1024.webp'], ['brick', 'textures/tex_graffiti_brick_1024.webp'], ['wisp', 'sprites/sprite_static_wisp_512.png'], ['orb', 'sprites/sprite_shadow_orb_512.png']]
     .map(([k, p]) => loadTex(p).then(t => { if (t) TEX[k] = t; })),
-  fetch('/game/classic/story.json?v=20261202a').then(r => r.ok ? r.json() : null).then(j => { STORY = j; }).catch(() => {}),
+  fetch('/game/classic/story.json?v=20261202c').then(r => r.ok ? r.json() : null).then(j => { STORY = j; }).catch(() => {}),
 ]).then(() => { if (TEX.lens) setLensTexture(TEX.lens); $('loadMsg').textContent = ''; });
 const story = () => STORY || { worlds: Array.from({ length: 9 }, (_, i) => ({ name: THEMES[WORLD_THEMES[i]].name, lessons: ['…'], preBoss: '…', postBoss: '…', intro: '' })), reveal: ['TO BE CONTINUED…'], rewards: [], catMissions: { kittens: 'Find {n} lost kittens', notes: 'Collect {n} music notes', crowns: 'Find {n} hidden crowns' }, level1Encounter: { before: '…', after: '…' } };
 
@@ -313,7 +313,7 @@ const RPG = makeRPG({ scene, stage, camera, P, G, Q, isTouch, getL: () => L, get
   onBeat: () => { if (!AU.el || AU.el.paused || AU.muted) return false; const t = ROTATION.concat(PLAYLIST).find(x => x.src === AU.cur); const bpm = (t && t.bpm) || 120; const ph = (AU.el.currentTime * bpm / 60) % 1; return ph < 0.14 || ph > 0.86; },
   catFetch: (pos) => cat.root.position.distanceTo(pos) < 0.9,
   onAttack: (ranged) => { if (ranged || G.asGirl) P.castT = 0.4; },
-  onChest: (count) => { if (count >= 10 && !SAVEDATA.girlUnlocked) { SAVEDATA.girlUnlocked = true; SAVE.save(SAVEDATA); setTimeout(() => RPG.popup('🎀 NEW CHARACTER', 'Ten chests opened: she is playable. Press PLAY to choose.'), 1600); } },
+  onChest: () => {}, // girl mode unlocks ONLY with the YELLOW DRESS code (Jarred, 2026-12-02)
   onArmor: () => { const mx = maxHpNow(); if (mx !== P.maxHp) { P.hp += mx - P.maxHp; P.maxHp = mx; buildHealthHUD(); } } });
 // exploration: NPCs + side quests, world memories, obelisks, the journal
 const EXP = makeExplore({ scene, stage, P, G, Q, isTouch, getL: () => L, getSave: () => SAVEDATA, persist: () => SAVE.save(SAVEDATA), toast, sfx, burst: (...a) => burst(...a), story: () => STORY, RPG,

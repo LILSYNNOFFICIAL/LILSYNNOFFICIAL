@@ -53,7 +53,7 @@
         "Repaint what you broke, one heart at a time."
       ],
       "preBoss": "I'm your pride. Go on, prove you're right.",
-      "postBoss": "You stopped needing to be right. You climbed over me instead. Good.",
+      "postBoss": "You stopped needing to be right. You walked around me instead of through me. Good.",
       "scene": [
         {
           "who": "NARRATOR",
@@ -73,7 +73,7 @@
       "name": "Sunrise Rooftops",
       "theme": "rooftops",
       "bossName": "SHADOW MAN · Impatience",
-      "intro": "Morning on the rooftops. The gaps look wider in daylight.",
+      "intro": "Morning on the rooftops. Glowing walkways join them, patient as a sunrise.",
       "lessons": [
         "Impatience jumps before it looks.",
         "Waiting is not weakness. It is aim.",
@@ -206,7 +206,7 @@
       "name": "Nebula Path",
       "theme": "nebula",
       "bossName": "SHADOW MAN · The Void",
-      "intro": "No more ground. Just light, and the space between the light.",
+      "intro": "Crystal paths over nothing, railed in light.",
       "lessons": [
         "Trust grows slowly, like light reaching across space.",
         "Patience is believing she is worth the wait.",
@@ -219,7 +219,7 @@
       "scene": [
         {
           "who": "NARRATOR",
-          "text": "The Nebula Path. No ground. Only light, and the space between."
+          "text": "The Nebula Path. Crystal walkways over nothing, railed in light."
         },
         {
           "who": "THE GIRL",

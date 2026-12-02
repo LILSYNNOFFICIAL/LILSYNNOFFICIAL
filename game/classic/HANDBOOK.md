@@ -16,14 +16,15 @@
 6. **Never break old saves.** `lsbh_save_v1` must keep loading; every new field gets a default (`progress.js` `blank()` and `rpg.js` `rpgDefaults()`).
 7. **Keep `window.__LSBH`** (the debug/test handle used by the Playwright scripts) and every existing feature (369 levels, codes, saves, `lilsynn.classicCleared`, hotbar/cards, gear, SYN, merchant, music bar + `tracks.json`, touch, gamepad, quality presets).
 8. **Test before pushing**: headless Playwright, zero page errors, and title → play → pause → main menu must work (section 9).
-9. **Commit identity:** `git -c user.name=LILSYNNOFFICIAL -c user.email=LILSYNNOFFICIAL@users.noreply.github.com commit …`, push straight to `main`.
+9. **Commit identity:** `git -c user.name=LILSYNNOFFICIAL -c user.email=LILSYNNOFFICIAL@users.noreply.github.com commit …`. Work on a branch, keep every pushed commit playable, merge to `main` when Jarred asks.
+11. **No platforms, ever** (2026-12). Levels are explorable ground; `tests/levelcheck.mjs` must report 0 failures.
 10. **Low-end phones must stay playable.** `?q=low` / mobile turns heavy effects off. Budget in section 10.
 
 ---
 
 ## 1. Vision
 
-**Tomb Raider meets Final Fantasy, in LIL SYNN's world.** Third-person 3D adventure: walk, explore, open chests, find secrets, fight with a card hotbar, upgrade gear, talk to a merchant, follow a story told in in-engine cutscenes. It is an **adventure and exploration** game, **not a platformer**: jumping exists (ledges, lookouts, secrets) but levels are mostly walkable land — trails, ruins, bridges, caves.
+**Tomb Raider meets Final Fantasy, in LIL SYNN's world.** Third-person 3D adventure: walk, explore, open chests, find secrets, fight with a card hotbar, upgrade gear, talk to a merchant, follow a story told in in-engine cutscenes. It is an **adventure and exploration** game (Final Fantasy × Grand Fantasia × Tomb Raider), **never a platformer: no platforms in any level** (Jarred, 2026-12). Every level is continuous walkable ground — trails, ruins, plazas, camps, caves, groves, halls, bridges, hubs that branch and converge. Jump exists for flavour only and is never required (`tests/levelcheck.mjs` enforces it).
 
 **Theme: kindness and patience — with others, and most importantly with yourself.** Every system should serve that theme: the broken hearts you collect are the pieces of her heart you broke; bosses are parts of LIL SYNN himself (fear, pride, impatience…); the "enemy" Shadow Man turns out to be the patient part of him.
 
@@ -38,7 +39,7 @@ Platform: browser (desktop + phone), 9:16 portrait stage on phones (fills the sc
 All dialogue lives in `story.json` (edit freely; cache-tag rule applies). Keys are named in brackets.
 
 ### 2.1 Opening — home (`introScene`)
-Planned rewrite (piece 3 of the 2026-12-01 night build; see README status) stages it like this:
+**Built 2026-12-02** (`main.js playIntro`, beat-tagged lines in `story.json introScene`; the README section 1.1/6 has the shot list). It stages:
 1. **Establishing:** the big wooden house, warm light. LIL SYNN and the Girl in the Yellow Dress at home, happy (laughing, sharing music).
 2. **The argument builds:** small things — she wants to hear his new song, he's stressed from working in the studio, voices rise.
 3. **The line:** LIL SYNN snaps **"That's why you're stupid!"**
@@ -121,6 +122,9 @@ Built procedurally in `characters.js`. **Rule: upgrades are stats/effects only.*
 | `characters.js` | 415 | Procedural rigs (section 3), `galaxyTexture()`, lens materials. |
 | `boss.js` | 280 | `BOSSES` (per world: damage, aura color, phases of attack patterns `orbs`, `fan`, `ring`, `hands`, `sweep`, `rain`, `dashAt`, `summon`), `class Boss` (phases, stagger, HP), `HINTS` per attack. |
 | `rpg.js` | 540 | RPG layer: `RATE=10` (hearts per SYN), `WEAPONS`, `CARDS`, armor (`ARMOR_NAME`, block chance, extra hearts), costs, `rpgDefaults(s)` (save defaults), `makeRPG(ctx)` → mobs, hotbar UI, card panel, merchant + shop, chests, combos, beat bonus, lock-on, damage numbers, boss loot. |
+| `explore.js` | 260 | NPC travelers + side quests, world memories, obelisks, the journal (QUESTS / MEMORIES / CHESTS / BACKPACK). |
+| `ui.js` | 60 | Menu navigation for keyboard (arrows/Enter/Esc), gamepad (D-pad/A/B) and touch. |
+| `tests/` | — | `levelcheck.mjs` (369 levels walkable, no platforms), `smoke.py`, `train_test.py` (also `GIRL=1`), `boss_test.py`. |
 | `cutscene.js` | 75 | `makeCutscenes()` → `play(shots, done, opts)`, `update(dt)`, `advance()`, `finish()`. Letterbox, speaker + typed text, camera moves. |
 | `progress.js` | 30 | Save: `load()`, `save()`, `reset()`, `recordLevel()`, `maxHearts()`, `trailColor()`. Cloud adapter hook (see 6.19). |
 | `story.json` | 615 | All story text (section 2). |
@@ -146,13 +150,15 @@ Shared outside the folder: `/game/audio/music/*.mp3` + `/game/audio/tracks.json`
 ## 5. Level 0 (training) and level generation
 
 ### 5.1 Training
-Built by `world.js → training(api)`, theme `meadow`. Lessons are a list in `main.js` (`TR`), each with a key, a station position, a done-check and a line from `story.json → training.lessons[key]` (girl mode: `girlMode.lessonOverrides[key]`). A light column (`TR.beacon`) marks the station; Shadow Man is placed beside it (`trainingPlaceShadow`). Order: move → bow → look → jump → djump → ledge → dash → hearts → cat → pool → checkpoint → bars → wisp → pause → hotbar → slot → aoe → mobs → trade → buy → equip → portal. Reaching the portal plays `playPortalScene`, then the Training Complete card, and sets `training: "done"`. Training never changes level progress.
+Built by `world.js → training(api)`, theme `meadow`. Lessons are a list in `main.js` (`TR`), each with a key, a station position (`at` may be a function), a done-check and a line from `story.json → training.lessons[key]` (girl mode: `girlMode.lessonOverrides[key]`). A light column (`TR.beacon`) marks the station; Shadow Man is placed beside it (`trainingPlaceShadow`). **No platforming lessons.** Order: move → bow → look → examine (mailbox letter, E) → explore (open a hidden door in the house) → chest → map (quest arrow to the old well) → hearts → cat → npc (the Wanderer) → journal → puzzle (two plates + lever gate) → checkpoint → pause → hotbar → slot → aoe → mobs → trade → buy → equip → portal. Lessons also advance while a shop/cards/journal panel is open (state `shop`). Reaching the portal plays `playPortalScene`, then the Training Complete card, and sets `training: "done"`. Training never changes level progress.
 
 **Flow rule (built 2026-12-01):** no TRAINING button. `needsTraining()` in `main.js` = `training !== 'done'` and no level progress (`unlocked <= 1`, no `levels`). While true, PLAY plays the intro (once, `introSeen`) then `startLevel(0)`; Level Select and Daily Challenge buttons toast "Finish training first". ROSIE (unlocked=369) bypasses it. After training, PLAY continues at `last`.
 
 **House (built 2026-12-01 in `house.js`, see README Training section for the tour):** `buildHouse(api)` is called from `world.js → training()`. Heights `HF = {F:2.4 ground, U:5.4 upstairs, A:8.4 attic, D:11 roof deck}`; footprint x −11..11, z 0..34, front door at z 0. Stairs = `L.ramps` + visual steps. Hidden doors = `L.doors` (panel + collider removed on open), triggers = `L.acts` (E/tap prompt via `rpg.js updateProps`) and `L.steps` (stand-on switches, `main.js updateTraining`), memories = `L.memories` (save `memories[]`), chests = `L.houseChests` (built in `rpg.js setupLevel` for n=0). `houseVisibility()` hides floors above the player each frame. `L.anchors` holds cutscene marks. Original plan: the brick house becomes a big **wooden house** with red carpets, ground floor, working stairs to an upstairs (bedrooms, balcony), basement, music studio, pool, attic + rooftop stargazing, hidden doors (book, lever, piano notes, rug pattern, fireplace, painting) to secret rooms with chests and **memory collectibles** (photos/notes of the couple), and a secret tunnel from the basement to the garden. Training stations fold into the house and grounds. Check README for what shipped.
 
-### 5.2 Level generator (`generate(api, n)`)
+### 5.2 Level generator (`generate(api, n)`) — rewritten 2026-12-02, see README section 5 for the chunk list
+The text below this line describes the older platform generator and is kept only as history; the current rules are: corridor half-width `api.CW = 12`, `api.ground()` floors everything (void worlds: solid floors + rails from `api.sideWalls/edgeRail`), chunk pool = meadow, trail, ruins, bridge, cave, fork, plaza, camp, plates, levers, statues, keydoor, arena, grove, pools, hall (+ rest/pocket every 4th, + the `approach` hub at the end), gated chunks max 2 per level, `L.chunks` records the sequence, and `tests/levelcheck.mjs` must pass.
+
 - Deterministic per level: `mulberry32(seed)` from the level number, so level 200 is always the same level.
 - Start pad + back wall + sign `W-L`. Then `count = 11 + round(d*5)` chunks (4 for bosses) picked from a **weighted pool** (adventure first): `trail 2.4, ruins 1.8, bridge 1.2, cave 1.4 (0.5 on void worlds), arena 0.9+0.8d, run 0.6, switches, keydoor, slide, ledges, steps, zigzag, tower, bars, movers` (platform chunks are rare spice). The same chunk never repeats twice in a row.
 - Every 4th chunk is a `rest` chunk (checkpoint + heart shrine) plus a `pocket()` (walled side room, or floating island on void worlds) with landmark obelisk, chest and often a guard mob.
@@ -162,7 +168,7 @@ Built by `world.js → training(api)`, theme `meadow`. Lessons are a list in `ma
 - Cat mission hidden slots are topped up to at least 6.
 
 ### 5.3 How to add things
-- **A level chunk:** add `CHUNKS.myChunk(api, z) { … return zEnd; }` in `world.js` using api builders (floor, box, plat, heartSlot, wisp, checkpoint, chest via pockets). Add `['myChunk', weight]` to the pool in `generate()`. Keep it walkable; budget ≤ ~40 meshes per chunk (merge statics).
+- **A level chunk:** add `CHUNKS.myChunk(api, z) { … return zEnd; }` in `world.js` using api builders (`ground`, `box`, `heartSlot`, `wisp`, `plate`, `lever`, `statue`, `camp`, `obelisk`, `npcSpot`, chests via `L.pockets`). It must call `api.ground` over its whole length (gated chunks: length + 1). **Never use `plat`, `bar` or `mover`.** Add `['myChunk', weight]` to the pool in `generate()`, then run `tests/levelcheck.mjs` (0 failures). Budget ≤ ~40 meshes per chunk.
 - **A whole hand-made level:** like `level1(api)` / `training(api)`: branch on `n` in `buildLevel()`.
 - **A mob:** in `rpg.js`, mob kinds are built from primitives in the world palette (blob / bat / brute). Add a builder + stats (hp, speed, reach, damage, fly) and add it to the spawn choice. Mobs drop broken hearts and sometimes potions.
 - **A card:** add to `CARDS` in `rpg.js` with `kind` (`attack | aoe | heal | buff | item | reset`), `cd`, and kind-specific fields (`radius`, `mult`, `color`, `heal`, `dur`). Set `price` to sell it at the merchant, or `boss: worldIndex` to make it boss loot. Handle new kinds in the card-use switch in `makeRPG`.
@@ -253,7 +259,7 @@ See 5.3. HUD hides (`body.incut`). Scenes: intro, bowGive, portalScene, world sc
 
 ## 7. Conventions
 
-- **Cache tag:** every import between modules, `index.html → main.js/game.css`, and the `story.json` fetch carry `?v=YYYYMMDDx`. Bump the letter on every code push: `sh /workspace/work/bump.sh OLD NEW` (find/replace in `game/classic`), then grep for leftovers. Docs-only pushes don't need a bump.
+- **Cache tag:** every import between modules, `index.html → main.js/game.css`, and the `story.json` fetch carry `?v=YYYYMMDDx`. Bump the letter on every code push (current `20261202c`): find/replace the old tag (find/replace in `game/classic`), then grep for leftovers. Docs-only pushes don't need a bump.
 - **Commit:** identity in rule 9; clear messages ("Broken Hearts: …"). Push to `main`. GitHub Pages / Cloudflare picks it up within minutes; JS may be cached up to 4 h without a new tag.
 - **Comments:** one line explaining *why* above non-obvious code. Keep the file style (compact, two-space indent).
 - **Story text** only in `story.json`; UI strings may live in `main.js`.
@@ -305,11 +311,12 @@ Take before/after screenshots (Playwright `?shot` + `preserveDrawingBuffer`) at 
 
 ## 12. Planned items and open questions
 
-### 12.1 Cloud saves (Supabase) — designed, not built
+### 12.1 Cloud saves (Supabase) — backend ready, client not built
+Current status (project `lilsynn-games`, URL, publishable key, `public.saves` table, RLS, email auth, what is missing) is in README → HANDOFF FOR THE NEXT AI, item (4). The text below is the original design.
 From `game/README.md` (accounts section): one login for **both games**. Supabase project exists (Free, us-west-1). Sign-in **Google + email only (no Apple)**. One `saves` table, **one row per player per game** (`game` = `classic` or `roadtoher`), columns roughly `user_id uuid, game text, data jsonb, updated_at timestamptz, primary key (user_id, game)`. **RLS:** `user_id = auth.uid()` for select/insert/update. Only the public **anon key** in client code. **Local-first:** play always works offline from localStorage; on sign-in pull the cloud row, keep the newer one (by `updatedAt`, ask the player if both changed since last sync), push on every save (debounced). Road To Her reads the `classic` row for a true clear. **Free tier pauses after ~1 week of inactivity** — move to paid before launch (open question 7). Blockers listed in `game/README.md`: Supabase dashboard password reset, custom SMTP (Brevo, contact@lilsynn.com), Site URL + redirects, Google OAuth client. **Build only when Jarred provides the project URL + anon key**; plug in via `progress.js setCloudAdapter()`.
 
 ### 12.2 Girl unlock
-Code **YELLOWDRESS** (and "YELLOW DRESS") unlocks "Play as Her" (saved `character`). An older idea was "or open 10 chests" — not decided.
+**Built 2026-12-02.** Unlocks **only** with the code **YELLOW DRESS** (also `YELLOWDRESS`), saved as `girlUnlocked`; PLAY then shows character select (`character`). The "open 10 chests" idea was dropped by Jarred. In code, `lil` is always the player rig and `girl` the partner rig (`setCharacter` swaps `lilRig`/`girlRig`); `rpg.js switchCharacter` keeps a weapon + hotbar per character.
 
 ### 12.3 Open questions for Jarred
 - Shadow Man's prop: fully replace the peacock feather with fountain pen + lyrics book (boss "fan" attack would become an ink/pages attack)?

@@ -1,8 +1,8 @@
 // LIL SYNN: Broken Hearts — exploration layer: NPCs and their side quests, world memories, landmark obelisks, the journal
 // (quest log, memories, chests, bag). Procedural only. Story text lives in story.json (npcs, memories, wanderer).
 import * as THREE from 'three';
-import { glowTexture } from './world.js?v=20261202a';
-import { worldOf, levelInWorld, isBossLevel, TOTAL_LEVELS } from './themes.js?v=20261202a';
+import { glowTexture } from './world.js?v=20261202c';
+import { worldOf, levelInWorld, isBossLevel, TOTAL_LEVELS } from './themes.js?v=20261202c';
 
 const V3 = THREE.Vector3;
 export const QUEST_LEVELS = [3, 14, 25, 36]; // levelInWorld values that have a side-quest NPC
@@ -199,7 +199,7 @@ export function makeExplore(ctx) {
     } else if (tab === 'chests') {
       const here = ctx.RPG.chests; const open = here.filter(c => c.open).length; const tot = (s.chests || []).length;
       body += `<div class="row"><span class="ic">🧰</span><span class="tx">This area: <b>${open} / ${here.length}</b> chests opened<small>${X.revealed ? 'The obelisk has marked them on your map.' : 'Touch a landmark obelisk to mark every chest on your map.'}</small></span></div>`;
-      body += `<div class="row"><span class="ic">🗝</span><span class="tx">All chests opened: <b>${tot}</b><small>${s.girlUnlocked ? 'She is playable: choose her when you press PLAY.' : `Open ${Math.max(0, 10 - tot)} more to unlock a new playable character.`}</small></span></div><div class="bar"><i style="width:${Math.min(100, tot * 10)}%"></i></div>`;
+      body += `<div class="row"><span class="ic">🗝</span><span class="tx">All chests opened: <b>${tot}</b><small>Every chest you open is saved, level by level.</small></span></div>`;
     } else {
       const W = ctx.RPG.weaponInfo();
       body += `<div class="kick">BACKPACK</div>
