@@ -219,6 +219,14 @@ Action-RPG follow camera (Tomb Raider / FF style). **Collision:** a sphere cast 
 ### 7.10 Store: real-money SYN and items (Jarred, 2026-12-02 11:06 PT) 📋 planned, nothing built yet
 > **Decision change:** Broken Hearts now **gets a real-money store** (earlier docs said "Broken Hearts stays classic: no currency, no store, no admin"; this replaces that). SYN stays the one in-game currency (the merchant's 10 💔 = 1 ◈ SYN trade keeps working).
 
+**Where players shop (Jarred, 2026-12-02 12:05 PT): both in-game and at `/game/shop`.**
+- **In-game shop** stays the main place to buy and equip.
+- **`/game/shop` web storefront** also sells, and advertises: *What's hot*, *On sale* (e.g. the $100 = 100,000 SYN 40% OFF deal), *New*, and *Available now*. It is a normal page on lilsynn.com, so it is crawlable and linkable from the homepage and socials.
+- **One login, one wallet.** `/game/shop` uses the same Supabase Auth as the game (same origin, same session; sign in once and both are signed in). SYN, purchases and items live server-side (`wallets`, `inventory`, `syn_ledger`), so anything bought at `/game/shop` is in the game on next load or on returning to the menu, and vice versa. Signed-out visitors can browse; Buy asks them to sign in.
+- **Same backend, no second checkout:** SYN packs use the same Stripe Payment Links (`client_reference_id` = user id) and webhook; items bought with SYN call the same `shop-buy` Edge Function. Stripe returns to `/game/shop?paid=1` or back into the game, depending on where checkout started.
+- **Games are separate.** Every shop row has a `game` key: `classic` (Broken Hearts) now. Road To Her (`/game2/`) is built by another team and gets **no items yet**; when it does, it uses its own `game` key, its items never appear in Broken Hearts and the reverse. **Open (Jarred to decide):** is SYN one wallet shared across games, or separate per game? Until decided, all SYN is Broken Hearts SYN.
+- Storefront content (hot / sale / new flags, sale end dates, featured order) comes from `shop_items` columns, so a sale is a database change, not a code push.
+
 **What players can buy**
 - **SYN** (the game's currency) in packs.
 - **Mounts** that move faster than running; some mounts also **attack** (e.g. a charge, a stomp or a ranged blast) as their own hotbar card while mounted.
