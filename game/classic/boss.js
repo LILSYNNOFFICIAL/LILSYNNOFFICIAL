@@ -2,8 +2,8 @@
 // A phase runs its pattern sequence IN ORDER (learnable). Surviving the whole sequence makes him stagger:
 // DASH into him while he staggers to land a hit. Enough hits ends the phase.
 import * as THREE from 'three';
-import { makePeacockFeather } from './characters.js?v=20261201u';
-import { glowTexture } from './world.js?v=20261201u';
+import { makePeacockFeather } from './characters.js?v=20261202h';
+import { glowTexture } from './world.js?v=20261202h';
 
 const ph = (seq, hits, stun, speed = 1) => ({ seq, hits, stun, speed });
 export const BOSSES = {
@@ -18,7 +18,9 @@ export const BOSSES = {
   7: { dmg: 2, aura: 0xb070ff, phases: [ph(['dashAt', 'ring', 'orbs'], 3, 2.0, 1.25), ph(['sweep', 'rain', 'hands'], 3, 1.8, 1.3), ph(['summon', 'dashAt', 'sweep', 'fan', 'ring'], 4, 1.6, 1.35)] },
   8: { dmg: 2, aura: 0x00ffd0, final: true, phases: [ph(['orbs', 'fan', 'ring'], 3, 1.9, 1.3), ph(['hands', 'sweep', 'dashAt'], 3, 1.7, 1.35), ph(['rain', 'summon', 'fan', 'sweep'], 4, 1.6, 1.4), ph(['ring', 'hands', 'dashAt', 'rain', 'sweep', 'fan'], 4, 1.5, 1.45)] },
 };
-const HINTS = { orbs: 'Shadow orbs: keep moving, DASH through them', fan: 'Feather fan: JUMP over the blades', ring: 'Shock ring: JUMP as it reaches you', hands: 'Shadow hands: get off the red circles', sweep: 'Sweeping beam: JUMP it like a jump rope', summon: 'Wisps: stomp or dash them', rain: 'Shadow rain: watch the circles', dashAt: 'Charge: side-step the red line' };
+// No jumping needed for any attack (adventure design, 2026-12): every attack is telegraphed on the ground and is beaten by
+// walking out of it, finding its gap, getting close, or dashing through it (a dash passes through blades, rings and beams).
+const HINTS = { orbs: 'Shadow orbs: keep moving, or DASH through them', fan: 'Feather fan: step into a gap between the blades, or DASH through', ring: 'Shock ring: walk to the green gap, or DASH through the wave', hands: 'Shadow hands: get off the red circles', sweep: 'Sweeping beam: get close to him (it starts behind him) or DASH through it', summon: 'Wisps: strike them, or dash into them', rain: 'Shadow rain: walk out of the circles', dashAt: 'Charge: side-step the red line' };
 
 export class Boss {
   constructor(scene, rig, cfg, arena, ctx) {
@@ -44,6 +46,8 @@ export class Boss {
     this.hits++; this.done++; this.state = 'hit'; this.t = 0; ctx.sfx('hit'); ctx.shake(0.4); ctx.burst(this.pos.clone().setY(2.5), 0xffffff, 20, 6, 0.5); ctx.onBossHit(); return true;
   }
   get hp() { return 1 - this.done / this.total; }
+  // weapon / AoE hits also pop his wisp minions (no stomping needed)
+  hitMinions(center, radius) { let n = 0; for (let i = this.minions.length - 1; i >= 0; i--) { const m = this.minions[i]; if (m.m.position.distanceTo(center.clone().setY(1)) < radius + 0.6) { this.ctx.burst(m.m.position, this.cfg.aura, 12, 4); this.group.remove(m.m); this.minions.splice(i, 1); n++; } } return n; }
   start() { this.active = true; this.state = 'intro'; this.t = 0; }
   clearHazards() {
     for (const l of [this.orbs, this.blades, this.rings, this.hands, this.drops]) { l.forEach(o => this.group.remove(o.m)); l.length = 0; }
@@ -76,7 +80,10 @@ export class Boss {
       }
       case 'fan': {
         const waves = 1 + ph, gap = 0.75;
-        if (p.t < 0.8) return false; // telegraph: feather raised
+        if (!p.wedge) { const base = Math.atan2(P.pos.x - this.pos.x, P.pos.z - this.pos.z); const spread = ph >= 2 ? Math.PI * 2 : Math.PI * (0.55 + ph * 0.2);
+          const w = new THREE.Mesh(new THREE.RingGeometry(1.2, this.R, 40, 1, 0, Math.min(Math.PI * 2, spread)), this.teleMat.clone()); w.material.opacity = 0.18; w.rotation.x = -Math.PI / 2; w.rotation.z = base - Math.PI / 2 - spread / 2; w.position.set(this.pos.x, 0.04, this.pos.z); this.group.add(w); p.wedge = w; }
+        if (p.t < 0.8) { p.wedge.material.opacity = 0.12 + Math.sin(p.t * 20) * 0.08; return false; } // telegraph: feather raised, the danger zone glows on the ground
+        if (p.wedge.parent) { this.group.remove(p.wedge); }
         if (p.k < waves && p.t - 0.8 >= p.k * gap) {
           p.k++; const full = ph >= 2;
           this.spawnFan(full ? 16 : 7 + ph * 2, full ? Math.PI * 2 : Math.PI * (0.55 + ph * 0.2), (9 + ph) * sp, p.k * 0.13);
@@ -88,8 +95,11 @@ export class Boss {
         const n = 1 + ph, gap = 1.0;
         if (p.t < 0.6) return false;
         if (p.k < n && p.t - 0.6 >= p.k * gap) {
-          p.k++; const m = new THREE.Mesh(new THREE.TorusGeometry(1, 0.12, 6, 64), new THREE.MeshStandardMaterial({ color: this.cfg.aura, emissive: this.cfg.aura, emissiveIntensity: 3 }));
-          m.rotation.x = Math.PI / 2; m.position.set(this.pos.x, 0.3, this.pos.z); this.group.add(m); this.rings.push({ m, r: 1, c: this.pos.clone(), v: (8 + ph) * sp });
+          p.k++; const gaps = Math.max(1, 3 - ph), gw = 0.9 - ph * 0.12; const g0 = Math.random() * Math.PI * 2; // a ring with walk-through gaps
+          const m = new THREE.Group(); const mat = new THREE.MeshStandardMaterial({ color: this.cfg.aura, emissive: this.cfg.aura, emissiveIntensity: 3 }); const gapMat = new THREE.MeshBasicMaterial({ color: 0x2aff8a, transparent: true, opacity: 0.8 });
+          const seg = Math.PI * 2 / gaps; for (let k = 0; k < gaps; k++) { const arc = new THREE.Mesh(new THREE.TorusGeometry(1, 0.12, 6, 40, seg - gw), mat); arc.rotation.z = g0 + k * seg + gw / 2; m.add(arc);
+            const gm = new THREE.Mesh(new THREE.TorusGeometry(1, 0.05, 4, 8, gw), gapMat); gm.rotation.z = g0 + k * seg - gw / 2; m.add(gm); }
+          m.rotation.x = Math.PI / 2; m.position.set(this.pos.x, 0.3, this.pos.z); this.group.add(m); this.rings.push({ m, r: 1, c: this.pos.clone(), v: (8 + ph) * sp, g0, seg, gw });
           this.ctx.sfx('boss'); this.ctx.shake(0.25);
         }
         return p.t > 0.6 + n * gap + 1.6;
@@ -101,7 +111,9 @@ export class Boss {
       }
       case 'sweep': {
         if (!this.beam) {
-          const m = new THREE.Mesh(new THREE.BoxGeometry(this.R * 2.2, 0.3, 0.3), new THREE.MeshStandardMaterial({ color: this.cfg.aura, emissive: this.cfg.aura, emissiveIntensity: 3.5 }));
+          const m = new THREE.Group(); const bm = new THREE.MeshStandardMaterial({ color: this.cfg.aura, emissive: this.cfg.aura, emissiveIntensity: 3.5 });
+          for (const s of [-1, 1]) { const arm = new THREE.Mesh(new THREE.BoxGeometry(this.R * 1.1 - 3, 0.3, 0.3), bm); arm.position.x = s * (3 + (this.R * 1.1 - 3) / 2); m.add(arm); }
+          m.material = bm;
           m.position.set(this.pos.x, 0.45, this.pos.z); this.group.add(m);
           this.beam = { m, a: Math.atan2(this.toPlayer().x, this.toPlayer().z) + Math.PI / 2, dir: Math.random() < 0.5 ? 1 : -1, warm: 0.8 };
           m.material.opacity = 0.3; m.material.transparent = true;
@@ -185,7 +197,7 @@ export class Boss {
       }
       if (this.runPattern(dt)) {
         this.si++;
-        if (this.si >= this.ph.seq.length) { this.state = 'stunned'; this.t = 0; ctx.toast('He staggers! DASH into him!', 1.4); ctx.sfx('stomp'); }
+        if (this.si >= this.ph.seq.length) { this.state = 'stunned'; this.t = 0; ctx.toast('He staggers! Strike him, or DASH into him!', 1.6); ctx.sfx('stomp'); }
         else this.beginPattern();
       }
     } else if (this.state === 'stunned') {
@@ -234,13 +246,16 @@ export class Boss {
       const b = this.blades[i]; b.life -= dt; b.m.position.addScaledVector(b.v, dt); b.m.children[0].rotation.z += dt * 10;
       const dxz = Math.hypot(b.m.position.x - P.pos.x, b.m.position.z - P.pos.z);
       let kill = b.life <= 0 || b.m.position.distanceTo(this.C) > this.R + 3;
-      if (!kill && dxz < 0.7 && P.pos.y < 0.75) { kill = true; ctx.hurt(b.m.position, dmg); }
+      if (!kill && dxz < 0.7 && P.pos.y < 0.75 && P.dashT <= 0) { kill = true; ctx.hurt(b.m.position, dmg); }
       if (kill) { this.group.remove(b.m); this.blades.splice(i, 1); }
     }
     for (let i = this.rings.length - 1; i >= 0; i--) {
-      const r = this.rings[i]; r.r += r.v * dt; r.m.scale.setScalar(r.r); r.m.material.opacity = 1;
+      const r = this.rings[i]; r.r += r.v * dt; r.m.scale.setScalar(r.r);
       const dd = Math.hypot(P.pos.x - r.c.x, P.pos.z - r.c.z);
-      if (Math.abs(dd - r.r) < 0.45 && P.pos.y < 0.6 && !r.hit) { r.hit = true; ctx.hurt(r.c, dmg); }
+      if (Math.abs(dd - r.r) < 0.45 && P.pos.y < 0.6 && !r.hit && P.dashT <= 0) {
+        // the arcs lie in the ring's XY plane, turned flat (rotation.x = 90°): arc angle a points along world (cos a, 0, sin a)
+        const th = Math.atan2(P.pos.z - r.c.z, P.pos.x - r.c.x); const rel = ((th - r.g0 + r.gw / 2) % r.seg + r.seg * 4) % r.seg;
+        if (rel > r.gw) { r.hit = true; ctx.hurt(r.c, dmg); } }
       if (r.r > this.R + 2) { this.group.remove(r.m); this.rings.splice(i, 1); }
     }
     for (let i = this.hands.length - 1; i >= 0; i--) {
@@ -262,7 +277,7 @@ export class Boss {
     }
     if (this.beam && this.beam.warm <= 0) {
       const to = this.toPlayer(); const dist = to.length();
-      if (dist < this.R + 1 && dist > 0.8 && P.pos.y < 0.7) {
+      if (dist < this.R + 1 && dist > 3 && P.pos.y < 0.7 && P.dashT <= 0) { // inside 3 m of him is the safe eye of the beam
         const bdir = new THREE.Vector3(Math.cos(this.beam.a), 0, -Math.sin(this.beam.a));
         const cross = Math.abs(bdir.x * to.z - bdir.z * to.x); if (cross < 0.45) ctx.hurt(this.pos, dmg);
       }

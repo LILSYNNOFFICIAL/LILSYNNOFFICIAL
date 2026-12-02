@@ -172,15 +172,28 @@ function animateHumanoid(rig, t, dt, st) {
   if (st.mode === 'climb') { armUp = 2.2; knee = 1.2; legA = 0.8; lean = 0.3; }
   if (st.mode === 'hurt') { lean = -0.4; armUp = 1.0; }
   if (st.mode === 'cheer') { armUp = 2.6 + Math.sin(t * 8) * 0.3; legA = 0; lean = -0.1; bob = Math.abs(Math.sin(t * 6)) * 0.1; }
+  // acting poses for cutscenes and spellcasting (animation only: the rigs' looks never change)
+  let headX = 0, headY = 0, armR = null, armL = null;
+  if (st.mode === 'sad') { lean = 0.3; headX = 0.5; bob = 0; armA = 0; }
+  if (st.mode === 'cry') { lean = 0.25; headX = 0.45; armR = [-0.75, -2.1]; armL = [-0.75, -2.1]; bob = Math.abs(Math.sin(t * 9)) * 0.015; }
+  if (st.mode === 'talk') { armR = [-0.5 - Math.max(0, Math.sin(t * 3.1)) * 0.6, -0.9]; headY = Math.sin(t * 1.7) * 0.15; headX = Math.sin(t * 2.3) * 0.05; }
+  if (st.mode === 'angry') { lean = 0.2; armR = [-0.9 + Math.sin(t * 7) * 0.25, -1.4]; armL = [0.3, -0.6]; headX = -0.05; }
+  if (st.mode === 'point') { armR = [-1.5, -0.1]; headX = -0.05; }
+  if (st.mode === 'reach') { armR = [-1.25, -0.3]; armL = [-1.1, -0.35]; lean = 0.15; }
+  if (st.mode === 'look') { headY = Math.sin(t * 0.8) * 0.6; }
+  if (st.mode === 'cast') { const k = Math.min(1, (st.cast ?? 1)); armR = [-1.7 * k - 0.2, -0.2]; armL = [-0.6 * k, -0.7]; lean = -0.05; }
+  if (st.mode === 'kneel') { lean = 0.45; headX = 0.4; knee = 1.4; legA = 0.9; bob = -0.25; }
   rig.body.position.y = bob + idle;
   rig.torso.rotation.x = lean;
+  if (rig.head) { rig.head.rotation.x += (headX - rig.head.rotation.x) * Math.min(1, dt * 8); rig.head.rotation.y += (headY - rig.head.rotation.y) * Math.min(1, dt * 8); }
   rig.legs.forEach((l, i) => {
     const a = (i ? -legA : legA);
     l.up.pivot.rotation.x = st.mode === 'air' || st.mode === 'dash' || st.mode === 'climb' ? -(i ? legA * 0.4 : legA) : a;
     l.low.pivot.rotation.x = Math.max(0, knee + (a < 0 ? -a * 0.9 : 0.15 * sp));
   });
   rig.arms.forEach((a, i) => {
-    const sw = i ? -armA : armA;
+    const sw = i ? -armA : armA; const pose = i ? armR : armL;
+    if (pose) { a.up.pivot.rotation.x = pose[0]; a.low.pivot.rotation.x = pose[1]; return; }
     a.up.pivot.rotation.x = armUp ? -armUp : sw;
     a.low.pivot.rotation.x = armUp ? -0.2 : -0.4 * sp - 0.1;
   });

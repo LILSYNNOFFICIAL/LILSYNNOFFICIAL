@@ -1,262 +1,255 @@
 # LIL SYNN: Broken Hearts (classic)
 
-> 📘 **New to this game? Read [HANDBOOK.md](HANDBOOK.md) first.** It explains the vision, the full story, every system, every file, the rules (cache tag, commit identity, tests, locked looks) and the graphics upgrade plan. This README is the short status summary.
+> 📘 **New to this game? Read [HANDBOOK.md](HANDBOOK.md) and the [HANDOFF FOR THE NEXT AI](#handoff-for-the-next-ai) section at the bottom of this file.** This README is the complete player-facing and designer-facing description of the game as it is built today (story, bosses, mobs, cutscenes, training, systems, codes, controls). HANDBOOK.md explains files, conventions and the graphics plan.
 
-## Overhaul 2026-12
+Live at **lilsynn.com/game/classic/** (static files, Cloudflare in front). Code: plain three.js r160 ES modules + an import map, **no build step**. Current cache tag: **`20261202d`**.
 
-Jarred's "pimp out Broken Hearts" plan. Marks are kept current with each push.
+**What kind of game it is:** a third-person 3D **adventure / exploration RPG** — *Final Fantasy meets Grand Fantasia meets Tomb Raider* — in LIL SYNN's neon world. **It is not a platformer: there are no platforms in any level.** Every one of the 369 levels (and training) is continuous walkable ground: open land, trails, ruins, courtyards, plazas and towns, caves and canyons, groves, pillared halls, bridges, mob camps, hubs that branch and converge. Jump still exists for flavour but is never needed. Theme: **kindness and patience — with others, and most of all with yourself.**
 
-| Item | Status |
-|---|---|
-| Random music: random song each level start and on song end (tracks.json, fallback playlist); boss track kept | ✅ Done |
-| Story arc in `story.json`: Shadow Man took the girl, LIL SYNN chases her through 9 worlds, she is saved only at level 369 | ✅ Done |
-| Cutscene system: letterbox, camera moves, speaker + typed text, tap/Space to advance, SKIP. Intro on first PLAY, world openers, boss intros, final rescue | ✅ Done |
-| Girl removed from level 1 (no cage); she appears only in training (follows LIL SYNN) and in the final rescue | ✅ Done |
-| Girl follows LIL SYNN in training (like the cat) | ✅ Done |
-| Mobs: shadow blob, wisp-bat, brute (procedural, theme colors), AI, HP bars, hit flash, death burst, drop broken hearts, scale with difficulty | ✅ Done |
-| Bosses: one per world (existing Boss system) with cutscene intros | ✅ Done |
-| Weapons (Pink Mic, Melody Blade, Bass Hammer, Star Wand) levels 1-10 | ✅ Done |
-| Armor levels 1-10 (max HP / defense) | ✅ Done |
-| SYN coin (broken hearts → SYN at a fixed rate) and a Merchant NPC with a shop | ✅ Done |
-| Card hotbar (Grand Fantasia style): 8 slots, keys 1-8, tap on touch, cooldown sweeps; attacks/AoEs/potions are cards; Cards panel with drag (or tap-card-then-slot) to arrange; saved | ✅ Done |
-| Click/tap-to-move: click ground to walk, double-click/hold to run, ground marker; drag still turns the camera; WASD + thumbstick stay | ✅ Done |
-| Shadow Man teaches everything in training: movement, hotbar + slotting a card, attack, AoE, a mob fight, trading hearts for SYN, buying/upgrading/equipping gear, portal | ✅ Done |
-| Exploration: side pockets off every rest stop (walled side rooms on solid worlds, floating islands on void worlds) with a glowing landmark obelisk, a treasure chest and often a guard mob; extra chests off the path; denser set dressing; per-level fog/light variety | ✅ Done |
-| Polish: damage numbers, level-up popups, equipment panel in pause | ✅ Done |
-| 8. Heal/buff cards: Healing Note, Shield Chorus, Speed Tempo | ✅ Done |
-| 9. Auto-target / lock-on (Tab on desktop, tap a mob on mobile) | ✅ Done |
-| 10. Combo chains: set card orders trigger a bonus hit | ✅ Done |
-| 11. Beat-timed attacks: bonus when a hit lands near the track's beat | ✅ Done |
-| 12. Checkpoint heart shrines mid-level | ✅ Done |
-| 13. Mini-map + quest arrow | ✅ Done |
-| 14. Boss loot: each boss drops a unique card | ✅ Done |
-| 15. Cat helper: fetches dropped hearts, warns about nearby mobs (look unchanged) | ✅ Done |
-| 16. Song unlocks: jukebox in pause, one track per world cleared | ✅ Done |
-| 17. Gamepad support (hotbar on face + shoulder buttons) | ✅ Done |
-| 18. Star ratings ✅ Done · Road To Her teasers ✅ Done · daily challenge ✅ Done (local best; online board waits on player accounts) · cat-token cosmetic shop (effects/trails only) ✅ Done |
-| 19. Music from Drive: 65 songs (ACOUSTIC / SINGLES / ALBUMS: HELLO GOODBYE, ENOUGH, HEAL) as 96 kbps MP3s in `/game/audio/music/` (~186 MB) + `/game/audio/tracks.json`, all in random rotation | ✅ Done |
-| 20. Now-playing bar during gameplay: "♪ song title" at the top centre with ◀ previous / ▶ next (thumb-sized on phones), keys , and . (N/B and [ ] still work). Shuffle-aware history: ◀ goes back through the songs that actually played, ▶ goes forward again, then shuffles a fresh one | ✅ Done |
-| 21. New story (kindness and patience): opening scene at home in the meadow house (the fight, Shadow Man's lesson, she runs out dropping broken hearts, the yellow bow), all lines in `story.json` | ✅ Done |
-| 22. New training: the brick house in the meadow (explore inside: living room, bedroom, kitchen, training corner; outside: garden, stone path, stream, pond, arbor, meadow). Replaces the Neon Playground for training | ✅ Done |
-| 23. Yellow bow built in code on her head; giving it to her is the second training lesson (short scene), then she follows LIL SYNN | ✅ Done |
-| 24. End of training scene: they walk to the portal, LIL SYNN steps through, Shadow Man takes the bow, the portal turns black, her heart breaks into broken hearts and Shadow Man gathers them. She is not seen again until level 369 | ✅ Done |
-| 25. World openers, boss lines, finale and reveal rewritten so the 9 worlds read as one story about kindness and patience (each boss is a part of LIL SYNN: fear, pride, impatience, anger, shame...) | ✅ Done |
-| 26. LIL SYNN look fix (procedural stand-in): one continuous closed hoodie (lathe-built body from waistband to collar, shoulder caps, elbow joints, cuffs, ribbed waistband, collar where the hood meets the body), no split sides. Sunglasses are now dark magenta-tinted wayfarer lenses (rounded rectangles, wider at the top) with a pink frame, bridge and temple arms. Hood, matte-black face covering, crown pendant and colours unchanged. The cat keeps its own round shades | ✅ Done |
-| 27. Less platforming, more adventure (Tomb Raider meets Final Fantasy): the level generator now mostly builds ground-based land. New chunks: **trail** (open land, winding stone path, broken pillars, rubble, a ramp up to a lookout ledge with a hidden item), **ruins** (courtyard with an archway and walled alcoves holding chests), **bridge** (a river or gap crossed on a wide walkable bridge with rails and ramps), **cave** (canyon passage with boulders and a side niche with a chest). Floating platform chains, monkey bars and moving platforms are now rare. Jump still works and is handy for ledges. Applies to all 369 levels; boss arenas and the portal at the end are unchanged | ✅ Done |
-| 28. Playable girl (mage) with the role-reversed story: she plays, LIL SYNN gets upset and runs, she calms him with his glasses, Shadow Man takes the glasses at the portal; bow and arrow + magic staff/orb weapon line; Arcane Arrow, Star Burst and Moon Heal cards. The role-reversed lines are already written in `story.json` → `girlMode`, and the cutscene code already switches on a girl-mode flag, but she is **not playable yet**: Broken Hearts currently has no girl unlock (the `YELLOWDRESS` code only shows the Road To Her message), so the unlock, her player model, weapons and cards are still to build. Plan: unlock with the `YELLOWDRESS` code or by opening 10 chests | ⏳ Planned |
-| 29. README: story, training, music bar + Drive songs, look fixes, adventure direction, girl mode | ✅ Done |
+---
 
-## Training (Level 0)
+## 1. The story
 
-**The home (2026-12-01, `house.js`):** a big wooden house with red carpets on a stone foundation. **Basement** (garden level): pool hall you can wade in, wine cellar, and a secret tunnel out to the garden (pull the old wine bottle). **Ground floor** (porch steps up): living room (sofa, fireplace, bookshelf), kitchen, **music studio** (mixing desk, monitors, mic booth, neon, studio keys, playable speakers = next song), stairs up and down. **Upstairs:** master bedroom, second bedroom, balcony. **Attic** and a **rooftop stargazing deck** (telescope, star lights). **Hidden doors:** light the fireplace → Hearth Room; pull the red book → Library; kitchen lever → Pantry; play the studio keys (C·E·G) → Studio Vault; step on the heart in the bedroom rug → Wardrobe; straighten the painting → Song Room; wine bottle → tunnel. Secret rooms hold 5 chests and **8 memories** (photos/notes of the couple, saved as `memories`). Floors above you hide so the camera always sees your room; static meshes are merged per floor. The outdoor training course is unchanged.
+All dialogue lives in `story.json` (keys in brackets). Cutscenes are staged in code (`main.js`), see section 6.
 
-Training happens at **home**: a little brick house in a sunny meadow where LIL SYNN and the girl live together. It is built in code in `world.js` → `training()` (no 3D models):
-- **Inside the house:** living room (fireplace with a flickering fire, pink sofa, rug, coffee table, bookshelf, guitar, floor lamp, plants, a photo on the wall), a doorway into the back room (bed with the yellow blanket, kitchen counter, table and chairs) and a **training corner** (blue mat and a wooden dummy). The roof hides while LIL SYNN is inside so the camera can see the rooms.
-- **Outside:** the front garden (stone path, flower beds, mailbox), then the meadow course between two long hedges: garden step (jump), hedge block (double jump), the garden wall (ledge climb), a cold stream (dash), the broken hearts she dropped, the cat's hidden kitten, the pond with stepping stones and a drifting stone, a checkpoint lamp, the arbor (monkey bars), Shadow Man's wisp and gate, then the meadow for the hotbar, cards, mobs, merchant and gear, and finally the portal.
+### 1.1 Opening — the fight at home (`introScene`, plays on the first PLAY)
+The big wooden house in the meadow. LIL SYNN has been in his **music studio** since sunrise. The Girl in the Yellow Dress walks in and asks to hear the sunrise song. He brushes her off; she says she just wants to be part of it; he snaps *"Part of it? You don't even get what I'm doing in here!"*; she says *"Then explain it to me. I'm trying."* — and he says **"That's why you're stupid!"** A silent beat on her face. *"...Okay."* She **runs off crying**, down the hall and out of the front door, **dropping broken hearts** with every step. LIL SYNN alone: *"...What did I just do?"* The studio lights dim and **Shadow Man rises out of the floor**: *"There's a lesson to be learned from hurting someone." / "You must become kind and patient with others, and most importantly, yourself." / "The fate of you two is now in jeopardy. I must train you if you want to win her heart back."* Outside, she stands crying in the garden among broken hearts. LIL SYNN runs out: **"Wait!"** Shadow Man appears on the porch: *"Not like that. The only way to calm her is a yellow bow."* He hands over **the yellow bow**: *"Take it. Go to her gently. Then we begin."*
 
-How it plays: the opening scene ends with Shadow Man handing LIL SYNN the yellow bow. Lesson 1 is walking out of the front door to her; lesson 2 is giving her the bow (a short scene, the bow appears on her head) and from then on she follows him. Shadow Man stands beside each station and gives one prompt at a time; his lines come from `story.json` → `training.lessons` (one per lesson). A light column marks where the current lesson happens. When LIL SYNN reaches the portal, the end-of-training scene plays (`training.portalScene`), then the Training Complete card.
+### 1.2 Training (Level 0) and the bow
+LIL SYNN walks to her and gives her the bow (`training.bowGive`): *"I'm sorry. I didn't mean it."* — she calms: *"I'll stay close. But you have to show me you mean it."* From then on **she follows him calmly** through training (section 4).
 
-The lessons, in order:
-1. Walk to her (WASD / arrows, the left thumb on touch, or click/tap the ground)
-1b. Give her the yellow bow (short scene; she follows from here on)
-2. Look (drag to turn the camera, mouse wheel to zoom)
-3. Jump onto a platform
-4. Double jump onto the tall block
-5. Climb a ledge (jump at the wall and keep pushing toward it)
-6. Dash (jump + air-dash across a shadow strip)
-7. Collect 3 broken hearts
-8. Follow the cat to a hidden kitten (cat token)
-9. Cross a shadow pool on the platforms, including a moving one (hazard)
-10. Pass a checkpoint lamp (green hearts mend a crack)
-11. Monkey bars over a second pool
-12. Break a wisp (dash into it or stomp it) to open the gate
-13. Pause and resume (Esc / P, or the II button)
-14. Hotbar: Strike twice with slot 1 (key 1, click or tap the slot)
-15. Slot a card: open Cards (I or 🂠) and put Shockwave in a slot (drag, or tap card then slot)
-16. AoE: use Shockwave
-17. Mob fight: defeat two shadow blobs in the Combat Yard (they drop broken hearts)
-18. Trade hearts for SYN at the merchant 🏮 (10 💔 = 1 SYN; Shadow Man tops your bag up to 20 hearts if needed)
-19. Spend SYN: buy a potion or upgrade the Pink Mic / Neon Hoodie
-20. Equip a weapon: Shadow Man gifts the Melody Blade; equip it in the WEAPONS tab
-21. Step into the portal (now at the far end, past the Combat Yard)
+### 1.3 The black portal (`training.portalScene`)
+They walk to the portal hand in hand. LIL SYNN steps through; behind him **Shadow Man takes the yellow bow** (*"Sorry is a word. Kindness is a road. I'll keep the bow until you've walked it."*). **The portal turns black.** She cries his name, **her heart breaks into a thousand broken hearts** and Shadow Man gathers every one: *"Nine worlds. Three hundred and sixty-nine steps."* LIL SYNN: *"I'll find you. And this time I'll be someone who deserves you."* She is not seen again until level 369.
 
-The Girl in the Yellow Dress follows LIL SYNN through the whole training run (like the cat).
+### 1.4 The nine worlds (41 levels each; every 41st level is a boss)
+Each world has a first-visit scene (`worlds[i].scene`), level-card lines (`intro`, `lessons`), a boss (`bossName`, `preBoss`, `postBoss`). Each boss is Shadow Man wearing a part of LIL SYNN.
 
-- **PLAY starts training (2026-12-01 night build).** There is no TRAINING button any more. The first PLAY on a fresh save plays the opening cutscene and goes straight into training. Training must be finished before **Level Select** and the **Daily Challenge** open (they show "Finish training first. Press PLAY."). Codes that unlock levels (ROSIE) still skip it, as before. After training, PLAY continues at your last level. Old saves that already have level progress are not forced back into training.
-- Training never touches level progress. It only sets `training: "done"` in the save.
+| World | Levels | Story beat (scene) | Boss · lesson |
+|---|---|---|---|
+| 1 Neon Playground | 1-41 | Broken hearts glow on the path like breadcrumbs. *"Don't run from what you did. Walk toward it."* | **Fear** — don't lash out when afraid |
+| 2 Graffiti Alley | 42-82 | The words he said are sprayed on a wall. *"Words stay longer than the moment."* | **Pride** — stop needing to be right |
+| 3 Sunrise Rooftops | 83-123 | A flash of yellow between the water towers. *"Rushing is how you fell last time."* | **Impatience** — wait for the right moment |
+| 4 Sunset City | 124-164 | Her face in one of a thousand windows. *"Say it to her, not to the city."* | **The Crowd** — only kindness matters |
+| 5 Rainy Neon Street | 165-205 | Her footprints only in reflections. *"Anger is a storm. What you say during it stays."* | **Anger** — feel it without hurting anyone |
+| 6 Underground Relics | 206-246 | Every mistake carved in stone. *"Forgive the one who made them. That's you."* | **Shame** — be kind to yourself |
+| 7 Archive Vault | 247-287 | A tape labelled THE DAY I HURT HER. *"Listen to all of it."* | **The Record** — you can't unsay it; say better things |
+| 8 Nebula Path | 288-328 | Crystal walkways over nothing; her voice from far away. | **The Void** — trust grows slowly; be honest |
+| 9 Cosmic Portal | 329-369 | The portal hums the sunrise song. *"She's at the center. So is the last lesson."* | **The Mirror** — not how to win, but how to love |
 
-## Secret codes
+Level 1 is the hand-made **prologue** (an explorable park) ending in Shadow Man's first test (`level1Encounter`).
 
-- Open the codes screen with the **CODES** button on the **main menu** or the **pause menu** (Jarred, 2026-12-01). On the main menu, **CTRL** or the faint ✦ in the bottom-left corner still work too. Codes can't be typed during live gameplay; pause first.
-- A code entered from the pause menu takes effect in the current run (Pink Cello button, doubled hearts, cat crown) without restarting the level. BACK returns to the pause menu.
-- Any power code still blocks the true-clear flag (`lilsynn.classicCleared`), wherever it was entered.
-- Codes are case-insensitive, and extra spaces don't matter (`lil   synn` = `LIL SYNN`).
-- Unlocks are saved as `cheats: {…}` in the existing save (`lsbh_save_v1`). Older saves load with the new fields set to defaults. A code never deletes or resets progress. An unknown code shows a friendly message and changes nothing.
-- Codes for things this game doesn't have are still accepted, with the message "This one unlocks in the full game: Road To Her."
+### 1.5 Memories
+Golden picture frames that tell the couple's backstory; picking one up plays a short card and saves it (`memories`, `memoryText`). Read them in the **Journal → MEMORIES**.
+- **8 at home** (house.js): the Cellar, the Hearth Room, the Library, the Pantry, the Studio Vault, the Wardrobe, the Song Room, the Attic, the Rooftop (hidden behind the secret doors).
+- **18 across the worlds** (`story.json → memories[world]`, two per world, on level-in-world **9** and **27**, at a landmark spot): e.g. *The First Swing*, *The Mural*, *Sunrise*, *Golden Hour*, *The Umbrella*, *The Buried Letter*, *The Recording*, *The Pink Star*, *Home*.
 
-| Code | Effect in Broken Hearts |
-| --- | --- |
-| `ROSIE` | Unlocks all 369 levels and every cat-token reward (max hearts, all dash trails, Cat Dash). The Level 369 sword is in Road To Her. |
-| `LIL SYNN` | Your dash gets a blade's edge and breaks wisps from further away. The Level 5 magic sword is in Road To Her. |
-| `YELLOW DRESS` | Saved, then shows the full-game message (the girl is playable in Road To Her). |
-| `SHADOW MAN` | Doubles your maximum hearts for the whole game. |
-| `CELLO` | Pink Cello: press **C** (or ♫ on touch) for a pink shockwave that shatters every wisp within 9 m. 10-minute cooldown, which survives a page reload. |
-| `PINK` | Starts the Lost Microphone quest with the cat (a saved flag; the quest itself continues in Road To Her). Gives no reward. |
-| `JARRED` | Saved, then shows the full-game message (the exclusive costumes are in Road To Her). |
-| `GOD MODE` | Invincibility. Enter it again to turn it off. |
-| `INFINITE HEARTS` | Your last half-heart never breaks. Enter it again to turn it off. |
-| `BOSS MASTER` | Opens every boss level in Level Select for replay. |
-| `LOST KITTENS` | The cat points to the hidden cat-mission items first. |
-| `PURPLE RAIN` | Pink and purple magic dash trail. |
-| `CAT DAD` | A tiny gold crown for the cat. |
-| `MEOW` | Giant cat until the page is reloaded. |
-| `PINK MAGIC`, `SONIC BOOM`, `CROWN`, `BLACK CAT`, `GALAXY`, `WINGS`, `UNDERWATER`, `FAST LANE`, `MUSIC BOX`, `PINK STORM`, `369`, `GOLDEN TICKET`, `STAGE LIGHTS`, `ACOUSTIC`, `SHADOW HUNTER`, `HEADLINER`, `ENCORE`, `SYNTIENT`, `LIL LEGEND` | Accepted with "This one unlocks in the full game: Road To Her." |
+### 1.6 Ending — level 369 (`finale`, `reveal`)
+The cage at the heart of the portal cracks. *"You came. All this way."* — *"I'm sorry. For what I said, and for how long it took me to learn how to say this."* He holds out the yellow bow. Shadow Man's shadows fall away: *"I was never your enemy. I was the patient part of you."* She ties the bow back: *"I forgive you. Let's go home."* Final line: **"Be kind. Be patient. And when you hurt someone, be brave enough to make it right."** → TO BE CONTINUED… A true clear writes `lilsynn.classicCleared` for Road To Her (section 9).
 
-## Beating the game, for Road To Her
+### 1.7 Girl mode — the reversed story (`girlMode`)
+Unlocked **only** with the code **YELLOW DRESS** (also `YELLOWDRESS`), saved as `girlUnlocked`. Then PLAY shows **character select**. As **The Girl in the Yellow Dress** the same story plays with roles reversed: she is busy in the studio, LIL SYNN wants to play her the sunrise song, *she* says "That's why you're stupid!", **he** runs out dropping broken hearts and leaves his **pink glasses** behind. Shadow Man: *"The only way to calm him is his glasses."* She gives them back in training; at the portal Shadow Man takes the glasses and LIL SYNN's heart breaks; she chases him through the nine worlds; at 369 she holds out his glasses. Her first girl-mode run plays her intro + training (a save that already finished training can **SKIP TRAINING** on the level card). She is a **mage** (section 7.3). Her look never changes (yellow dress, brown hair); magic is effects only.
 
-When the player defeats the final Level 369 boss for real, the game writes this localStorage key on the same origin (lilsynn.com):
+---
 
-```
-lilsynn.classicCleared = {"cleared":true,"at":"<ISO date>","tokens":<cat tokens>}
-```
+## 2. Bosses (`boss.js`)
+Boss fights happen in an **open circular arena** (radius 19 m) at the end of every 41st level, reached through the level's final converging hub. A barrier rises when the fight starts; a checkpoint sits at the arena gate. **No attack ever needs a jump**: every attack is telegraphed on the ground and is beaten by walking out of it, finding its gap, getting close, or dashing through it.
 
-The ending screen then shows: "Something waits for you at the start of Road To Her." Road To Her reads the key to play its secret opening cut-scene.
+**Flow:** intro cutscene (boss name + `preBoss`, LIL SYNN *"Where is she?"*, `bossTaunt`) → phases. In each phase Shadow Man runs his attack sequence, then **staggers** (gold stars circle his head). While staggered, **Strike him, hit him with an AoE or a ranged shot, or dash into him**; each landed hit counts. Enough hits → next phase (roar, knock-back, `PHASE n / N`). After the last phase he kneels/dissolves and the `postBoss` line plays.
 
-The key is **not** written if any of these are true: ROSIE or BOSS MASTER was ever used, a gameplay cheat is on (GOD MODE, INFINITE HEARTS, SHADOW MAN, CELLO, LIL SYNN), or the URL has `?dev=1` or `?level=`.
-
-## Controls
-
-| Action | Desktop | Touch |
+**Attacks** (a hint toast explains each the first time it appears):
+| Attack | Telegraph | How to beat it |
 |---|---|---|
-| Move | WASD / arrows, or **click the ground** to walk there (double-click or a held click runs). A ring marks the spot. | Left thumbstick, or **tap the ground** to walk there |
-| Look | Drag (a drag is told from a click by movement), wheel zooms | Drag on the right side |
-| Jump / double jump | Space | JUMP |
-| Dash | Shift | DASH |
-| Hotbar slots 1-8 | Keys **1-8** (or click a slot) | Tap a slot |
-| Basic attack | Slot 1 by default (Strike), also **J**, or click a mob | Slot 1, or tap a mob |
-| Cards panel | **I**, the 🂠 button at the end of the hotbar, or CARDS & GEAR in pause | 🂠 button |
-| Lock-on | **Tab** cycles the nearest foes (red ring under the target); clicking a mob locks it too | Tap a mob |
-| Merchant / chest | **E** (or click the yellow prompt) when close | Tap the yellow prompt |
-| Pause | Esc / P / II | II |
-| Pink Cello (code) | C | ♫ |
-| Gamepad | Left stick move, right stick camera, A jump, B dash, X / Y / LB / RB / LT / RT = hotbar 1-6, D-pad up/down lock-on, D-pad left/right merchant/chest, Back = Cards, Start = pause, A advances cutscenes | — |
-| Music next / back, mute, fullscreen | N or ] / B or [, M, F | pause menu |
+| Shadow orbs (`orbs`) | thrown from his raised hand; later phases home in | keep moving, or dash through them |
+| Feather fan (`fan`) | feather raised 0.8 s, the danger wedge glows red on the ground | step into a gap between the blades, or dash through |
+| Shock ring (`ring`) | a ring expands from him with **green gaps** (3 gaps → 1 gap in later phases) | walk to a green gap, or dash through the wave |
+| Shadow hands (`hands`) | red circles under you, spikes 0.9 s later | walk off the circles |
+| Sweeping beam (`sweep`) | the beam fades in for 0.8 s, then rotates; it starts 3 m out from him | stand close to him (the safe eye), or dash through it |
+| Wisp summon (`summon`) | wisps spawn around him and chase you | strike them, AoE them, or dash into them |
+| Shadow rain (`rain`) | red circles on the ground, orbs fall from the sky | walk out of the circles |
+| Charge (`dashAt`) | a flashing red line from him to you | side-step the line |
 
-## Combat, mobs and the card hotbar
+| Boss | Level | Phases → attack sequences | Damage | First-win loot card |
+|---|---|---|---|---|
+| Shadow Man (prologue) | 1 | orbs+fan · orbs+fan · orbs+ring+fan | 1 | — |
+| **Fear** | 41 | orbs+fan · orbs+ring+fan · hands+orbs+fan+ring | 1 | 🛡️ Shield Chorus |
+| **Pride** | 82 | orbs+hands · ring+hands+fan · summon+orbs+hands+ring | 1 | 🎨 Graffiti Burst |
+| **Impatience** | 123 | fan+ring · dashAt+fan+orbs · dashAt+ring+dashAt+fan | 1 | 🌅 Skyline Dive |
+| **The Crowd** | 164 | orbs+sweep · sweep+hands+orbs · rain+sweep+fan+dashAt | 1 | 🌇 Golden Hour |
+| **Anger** | 205 | rain+ring · rain+sweep+dashAt · rain+hands+sweep+orbs | 2 | ⚡ Thunder Verse |
+| **Shame** | 246 | summon+hands · hands+ring+fan+orbs · summon+sweep+hands+dashAt | 2 | 🏺 Relic Echo |
+| **The Record** | 287 | orbs+rain+fan · sweep+dashAt+hands · rain+ring+sweep+orbs+fan | 2 | 🔁 Archive Loop |
+| **The Void** | 328 | dashAt+ring+orbs · sweep+rain+hands · summon+dashAt+sweep+fan+ring | 2 | 🌌 Nebula Nova |
+| **The Mirror** (final) | 369 | 4 phases, everything | 2 | 🪞 Mirror Chorus + the rescue |
 
-`rpg.js` holds the RPG layer. The **hotbar** (Grand Fantasia style) sits at the bottom: 8 slots with key numbers and cooldown sweeps. Attacks, AoEs and potions are **cards**. Default layout: 1 Strike, 2 Shockwave, 3 Heart Potion. Open **Cards** to rearrange: drag a card onto a slot (desktop) or tap a card then tap a slot (touch); tap/drag two slots to swap; CLEAR empties a slot. Strike can't be removed from the bar. The layout is saved (`hotbar`, `cards`).
+Beating a world boss also unlocks that world's **jukebox** song. Boss music: "Before" (loops).
 
-Heal / buff cards: **Healing Note** 🎵 (mends 1 heart, 18 s, merchant 6 SYN), **Speed Tempo** ⏩ (+50% run speed for 6 s, 20 s, merchant 8 SYN), **Shield Chorus** 🛡️ (blocks every hit for 5 s, boss loot World 1).
+## 3. Mobs (`rpg.js`)
+Built from primitives in each world's palette. They **roam** the open levels (spread along the route, wander near home, chase when you come close, return home when you run far) and **guard camps** (tents + campfire packs in `camp` / `fork` / `approach` chunks) and side pockets. They show an HP bar once hit, flash white, burst on death and **drop broken hearts** (sometimes a Heart Potion), and give **XP**. Count and HP scale with difficulty. The cat hisses a warning (with a direction arrow) when one is near.
 
-**Boss loot**: each world boss drops a unique card the first time you beat it: Shield Chorus (W1), Graffiti Burst (W2), Skyline Dive (W3), Golden Hour (W4, mends 3 hearts), Thunder Verse (W5), Relic Echo (W6), Archive Loop (W7, resets other cooldowns), Nebula Nova (W8), Mirror Chorus (W9). New cards drop into the first free slot with a NEW CARD popup.
+| Mob | Look | Behaviour | Where |
+|---|---|---|---|
+| **Shadow Blob** | spiky dark blob with glowing eyes | hops toward you, bites in reach (1 dmg) | everywhere on solid worlds, camps, training Combat Yard |
+| **Wisp-Bat** | octahedron body, flapping neon wings | flies at head height, fast, swoops | everywhere; most mobs on the void worlds (3, 8, 9) |
+| **Hulking Brute** | big slow body with heavy arms | slow, lunges, 2 dmg at high difficulty, 70 HP base | difficulty ≥ 0.25; camp leaders |
+| **Shadow wisps** | Shadow Man's floating sparks (per-world shape) | orbit a spot; touching hurts | wisp rings (`arena` chunk gate), trails, boss summons. Break them with any attack or a dash |
 
-**Polish**: floating damage numbers (crits in gold, BLOCK / SHIELD on you), LEVEL UP popups for weapon and armor upgrades, and the Cards panel doubles as the **equipment panel** (weapon, armor, SYN, hearts, potions) from the hotbar 🂠 or pause → CARDS & GEAR.
+## 4. Training — Level 0 at home (`world.js training()`, `house.js`, `main.js TR`)
+The **big wooden house** (basement pool hall + wine cellar + secret tunnel, ground floor living room / kitchen / **music studio**, upstairs bedrooms + balcony, attic, rooftop stargazing deck, 7 hidden doors, secret rooms with chests and 8 memories), then the garden (picket fence, arbor with a chest, mailbox), the meadow (the **old well** behind a hedge, the **Wanderer**, a stepping-stone + lever **puzzle gate**, checkpoint + heart shrine, a stream with a **wooden footbridge**), the Combat Yard, the merchant and the portal. **No platforming lessons.** Shadow Man stands at each station; a light column marks the target; lines from `story.json training.lessons`.
 
-**Lock-on**: Strike, the Star Wand and combo hits go to the locked mob when it's in reach. **Combos** (within 3 s): Strike → Strike → Strike = **Triple Verse** (bonus hit ×1.5); Strike → Strike → any AoE = **Encore** (extra white ring, ×2). **Beat timing**: an attack that lands within ~14% of a beat of the current song does ×1.25 damage (♪ ON BEAT). BPM comes from an optional `bpm` field on a `tracks.json` entry, else 120.
+1. **move** — walk to her in the garden · 2. **bow** — give her the yellow bow (scene; she follows from now on) · 3. **look** — turn the camera / zoom · 4. **examine** — read the letter in the mailbox (**E** / tap the prompt) · 5. **explore** — go back inside and open a hidden door (fireplace, red book, kitchen lever…) · 6. **chest** — open a treasure chest · 7. **map** — follow the gold quest arrow / mini-map to the old well · 8. **hearts** — collect 3 broken hearts · 9. **cat** — follow the cat's hint to a hidden kitten · 10. **npc** — talk to the Wanderer (he gives 2 SYN) · 11. **journal** — open the journal (**L** / 📖) · 12. **puzzle** — stand on both stones and pull the lever · 13. **checkpoint** — pass the lamp · 14. **pause** · 15. **hotbar** — Strike twice · 16. **slot** — put Shockwave (her: Star Burst) on the hotbar · 17. **aoe** — use it · 18. **mobs** — defeat two shadow blobs · 19. **trade** — hearts → SYN at the merchant · 20. **buy** — a potion or an upgrade · 21. **equip** — equip the gift (Melody Blade; her: Moon Staff) · 22. **portal** — walk to the portal together → portal scene → Training Complete.
 
-Cards now: **Strike** (equipped weapon), **Shockwave** (AoE 4.5 m, 6 s cooldown, pink rings), **Bass Drop** (AoE 6.5 m, 12 s, bought from the merchant), **Heart Potion** (mends 2 hearts, uses a potion).
+PLAY on a fresh save = intro + training; Level Select and Daily Challenge open after training (ROSIE skips it). Training never changes level progress.
 
-**Mobs** are built from primitives in the world's palette: **Shadow Blob** (hops), **Wisp-Bat** (flies, flaps), **Hulking Brute** (slow, heavy, 2 damage at high difficulty). They wander near home, chase when you're close, attack in reach, show an HP bar once hit, flash white on hits, burst on death and **drop broken hearts** (sometimes a potion). Count and HP scale with difficulty; void worlds are mostly bats. Attacks also break wisps, and a weapon or AoE hit counts as a hit on a **staggered boss** (like a dash).
+## 5. Levels 2-369 (`world.js generate()`)
+Deterministic per level (seeded). Corridor half-width 12 m (walls on solid worlds; **glowing rails with invisible tall colliders on void worlds** — floors are solid crystal/rooftop, there are no gaps). Each level: an open first chunk → a **fork hub** → 9-13 chunks from the pool → every 4th a **rest stop** (checkpoint + heart shrine + merchant near the first) with a **side pocket** (walled room or railed crystal terrace, obelisk, chest, often a guard) → a final **approach hub** whose three lanes converge on the portal or boss arena.
 
-## Mini-map, quest arrow, stars
+Chunk pool (all walkable): `meadow` (boulders, tufts), `trail` (stone path, pillars, ramp to a lookout with a hidden item), `ruins` (archway courtyard, walled alcoves with chests), `bridge` (river / lava fissure / data stream crossed on wide railed bridges, sometimes a second crossing), `cave` (canyon passage, side niche), `fork` (a ridge splits the way; branches hold a **mob camp**, a **lever vault** with a chest, or a quiet cache; obelisk on the ridge), `plaza` (town square: fountain, market stalls, two houses — one you can walk into with a chest — and an NPC), `camp` (a shadow camp; half the time the gate stays shut until it's beaten), `plates` (pressure plates), `levers` (two levers, one hidden), `statues` (turn 3 statues to face the door with **E**), `keydoor` (key in a walled garden, gold gate), `arena` (standing stones + wisps; gate opens when they're gone), `grove` (trees / crystal spires), `pools` (hazard pools you walk around, one lane always clear; solid worlds), `hall` (pillared interior with arches and a chest niche). Gated chunks are capped at two per level. Hazards are ground zones (stream, shadow pool, toxic paint, tar, live puddle, lava, corrupted data); stepping in costs half a heart and returns you to safe ground.
 
-- **Mini-map** (top right, rotates with the camera): walls/blocks, broken hearts (pink), mobs (red), chests (gold), merchant (gold square) and the objective (cyan square, pinned to the rim when far).
-- **Quest arrow**: a small gold arrow at LIL SYNN's feet points to the objective (the portal, the boss arena, or the current training lesson).
-- **Star ratings**: up to 3 ★ per level: every broken heart, the cat mission, and finishing under par time (45 s + 5 s per heart). Best stars are saved (`levels[n].stars`) and shown in Level Select.
+**Verified by `tests/levelcheck.mjs`:** builds all 369 levels + training headlessly and checks no platform chunk types, no monkey bars / moving platforms, and that the exit/arena, every heart, cat item, switch, lever, statue, key, chest spot, interactable, NPC spot and camp are reachable **on foot without jumping** (grid flood fill). Current result: 370 levels, 0 failures.
 
-## Daily challenge and Road To Her teasers
+## 6. Cutscenes (`cutscene.js` + staging in `main.js`)
+Letterbox, speaker name + typed text, camera shots (`cam.pos → pos2` slow push-ins, `cut` hard cuts), silent beats (shots with no text auto-advance after `hold`). Advance: tap / click / Space / Enter / J / gamepad A; **SKIP ▶▶** or Esc skips. Actors act via `ACT` poses: `idle, run, talk, sad, cry, angry, point, reach, look, cast, cheer` (`characters.js animateHumanoid`).
 
-- **DAILY CHALLENGE** (title screen, under Level Select): one level a day, picked from the date. It doesn't touch level progress; your best time per day is kept locally (`daily`, last 30 days). An online board waits on player accounts.
-- **Teasers**: a translucent pink whale drifts in the sky of Worlds 7-9, and a purple dragon wing rises behind the final arena (level 369).
+| Cutscene | Trigger | What happens |
+|---|---|---|
+| **Opening** (`introScene`, beat-tagged) | first PLAY (and first girl-mode PLAY) | 21 shots: exterior establishing wide → studio interior → over-the-shoulder argument → push-in close-up on "That's why you're stupid!" → silent close-up on her → she runs out dropping hearts (tracking down the hall) → he's alone (slow push-in) → Shadow Man rises from the floor (low angle) → his three lines (OTS, close-up, two-shot) → garden wide → "Wait!" → porch two-shot, the bow passes hand to hand |
+| **Bow scene** (`training.bowGive`) | lesson 2, reaching her | he ties the bow in her hair; she follows |
+| **Memory** | picking up a memory frame | title + text card |
+| **NPC talk / side quests** | **E** at a traveler | short dialogue (offer, waiting, thanks) |
+| **Portal scene** (`training.portalScene`) | reaching the training portal | bow taken, black portal, her heart breaks, hearts gathered |
+| **World scene** (`worlds[i].scene`) | first start of each world's first level (`scenesSeen`) | 2-3 lines at the start |
+| **Boss intro** | walking into a boss arena | name + `preBoss`, his answer, `bossTaunt` (camera cuts between them) |
+| **Boss defeat** | last phase cleared | he dissolves; `postBoss` story card |
+| **Finale + reveal** | defeating The Mirror at 369 | cage breaks, she floats down and runs to him, `finale` + `reveal` lines, ending screen |
 
-## Shrines, cat helper, jukebox
+## 7. Systems
 
-- **Heart shrines**: a stone pedestal with a floating heart beside each mid-level checkpoint (and in training). Step on it while cracked to mend every heart, once per level.
-- **Cat helper** (look unchanged): runs to fetch dropped mob hearts near you (they go to your heart bank) and hisses a warning in the hint line, with a direction arrow, when a mob is close but hasn't noticed you yet.
-- **Jukebox** (pause → JUKEBOX): one song unlocks per world cleared (its boss beaten). PLAY picks it until the next level starts.
+### 7.1 Attack bar (card hotbar)
+8 slots at the bottom (Grand Fantasia style), keys **1-8**, click/tap, gamepad X/Y/LB/RB/LT/RT = slots 1-6, cooldown sweeps. Default: 1 Strike, 2 Shockwave, 3 Heart Potion (her: Strike, Arcane Arrow, Star Burst, Moon Heal, Potion). **Cards & Gear** panel (I / 🂠 / pause): drag a card onto a slot (or tap card then slot), swap slots, CLEAR. Strike can't be removed. Each character keeps its own hotbar. **J** = Strike, click/tap a mob = lock + attack, **Tab** cycles lock-on.
+**Combos** (within 3 s): Strike→Strike→Strike = **Triple Verse** (bonus hit ×1.5); Strike→Strike→any AoE = **Encore** (extra ring ×2). **Beat bonus**: a hit within ~14% of the song's beat does ×1.25 (♪ ON BEAT).
 
-## Exploration
+### 7.2 Cards
+| Card | Kind | Cooldown | Effect | How to get |
+|---|---|---|---|---|
+| ⚔️ Strike | attack | weapon | your weapon's hit (ranged weapons shoot) | always |
+| 💥 Shockwave | AoE 4.5 m ×1.4 | 6 s | pink rings | start |
+| 🔊 Bass Drop | AoE 6.5 m ×2.4 | 12 s | big purple ring | merchant 12 SYN |
+| 🎵 Healing Note | heal 1 heart | 18 s | no potion needed | merchant 6 SYN |
+| ⏩ Speed Tempo | buff | 20 s | +50% speed 6 s | merchant 8 SYN |
+| 💬 Kind Word | heal + shield | 25 s | mends 1 heart, shield 3 s | side-quest reward |
+| ⏳ Patience | calm | 30 s | every foe stops still 4 s | side-quest reward |
+| 🧪 Heart Potion | item | 1 s | mends 2 hearts, uses a potion | merchant 2 SYN, drops, chests |
+| ✴️ Arcane Arrow | magic shot ×2.2 | 4 s | heavy arrow up to 10 m | **her** starter |
+| 🌟 Star Burst | AoE 5.5 m ×1.9 | 9 s | star ring | **her** starter |
+| 🌕 Moon Heal | heal 2 hearts | 22 s | moonlight | **her** starter |
+| Boss loot | — | — | Shield Chorus, Graffiti Burst, Skyline Dive, Golden Hour, Thunder Verse, Relic Echo, Archive Loop, Nebula Nova, Mirror Chorus (one per world boss, see section 2) | first boss win |
 
-Every rest stop (each 4th chunk) opens a **side pocket**: a walled side room on solid worlds, a floating island reached by a small stepping platform on void worlds. Each pocket has a glowing landmark obelisk with a spinning ring, a treasure chest, a heart spot and often a guard mob. 1-2 more chests sit off the main path. Set dressing is denser (one piece per 6 m, 11 m on q=low), and fog density, light and fog tint vary a little per level inside each world's theme.
+### 7.3 Gear (weapon lines, levels, upgrades)
+Weapons **Lv 1-10**, +16% damage per level, upgrade cost **level × 3 SYN**. Gear never changes a character's look.
+- **LIL SYNN (fighter):** 🎤 Pink Mic (starter, fast) · 🗡️ Melody Blade (15 SYN, reach) · 🔨 Bass Hammer (30 SYN, heavy splash) · 🪄 Star Wand (25 SYN, ranged star).
+- **The Girl (mage):** 🏹 Heart Bow (starter, ranged 8.5 m arrows) · 🌙 Moon Staff (15 SYN, bolts burst in a small ring) · 🔮 Star Orb (30 SYN, slow heavy star blasts with splash). Ranged shots also hit a staggered boss.
+- **Armor:** Neon Hoodie Lv 1-10 (cost level × 4): +5.5% block chance per level (max 50%), +1 max heart at Lv 4/7/10.
 
-**Adventure direction (2026-12):** levels are mostly walkable land now (trails, ruins, bridges, caves) instead of jumping between floating platforms. The chunk pool in `world.js` → `generate()` weights `trail`, `ruins`, `bridge`, `cave` and mob arenas highest; the old platforming chunks (`steps`, `zigzag`, `tower`, `bars`, `movers`) still appear now and then as a small extra. Ruins alcoves and cave niches add to `L.pockets`, so they get treasure chests and sometimes a guard.
+### 7.4 Leveling up / XP
+**Adventurer level** (save `xp`): mobs give XP (blob/bat 2, brute 5, scaled by difficulty), chests 8, memories 10, side quests 15. Level n→n+1 needs 30 + 15·n XP. Each level: **+1 SYN** and **+3% damage**; a LEVEL popup plays. Shown as ✦ in the HUD and in the journal. Weapons and armor level separately (7.3).
 
-## Gear and SYN coin
+### 7.5 Backpack / inventory
+**Journal → BACKPACK**: broken hearts (bank), SYN, potions, keys held in this area, equipped weapon + owned weapons, cards, cat tokens, memories. Cards & Gear shows weapon, armor, SYN and potions too.
 
-- **SYN coin**: trade broken hearts at the merchant at a fixed **10 💔 = 1 ◈ SYN**. Every heart you pick up (and every mob drop) goes into your heart bank (`bank`).
-- **Weapons** (levels 1-10, +16% damage per level, upgrade costs level × 3 SYN): Pink Mic 🎤 (starter, fast), Melody Blade 🗡️ (15 SYN, longer reach), Bass Hammer 🔨 (30 SYN, slow, heavy splash), Star Wand 🪄 (25 SYN, shoots a star at the nearest foe up to 7.5 m).
-- **Armor**: Neon Hoodie, levels 1-10 (upgrade costs level × 4 SYN). Each level adds a 5.5% chance to block a hit (max 50%), plus +1 max heart at Lv 4, 7 and 10.
-- **Merchant**: a hooded figure with a lantern, in training and near the first checkpoint of each level (or the start). Shop tabs: TRADE, ITEMS (potions 2 SYN, cards), WEAPONS (buy, equip, upgrade), ARMOR.
-- **Treasure chests**: 1-3 per level, off to the sides; they give SYN, potions or hearts, and stay open once looted (`chests`).
-- Save fields added (all default safely for old saves): `syn`, `bank`, `weapons`, `weapon`, `armor`, `potions`, `cards`, `hotbar`, `chests`, `introSeen`, `scenesSeen`.
+### 7.6 SYN and merchants
+Every broken heart goes to your heart bank. The **merchant** (hooded figure with a lantern) stands **in training by the Combat Yard and near the first checkpoint of every level** (or near the start). Tabs: **TRADE** (10 💔 = 1 ◈ SYN, trade one or all), **ITEMS** (Heart Potion 2 SYN; cards: Healing Note 6, Speed Tempo 8, Bass Drop 12), **WEAPONS** (buy / equip / upgrade the current character's line), **ARMOR** (upgrade).
 
-## Story
+### 7.7 Exploration: chests, obelisks, NPCs, side quests, journal
+- **Chests**: in pockets, alcoves, niches, vaults, houses, camps and off the path; SYN / potions / hearts; saved by id.
+- **Landmark obelisks** (forks and side pockets): **E** to touch — +3 💔, a carved lesson line, and the level's chests are marked (journal CHESTS).
+- **Interactables**: letters, the well, levers, statues, studio keys, books, paintings, fireplaces, speakers (next song).
+- **NPC side quests** (`story.json npcs[world]`): a traveler with a gold **!** on levels-in-world **3, 14, 25, 36** of every world (36 quests). Kinds: **find** 3 keepsakes in the level, **hunt** N shadows, **clear a camp**. Reward: 4 + 2·world SYN, a Heart Potion, 15 XP, and the world's first quest also gives a card (Healing Note, Speed Tempo, Kind Word, Bass Drop, Patience…). Saved in `quests`.
+- **Journal** (L / 📖 / pause / gamepad D-pad down): **QUESTS** (current objective, side quest, adventurer level), **MEMORIES**, **CHESTS** (this area + total), **BACKPACK**.
 
-**Broken Hearts is a story about kindness and patience.** LIL SYNN and the Girl in the Yellow Dress live together in a little brick house in a peaceful meadow, in love. One afternoon an argument turns sharp and LIL SYNN says something hurtful. She cries, and Shadow Man appears: *"There's a lesson to be learned from hurting someone. You must become kind and patient with others, and most importantly, yourself."* Then: *"The fate of you two is now in jeopardy. I must train you if you want to win her heart back."*
+### 7.8 Other systems (unchanged, all kept)
+Checkpoints + heart shrines (mend every crack once per level) · mini-map (walls, hearts, mobs, chests, merchant, objective) + gold quest arrow · **stars** (all hearts, cat mission, under par 45 s + 5 s/heart) · **cat helper** (fetches mob hearts, hisses at mobs) + **cat missions** (kittens / notes / crowns) → cat tokens → rewards (max hearts, trails, Cat Dash) and the 🐾 cosmetic shop · **daily challenge** · **music**: 65 songs from Drive in random rotation, now-playing bar ◀ ▶, jukebox (one song per world cleared) · Road To Her teasers (pink whale, dragon wing) · touch, gamepad, **graphics presets AUTO / LOW / MEDIUM / HIGH / ULTRA** (🎨 GRAPHICS on the title and pause menus; `?q=low|medium|high|ultra` overrides for one visit).
 
-She runs outside, dropping broken hearts everywhere (those are the hearts LIL SYNN collects in every level). LIL SYNN runs after her: *"Wait!"* Shadow Man: *"The only way to calm her is a yellow bow."* He hands LIL SYNN the bow; LIL SYNN gives it to her, and she calmly follows him through training.
+## 8. Menus
+One cohesive fantasy-adventure UI (gold-trimmed violet panels, serif headings; `game.css` overhaul block). **Title** (PLAY · 🗺 WORLD MAP · DAILY CHALLENGE · ✦ CODES · 👤 SIGN IN · ACCOUNT), **character select**, **world map** (nine world nodes on a winding road, progress x/41, 👑 when the boss is beaten, then that world's level grid with stars), **level card**, **pause** (RESUME, JOURNAL, CARDS & GEAR, JUKEBOX, WORLD MAP, RESTART AREA, CODES, ACCOUNT, MUTE, MAIN MENU, track ◀ ▶), **cards & gear**, **merchant**, **journal**, **codes**. Keyboard: arrows move focus, Enter/Space choose, Esc back. Gamepad: D-pad move, A choose, B back. Touch: big buttons. **SIGN IN / ACCOUNT** opens the account panel (`auth.js`, `window.LSAuth.open()`): sign in, create account, email me a sign-in link, sync now, sign out, sync status. **🎨 GRAPHICS** cycles the quality preset (reloads from the title; from pause it applies next load).
 
-At the end of training they walk to the portal together. LIL SYNN steps through, and behind him Shadow Man takes her yellow bow. The portal turns **black**, her heart breaks into a thousand broken hearts, and Shadow Man gathers every one. That is the quest: LIL SYNN follows those hearts through nine worlds. Each world's boss is a part of himself he has to face (fear, pride, impatience, the crowd, anger, shame, the record of what he said, the void, the mirror), and Shadow Man slowly turns from stern teacher into an open friend.
+## 9. Codes
+CODES on the main menu and pause (also CTRL / ✦ on the title). Case- and space-insensitive; saved in `cheats`. A code never deletes progress.
 
-He finds her only at the very end, at the heart of the Cosmic Portal (level 369). He wins her back by saying sorry and meaning it, and holds out the yellow bow Shadow Man quietly gave back. Shadow Man is revealed as the patient, kind part of LIL SYNN that never gave up on him: *"Be kind. Be patient. And when you hurt someone, be brave enough to make it right."*
+| Code | Effect |
+|---|---|
+| `ROSIE` | Unlocks all 369 levels and every cat-token reward |
+| `YELLOW DRESS` / `YELLOWDRESS` | **Play as Her**: unlocks the Girl in the Yellow Dress (character select on PLAY) |
+| `SHADOW MAN` | Doubles max hearts |
+| `CELLO` | Pink Cello: C / ♫ shatters wisps within 9 m, 10-min cooldown |
+| `LIL SYNN` | Blade dash: breaks wisps from further away |
+| `GOD MODE` / `INFINITE HEARTS` | Toggles invincibility / last half-heart never breaks |
+| `BOSS MASTER` | All boss levels open for replay |
+| `LOST KITTENS` | The cat points to cat-mission items first |
+| `PURPLE RAIN` · `CAT DAD` · `MEOW` · `PINK` · `JARRED` | Purple dash trail · cat crown · giant cat · Lost Microphone flag · costume flag (Road To Her) |
+| `PINK MAGIC`, `SONIC BOOM`, `CROWN`, `BLACK CAT`, `GALAXY`, `WINGS`, `UNDERWATER`, `FAST LANE`, `MUSIC BOX`, `PINK STORM`, `369`, `GOLDEN TICKET`, `STAGE LIGHTS`, `ACOUSTIC`, `SHADOW HUNTER`, `HEADLINER`, `ENCORE`, `SYNTIENT`, `LIL LEGEND` | "This one unlocks in the full game: Road To Her." |
 
-All lines live in `story.json` (edit freely): `introScene` (opening at home), `training.lessons` / `training.bowGive` / `training.portalScene`, `worlds[i].intro / scene / lessons / preBoss / postBoss`, `finale`, `reveal`, and `girlMode` (the same story with roles reversed).
+**Road To Her handoff:** a real win over the level-369 boss writes `localStorage['lilsynn.classicCleared'] = {"cleared":true,"at":ISO,"tokens":n}`; blocked by ROSIE/BOSS MASTER ever used, any active gameplay cheat (GOD MODE, INFINITE HEARTS, SHADOW MAN, CELLO, LIL SYNN) or `?dev=1` / `?level=`. Playing as the Girl is allowed.
 
-## Cutscenes
+## 10. Controls
+| Action | Desktop | Touch | Gamepad |
+|---|---|---|---|
+| Move | WASD / arrows, or click the ground (double-click / hold = run) | left thumbstick or tap the ground | left stick |
+| Camera | drag, wheel zoom | drag on the right | right stick |
+| Interact (chests, NPCs, levers, statues, merchant) | **E** / click the yellow prompt | tap the prompt | D-pad left/right |
+| Hotbar | 1-8, J = Strike, click a mob | tap slots / a mob | X Y LB RB LT RT |
+| Lock-on | Tab | tap a mob | D-pad up |
+| Cards & Gear / Journal | I / L | 🂠 / 📖 | Back / D-pad down |
+| Dash · Jump (optional) | Shift · Space | DASH · JUMP | B · A |
+| Pause | Esc / P / II | II | Start |
+| Music next/back, mute, fullscreen | N ] . / B [ , · M · F | pause menu | — |
+| Cutscenes | Space/Enter/click advance, Esc skip | tap, SKIP | A |
 
-`cutscene.js` is the reusable in-engine cutscene system: letterbox bars, camera moves (each shot frames a point and drifts), speaker name + typed text. **Tap / click / Space / Enter / J** advances (first press finishes the typing), **SKIP ▶▶** or **Esc** skips the whole scene. The HUD hides while a scene plays. Scenes:
-- `introScene`: plays on the first PLAY (save flag `introSeen`) inside the meadow house, then training starts. Characters move during it (she runs out of the door and drops broken hearts; the bow passes from Shadow Man to LIL SYNN).
-- `training.bowGive`: when LIL SYNN reaches her in the garden.
-- `training.portalScene`: at the training portal (bow taken, portal turns black, hearts gathered).
-- `worlds[i].scene`: a short scene the first time you start each world's first level (save list `scenesSeen`).
-- Boss intros: boss name + `preBoss` line, LIL SYNN's answer, then `bossTaunt` (camera cuts between them).
-- Final rescue (level 369): `finale` lines, then the `reveal` lines, then the ending screen.
+## 11. Saves
+`localStorage['lsbh_save_v1']` (old saves load; every new field has a default): `unlocked, last, levels, tokens, rewards, training, cheats, character, girlUnlocked, girlTrained, introSeen, girlIntroSeen, syn, bank, weapons, weapon, alt{lil,girl}, armor, potions, cards, hotbar, chests, xp, quests, memories, memoryText, scenesSeen, daily, cosmetics`. **Cloud saves (built 2026-12-02):** `auth.js` signs in with Supabase and installs a `setCloudAdapter({pull, push})` adapter on table `public.saves` (`game='classic'`, `version 1`, `data` = the whole save, `updated_at`). Local-first: localStorage is always written first; pushes are debounced 1.5 s; on sign-in `syncFromCloud` keeps the save that is **further along** (`progressScore`: unlocked → levels done → XP → training), then the newer `updatedAt`; the losing copy is kept in `localStorage['lsbh_save_v1_backup']`. Auth session in `localStorage['lsbh_auth*']`; preset in `lsbh_quality`.
 
-The girl is **not** in level 1 or any world-boss arena (no cage). She appears only in training and in the final rescue at level 369.
+## 12. Tests (`tests/`)
+`node --import ./register.mjs levelcheck.mjs` (all levels, no platforms, connectivity) · `python3 smoke.py` (boot → PLAY → intro → training → level 1 → pause → main menu, zero page errors) · `python3 train_test.py` and `GIRL=1 python3 train_test.py` (every training lesson to Training Complete, both characters) · `python3 boss_test.py` (bosses at 41/123/369 run their phases) · `python3 auth_test.py` (account panel online against the real Supabase project + offline with the network blocked) · `python3 gfx_test.py` (boots every graphics preset into level 2, zero errors). Python tests need `pip install playwright && python3 -m playwright install chromium` and serve the repo root on a local port. Run python tests one at a time (each serves its own port; ~1-2 min each). In a sandbox behind an HTTPS proxy, `auth_test.py` reads `HTTPS_PROXY` for its online pass. Last run (2026-12-02, cache `20261202h`): **all pass**, levelcheck 0 failures, zero page errors.
 
-## Music (shuffle)
+---
 
-Every level start picks a **random** song, and when a song ends another random one plays. Songs come from `/game/audio/tracks.json` (written by `.github/workflows/sync-music.yml` from the Drive music folder into `game/audio/music/`; entries with `"rotation": false` are skipped). If that manifest is missing or empty, the built-in `PLAYLIST` in `main.js` is used. Boss fights keep the boss track (it loops). **Now-playing bar:** during gameplay a small bar at the top centre shows "♪ <song title>" with ◀ and ▶. ◀ (or the , key) goes back through the songs that actually played (shuffle history), ▶ (or the . key) goes forward and, at the end of the history, shuffles a new song. N / ] and B / [ and the pause-menu buttons do the same. A manual pick holds until the next level starts.
+## HANDOFF FOR THE NEXT AI
 
-**How songs get from Drive into the game:** every audio file under the Drive music folder (ACOUSTIC, SINGLES, ALBUMS/<album>) is downloaded, turned into a 96 kbps stereo MP3 with loudness levelling (ffmpeg `loudnorm`), saved as `game/audio/music/<slug>.mp3`, and listed in `game/audio/tracks.json` (id, title, file, driveId, driveMd5, album, folder, duration, rotation). `.github/scripts/sync_music.py` does this automatically once its Drive secret is set; the same format can also be written by hand from the connected Google account. Status: all 65 songs are committed and in rotation.
+You are picking up **LIL SYNN: Broken Hearts**, a browser 3D adventure by Jarred Gainer (artist LIL SYNN). Read this section, then HANDBOOK.md, then the code. Work on branch `bh-overhaul-2026-12` (it may be merged to `main` at any time, so keep every pushed commit playable). Commit identity: `LILSYNNOFFICIAL <LILSYNNOFFICIAL@users.noreply.github.com>`.
 
-## Pause menu
+### (1) Done in the 2026-12 overhaul (item by item, with files)
+1. **No platforms anywhere** — `world.js`: new walkable chunk set (meadow, trail, ruins, bridge, cave, fork hub, plaza/town with an enterable house, camp, plates, levers, statues, keydoor, wisp arena, grove, pools, hall, approach hub, rest + side pocket); removed steps/zigzag/tower/bars/movers/run/slide/ledges/switch-platform chunks and the void stepping islands; void worlds get solid floors + rails (`api.sideWalls`, `api.edgeRail`, `api.railVisual`); new api pieces `ground, plate, lever, statue, obelisk, camp, npcSpot`; Level 1 rewritten as an explorable park; `tests/levelcheck.mjs` proves all 369 levels are walkable and contain no platforms. Hazard messages in `decor.js` updated.
+2. **Training without platforming** — `world.js training()` (garden fence + arbor chest, mailbox letter, old well, Wanderer spot, plate+lever puzzle gate, footbridge), `main.js TR` (22 exploration → combat lessons), `story.json training.lessons` + `girlMode.lessonOverrides`; lessons in shop/journal panels advance while the panel is open.
+3. **Opening cutscene rewrite** — `main.js playIntro` (beat-staged: `stage[beat]`, `ACT` poses, `walkPath`, `turnTo`), `story.json introScene` / `girlMode.introScene` (each line has a `beat`), new poses in `characters.js animateHumanoid` (talk, sad, cry, angry, point, reach, look, cast), house floor cut-away follows the cutscene camera. Ending unchanged.
+4. **Playable girl mode** — `main.js` (`lilRig/girlRig`, `lil` = player, `girl` = partner, `setCharacter`, `partnerToken`, `tokenProp`, character select, girl intro/training/skip), `rpg.js` (`WEAPONS` lines `lil|girl`: Heart Bow, Moon Staff, Star Orb; cards Arcane Arrow, Star Burst, Moon Heal; `switchCharacter` keeps a weapon + hotbar per character; ranged strike generalised), unlock **only** via the YELLOW DRESS / YELLOWDRESS code (Jarred, 2026-12-02; the 10-chests idea was dropped).
+5. **Menus** — `index.html` (title, character select, world map, pause grid, account buttons, skip training), `game.css` overhaul block, new `ui.js` (keyboard/gamepad/touch navigation), world map in `main.js drawSelect`, `openAccount()` → `window.LSAuth?.open()`.
+6. **Exploration depth** — new `explore.js` (NPC travelers + 36 side quests, world memories, obelisks, journal with QUESTS / MEMORIES / CHESTS / BACKPACK), `story.json npcs, memories, wanderer, training.letter`; `rpg.js` adventurer **XP / levels**, new cards Kind Word + Patience, camps spawn mob packs (`L.camps`, `campCleared`), mobs/merchant/shrines on void worlds too.
+7. **Bosses without jumps** — `boss.js`: fan wedge telegraph, rings with walk-through gaps, sweeping beam with a safe eye, dash passes through blades/rings/beam, weapon/AoE/ranged hits break minions and hit a staggered boss; new hints.
+8. **Docs/tests** — this README, HANDBOOK.md, `tests/` (levelcheck, smoke, training ×2 characters, bosses).
+9. **Cloud saves + sign in (step A, done 2026-12-02)** — new `auth.js` (`window.LSAuth = {open, close, status, user}`; email + password sign in / sign up with "check your email" for confirmation, email magic link, sign out, sync now + status line; `emailRedirectTo https://lilsynn.com/game/classic/`), supabase-js v2 via the import map (`@supabase/supabase-js` → `https://esm.sh/@supabase/supabase-js@2`), loaded **lazily** (only when the panel opens or a session/link exists) so the game boots and plays with no network. `progress.js`: `progressScore`, `pickSave`, merge by progress then `updatedAt`, backup of the losing save. `main.js`: dynamic `import('./auth.js')` + `initAuth({SAVE, getSave, setSave, toast})`. Uses only the public publishable key. `tests/auth_test.py`.
+10. **Graphics pass (step B, partial)** — new `quality.js` (presets auto/low/medium/high/ultra, auto-detect: phones → low, or medium on ≥6 GB / ≥8 cores; desktop → high; fields `low, shadows, shadowSize, reflections, pixelRatio, bloom, bloomScale, msaa, aa, grade, ao`), 🎨 GRAPHICS button on title + pause (`index.html btnGfx/btnGfxP`); `main.js` post chain RenderPass → **GTAO** (ultra) → bloom → **colour grade + vignette** (custom ShaderPass, medium+) → OutputPass (ACES + sRGB) → **FXAA** (low/medium) or **SMAA** (ultra); per-preset shadow map size 512-4096 with soft radius + normalBias; **stable shadows** (shadow camera follows the player, snapped to texels in light space: `snapShadow`); new `fx.js` (`FX.time`, `waterize(mat)`: animated world-space ripple normals + emissive shimmer on every liquid hazard: streams, pools, lava, data streams, the training stream). Vendored r160 addons: `postprocessing/SMAAPass.js, GTAOPass.js`, `shaders/FXAAShader.js, SMAAShader.js, VignetteShader.js, GTAOShader.js, PoissonDenoiseShader.js`, `math/SimplexNoise.js`. `tests/gfx_test.py`. Already present before: ACES tone mapping, sRGB output, PMREM IBL from the procedural sky, bloom, per-world fog, adaptive quality (`adapt()`).
+11. Cache tag now **`20261202h`**.
 
-Esc or P (or the round II button, top right, thumb-sized on touch) pauses. The pause menu has Resume, Mute, Restart Level, Level Select and **Main Menu**. Main Menu stops the music and gameplay, clears input, and rebuilds the title backdrop with the same renderer and loop (no duplicate canvases or listeners).
+### (2) What we learned (rules)
+- **No platforms, ever.** Broken Hearts is explorative: *Final Fantasy × Grand Fantasia × Tomb Raider*. Every level is continuous walkable ground; puzzles, NPCs, chests, camps and secrets replace jumping. Jump may exist for flavour but must never be required. Run `tests/levelcheck.mjs` after touching `world.js` — it must report 0 failures.
+- **Cache tag rule:** every changed file ships with a bumped `?v=YYYYMMDDx` everywhere (imports between modules, `index.html`, the `story.json` fetch). Cloudflare caches JS/CSS for hours; a missed bump ships new HTML with old code.
+- **Locked looks:** LIL SYNN (closed black hoodie, hood up, matte-black face, pink wayfarer shades, crown pendant), the Girl (yellow dress, brown hair, yellow bow only when the story gives it), the cat (black, round glasses), Shadow Man (tall shadow, purple aura). Gear, magic, levels and poses change stats and effects only, never the look.
+- **Framework decision:** plain three.js ES modules served as static files with the existing **import map** (self-hosted r160 in `vendor/three/`). Per threejsresources.com/frameworks, the Vite + plain three.js route is the one "best for demos and games" (no SSR); we keep that plain-three.js architecture **without a required build step** (Vite may be used locally for dev only, never required to deploy).
+- Procedural only (no model files); free assets only; never break old saves; keep `window.__LSBH` (tests use it); test before pushing.
 
-## Worlds look different
+### (3) Reference document
+A three.js **r187** study guide named **THREEJS.txt**, in the root of Jarred's Google Drive (the synovamedia@gmail.com account). Use Part B ("Start making a Game"), Part D (frameworks) and its rendering / post-processing / performance sections when planning engine work. (The game itself stays on self-hosted r160; vendor any addon from the r160 tag so versions match.)
 
-Each world has its own style in `decor.js` (`STYLES`), on top of the sky/fog/light settings in `themes.js`: platform material, ground texture, side walls, what the "gap" hazard is (shadow pool, toxic paint, hot tar, live puddle, lava, corrupted data), wisp shape and color, heart glow, drifting particles, and signature set pieces (carousels, graffiti and fire escapes, water towers and billboards, palms and towers, neon shop signs and lightning, statues and crystals under a cave ceiling, vinyl records and server racks, ringed planets and crystal spires, monoliths and vortex rings).
+### (4) Backend status (cloud saves)
+- Supabase project **lilsynn-games** · URL `https://hmhyfzwxvghagmkqlquh.supabase.co` · publishable key `sb_publishable_QUNafxqIsSYO6WwcHbKWAw_WV0R2HGv` (public, safe in client code).
+- Table **`public.saves`**: `user_id uuid default auth.uid()`, `game` (`'classic'` | `'roadtoher'`), `version int`, `data jsonb`, `updated_at`; primary key `(user_id, game)`; RLS own-row policies (select/insert/update/delete where `user_id = auth.uid()`); exposed to the Data API and granted to `authenticated`.
+- Auth: **email** sign-in on, with confirm email; Site URL `https://lilsynn.com` + redirect URLs set.
+- **Cloud-save client: DONE** (`auth.js`, see (1) item 9). Verified 2026-12-02 against the live project: the publishable key is accepted by supabase-js (auth + REST), a wrong password returns "Email or password is wrong", offline shows "saved on this device". Not yet verified end-to-end with a real confirmed account across two browsers (needs a real inbox).
+- **Not done:** Brevo custom SMTP (Supabase's built-in mailer is rate-limited to a few emails/hour, so confirmation + magic-link mails may be slow or capped until SMTP is set), Google OAuth (add a "Continue with Google" button in `auth.js` with `signInWithOAuth({provider:'google'})` once the client is configured), and a conflict prompt when both sides changed (today: further progress wins, loser kept as backup).
+- **Never put a service_role key (or any secret) in the repo.**
 
-## three.js
-
-three.js r160 is self-hosted under `vendor/three/` (no CDN). The import map in `index.html` points `three` and `three/addons/` there. If you add a new addon import, copy that file (and its relative imports) from the three@0.160.0 package into the same path under `vendor/three/examples/jsm/`.
-
-## Cache busting (lilsynn.com sits behind Cloudflare)
-
-Cloudflare caches `.js` / `.css` for up to 4 hours, so players could get a new `index.html` with old code (that's what broke the pause **MAIN MENU** button on 2026-12-01). Every classic file is loaded with a `?v=` version tag (`index.html` → `main.js` / `game.css`, every `import` between modules, and `story.json`). **When you change any classic file, bump the tag everywhere** (one find-and-replace of the old tag, e.g. `20261201u`).
-
-## 📋 Older plan (2026-12-01)
-
-Most of this list is now in the Overhaul 2026-12 table above (animated intro, star ratings, teasers, daily challenge, controller support are done). The **cat token shop** is done too: Level Select → 🐾 Cat token shop sells dash trails (Mint, Sunset, Ice, Prism) and heart-pickup sparkles (Gold, Cyan). Effects only, no character look changes. Spent tokens are tracked in `cosmetics.spent`, so spending never re-locks the token rewards.
-
-## Next build plan (requested 2026-12-01 10:14 PM, status: Planned)
-Road To Her stays as is. All of this is for Broken Hearts.
-
-1. ✅ Done: **No TRAINING button.** Pressing PLAY the first time starts training. Training must be finished before the levels open.
-2. **Opening cutscene rewrite (start of training).** LIL SYNN and the girl argue at home. He snaps: "That's why you're stupid!" She runs off crying. Shadow Man appears and talks with LIL SYNN: there's a lesson in hurting someone; become kind and patient with others, and most of all yourself. The fate of you two is in jeopardy, and I must train you to win her heart back. Then come the broken hearts trail, the yellow bow, and her following him calmly. The ending is unchanged (Shadow Man takes the bow, the portal turns black). Camera work, pacing and acting beats need to feel natural, not awkward.
-3. ✅ Done (first pass, 2026-12-01): `house.js`. **The house becomes a big wooden house** with red carpets and tons to explore:
-   - Upstairs (bedrooms, a balcony) and a basement.
-   - Hidden doors that open a space in the wall, triggered by things like pulling a book, a lever, playing a note on the piano, or stepping on a rug pattern.
-   - An indoor/outdoor pool.
-   - **A music studio**, where LIL SYNN stays out during the fight (mixing desk, monitors, mic booth, neon).
-   - Extra ideas: an attic with old photos (story lore), a secret wine-cellar-style tunnel to the garden, a fireplace passage, a rooftop stargazing spot, collectible memories (photos/notes of the couple) that reveal backstory, and a cat bed and toys for the cat.
-4. **Graphics pushed to the max (procedural, no models) for training, all 369 levels and cutscenes:**
-   - Physically based materials with procedural textures (wood grain, carpet, stone, water).
-   - Image-based lighting/environment maps, soft shadows, and ambient occlusion (SSAO/GTAO).
-   - Bloom, color grading/tone mapping, depth of field in cutscenes, and volumetric-style fog and light shafts.
-   - Real reflective water for the pool and rivers, instanced grass and foliage with wind, better skies.
-   - Smoother character shading.
-   - Quality presets keep low-end phones playable (q=low turns off the heavy effects).
-5. **Cloud saves with player login (Supabase).** Hook ready: `progress.js` → `setCloudAdapter({ pull, push })` and `syncFromCloud(local)` (local-first, newer save wins); not connected until Jarred sends the project URL + anon key. Email login (magic link or password). Saves sync to Supabase so progress survives clearing the browser or switching devices; the local save stays as a backup. Needs the Supabase project URL and the public anon key. The anon key is safe in code; the service key is never in the repo.
-6. **Playable girl on the YELLOWDRESS code.** Roles are reversed, glasses replace the bow, and she's a mage (bow & arrow, magic cards).
+### (5) WHAT COMES NEXT (in order, with acceptance criteria)
+0. **Remaining graphics pass (step B leftovers):** PBR procedural textures (`textures.js`: wood, carpet, stone, plaster, brick, metal, water normals; HANDBOOK 11.3), AgX per theme (test against ACES; keep ACES default), height fog + light shafts, instanced grass with wind, particle polish (soft sprites, size attenuation), cutscene DOF, character rim light (looks unchanged), real-device fps check (≥55 desktop High, ≥30 mid phone Low/Medium) and before/after screenshots. Then real-device check of sign-in across two browsers, Brevo SMTP, Google OAuth.
+1. **Finish/verify my scope on a real device** — play training and levels 1, 2, 41, 90, 200, 369 on a phone and a desktop. *Accept:* no softlocks; every gate opens; NPC quests complete; girl mode reaches level 1; menus fully usable by keyboard, gamepad and touch; `tests/` all green. Known gaps: character-select portraits are CSS art (could be live 3D renders); Shadow Man's prop is still the peacock feather (canon is fountain pen + lyrics book — ask Jarred before replacing).
+2. **Graphics pass** (HANDBOOK section 11): renderer + tone mapping (AgX/ACES per theme), **PMREM IBL** from the procedural sky / RoomEnvironment, PBR procedural textures (wood, carpet, stone, water normals), soft stable shadows following the player, **GTAO/SSAO** (desktop), tuned **bloom**, colour grade, cutscene DOF, **water** for pool/streams/bridges, height **fog** + light shafts, instanced grass with wind, character rim/sheen (looks unchanged), presets **low / medium / high / ultra** + a Graphics option in pause. *Accept:* ≥55 fps desktop, ≥30 fps on a 3-4-year-old Android at `low`, zero console errors, screenshots of training, level 2, 41, 200, 369 and the opening close-ups look clearly better, all tests pass.
+3. **Cloud saves + sign-in UI** — `auth.js` defining `window.LSAuth` (email sign-in/up with confirm, sign-out, status), Supabase JS from a pinned CDN ESM or vendored, an adapter for `setCloudAdapter` writing `saves` rows (`game='classic'`), conflict prompt when both sides changed, then Brevo SMTP + Google OAuth. *Accept:* progress follows a player across two browsers; offline play still works; RLS prevents reading anyone else's row; no secrets in the repo.
+4. **Road To Her** (`/game2/`, separate game) — reads the `classic` save / `lilsynn.classicCleared` for its secret opening; do not touch it while working on Broken Hearts.

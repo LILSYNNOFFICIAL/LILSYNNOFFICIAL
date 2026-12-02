@@ -1,16 +1,22 @@
 // LIL SYNN: Broken Hearts — RPG layer: card hotbar, combat, mobs, gear, SYN coin, merchant shop, chests.
 // Everything is procedural geometry. Lead characters are untouched: gear changes stats and effects only.
 import * as THREE from 'three';
-import { glowTexture, makeBrokenHeart } from './world.js?v=20261201u';
+import { glowTexture, makeBrokenHeart } from './world.js?v=20261202h';
 
 const V3 = THREE.Vector3;
 export const RATE = 10; // 10 broken hearts = 1 SYN
 export const WEAPONS = {
-  pinkMic: { name: 'Pink Mic', icon: '🎤', dmg: 10, range: 2.3, cd: 0.42, color: 0xff2fa8, price: 0, desc: 'Quick swings. Starter weapon.' },
-  melodyBlade: { name: 'Melody Blade', icon: '🗡️', dmg: 14, range: 2.7, cd: 0.5, color: 0x29e0ff, price: 15, desc: 'Longer reach, cleaner cuts.' },
-  bassHammer: { name: 'Bass Hammer', icon: '🔨', dmg: 24, range: 2.4, cd: 0.8, color: 0x9a4dff, price: 30, desc: 'Slow and heavy. Hits splash.' },
-  starWand: { name: 'Star Wand', icon: '🪄', dmg: 11, range: 7.5, cd: 0.55, color: 0xffd23a, price: 25, desc: 'Shoots a star at the nearest foe.' },
+  // LIL SYNN's line
+  pinkMic: { name: 'Pink Mic', icon: '🎤', dmg: 10, range: 2.3, cd: 0.42, color: 0xff2fa8, price: 0, line: 'lil', desc: 'Quick swings. Starter weapon.' },
+  melodyBlade: { name: 'Melody Blade', icon: '🗡️', dmg: 14, range: 2.7, cd: 0.5, color: 0x29e0ff, price: 15, line: 'lil', desc: 'Longer reach, cleaner cuts.' },
+  bassHammer: { name: 'Bass Hammer', icon: '🔨', dmg: 24, range: 2.4, cd: 0.8, color: 0x9a4dff, price: 30, line: 'lil', desc: 'Slow and heavy. Hits splash.' },
+  starWand: { name: 'Star Wand', icon: '🪄', dmg: 11, range: 7.5, cd: 0.55, color: 0xffd23a, price: 25, line: 'lil', ranged: true, desc: 'Shoots a star at the nearest foe.' },
+  // The Girl in the Yellow Dress (mage line): bow & arrow, magic staff, star orb. Spells are effects only; her look never changes.
+  heartBow: { name: 'Heart Bow', icon: '🏹', dmg: 10, range: 8.5, cd: 0.5, color: 0xffe36a, price: 0, line: 'girl', ranged: true, desc: 'Her starter: a bow of light. Arrows fly to the nearest foe.' },
+  moonStaff: { name: 'Moon Staff', icon: '🌙', dmg: 15, range: 7.5, cd: 0.62, color: 0xb08aff, price: 15, line: 'girl', ranged: true, splash: 1.8, desc: 'A staff of moonlight. Each bolt bursts in a small ring.' },
+  starOrb: { name: 'Star Orb', icon: '🔮', dmg: 22, range: 9.5, cd: 0.85, color: 0x29e0ff, price: 30, line: 'girl', ranged: true, splash: 2.4, desc: 'A floating orb. Slow, heavy star blasts.' },
 };
+export const STARTER = { lil: 'pinkMic', girl: 'heartBow' };
 // cards: everything on the hotbar. kind: attack | aoe | item | buff
 export const CARDS = {
   strike: { name: 'Strike', icon: '⚔️', kind: 'attack', cd: 0, desc: 'Basic attack with your equipped weapon. Always available.' },
@@ -27,6 +33,13 @@ export const CARDS = {
   archiveLoop: { name: 'Archive Loop', icon: '🔁', kind: 'reset', cd: 45, boss: 6, desc: 'Boss loot (World 7). Resets every other card cooldown.' },
   nebulaNova: { name: 'Nebula Nova', icon: '🌌', kind: 'aoe', cd: 14, radius: 7.5, mult: 3, color: 0xb08aff, boss: 7, desc: 'Boss loot (World 8). Huge violet nova.' },
   mirrorChorus: { name: 'Mirror Chorus', icon: '🪞', kind: 'aoe', cd: 16, radius: 9, mult: 3.6, color: 0x00ffd0, boss: 8, desc: 'Boss loot (World 9). The biggest ring of all.' },
+  // her magic cards (playable girl only)
+  arcaneArrow: { name: 'Arcane Arrow', icon: '✴️', kind: 'shot', cd: 4, mult: 2.2, color: 0xff7ad9, who: 'girl', desc: 'A piercing arrow of magic: big damage to one foe up to 10 m.' },
+  starBurst: { name: 'Star Burst', icon: '🌟', kind: 'aoe', cd: 9, radius: 5.5, mult: 1.9, color: 0xffe36a, who: 'girl', desc: 'Stars burst around her. Hits everything within 5.5 m.' },
+  moonHeal: { name: 'Moon Heal', icon: '🌕', kind: 'heal', cd: 22, heal: 4, who: 'girl', desc: 'Moonlight mends 2 hearts.' },
+  // side-quest reward cards (both characters)
+  kindWord: { name: 'Kind Word', icon: '💬', kind: 'kind', cd: 25, heal: 2, dur: 3, desc: 'Side-quest reward. Mends 1 heart and shields you for 3 s.' },
+  patience: { name: 'Patience', icon: '⏳', kind: 'calm', cd: 30, dur: 4, desc: 'Side-quest reward. Every foe nearby stops still for 4 s.' },
   potion: { name: 'Heart Potion', icon: '🧪', kind: 'item', cd: 1, heal: 4, price: 2, desc: 'Mends 2 hearts. Uses one potion.' },
 };
 export const ARMOR_NAME = 'Neon Hoodie';
@@ -48,8 +61,27 @@ export function rpgDefaults(s) {
   if (!s.cards.includes('strike')) s.cards.unshift('strike');
   if (!Array.isArray(s.hotbar) || s.hotbar.length !== 8) s.hotbar = ['strike', 'shockwave', 'potion', null, null, null, null, null];
   if (!Array.isArray(s.chests)) s.chests = [];
+  if (typeof s.xp !== 'number') s.xp = 0;
+  if (!s.quests || typeof s.quests !== 'object') s.quests = {};
+  const ch = s.character === 'girl' && s.girlUnlocked ? 'girl' : 'lil'; s.character = ch;
+  if (ch === 'girl' && !s.weapons.heartBow) s.weapons.heartBow = 1;
+  if (WEAPONS[s.weapon].line !== ch) s.weapon = STARTER[ch];
   return s;
 }
+
+// switch the active character: each keeps its own equipped weapon and hotbar (levels, SYN, cards and progress are shared)
+export function switchCharacter(s, to) {
+  if (to === 'girl' && !s.girlUnlocked) return false;
+  const from = s.character === 'girl' ? 'girl' : 'lil'; if (from === to) return false;
+  const alt = s.alt || {}; s.alt = alt; alt[from] = { weapon: s.weapon, hotbar: s.hotbar.slice() };
+  const mine = alt[to] || {};
+  if (to === 'girl') { if (!s.weapons.heartBow) s.weapons.heartBow = 1; for (const c of ['arcaneArrow', 'starBurst', 'moonHeal']) if (!s.cards.includes(c)) s.cards.push(c); }
+  s.weapon = mine.weapon && WEAPONS[mine.weapon] && WEAPONS[mine.weapon].line === to && s.weapons[mine.weapon] ? mine.weapon : STARTER[to];
+  s.hotbar = Array.isArray(mine.hotbar) && mine.hotbar.length === 8 ? mine.hotbar : (to === 'girl' ? ['strike', 'arcaneArrow', 'starBurst', 'moonHeal', 'potion', null, null, null] : ['strike', 'shockwave', 'potion', null, null, null, null, null]);
+  s.hotbar = s.hotbar.map(id => (id && CARDS[id] && (!CARDS[id].who || CARDS[id].who === to)) ? id : null); if (!s.hotbar.includes('strike')) s.hotbar[0] = 'strike';
+  s.character = to; return true;
+}
+export const levelFromXp = (xp) => { let lv = 1, need = 30, left = xp; while (left >= need && lv < 99) { left -= need; lv++; need = 30 + lv * 15; } return { lv, xp: left, next: need }; };
 
 const css = `
 #hotbar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(1.2% + env(safe-area-inset-bottom));display:flex;gap:3px;z-index:6;pointer-events:auto}
@@ -87,10 +119,15 @@ export function makeRPG(ctx) {
   const bar = document.createElement('div'); bar.id = 'hotbar'; hud.appendChild(bar);
   const info = document.createElement('div'); info.id = 'rpgHud'; hud.appendChild(info);
   const prompt = document.createElement('button'); prompt.id = 'rpgPrompt'; hud.appendChild(prompt);
-  const R = { shrines: [], buff: { speed: 0, shield: 0 }, shieldFx: null, cds: {}, mobs: [], fx: [], drops: [], merchant: null, chests: [], selCard: null, selSlot: null, near: null, kills: 0, used: {} };
+  const who = () => (S().character === 'girl' ? 'girl' : 'lil');
+  const lvlInfo = () => levelFromXp(S().xp || 0);
+  const lvlMul = () => 1 + 0.03 * (lvlInfo().lv - 1);
+  function gainXp(n) { const s = S(); const before = lvlInfo().lv; s.xp = (s.xp || 0) + Math.round(n); const after = lvlInfo().lv;
+    if (after > before) { s.syn += after - before; popup(`✦ LEVEL ${after}`, `Adventurer level up · +${after - before} SYN · damage +${Math.round((after - 1) * 3)}%`); ctx.sfx('win'); ctx.persist(); drawInfo(); } }
+  const R = { shrines: [], buff: { speed: 0, shield: 0, calm: 0 }, shieldFx: null, cds: {}, mobs: [], fx: [], drops: [], merchant: null, chests: [], selCard: null, selSlot: null, near: null, kills: 0, used: {} };
 
   // ---------- HUD ----------
-  function drawInfo() { const s = S(); info.innerHTML = `💔 ${s.bank} <span class="syn">◈ ${s.syn} SYN</span> · ${WEAPONS[s.weapon].icon} Lv${s.weapons[s.weapon]} · 🛡 Lv${s.armor}`; }
+  function drawInfo() { const s = S(); info.innerHTML = `<span class="lv">✦ ${lvlInfo().lv}</span> 💔 ${s.bank} <span class="syn">◈ ${s.syn} SYN</span> · ${WEAPONS[s.weapon].icon} Lv${s.weapons[s.weapon]} · 🛡 Lv${s.armor}`; }
   function drawBar() {
     const s = S(); bar.innerHTML = '';
     s.hotbar.forEach((id, i) => {
@@ -185,7 +222,7 @@ export function makeRPG(ctx) {
   function spawnMob(type, pos, pal, lvl = 1) {
     const { g, parts } = buildMob(type, pal); const cfg = MOB[type]; const mul = 1 + lvl * 1.6;
     g.position.copy(pos); if (cfg.fly) g.position.y += 1.6; scene.add(g);
-    const m = { type, cfg, g, parts, home: pos.clone(), hp: Math.round(cfg.hp * mul), max: Math.round(cfg.hp * mul), dmg: cfg.dmg + (lvl > 0.75 && type === 'brute' ? 1 : 0), state: 'idle', t: Math.random() * 3, atk: 0, flash: 0, dead: false, wander: new V3(), speed: cfg.speed * (1 + lvl * 0.25) };
+    const m = { type, cfg, g, parts, lvl, home: pos.clone(), hp: Math.round(cfg.hp * mul), max: Math.round(cfg.hp * mul), dmg: cfg.dmg + (lvl > 0.75 && type === 'brute' ? 1 : 0), state: 'idle', t: Math.random() * 3, atk: 0, flash: 0, dead: false, wander: new V3(), speed: cfg.speed * (1 + lvl * 0.25) };
     R.mobs.push(m); return m;
   }
   function clearMobs() {
@@ -210,7 +247,7 @@ export function makeRPG(ctx) {
     const n = m.type === 'brute' ? 3 : 1 + (Math.random() < 0.4);
     for (let i = 0; i < n; i++) { const h = makeBrokenHeart(); h.scale.setScalar(0.7); const p = m.g.position.clone(); p.y = (m.cfg.fly ? m.home.y : m.g.position.y) + 0.8; p.x += (Math.random() - 0.5) * 1.2; p.z += (Math.random() - 0.5) * 1.2; h.position.copy(p); scene.add(h); R.drops.push({ obj: h, base: p.y, t: 0 }); }
     if (Math.random() < 0.12) { S().potions++; ctx.toast('Found a Heart Potion 🧪', 1.4); drawBar(); }
-    ctx.onKill && ctx.onKill(m);
+    gainXp(m.cfg.xp * (1 + m.lvl)); ctx.onKill && ctx.onKill(m);
   }
   function hitArea(center, radius, amt, arcDir) {
     let n = 0;
@@ -218,13 +255,14 @@ export function makeRPG(ctx) {
       if (l > radius + 0.4 || hy > 2.6) continue; if (arcDir && l > 0.6 && d.normalize().dot(arcDir) < 0.1) continue; damageMob(m, amt, center); n++; }
     const L = ctx.getL(); if (L) for (const w of L.wisps) if (w.alive && w.obj.position.distanceTo(center.clone().setY(center.y + 1)) < radius + 0.5) { w.alive = false; w.dying = 0.4; ctx.burst(w.obj.position, 0x9a4dff, 14, 4); n++; }
     const B = ctx.getBoss(); if (B && B.active && !B.dead && B.state === 'stunned' && Math.hypot(B.pos.x - center.x, B.pos.z - center.z) < radius + 1.2 && B.takeStrike) { B.takeStrike(); n++; }
+    if (B && B.active && !B.dead && B.hitMinions) n += B.hitMinions(center, radius);
     return n;
   }
   function nearestMob(maxD) { let best = null, bd = maxD; for (const m of R.mobs) { if (m.dead) continue; const d = m.g.position.distanceTo(P.pos); if (d < bd) { bd = d; best = m; } } return best; }
   function updateMobs(dt, t) {
     const canHurt = G.state === 'play'; const camQ = camera.quaternion;
     for (const m of R.mobs) {
-      if (m.dead) continue; m.t += dt; m.atk -= dt; const p = m.g.position;
+      if (m.dead) continue; if (G.time < R.buff.calm) { m.parts.body.emissive.setHex(0x29e0ff); m.parts.body.emissiveIntensity = 0.6; continue; } m.t += dt; m.atk -= dt; const p = m.g.position;
       const to = P.pos.clone().sub(p); const dy = to.y; to.y = 0; const dist = to.length(); const homeD = Math.hypot(p.x - m.home.x, p.z - m.home.z);
       if (m.state !== 'chase' && dist < m.cfg.aggro && Math.abs(dy) < 4) m.state = 'chase';
       if (m.state === 'chase' && (dist > m.cfg.aggro * 1.8 || homeD > 16)) m.state = 'return';
@@ -254,23 +292,31 @@ export function makeRPG(ctx) {
   function flashSlot(i) { const b = bar.children[i]; if (!b) return; b.classList.add('flash'); setTimeout(() => b.classList.remove('flash'), 150); }
   function useCard(id, slot) {
     if (G.state !== 'play') return; const c = CARDS[id]; const s = S(); if (!c) return;
+    if (c.who && c.who !== who()) { ctx.toast(`${c.name} is her magic.`, 1.2); return; }
     const now = G.time; if ((R.cds[id] || 0) > now) return;
-    const W = WEAPONS[s.weapon]; const lvl = s.weapons[s.weapon] || 1; let dmg = weaponDmg(s.weapon, lvl);
-    const offensive = id === 'strike' || c.kind === 'aoe';
+    const W = WEAPONS[s.weapon]; const lvl = s.weapons[s.weapon] || 1; let dmg = Math.round(weaponDmg(s.weapon, lvl) * lvlMul());
+    const offensive = id === 'strike' || c.kind === 'aoe' || c.kind === 'shot';
     if (offensive && ctx.onBeat && ctx.onBeat()) { dmg = Math.round(dmg * 1.25); dmgNum(P.pos.clone().setY(P.pos.y + 2.4), '♪ ON BEAT', '#ff7ad9'); }
     if (R.lock && (R.lock.dead || R.lock.g.position.distanceTo(P.pos) > 18)) setLock(null);
     if (slot !== undefined) flashSlot(slot);
     const fwd = new V3(Math.sin(P.face), 0, Math.cos(P.face));
     if (id === 'strike') {
       R.cds[id] = now + W.cd;
-      if (s.weapon === 'starWand') { const tg = (R.lock && R.lock.g.position.distanceTo(P.pos) < W.range + 2) ? R.lock : nearestMob(W.range); const to = tg ? tg.g.position.clone().setY(tg.g.position.y + 0.6) : P.pos.clone().addScaledVector(fwd, W.range).setY(P.pos.y + 1);
+      if (W.ranged) { ctx.onAttack && ctx.onAttack(true); const tg = (R.lock && R.lock.g.position.distanceTo(P.pos) < W.range + 2) ? R.lock : nearestMob(W.range); const Bs = ctx.getBoss(); const bossT = !tg && Bs && Bs.active && !Bs.dead && Bs.pos.distanceTo(P.pos) < W.range + 3 ? Bs : null;
+        const to = tg ? tg.g.position.clone().setY(tg.g.position.y + 0.6) : bossT ? bossT.pos.clone().setY(2.2) : P.pos.clone().addScaledVector(fwd, W.range).setY(P.pos.y + 1);
+        if (bossT) { const d = bossT.pos.clone().sub(P.pos); P.face = Math.atan2(d.x, d.z); }
         if (tg) { const d = tg.g.position.clone().sub(P.pos); P.face = Math.atan2(d.x, d.z); }
-        star(P.pos.clone().setY(P.pos.y + 1.2), to, W.color, () => { if (tg && !tg.dead) damageMob(tg, dmg, P.pos); else hitArea(to, 0.8, dmg); }); ctx.sfx('orb'); }
-      else { const tg = (R.lock && R.lock.g.position.distanceTo(P.pos) < W.range + 1.2) ? R.lock : nearestMob(W.range + 0.6); if (tg) { const d = tg.g.position.clone().sub(P.pos); P.face = Math.atan2(d.x, d.z); fwd.set(Math.sin(P.face), 0, Math.cos(P.face)); }
+        star(P.pos.clone().setY(P.pos.y + 1.2), to, W.color, () => { if (tg && !tg.dead) damageMob(tg, dmg, P.pos); else if (bossT) { if (bossT.state === 'stunned') bossT.takeStrike(); else bossT.hitMinions(to, 1.5); } else hitArea(to, 0.8, dmg); if (W.splash) { ring(to.clone().setY(to.y - 0.6), W.color, W.splash, 0.3); hitArea(to.clone().setY(P.pos.y), W.splash, Math.round(dmg * 0.5)); } }); ctx.sfx('orb'); }
+      else { ctx.onAttack && ctx.onAttack(false); const tg = (R.lock && R.lock.g.position.distanceTo(P.pos) < W.range + 1.2) ? R.lock : nearestMob(W.range + 0.6); if (tg) { const d = tg.g.position.clone().sub(P.pos); P.face = Math.atan2(d.x, d.z); fwd.set(Math.sin(P.face), 0, Math.cos(P.face)); }
         swing(W.color, W.range); ctx.sfx('dash'); const n = hitArea(P.pos.clone().addScaledVector(fwd, 0.3), W.range, dmg, fwd);
         if (s.weapon === 'bassHammer') { ring(P.pos.clone().addScaledVector(fwd, 1.4), W.color, 2, 0.3); if (n) ctx.shake(0.15); } }
       R.used.strike = (R.used.strike || 0) + 1;
-    } else if (c.kind === 'aoe') {
+    } else if (c.kind === 'shot') { // a single heavy magic projectile (Arcane Arrow)
+      R.cds[id] = now + c.cd; ctx.onAttack && ctx.onAttack(true); const tg = (R.lock && !R.lock.dead && R.lock.g.position.distanceTo(P.pos) < 11) ? R.lock : nearestMob(10);
+      const to = tg ? tg.g.position.clone().setY(tg.g.position.y + 0.6) : P.pos.clone().addScaledVector(fwd, 10).setY(P.pos.y + 1); if (tg) { const d = tg.g.position.clone().sub(P.pos); P.face = Math.atan2(d.x, d.z); }
+      for (let k = 0; k < 3; k++) setTimeout(() => star(P.pos.clone().setY(P.pos.y + 1.3), to, k ? 0xffffff : c.color, () => { if (k) return; if (tg && !tg.dead) damageMob(tg, Math.round(dmg * c.mult), P.pos); else hitArea(to, 1.2, Math.round(dmg * c.mult)); ring(to.clone().setY(to.y - 0.5), c.color, 1.6, 0.35); }), k * 60);
+      ctx.sfx('orb'); R.used[id] = (R.used[id] || 0) + 1;
+    } else if (c.kind === 'aoe') { if (c.who === 'girl') ctx.onAttack && ctx.onAttack(true);
       R.cds[id] = now + c.cd; ring(P.pos, c.color, c.radius, 0.5); ring(P.pos, 0xffffff, c.radius * 0.7, 0.35, 0.4);
       ctx.burst(P.pos.clone().setY(P.pos.y + 0.8), c.color, 20, c.radius * 1.4, 0.4, 0.5); ctx.sfx('boss'); ctx.shake(0.25);
       setTimeout(() => hitArea(P.pos.clone(), c.radius, Math.round(dmg * c.mult)), 90); R.used[id] = (R.used[id] || 0) + 1;
@@ -283,6 +329,10 @@ export function makeRPG(ctx) {
       R.cds[id] = now + c.cd; if (id === 'speedTempo') { R.buff.speed = now + c.dur; ring(P.pos, 0x29e0ff, 3, 0.5); popup('⏩ SPEED TEMPO'); }
       else { R.buff.shield = now + c.dur; ring(P.pos, 0xffd23a, 2, 0.6); popup('🛡️ SHIELD CHORUS'); }
       ctx.sfx('win');
+    } else if (c.kind === 'kind') {
+      R.cds[id] = now + c.cd; ctx.heal(c.heal); R.buff.shield = now + c.dur; ring(P.pos, 0xffb0e8, 2.4, 0.6); ctx.burst(P.pos.clone().setY(P.pos.y + 1.4), 0xffb0e8, 16, 2.5); popup('💬 KIND WORD', '+1 heart · shielded'); ctx.sfx('pack');
+    } else if (c.kind === 'calm') {
+      R.cds[id] = now + c.cd; R.buff.calm = now + c.dur; ring(P.pos, 0x29e0ff, 9, 0.9); popup('⏳ PATIENCE', 'Everything waits'); ctx.sfx('gate');
     } else if (c.kind === 'reset') { R.cds = { [id]: now + c.cd }; ctx.sfx('gate'); popup('🔁 COOLDOWNS RESET'); ring(P.pos, 0xffffff, 3, 0.5);
     } else if (id === 'potion') {
       if (s.potions <= 0) { ctx.toast('No potions. The merchant sells them.', 1.6); return; }
@@ -385,6 +435,7 @@ export function makeRPG(ctx) {
     if (l.potions) { s.potions += l.potions; msg += (msg ? ' · ' : '') + `+${l.potions} Heart Potion 🧪`; }
     if (l.hearts) { s.bank += l.hearts; msg += (msg ? ' · ' : '') + `+${l.hearts} broken hearts 💔`; }
     ctx.persist(); drawBar(); ctx.sfx('win'); ctx.burst(c.g.position.clone().setY(c.g.position.y + 1), 0xffd23a, 26, 5); ctx.toast('Treasure! ' + msg, 2.2);
+    R.used.chest = true; gainXp(8); ctx.onChest && ctx.onChest(s.chests.length);
   }
   function updateProps(dt, t) {
     R.near = null;
@@ -416,9 +467,9 @@ export function makeRPG(ctx) {
       <div class="row"><span class="ic">◈</span><span class="tx">Trade all → ${Math.floor(s.bank / RATE)} SYN</span><button data-a="tall" ${s.bank < RATE ? 'disabled' : ''}>TRADE ALL</button></div>`;
     } else if (tab === 'items') {
       rows = `<div class="row"><span class="ic">🧪</span><span class="tx">Heart Potion <small>Mends 2 hearts. You have ${s.potions}.</small></span><button data-a="potion">2 ◈</button></div>`;
-      for (const [id, c] of Object.entries(CARDS)) if (c.price && c.kind !== 'item') rows += `<div class="row"><span class="ic">${c.icon}</span><span class="tx">${c.name} card<small>${c.desc}</small></span>${s.cards.includes(id) ? '<button disabled>OWNED</button>' : `<button data-a="card:${id}">${c.price} ◈</button>`}</div>`;
+      for (const [id, c] of Object.entries(CARDS)) if (c.price && c.kind !== 'item' && (!c.who || c.who === who())) rows += `<div class="row"><span class="ic">${c.icon}</span><span class="tx">${c.name} card<small>${c.desc}</small></span>${s.cards.includes(id) ? '<button disabled>OWNED</button>' : `<button data-a="card:${id}">${c.price} ◈</button>`}</div>`;
     } else if (tab === 'weapons') {
-      for (const [id, w] of Object.entries(W)) { const lv = s.weapons[id]; const eq = s.weapon === id;
+      for (const [id, w] of Object.entries(W)) { if (w.line !== who()) continue; const lv = s.weapons[id]; const eq = s.weapon === id;
         rows += `<div class="row"><span class="ic">${w.icon}</span><span class="tx">${w.name} ${lv ? `· Lv ${lv}/10` : ''}<small>${w.desc} Damage ${weaponDmg(id, lv || 1)}${lv && lv < 10 ? ` → ${weaponDmg(id, lv + 1)}` : ''}.</small></span>
         ${!lv ? `<button data-a="buy:${id}">BUY ${w.price} ◈</button>` : `${eq ? '<button disabled>EQUIPPED</button>' : `<button data-a="eq:${id}">EQUIP</button>`}${lv < 10 ? `<button data-a="up:${id}">UP ${upCost(lv)} ◈</button>` : '<button disabled>MAX</button>'}`}</div>`; }
     } else {
@@ -454,12 +505,12 @@ export function makeRPG(ctx) {
     const s = S();
     const W = WEAPONS[s.weapon], wl = s.weapons[s.weapon];
     cp.innerHTML = `<div class="in"><h2>🂠 CARDS & GEAR</h2>
-      <div class="row"><span class="ic">${W.icon}</span><span class="tx">${W.name} · Lv ${wl}/10<small>Damage ${weaponDmg(s.weapon, wl)} · reach ${W.range} m · owned: ${Object.keys(s.weapons).map(k => WEAPONS[k].icon + s.weapons[k]).join(' ')}</small></span></div>
+      <div class="row"><span class="ic">${W.icon}</span><span class="tx">${W.name} · Lv ${wl}/10<small>Damage ${weaponDmg(s.weapon, wl)} · reach ${W.range} m · owned: ${Object.keys(s.weapons).filter(k => WEAPONS[k] && WEAPONS[k].line === who()).map(k => WEAPONS[k].icon + s.weapons[k]).join(' ')} · adventurer Lv ${lvlInfo().lv}</small></span></div>
       <div class="row"><span class="ic">🛡</span><span class="tx">${ARMOR_NAME} · Lv ${s.armor}/10<small>Blocks ${Math.round(armorDef(s.armor) * 100)}% of hits · +${armorHearts(s.armor)} max hearts</small></span></div>
       <div class="row"><span class="ic">◈</span><span class="tx"><b class="bal">${s.syn} SYN</b> · 💔 ${s.bank} · 🧪 ${s.potions}<small>Trade hearts at a merchant: ${RATE} 💔 = 1 SYN</small></span></div><div class="small">${ctx.isTouch ? 'Tap a card, then tap a slot. Tap two slots to swap them. Tap a slot then CLEAR to empty it.' : 'Drag a card onto a slot (or click card, then slot). Drag or click two slots to swap. Keys 1-8 use a slot.'}</div>
       <div style="margin-top:8px"><b>Hotbar</b></div><div class="grid slots">${s.hotbar.map((id, i) => `<button class="hs ${R.selSlot === i ? 'sel' : ''}" draggable="true" data-slot="${i}" title="${id ? CARDS[id].name : 'empty'}">${id ? CARDS[id].icon : '<span style="opacity:.4">' + (i + 1) + '</span>'}</button>`).join('')}</div>
-      <div><b>Unlocked cards</b></div><div class="grid">${s.cards.filter(id => CARDS[id]).map(id => `<button class="hs ${R.selCard === id ? 'sel' : ''}" draggable="true" data-card="${id}" title="${CARDS[id].name}">${CARDS[id].icon}</button>`).join('')}</div>
-      ${s.cards.filter(id => CARDS[id]).map(id => `<div class="row"><span class="ic">${CARDS[id].icon}</span><span class="tx">${CARDS[id].name}${CARDS[id].cd ? ` · ${CARDS[id].cd}s cooldown` : ''}<small>${CARDS[id].desc}</small></span></div>`).join('')}
+      <div><b>Unlocked cards</b></div><div class="grid">${s.cards.filter(id => CARDS[id] && (!CARDS[id].who || CARDS[id].who === who())).map(id => `<button class="hs ${R.selCard === id ? 'sel' : ''}" draggable="true" data-card="${id}" title="${CARDS[id].name}">${CARDS[id].icon}</button>`).join('')}</div>
+      ${s.cards.filter(id => CARDS[id] && (!CARDS[id].who || CARDS[id].who === who())).map(id => `<div class="row"><span class="ic">${CARDS[id].icon}</span><span class="tx">${CARDS[id].name}${CARDS[id].cd ? ` · ${CARDS[id].cd}s cooldown` : ''}<small>${CARDS[id].desc}</small></span></div>`).join('')}
       <div style="margin-top:10px;text-align:right">${R.selSlot !== null ? '<button data-a="clear">CLEAR SLOT</button> ' : ''}<button data-a="close">DONE</button></div></div>`;
   }
   function place(card, slot) { const s = S(); const prev = s.hotbar.indexOf(card); if (prev >= 0 && prev !== slot) s.hotbar[prev] = s.hotbar[slot]; s.hotbar[slot] = card; ensureStrike(); ctx.persist(); R.used.slot = true; }
@@ -491,8 +542,8 @@ export function makeRPG(ctx) {
     const pal = L.theme.palette; const solid = L.theme.ground !== 'void';
     // merchant: training spot, else near the first checkpoint (or the start)
     if (n === 0) buildMerchant(new V3(-5, 0, -112));
-    else { const cp0 = L.checkpoints.find(c => !c.arena); const at = cp0 ? cp0.pos.clone().add(new V3(3.2, 0, -1)) : L.start.clone().add(new V3(3, 0, -2.5)); if (solid || cp0) buildMerchant(at); }
-    for (const c of L.checkpoints) if (!c.arena && c.pos) { const q = c.pos.clone().add(new V3(2.2, 0, -0.8)); if (n === 0 || solid) buildShrine(q); }
+    else { const cp0 = L.checkpoints.find(c => !c.arena); const at = cp0 ? cp0.pos.clone().add(new V3(3.2, 0, -1)) : L.start.clone().add(new V3(3, 0, -2.5)); buildMerchant(at); }
+    for (const c of L.checkpoints) if (!c.arena && c.pos) { const q = c.pos.clone().add(new V3(2.2, 0, -0.8)); buildShrine(q); }
     if (n === 0) { (L.houseChests || []).forEach((p, i) => buildChest(p.clone(), '0:h' + i, { syn: 3, potions: i % 2, hearts: 5 })); return; }
     // mobs: on solid ground along the route; void worlds use heart spots (mostly bats)
     const count = Math.min(ctx.Q.low ? 7 : 11, 2 + Math.round(d * 8) + (n % 3));
@@ -502,24 +553,29 @@ export function makeRPG(ctx) {
       const r = rng(i); const type = !solid ? (r < 0.7 ? 'bat' : 'blob') : (r < 0.45 ? 'blob' : r < 0.78 ? 'bat' : 'brute');
       if (type === 'brute' && d < 0.25) continue;
       let pos;
-      if (solid) { for (let k = 0; k < 6 && !pos; k++) { const q = new V3((rng(i + 50 + k * 7) - 0.5) * 8, 0, z0 + (z1 - z0) * ((i + 0.5 + (k ? rng(i + k) - 0.5 : 0)) / count)); if (freeSpot(L, q)) pos = q; } if (!pos) continue; }
+      if (true) { for (let k = 0; k < 6 && !pos; k++) { const q = new V3((rng(i + 50 + k * 7) - 0.5) * 8, 0, z0 + (z1 - z0) * ((i + 0.5 + (k ? rng(i + k) - 0.5 : 0)) / count)); if (freeSpot(L, q)) pos = q; } if (!pos) continue; }
       else { const sl = L.heartSlots[Math.floor(rng(i + 7) * L.heartSlots.length)]; if (!sl) continue; pos = sl.p.clone(); pos.y = Math.max(0, pos.y - 1); }
-      if (L.arena && pos.z < L.arena.gateZ + 2) continue;
+      if (!pos) continue; if (L.arena && pos.z < L.arena.gateZ + 2) continue;
       if (pos.distanceTo(L.start) < 7) continue;
       spawnMob(type, pos, pal, d);
     }
+    // mob camps: a pack of shadows around each campfire (they guard it and chase you out into the open)
+    for (const cp of L.camps || []) { const k = Math.min(cp.n, ctx.Q.low ? 4 : 6);
+      for (let i = 0; i < k; i++) { const a = i / k * Math.PI * 2 + 0.4; const r = cp.r * (0.55 + rng(i + cp.id) * 0.4); const q = new V3(cp.x + Math.cos(a) * r, 0, cp.z + Math.sin(a) * r); if (solid && !freeSpot(L, q)) { q.x = cp.x + Math.cos(a) * 1.6; q.z = cp.z + Math.sin(a) * 1.6; }
+        const type = !solid ? (i % 3 === 2 ? 'blob' : 'bat') : (i === 0 && d > 0.35 ? 'brute' : i % 3 === 2 ? 'bat' : 'blob'); const m = spawnMob(type, q, pal, d); m.camp = cp.id; m.cfg = Object.assign({}, m.cfg, { aggro: m.cfg.aggro + 2 }); } }
     // chests (exploration): one in every side pocket, plus 1-2 off the path
     let ci = 0; const loot = (i) => ({ syn: 1 + Math.floor(d * 4) + (rng(i + 60) < 0.3 ? 2 : 0), potions: rng(i + 70) < 0.35 ? 1 : 0, hearts: rng(i + 80) < 0.5 ? 5 : 0 });
     for (const pk of L.pockets || []) { if (L.arena && pk.z < L.arena.gateZ) continue; buildChest(new V3(pk.x, pk.y, pk.z), n + ':' + ci, loot(ci)); ci++;
       if (rng(ci + 90) < 0.6 + d * 0.4) spawnMob(solid ? (rng(ci + 91) < 0.3 + d * 0.3 ? 'brute' : 'blob') : 'bat', new V3(pk.x - pk.s * 1.5, pk.y, pk.z + 2), pal, d); }
     const nc = 1 + (n % 3 === 0);
     for (let i = 0; i < nc; i++) { const key = n + ':x' + i; const side = i % 2 ? 1 : -1;
-      let pos; if (solid) pos = new V3(side * (7 + rng(i + 30) * 2.5), 0, z0 + (z1 - z0) * (0.3 + i * 0.3 + rng(i + 40) * 0.1)); if (pos && !freeSpot(L, pos)) pos.x = side * 9.5;
+      let pos; if (true) pos = new V3(side * (7 + rng(i + 30) * 2.5), 0, z0 + (z1 - z0) * (0.3 + i * 0.3 + rng(i + 40) * 0.1)); if (pos && !freeSpot(L, pos)) pos.x = side * 9.5;
       else { const hs = L.hiddenSlots[i] || (L.heartSlots[i * 3] && L.heartSlots[i * 3].p); if (!hs) continue; pos = hs.clone(); pos.y = Math.max(0, pos.y - 0.9); pos.x += 0.8; }
       buildChest(pos, key, loot(i + 20)); }
   }
   // a mob spot must be on open floor: not in a hazard pool and not inside a block
   function freeSpot(L, q) {
+    if (L.theme.ground === 'void' && !L.colliders.some(c => Math.abs(c.max.y) < 0.05 && q.x > c.min.x + 0.5 && q.x < c.max.x - 0.5 && q.z > c.min.z + 0.5 && q.z < c.max.z - 0.5)) return false; // void: only on a crystal floor
     if (L.hazards.some(z => q.x > z.minX - 1 && q.x < z.maxX + 1 && q.z > z.minZ - 1 && q.z < z.maxZ + 1)) return false;
     return !L.colliders.some(c => q.x > c.min.x - 0.8 && q.x < c.max.x + 0.8 && q.z > c.min.z - 0.8 && q.z < c.max.z + 0.8 && c.max.y > 0.3 && c.min.y < 2);
   }
@@ -536,7 +592,9 @@ export function makeRPG(ctx) {
   ctx.persist(); drawBar();
   function nearestDrop(p, maxD) { let b = null, bd = maxD; for (const d of R.drops) { const dd = d.obj.position.distanceTo(p); if (dd < bd) { bd = dd; b = d; } } return b; }
   function nearestFoe(p, maxD) { let b = null, bd = maxD; for (const m of R.mobs) { if (m.dead) continue; const dd = m.g.position.distanceTo(p); if (dd < bd) { bd = dd; b = m; } } return b; }
-  return { nearestDrop, nearestFoe, setLock, cycleLock, get lock() { return R.lock; }, popup, unlockCard, bossCard, speedMul, shielded, update, setupLevel, clearMobs, useSlot, useCard, interact, openShop, openCards, closeShop, closeCards, drawBar, drawInfo, setVisible, blocks, extraHearts, nearestMob, spawnAt, damageMob, dmgNum,
+  const campCleared = (id) => { const ms = R.mobs.filter(m => m.camp === id); return !ms.length || ms.every(m => m.dead); };
+  const weaponInfo = () => { const s = S(); const W = WEAPONS[s.weapon]; return { icon: W.icon, name: W.name, lv: s.weapons[s.weapon] || 1, owned: Object.keys(s.weapons).filter(k => WEAPONS[k] && WEAPONS[k].line === who()).map(k => WEAPONS[k].icon + ' ' + WEAPONS[k].name + ' ' + s.weapons[k]).join(', ') }; };
+  return { campCleared, weaponInfo, level: lvlInfo, gainXp, starterWeapon: () => STARTER[who()], calmed: () => G.time < R.buff.calm, nearestDrop, nearestFoe, setLock, cycleLock, get lock() { return R.lock; }, popup, unlockCard, bossCard, speedMul, shielded, update, setupLevel, clearMobs, useSlot, useCard, interact, openShop, openCards, closeShop, closeCards, drawBar, drawInfo, setVisible, blocks, extraHearts, nearestMob, spawnAt, damageMob, dmgNum,
     get mobs() { return R.mobs; }, get used() { return R.used; }, get kills() { return R.kills; }, get merchant() { return R.merchant; }, get chests() { return R.chests; },
     isOpen: () => shop.classList.contains('show') || cp.classList.contains('show') };
 }

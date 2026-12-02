@@ -125,7 +125,7 @@ export const STYLES = {
   meadow: { // training: the brick house in the meadow (daylight, no neon)
     plat: { tex: 'redbrick', color: 0xffffff, rough: 0.9, metal: 0.0 }, trim: 0.6,
     ground: { tex: 'grass', tint: 0xffffff, rough: 0.95, metal: 0.0, rep: 4 }, wall: null,
-    hazard: { color: 0x3a8ad8, emissive: 0x1a5aa8, ei: 0.35, msg: 'Brr, the stream is cold! Jump and dash across.' },
+    hazard: { color: 0x3a8ad8, emissive: 0x1a5aa8, ei: 0.35, msg: 'Brr, the stream is cold! Cross on the bridge.' },
     wisp: { geo: 'ico', core: 0x1a0030, emissive: 0x7a2bff, halo: 0x9a4dff, face: true }, heart: { glow: 0xff3fa0 },
     ambient: { kind: 'motes', colors: [0xfff2b0, 0xffffff, 0xffc0e0], n: 70, size: 0.18 }, lights: 0.35,
     arena: 0x2a5a2a,
@@ -133,7 +133,7 @@ export const STYLES = {
   playground: {
     plat: { tex: 'rubber', color: 0xd890ff, rough: 0.7, metal: 0.0 }, trim: 2.2,
     ground: { tex: 'rubber', tint: 0x7a5a9a, rough: 0.85, metal: 0.0, rep: 6 }, wall: { tex: 'fence', alpha: true, color: 0xffffff },
-    hazard: { color: 0x220040, emissive: 0x5a1aa8, ei: 0.7, msg: 'The shadow pool bites! Use the platforms.' },
+    hazard: { color: 0x220040, emissive: 0x5a1aa8, ei: 0.7, msg: 'The shadow pool bites! Walk around it.' },
     wisp: { geo: 'ico', core: 0x1a0030, emissive: 0x7a2bff, halo: 0x9a4dff, face: true }, heart: { glow: 0xff3fa0 },
     ambient: { kind: 'fireflies', colors: [0xff2fa8, 0x29e0ff, 0xffd23a], n: 120, size: 0.35 }, lights: 1,
     arena: 0x140a24,
@@ -141,7 +141,7 @@ export const STYLES = {
   alley: {
     plat: { tex: 'crate', color: 0xffffff, rough: 0.9, metal: 0.0 }, trim: 1.6,
     ground: { tex: 'graffitiAsphalt', tint: 0xb0a0b0, rough: 0.7, metal: 0.1, rep: 3 }, wall: { tex: 'brick', color: 0xffffff },
-    hazard: { color: 0x0a2a08, emissive: 0x6aff2a, ei: 0.9, msg: 'Toxic paint! Stay on the crates.' },
+    hazard: { color: 0x0a2a08, emissive: 0x6aff2a, ei: 0.9, msg: 'Toxic paint! Walk around it, or take the bridge.' },
     wisp: { geo: 'tetra', core: 0x081a04, emissive: 0x9bff3a, halo: 0x9bff3a, face: false, drip: true }, heart: { glow: 0x9bff3a },
     ambient: { kind: 'dust', colors: [0xff7a59, 0xff2fa8, 0x9bff3a], n: 90, size: 0.25 }, lights: 1,
     arena: 0x1a0c16,
@@ -156,7 +156,7 @@ export const STYLES = {
   sunset: {
     plat: { tex: 'terracotta', color: 0xffffff, rough: 0.8, metal: 0.0 }, trim: 1.8,
     ground: { tex: 'paving', tint: 0x9a7a6a, rough: 0.75, metal: 0.05, rep: 5 }, wall: { tex: 'stucco', color: 0xffffff },
-    hazard: { color: 0x2a0a00, emissive: 0xff6a1a, ei: 1.0, msg: 'Hot tar! Keep to the tiles.' },
+    hazard: { color: 0x2a0a00, emissive: 0xff6a1a, ei: 1.0, msg: 'Hot tar! Walk around it, or take the bridge.' },
     wisp: { geo: 'dodeca', core: 0x2a0800, emissive: 0xff6a2a, halo: 0xff8a2a, face: false }, heart: { glow: 0xffb040 },
     ambient: { kind: 'lanterns', colors: [0xffa040, 0xff6a3a, 0xffd23a], n: 40, size: 0.6 }, lights: 1,
     arena: 0x3a1c18,
@@ -164,14 +164,14 @@ export const STYLES = {
   rain: {
     plat: { tex: 'metal', color: 0x7a8ab8, rough: 0.15, metal: 0.8 }, trim: 2.8,
     ground: { tex: 'asphalt', tint: 0x7a8aa8, rough: 0.12, metal: 0.7, rep: 5, reflect: true }, wall: { tex: 'wetBrick', color: 0xffffff },
-    hazard: { color: 0x001018, emissive: 0x29e0ff, ei: 1.2, msg: 'Live wire in the puddle! Use the platforms.', spark: true },
+    hazard: { color: 0x001018, emissive: 0x29e0ff, ei: 1.2, msg: 'Live wire in the puddle! Walk around it.', spark: true },
     wisp: { geo: 'octa', core: 0x000a18, emissive: 0x29e0ff, halo: 0x29e0ff, face: true }, heart: { glow: 0xff2fa8 },
     ambient: null, lights: 1.1, lightning: true, arena: 0x0a1020,
   },
   underground: {
     plat: { tex: 'stoneBlock', color: 0xffffff, rough: 0.95, metal: 0.0 }, trim: 1.2,
     ground: { tex: 'cave', tint: 0xd0b090, rough: 0.9, metal: 0.0, rep: 6 }, wall: { tex: 'stoneWall', color: 0xffffff },
-    hazard: { color: 0x2a0800, emissive: 0xff4a0a, ei: 2.0, msg: 'Lava! Hop the stones.' },
+    hazard: { color: 0x2a0800, emissive: 0xff4a0a, ei: 2.0, msg: 'Lava! Cross the fissure on a bridge.' },
     wisp: { geo: 'flame', core: 0x001a14, emissive: 0x2affd0, halo: 0x2affd0, face: false }, heart: { glow: 0xff8a2a },
     ambient: { kind: 'embers', colors: [0xff8a2a, 0xffd23a, 0xff3a1a], n: 90, size: 0.2 }, lights: 1.8, ceiling: true,
     under: 'stalactite', arena: 0x1a120c,
@@ -179,7 +179,7 @@ export const STYLES = {
   archive: {
     plat: { tex: 'cabinet', color: 0xffffff, rough: 0.35, metal: 0.7 }, trim: 2.0,
     ground: { tex: 'gridFloor', tint: 0xffffff, rough: 0.2, metal: 0.5, rep: 8, reflect: true }, wall: { tex: 'metalWall', color: 0xffffff },
-    hazard: { color: 0x000818, emissive: 0x3a6bff, ei: 1.4, msg: 'Corrupted data! Stay on the cabinets.', grid: true },
+    hazard: { color: 0x000818, emissive: 0x3a6bff, ei: 1.4, msg: 'Corrupted data! Walk around it.', grid: true },
     wisp: { geo: 'cube', core: 0x000a20, emissive: 0x3a8bff, halo: 0x29e0ff, face: false, glitch: true }, heart: { glow: 0x29e0ff },
     ambient: { kind: 'data', colors: [0x29e0ff, 0x3a6bff, 0xffffff], n: 110, size: 0.16 }, lights: 0.9, arena: 0x0a1020,
   },
