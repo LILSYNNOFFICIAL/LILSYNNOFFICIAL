@@ -26,12 +26,12 @@ Jarred's "pimp out Broken Hearts" plan. Marks are kept current with each push.
 | 10. Combo chains: set card orders trigger a bonus hit | ✅ Done |
 | 11. Beat-timed attacks: bonus when a hit lands near the track's beat | ✅ Done |
 | 12. Checkpoint heart shrines mid-level | ✅ Done |
-| 13. Mini-map + quest arrow | ⏳ Planned |
+| 13. Mini-map + quest arrow | ✅ Done |
 | 14. Boss loot: each boss drops a unique card | ✅ Done |
 | 15. Cat helper: fetches dropped hearts, warns about nearby mobs (look unchanged) | ✅ Done |
 | 16. Song unlocks: jukebox in pause, one track per world cleared | ✅ Done |
 | 17. Gamepad support (hotbar on face + shoulder buttons) | ✅ Done |
-| 18. Star ratings, cat-token cosmetic shop (effects/trails only), Road To Her teasers, daily challenge | ⏳ Planned |
+| 18. Star ratings ✅ Done · cat-token cosmetic shop (effects/trails only), Road To Her teasers, daily challenge ⏳ Planned |
 
 ## Training (Level 0)
 
@@ -138,6 +138,12 @@ Cards now: **Strike** (equipped weapon), **Shockwave** (AoE 4.5 m, 6 s cooldown,
 
 **Mobs** are built from primitives in the world's palette: **Shadow Blob** (hops), **Wisp-Bat** (flies, flaps), **Hulking Brute** (slow, heavy, 2 damage at high difficulty). They wander near home, chase when you're close, attack in reach, show an HP bar once hit, flash white on hits, burst on death and **drop broken hearts** (sometimes a potion). Count and HP scale with difficulty; void worlds are mostly bats. Attacks also break wisps, and a weapon or AoE hit counts as a hit on a **staggered boss** (like a dash).
 
+## Mini-map, quest arrow, stars
+
+- **Mini-map** (top right, rotates with the camera): walls/blocks, broken hearts (pink), mobs (red), chests (gold), merchant (gold square) and the objective (cyan square, pinned to the rim when far).
+- **Quest arrow**: a small gold arrow at LIL SYNN's feet points to the objective (the portal, the boss arena, or the current training lesson).
+- **Star ratings**: up to 3 ★ per level: every broken heart, the cat mission, and finishing under par time (45 s + 5 s per heart). Best stars are saved (`levels[n].stars`) and shown in Level Select.
+
 ## Shrines, cat helper, jukebox
 
 - **Heart shrines**: a stone pedestal with a floating heart beside each mid-level checkpoint (and in training). Step on it while cracked to mend every heart, once per level.
@@ -187,7 +193,7 @@ three.js r160 is self-hosted under `vendor/three/` (no CDN). The import map in `
 
 ## Cache busting (lilsynn.com sits behind Cloudflare)
 
-Cloudflare caches `.js` / `.css` for up to 4 hours, so players could get a new `index.html` with old code (that's what broke the pause **MAIN MENU** button on 2026-12-01). Every classic file is loaded with a `?v=` version tag (`index.html` → `main.js` / `game.css`, every `import` between modules, and `story.json`). **When you change any classic file, bump the tag everywhere** (one find-and-replace of the old tag, e.g. `20261201k`).
+Cloudflare caches `.js` / `.css` for up to 4 hours, so players could get a new `index.html` with old code (that's what broke the pause **MAIN MENU** button on 2026-12-01). Every classic file is loaded with a `?v=` version tag (`index.html` → `main.js` / `game.css`, every `import` between modules, and `story.json`). **When you change any classic file, bump the tag everywhere** (one find-and-replace of the old tag, e.g. `20261201l`).
 
 ## 📋 Planned next (Jarred, 2026-12-01) — queued, not started
 
