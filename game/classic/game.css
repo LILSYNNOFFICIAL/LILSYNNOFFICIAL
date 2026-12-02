@@ -130,3 +130,61 @@ body.touch #catHint, body.touch #mission { max-width:52cqw; white-space:nowrap; 
 #hud #catHint { top:calc(13% + 62px); max-width:62cqw; }
 #hud #mission { top:calc(13% + 82px); }
 #hud #keys { top:calc(13% + 100px); }
+
+/* ===================== 2026-12 menu overhaul: one cohesive fantasy-adventure UI (FF / Grand Fantasia feel) =====================
+   Deep violet panels with a gold double trim, serif display headings, neon accents kept for LIL SYNN's world. */
+:root { --gold:#ffd88a; --gold2:#c8963a; --ink:#140824; --panel:linear-gradient(180deg, rgba(36,14,60,.94), rgba(12,4,26,.96)); }
+.card { background:radial-gradient(ellipse at 50% 30%, rgba(60,18,90,.55), rgba(4,2,10,.9) 70%); }
+.card .cardInner:not(.title) , .card .cardInner.panel { background:var(--panel); border:1px solid var(--gold2); outline:1px solid rgba(255,216,138,.25); outline-offset:4px; border-radius:16px; padding:18px 18px 16px; box-shadow:0 0 40px rgba(154,77,255,.35), inset 0 0 30px rgba(255,216,138,.06); }
+h2 { font-family:"Cinzel","Trajan Pro",Georgia,"Times New Roman",serif; font-weight:700; letter-spacing:.18em; color:var(--gold); text-shadow:0 0 14px rgba(255,190,90,.45), 0 2px 0 #000; font-size:clamp(1.4rem, 7cqw, 2.3rem); }
+.kicker { color:#9fe8ff; font-family:Georgia,serif; letter-spacing:.32em; }
+button { border-color:rgba(255,216,138,.55); background:linear-gradient(180deg, rgba(48,20,78,.92), rgba(22,8,40,.92)); box-shadow:0 2px 0 rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.08); transition:transform .08s, box-shadow .15s, border-color .15s; }
+button:hover, button:focus-visible { border-color:var(--gold); background:linear-gradient(180deg, rgba(90,36,130,.95), rgba(40,14,66,.95)); box-shadow:0 0 0 2px rgba(255,216,138,.35), 0 0 18px rgba(255,190,90,.35); outline:none; }
+button:focus-visible::before { content:"▸ "; color:var(--gold); }
+button:active { transform:translateY(1px); }
+button.big { border-color:var(--gold); color:#fff7e0; font-family:"Cinzel",Georgia,serif; letter-spacing:.2em; background:linear-gradient(180deg, #7a2a9a, #3a0f5a); box-shadow:0 0 22px rgba(255,47,168,.45), inset 0 0 14px rgba(255,216,138,.2); }
+/* title */
+.cardInner.title { gap:12px; }
+.cardInner.title nav.menu { display:flex; flex-direction:column; gap:8px; align-items:stretch; width:min(320px, 78cqw); }
+.cardInner.title nav.menu button { width:100%; }
+button.acct { border-style:dashed; font-size:.92em; }
+/* character select */
+.heroes { display:grid; grid-template-columns:1fr 1fr; gap:10px; width:100%; }
+.hero { display:flex; flex-direction:column; align-items:center; gap:6px; padding:12px 8px; border-radius:14px; text-align:center; min-height:44px; }
+.hero b { font-family:"Cinzel",Georgia,serif; color:var(--gold); letter-spacing:.08em; font-size:clamp(11px,3.4cqw,15px); }
+.hero small { opacity:.8; font-size:clamp(9px,2.7cqw,12px); line-height:1.35; }
+.hero em { font-size:clamp(9px,2.8cqw,12px); color:#ffd6f0; }
+.hero.on { border-color:var(--gold); box-shadow:0 0 0 2px rgba(255,216,138,.5), 0 0 24px rgba(255,190,90,.4); }
+.por { position:relative; width:84px; height:104px; border-radius:50% 50% 12px 12px; background:radial-gradient(circle at 50% 35%, rgba(255,255,255,.12), rgba(0,0,0,.2)); border:1px solid rgba(255,216,138,.4); overflow:hidden; }
+.por.lil::before { content:""; position:absolute; left:20px; top:14px; width:44px; height:50px; border-radius:50% 50% 40% 40%; background:#0b0b0e; box-shadow:0 0 0 6px #111116; }
+.por.lil i { position:absolute; left:26px; top:34px; width:32px; height:9px; border-radius:3px; background:linear-gradient(90deg,#c2187a 45%,#ff2fa8 45% 55%,#c2187a 55%); box-shadow:0 0 8px #ff2fa8; }
+.por.lil::after { content:""; position:absolute; left:10px; bottom:-6px; width:64px; height:40px; border-radius:26px 26px 0 0; background:#0b0b0e; }
+.por.girl::before { content:""; position:absolute; left:24px; top:16px; width:36px; height:44px; border-radius:50%; background:#e8b896; box-shadow:0 -6px 0 6px #5a3218; }
+.por.girl i { position:absolute; left:28px; top:4px; width:28px; height:14px; background:radial-gradient(circle at 25% 50%, #ffe14a 40%, transparent 42%), radial-gradient(circle at 75% 50%, #ffe14a 40%, transparent 42%); }
+.por.girl::after { content:""; position:absolute; left:14px; bottom:-4px; width:56px; height:42px; clip-path:polygon(30% 0,70% 0,100% 100%,0 100%); background:#ffd23a; }
+/* world map */
+.worldMap { position:relative; display:grid !important; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,auto); gap:10px 8px; width:100%; padding:6px; border-radius:12px; background:radial-gradient(ellipse at 50% 50%, rgba(255,216,138,.06), rgba(0,0,0,.25)); border:1px solid rgba(255,216,138,.2); }
+.worldMap .road { position:absolute; inset:6px; width:calc(100% - 12px); height:calc(100% - 12px); pointer-events:none; }
+.worldMap .road polyline { fill:none; stroke:rgba(255,216,138,.45); stroke-width:1.2; stroke-dasharray:2 2; vector-effect:non-scaling-stroke; }
+.worldMap .node { position:relative; z-index:1; display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 4px; border-radius:50% / 30%; border-color:var(--a); background:radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--a) 35%, #1a0830), #12061f 75%); box-shadow:0 0 14px color-mix(in srgb, var(--a) 40%, transparent); min-height:66px; }
+.worldMap .node .wn { font-family:"Cinzel",Georgia,serif; font-weight:700; color:#fff; font-size:15px; }
+.worldMap .node .nm { font-size:10px; letter-spacing:.06em; color:var(--gold); line-height:1.1; }
+.worldMap .node .pg { font-size:10px; opacity:.75; }
+.worldMap .node.on { border-color:var(--gold); box-shadow:0 0 0 2px var(--gold), 0 0 22px var(--a); }
+.worldMap .node.locked { filter:grayscale(.8) brightness(.6); }
+.worldMap .node.cleared .wn { text-shadow:0 0 8px #ffd23a; }
+#levelGrid button { background:linear-gradient(180deg, rgba(40,16,66,.9), rgba(18,6,32,.9)); }
+/* pause */
+.cardInner.panel { width:min(420px, 90cqw); }
+#pause .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; width:100%; }
+#pause .grid2 button { min-width:0 !important; font-size:clamp(11px,3.4cqw,14px); padding:.6em .4em; }
+#pause .cardInner > button.big { width:100%; }
+/* panels drawn by rpg.js / explore.js (merchant, cards & gear, journal, jukebox) share the same frame */
+#stage .rpgCard { background:rgba(4,0,12,.8); }
+#stage .rpgCard .in { background:var(--panel); border:1px solid var(--gold2); outline:1px solid rgba(255,216,138,.22); outline-offset:3px; border-radius:16px; box-shadow:0 0 40px rgba(154,77,255,.35); }
+#stage .rpgCard h2 { color:var(--gold); font-family:"Cinzel",Georgia,serif; letter-spacing:.12em; text-shadow:0 0 12px rgba(255,190,90,.4); }
+#stage .rpgCard .tabs button.on { background:linear-gradient(180deg,#b8327a,#6a1048); border-color:var(--gold); }
+#stage .rpgCard .row { border-bottom-color:rgba(255,216,138,.12); }
+#stage .rpgCard .kick { font:700 11px Georgia,serif; letter-spacing:.28em; color:#9fe8ff; margin-top:8px; }
+#rpgHud .lv { color:#9fe8ff; }
+body.touch #btnJournal { width:48px; height:48px; }

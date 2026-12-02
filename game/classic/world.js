@@ -1,9 +1,9 @@
 // Level construction: builder API, hand-made Level 1, and the seeded chunk generator for levels 2-369.
 import * as THREE from 'three';
-import { buildHouse, HF } from './house.js?v=20261201u';
+import { buildHouse, HF } from './house.js?v=20261202a';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { difficulty, isBossLevel, worldOf, levelInWorld } from './themes.js?v=20261201u';
-import { STYLES, styleTex, PROC, decorPiece, decorMats, makeAmbient, underDetail, wispGeo, SHARED_GEOS, WISP_GEOS } from './decor.js?v=20261201u';
+import { difficulty, isBossLevel, worldOf, levelInWorld } from './themes.js?v=20261202a';
+import { STYLES, styleTex, PROC, decorPiece, decorMats, makeAmbient, underDetail, wispGeo, SHARED_GEOS, WISP_GEOS } from './decor.js?v=20261202a';
 
 // ---------- seeded RNG ----------
 export function mulberry32(seed) {
@@ -149,7 +149,7 @@ export function buildLevel({ scene, Q, renderer, n, theme, TEX, story }) {
   const rng = mulberry32(n * 7919 + 17);
   const d = difficulty(n);
   const pal = theme.palette;
-  const L = { n, theme, root, d, pockets: [], spinners: [], colliders: [], ramps: [], bars: [], hearts: [], heartSlots: [], hiddenSlots: [], wisps: [], movers: [], swings: [], hazards: [], packs: [], catItems: [], switches: [], gates: [], keys: [], doors: [], checkpoints: [], anims: [], arenas: [], exit: null, arena: null, killY: theme.ground === 'void' ? theme.killY : -50, start: new THREE.Vector3(0, 0, 8), keysHeld: 0, minZ: 0, maxZ: 20 };
+  const L = { story, n, theme, root, d, pockets: [], spinners: [], colliders: [], ramps: [], bars: [], hearts: [], heartSlots: [], hiddenSlots: [], wisps: [], movers: [], swings: [], hazards: [], acts: [], lookouts: [], memorySpots: [], npcSpots: [], camps: [], chunks: [], packs: [], catItems: [], switches: [], gates: [], keys: [], doors: [], checkpoints: [], anims: [], arenas: [], exit: null, arena: null, killY: theme.ground === 'void' ? theme.killY : -50, start: new THREE.Vector3(0, 0, 8), keysHeld: 0, minZ: 0, maxZ: 20 };
   const add = (o) => { root.add(o); return o; };
 
   // materials (per level)
@@ -173,7 +173,7 @@ export function buildLevel({ scene, Q, renderer, n, theme, TEX, story }) {
   L.cageMat = new THREE.MeshStandardMaterial({ color: 0x05000a, emissive: 0x4a0a90, emissiveIntensity: 1.4, roughness: 0.4 });
 
   // ---------------- builder API ----------------
-  const api = { rng, d, theme, pal, L, n,
+  const api = { rng, d, theme, pal, L, n, CW: 12,
     r: (a, b) => a + (b - a) * rng(), ri: (a, b) => Math.floor(a + (b - a + 1) * rng()), pick: (arr) => arr[Math.floor(rng() * arr.length)],
   };
   const boxMesh = (x, y, z, w, h, dd, mat) => { const m = new THREE.Mesh(UNIT, mat); m.scale.set(w, h, dd); m.position.set(x, y + h / 2, z); m.castShadow = true; m.receiveShadow = true; return add(m); };
@@ -228,7 +228,8 @@ export function buildLevel({ scene, Q, renderer, n, theme, TEX, story }) {
   const WS = ST.wisp; const heartGlow = ST.heart.glow;
   const wispCoreMat = new THREE.MeshStandardMaterial({ color: WS.core, emissive: WS.emissive, emissiveIntensity: 2.4, roughness: 0.2, flatShading: true });
   api.heartSlot = (x, y, z, w = 1) => L.heartSlots.push({ p: new THREE.Vector3(x, y, z), w });
-  api.hiddenSlot = (x, y, z) => { if (theme.ground === 'void' && y <= 0.01) api.plat(x, 0, z, 2, 2, pal[3]); L.hiddenSlots.push(new THREE.Vector3(x, y, z)); };
+  api.hiddenSlot = (x, y, z) => { L.hiddenSlots.push(new THREE.Vector3(x, y, z)); };
+  api.hiddenSlotMaybe = (x, z) => { if (Math.abs(x) < api.CW - 2.6) api.hiddenSlot(x, 0, z); };
   api.heart = (x, y, z) => { const h = makeBrokenHeart(heartMat, heartGlow); h.position.set(x, y, z); add(h); L.hearts.push({ obj: h, base: y, taken: false }); };
   api.wisp = (x, y, z, r = 1.5, speed = 1, arena = null) => {
     const g = new THREE.Group();
@@ -271,7 +272,6 @@ export function buildLevel({ scene, Q, renderer, n, theme, TEX, story }) {
     const m = api.box(x, 0, z, w, 4, 0.5, new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.2, transparent: true, opacity: 0.55, roughness: 0.2 }));
     const col = L.colliders[L.colliders.length - 1];
     const g = { m, col, kind, need, id, open: false, t: 0, z, label: null };
-    if (theme.ground === 'void') { m.scale.x = w + 6; col.min.x = x - (w + 6) / 2; col.max.x = x + (w + 6) / 2; }
     // high floor for void worlds so the gate stands on something
     L.gates.push(g); return g;
   };
@@ -302,10 +302,16 @@ export function buildLevel({ scene, Q, renderer, n, theme, TEX, story }) {
     L.anims.push(t => { ring.rotation.z = t; ring2.rotation.z = -t * 1.6; disc.material.opacity = 0.3 + Math.sin(t * 3) * 0.1; });
   };
   api.sign = (text, color, x, y, z, w = 8, ry = 0) => { const s = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 4), new THREE.MeshBasicMaterial({ map: signTexture(text, color), transparent: true, toneMapped: false, side: THREE.DoubleSide })); s.position.set(x, y, z); s.rotation.y = ry; return add(s); };
-  api.sideWalls = (z0, z1, W = 11) => { // themed boundaries along a stretch
-    if (theme.ground === 'void') return;
+  // glowing rail (void worlds): a visible rail at hip height plus a tall invisible collider, so nobody walks (or hops) off the edge
+  const railMat = () => neon(pal[1], 1.6);
+  api.railVisual = (x, z0, z1) => { const zz0 = Math.max(z0, z1), zz1 = Math.min(z0, z1); api.tube([x, 1.0, zz0], [x, 1.0, zz1], 0.05, railMat()); api.tube([x, 0.5, zz0], [x, 0.5, zz1], 0.03, railMat());
+    for (let t = zz0; t >= zz1; t -= 6) api.tube([x, 0, t], [x, 1.05, t], 0.06, railMat()); };
+  api.edgeRail = (x0, x1, z, gaps = []) => { let a = x0; const segs = []; for (const [g0, g1] of [...gaps].sort((p, q) => p[0] - q[0])) { if (g0 > a) segs.push([a, g0]); a = Math.max(a, g1); } if (a < x1) segs.push([a, x1]);
+    for (const [s0, s1] of segs) { if (s1 - s0 < 0.05) continue; api.tube([s0, 1.0, z], [s1, 1.0, z], 0.05, railMat()); L.colliders.push({ min: new THREE.Vector3(s0, 0, z - 0.1), max: new THREE.Vector3(s1, 3, z + 0.1), rail: true }); } };
+  api.sideWalls = (z0, z1, W = api.CW, only = 0) => { // themed boundaries along a stretch (rails on void worlds); only = -1 / 1 for one side
     const len = Math.abs(z1 - z0), cz = (z0 + z1) / 2;
-    for (const s of [-1, 1]) {
+    if (theme.ground === 'void') { for (const s of [-1, 1]) { if (only && s !== only) continue; api.railVisual(s * W, z0, z1); L.colliders.push({ min: new THREE.Vector3(s * W - 0.1, 0, Math.min(z0, z1)), max: new THREE.Vector3(s * W + 0.1, 3, Math.max(z0, z1)), rail: true }); } return; }
+    for (const s of [-1, 1]) { if (only && s !== only) continue;
       const m = api.box(s * W, 0, cz, 1, 5, len, wallMat);
       const uv = m.geometry; // shared unit geometry: use texture repeat via clone material per length bucket
       m.material = wallMatFor(len);
@@ -314,6 +320,41 @@ export function buildLevel({ scene, Q, renderer, n, theme, TEX, story }) {
   const wallMats = {};
   const wallMatFor = (len) => { const k = Math.max(1, Math.round(len / 5)); if (!wallMats[k]) { const t = wallTex.clone(); t.needsUpdate = true; t.repeat.set(k, 1.25); wallMats[k] = new THREE.MeshStandardMaterial({ map: t, roughness: 0.85, color: wallMat.color }); } return wallMats[k]; };
   api.wallMat = (len) => wallMatFor(len);
+  api.ground = (z0, z1, w = api.CW) => api.floor(-w, w, z0, z1);
+  // puzzle pieces for the adventure chunks: pressure plates, levers and rotating statues all count as "switches" for a gate
+  api.plate = (x, z, gateId) => api.sw(x, 0, z, gateId);
+  api.lever = (x, z, gateId) => {
+    const post = new THREE.Mesh(UNIT, new THREE.MeshStandardMaterial({ color: 0x2a2233, metalness: 0.6, roughness: 0.4 })); post.scale.set(0.5, 1.1, 0.5); post.position.set(x, 0.55, z); add(post);
+    L.colliders.push({ min: new THREE.Vector3(x - 0.25, 0, z - 0.25), max: new THREE.Vector3(x + 0.25, 1.1, z + 0.25), mesh: post });
+    const piv = new THREE.Group(); piv.position.set(x, 1.1, z); add(piv);
+    const arm = new THREE.Mesh(CYL, neon(0xffd23a, 1.4)); arm.scale.set(0.05, 0.8, 0.05); arm.position.y = 0.4; piv.add(arm); piv.rotation.x = -0.7;
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), neon(pal[0], 2.4)); knob.position.y = 0.8; piv.add(knob);
+    const sw = { pos: new THREE.Vector3(x, 0, z), pad: knob, gateId, on: false, lever: true }; L.switches.push(sw);
+    L.acts.push({ pos: new THREE.Vector3(x, 0, z), r: 1.9, label: 'PULL THE LEVER', used: false, fn: () => { if (sw.on) return null; sw.on = true; piv.rotation.x = 0.7; knob.material = neon(0x2aff8a, 2.6); const left = L.switches.filter(o => o.gateId === gateId && !o.on).length; return left ? `Clunk. ${left} more to go.` : 'Clunk. Somewhere a gate grinds open.'; } });
+    return sw;
+  };
+  api.statue = (x, z, gateId, rot) => { // a guardian statue on a pedestal: E turns it 90 degrees; it counts once it faces the door (-z)
+    const ped = api.box(x, 0, z, 1.4, 0.6, 1.4, ruinMatSimple());
+    const g = new THREE.Group(); g.position.set(x, 0.6, z); add(g);
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.42, 1.5, 8), ruinMatSimple()); body.position.y = 0.75; g.add(body);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 8), ruinMatSimple()); head.position.y = 1.7; g.add(head);
+    const eyes = new THREE.Mesh(UNIT, neon(0xffd23a, 2.4)); eyes.scale.set(0.3, 0.06, 0.06); eyes.position.set(0, 1.74, -0.24); g.add(eyes);
+    const arm = new THREE.Mesh(UNIT, ruinMatSimple()); arm.scale.set(0.14, 0.14, 0.7); arm.position.set(0.3, 1.1, -0.35); g.add(arm);
+    const sw = { pos: new THREE.Vector3(x, 0, z), pad: eyes, gateId, on: false, statue: true, rot: rot % 4, obj: g };
+    const set = () => { g.rotation.y = -sw.rot * Math.PI / 2; sw.on = sw.rot === 0; eyes.material = neon(sw.on ? 0x2aff8a : 0xffd23a, 2.4); }; set(); L.switches.push(sw);
+    const a = { pos: new THREE.Vector3(x, 0, z), r: 2.1, label: 'TURN THE STATUE', used: false, repeat: true, fn: () => { sw.rot = (sw.rot + 1) % 4; set(); const left = L.switches.filter(o => o.gateId === gateId && !o.on).length; return sw.on ? (left ? `It faces the door. ${left} still look away.` : 'Every statue faces the door. The gate opens!') : 'The stone grinds round.'; } };
+    L.acts.push(a); return sw;
+  };
+  const _rms = {}; const ruinMatSimple = () => _rms.m || (_rms.m = new THREE.MeshStandardMaterial({ color: new THREE.Color(theme.groundTint).lerp(new THREE.Color(0xb0a89a), 0.6), roughness: 0.9, flatShading: true }));
+  api.npcSpot = (x, z, face = 0, role = '') => L.npcSpots.push({ x, z, face, role });
+  api.camp = (x, z, r, n) => { const id = 100 + L.camps.length; L.camps.push({ x, z, r, n, id }); return id; };
+  api.obelisk = (x, z, c, y = 0) => { // a glowing landmark with a floating ring; touching it (E) reads a line and reveals the level's chests
+    const glow = neon(c, 2.2); const h = 4.2 + rng() * 2;
+    const ob = new THREE.Mesh(UNIT, glow); ob.scale.set(0.9, h, 0.9); ob.position.set(x, y + h / 2, z); ob.rotation.y = Math.PI / 4; add(ob);
+    if (y < 0.5) L.colliders.push({ min: new THREE.Vector3(x - 0.6, 0, z - 0.6), max: new THREE.Vector3(x + 0.6, h, z + 0.6), mesh: ob });
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.07, 6, 28), glow); ring.position.set(x, y + h + 1.6, z); ring.userData.spin = 0.6 + rng(); add(ring); L.spinners.push(ring);
+    if (y < 0.5) L.acts.push({ pos: new THREE.Vector3(x, 0, z), r: 2.2, label: 'TOUCH THE OBELISK', used: false, obelisk: true, fn: () => (L.onObelisk ? L.onObelisk() : 'The stone hums.') });
+  };
   api.decor = (z0, z1) => decorate(api, theme, z0, z1, add, neon, M, Q);
   api.arena = (cz, radius = 19) => buildArena(api, add, neon, cz, radius, floorMat, theme, ST);
 
@@ -323,9 +364,9 @@ export function buildLevel({ scene, Q, renderer, n, theme, TEX, story }) {
   else generate(api, n);
 
   // finalize hearts: choose 20 slots spread along the level (deterministic)
-  if (n > 1) {
+  if (n >= 1) {
     const slots = L.heartSlots.slice().sort((a, b) => b.p.z - a.p.z);
-    const want = 20;
+    const want = 20 - L.hearts.length;
     if (slots.length) {
       for (let i = 0; i < want; i++) { const s = slots[Math.min(slots.length - 1, Math.floor((i + rng() * 0.8) * slots.length / want))]; api.heart(s.p.x + (L.hearts.some(h => h.obj.position.distanceTo(s.p) < 0.5) ? (i % 2 ? 0.9 : -0.9) : 0), s.p.y, s.p.z); }
     }
@@ -341,7 +382,7 @@ export function buildLevel({ scene, Q, renderer, n, theme, TEX, story }) {
   // ground plane (solid worlds) sized to the level
   const zLen = L.maxZ - L.minZ + 60, zMid = (L.maxZ + L.minZ) / 2;
   if (theme.ground !== 'void') {
-    const gw = 60;
+    const gw = 72;
     const GR = ST.ground || {}; const reflect = Q.reflections && GR.reflect;
     if (reflect) {
       const refl = new Reflector(new THREE.PlaneGeometry(gw, zLen), { textureWidth: 512, textureHeight: 512, color: 0x55556a });
@@ -363,7 +404,7 @@ export function buildLevel({ scene, Q, renderer, n, theme, TEX, story }) {
     L.anims.push((t, dt) => { next -= dt || 0; if (next <= 0) { next = 5 + Math.random() * 7; fl.userData.t = 0.35; } if (fl.userData.t > 0) { fl.userData.t -= dt || 0; fl.intensity = (Math.sin(fl.userData.t * 60) > 0 ? 3.5 : 0.4) * (fl.userData.t / 0.35); } else fl.intensity = 0; });
   }
   if (ST.ceiling) { // underground: a rock ceiling closes the cave in
-    const c = new THREE.Mesh(new THREE.PlaneGeometry(60, zLen), new THREE.MeshStandardMaterial({ color: 0x1a120c, roughness: 1, side: THREE.DoubleSide, map: styleTex('cave', TEX) })); c.rotation.x = Math.PI / 2; c.position.set(0, 15, zMid); add(c);
+    const c = new THREE.Mesh(new THREE.PlaneGeometry(72, zLen), new THREE.MeshStandardMaterial({ color: 0x1a120c, roughness: 1, side: THREE.DoubleSide, map: styleTex('cave', TEX) })); c.rotation.x = Math.PI / 2; c.position.set(0, 15, zMid); add(c);
   }
 
   L.update = (t, dt, camPos) => {
@@ -406,7 +447,7 @@ function decorate(api, theme, z0, z1, add, neon, M, Q) {
   const { rng } = api; const kind = theme.decor; const len = Math.abs(z1 - z0);
   const count = Math.max(1, Math.round(len / (Q.low ? 11 : 6)));
   for (let i = 0; i < count; i++) {
-    const z = z0 - (i + rng()) * len / count, s = rng() < 0.5 ? -1 : 1, x = s * (13 + rng() * 6);
+    const z = z0 - (i + rng()) * len / count, s = rng() < 0.5 ? -1 : 1, x = s * (api.CW + 2.5 + rng() * 6);
     decorPiece(api, kind, x, z, s, i, add, neon, M);
   }
 }
@@ -435,222 +476,136 @@ function buildArena(api, add, neon, cz, R, floorMat, theme, ST) {
 }
 
 // ======================================================================
-// Level 1 (hand-made): The Neon Playground prologue, ends in Shadow Man's first test.
+// Level 1 (hand-made): The Neon Playground prologue. An explorable park (no platforming): swings, a carousel and a slide to
+// walk around, a fork around the old jungle gym, a footbridge over the shadow stream, a rest stop, then Shadow Man's first test.
 function level1(api) {
-  const { L, pal } = api; const P = pal;
-  L.maxZ = 20;
-  api.box(0, 0, 16, 34, 7, 1, api.wallMat(34));
+  const { L, pal } = api; const P = pal; const CW = api.CW;
+  L.maxZ = 20; L.chunks = ['park'];
+  api.box(0, 0, 16, CW * 2 + 2, 7, 1, api.wallMat(34));
   api.sign('LIL SYNN', '#ff2fa8', 0, 4.6, 15.45, 9, Math.PI); api.sign('BROKEN HEARTS', '#29e0ff', 0, 3.0, 15.45, 7, Math.PI);
-  api.sideWalls(16, -104, 24);
-  // swings
-  const m = api.neon(P[2], 2);
-  api.tube([-11, 0, 4], [-10, 4, 4], 0.08, m); api.tube([-9, 0, 4], [-10, 4, 4], 0.08, m); api.tube([-11, 0, -2], [-10, 4, -2], 0.08, m); api.tube([-9, 0, -2], [-10, 4, -2], 0.08, m);
-  api.tube([-10, 4, 4.2], [-10, 4, -2.2], 0.1, api.neon(P[0], 3));
+  // the park: swings (left), a slide and a carousel (right) to walk around, a sandbox in the middle
+  const m = api.neon(P[2], 2); const sx = -8;
+  api.tube([sx - 1, 0, 4], [sx, 4, 4], 0.08, m); api.tube([sx + 1, 0, 4], [sx, 4, 4], 0.08, m); api.tube([sx - 1, 0, -2], [sx, 4, -2], 0.08, m); api.tube([sx + 1, 0, -2], [sx, 4, -2], 0.08, m);
+  api.tube([sx, 4, 4.2], [sx, 4, -2.2], 0.1, api.neon(P[0], 3));
   for (const z of [2.4, -0.4]) {
-    const piv = new THREE.Group(); piv.position.set(-10, 4, z); L.root.add(piv);
+    const piv = new THREE.Group(); piv.position.set(sx, 4, z); L.root.add(piv);
     for (const dz of [-0.35, 0.35]) { const c = new THREE.Mesh(CYL, new THREE.MeshStandardMaterial({ color: 0xaaaacc, metalness: 1, roughness: 0.3 })); c.scale.set(0.02, 3.2, 0.02); c.position.set(0, -1.6, dz); piv.add(c); }
     const seat = new THREE.Mesh(UNIT, api.neon(P[1], 2)); seat.scale.set(0.5, 0.06, 0.85); seat.position.y = -3.2; piv.add(seat); L.swings.push({ piv, ph: z });
   }
-  // slide
-  api.plat(7, 2.6, 6, 2.2, 2.2, P[3], 2.6);
-  for (let y = 0.4; y < 2.6; y += 0.45) api.tube([6, y, 7.25], [8, y, 7.25], 0.035, api.neon(P[3], 1.5));
-  api.ramp(7, 4.9, -1.5, 2.6, 0.05, P[0]);
-  api.heart(7, 3.4, 6); api.heart(-10, 1.2, 1); api.heart(0, 1.0, -4);
-  api.hiddenSlot(-14, 0, 6); api.pack(-12, 0.8, -6);
-  // stepping platforms
-  api.plat(-2, 1.0, -12, 3, 3, P[1]); api.heart(-2, 1.8, -12);
-  api.plat(2.5, 2.0, -16, 2.5, 2.5, P[0]); api.heart(2.5, 2.8, -16);
-  api.plat(-1.5, 3.0, -20.5, 2.5, 2.5, P[2]);
-  api.plat(3, 4.2, -24.5, 2.2, 2.2, P[1]); api.heart(3, 5.0, -24.5);
-  api.box(-6, 0, -26, 4, 2.9, 2); api.trim(-6, 2.9, -26, 4, 2, P[3]); api.heart(-6, 3.7, -26);
-  api.hiddenSlot(-6.5, 2.9, -26.6);
-  api.wisp(0, 1.0, -9, 2.0); api.wisp(-4, 1.0, -21, 1.5);
-  api.checkpoint(4, -29);
-  // monkey bars
-  api.plat(0, 3.0, -33, 3.5, 3.5, P[0]); api.plat(-3.2, 1.0, -30, 2, 2, P[2]); api.plat(-3.2, 2.0, -32.6, 1.6, 1.6, P[2]);
-  api.bar([0, 5.0, -35], [0, 5.0, -46]);
-  api.plat(0, 3.0, -48.2, 3.5, 3.5, P[1]);
-  api.heart(0, 3.6, -38); api.heart(0, 3.6, -42); api.heart(0, 3.8, -48.2);
-  api.wisp(0, 1.0, -40, 0.5, 2.0); api.wisp(-3, 1.0, -43, 1.0, 1.4);
-  api.bar([2.2, 4.2, -48.2], [10, 4.2, -48.2]);
-  api.plat(11.5, 2.2, -48.2, 2.2, 2.2, P[3]); api.heart(11.5, 3.0, -48.2); api.heart(6, 2.7, -48.2);
-  api.hiddenSlot(12.2, 2.2, -49);
-  // moving platforms over shadow pool
-  api.hazard(-8, 8, -55, -73);
-  api.plat(0, 1.2, -54, 3, 2, P[2]);
-  api.mover(-3, 1.8, -58.5, 'x', 3.5, 0.9, P[1]); api.mover(3, 2.6, -63, 'x', 3.5, 1.1, P[0]); api.mover(0, 3.2, -67.5, 'y', 1.2, 1.3, P[3]);
-  api.plat(0, 2.0, -73, 3, 2.4, P[1]);
-  api.heart(-3, 2.6, -58.5); api.heart(3, 3.4, -63); api.heart(0, 5.0, -67.5);
-  api.wisp(-5, 1.0, -75, 1.6, 1.2); api.wisp(5, 1.0, -77, 1.6, 1.2);
-  api.checkpoint(-6, -77); api.pack(6, 0.8, -79);
-  // jungle gym tower
-  api.plat(-4, 1.2, -82, 2.5, 2.5, P[0]); api.plat(-1, 2.6, -85, 2.2, 2.2, P[2]); api.plat(-4.5, 4.0, -88, 2.2, 2.2, P[1]); api.plat(-1, 5.4, -91, 2.6, 2.6, P[3]);
-  api.heart(-1, 6.3, -91); api.heart(-4.5, 4.8, -88); api.heart(4, 1.0, -86);
-  for (const [x, z] of [[-2.3, -89.7], [0.3, -89.7], [-2.3, -92.3], [0.3, -92.3]]) api.tube([x, 0, z], [x, 5.4, z], 0.06, api.neon(P[3], 2));
-  api.wisp(2, 1.0, -88, 2.2, 1.0); api.wisp(-2, 1.0, -97, 2.5, 1.1);
-  // gate + arena
-  const gm = api.neon(P[0], 3.5); const gz = -106;
+  api.box(7, 0, 6, 2.2, 2.6, 2.2, undefined); api.trim(7, 2.6, 6, 2.2, 2.2, P[3]); // slide tower (solid, walk around it)
+  const slide = new THREE.Mesh(UNIT, api.neon(P[0], 0.6)); slide.scale.set(1.4, 0.12, 5); slide.position.set(7, 1.3, 2.4); slide.rotation.x = -0.5; L.root.add(slide);
+  const car = new THREE.Group(); car.position.set(6, 0, -6); L.root.add(car); api.box(6, 0, -6, 1.2, 1.2, 1.2, ruinMat(api)); // carousel hub is solid
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.4, 0.18, 24), api.neon(P[1], 0.8)); disc.position.y = 0.3; car.add(disc);
+  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; const pole = new THREE.Mesh(CYL, api.neon(P[i % 4], 2)); pole.scale.set(0.05, 2.2, 0.05); pole.position.set(Math.cos(a) * 1.9, 1.3, Math.sin(a) * 1.9); car.add(pole); }
+  L.anims.push((t) => { car.rotation.y = t * 0.6; });
+  const sand = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 0.1, 20), new THREE.MeshStandardMaterial({ color: 0xc8a870, roughness: 1 })); sand.position.set(-1, 0.05, -4); L.root.add(sand);
+  api.heart(7, 1.2, 2); api.heart(sx, 1.2, 1); api.heart(0, 1.0, -4); api.heart(-3, 1.0, -9); api.heart(9, 1.0, -9);
+  api.hiddenSlot(-10.5, 0, 6); api.pack(-10, 0.8, -8);
+  api.wisp(0, 1.0, -10, 2.0);
+  api.sideWalls(16, -12, CW);
+  let z = -12;
+  z = CHUNKS.fork(api, z); api.sideWalls(-12, z, CW);
+  const zr = z; z = CHUNKS.rest(api, z); pocket(api, zr, z, 1);
+  const z1 = z; z = CHUNKS.bridge(api, z); api.sideWalls(z1, z, CW);
+  const z2 = z; z = CHUNKS.ruins(api, z); api.sideWalls(z2, z, CW);
+  // gate + arena (Shadow Man's first test)
+  api.ground(z, z - 14); api.sideWalls(z, z - 8, CW); api.checkpoint(-4, z - 3);
+  const gm = api.neon(P[0], 3.5); const gz = z - 8;
   api.tube([-5, 0, gz], [-5, 6, gz], 0.15, gm); api.tube([5, 0, gz], [5, 6, gz], 0.15, gm); api.tube([-5, 6, gz], [5, 6, gz], 0.15, gm);
   api.sign('SHADOW ZONE', '#9a4dff', 0, 7.2, gz, 8);
-  const A = api.arena(-128, 19);
-  api.heart(-10, 1.0, -124); api.heart(10, 1.0, -124);
-  L.checkpoints.push({ pos: new THREE.Vector3(0, 0, -112), z: -110, lamp: null, active: false, arena: true });
-  L.decorRange = [20, -150];
-  api.decor(20, -104);
+  api.ground(gz, gz - 6, 4.5);
+  const R = 19, cz = gz - 6 - R; api.arena(cz, R);
+  api.heart(-10, 1.0, cz + 4); api.heart(10, 1.0, cz + 4);
+  L.checkpoints.push({ pos: new THREE.Vector3(0, 0, cz + R - 3), z: cz + R, lamp: null, active: false, arena: true });
+  L.decorRange = [20, cz - R];
+  api.decor(20, gz);
+  L.minZ = Math.min(L.minZ, cz - R - 4);
 }
 
 // ======================================================================
-// Level 0 (hand-made): Training. The brick house in the meadow where LIL SYNN and the girl live, its garden, then the
-// meadow course. main.js drives Shadow Man's prompts (TR.list keeps the same order and z positions).
+// Level 0 (hand-made): Training at home. The big wooden house (house.js), its garden, then the meadow course.
+// No platforming: every lesson is about exploring, talking, solving and (later) fighting. main.js drives Shadow Man's prompts (TR.list).
 function training(api) {
-  const { L, pal } = api; const P = pal; const O = -10; // the outdoor course sits 10 m further on than the old playground course
+  const { L, pal } = api;
   const lam = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: o.r ?? 0.8, metalness: 0, emissive: o.e ?? 0x000000, emissiveIntensity: o.ei ?? 1, map: o.map || null, transparent: o.op !== undefined, opacity: o.op ?? 1, side: o.side || THREE.FrontSide });
-  const tile = (name, rx, ry) => { const t = PROC[name]().clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.colorSpace = THREE.SRGBColorSpace; return t; };
-  const brick = (len, hgt = 2.6) => lam(0xffffff, { map: tile('redbrick', Math.max(1, len / 2.5), hgt / 1.25), r: 0.95 });
   const deco = (x, y, z, w, h, d, mat) => { const m = new THREE.Mesh(UNIT, mat); m.scale.set(w, h, d); m.position.set(x, y + h / 2, z); m.castShadow = m.receiveShadow = true; L.root.add(m); return m; };
   const sign = (t, c, x, y, z, w = 5, ry = 0) => api.sign(t, c, x, y, z, w, ry);
+  L.chunks = ['training']; L.flags = {};
   // ---------- the home: the big wooden house (house.js), then the garden in front of the porch
   buildHouse(api); const ZB = HF.Z1, ZF = -4.4;
   const stone = lam(0xc8c0b0, { r: 1 });
   for (let k = 0; k < 5; k++) { const st = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.5, 0.06, 10), stone); st.position.set((k % 2 ? 0.25 : -0.25), 0.03, ZF - 0.8 - k * 1.05); st.receiveShadow = true; L.root.add(st); }
   const flowers = [0xff7ab8, 0xffe36a, 0xffffff, 0xb08aff].map(c => lam(c, { r: 0.6, e: 0x111111 }));
   for (const sx of [-1, 1]) { deco(sx * 4.6, 0, ZF - 1.2, 4.4, 0.25, 0.9, lam(0x6a4428)); for (let k = 0; k < 11; k++) { const f = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), flowers[k % 4]); f.position.set(sx * 4.6 + (k - 5) * 0.38, 0.42, ZF - 1.2 + ((k * 7) % 3 - 1) * 0.22); L.root.add(f); } }
-  deco(7.5, 0, ZF - 3, 0.12, 1.1, 0.12, lam(0x7a4a2a)); deco(7.5, 1.1, ZF - 3, 0.35, 0.3, 0.55, lam(0xff7ab8));
+  // the mailbox holds a letter (first E / tap interaction)
+  deco(7.5, 0, ZF - 3, 0.12, 1.1, 0.12, lam(0x7a4a2a)); const box = deco(7.5, 1.1, ZF - 3, 0.35, 0.3, 0.55, lam(0xff7ab8));
+  const flag = deco(7.72, 1.25, ZF - 3, 0.04, 0.3, 0.12, lam(0xffd23a));
+  L.acts.push({ pos: new THREE.Vector3(7.5, 0, ZF - 3), r: 1.9, label: 'READ THE LETTER', used: false, fn: () => { L.flags.letter = true; flag.rotation.x = 1.2; box.material.emissive && box.material.emissive.set(0x331020); return (L.story && L.story.training && L.story.training.letter) || 'A letter in her handwriting: "Dinner at 7. Wear the shades. I love you, even when you are grumpy."'; } });
   L.maxZ = ZB + 3;
   // hedges all round (the playable lane is x -11..11)
   const hedge = lam(0x3f7a32, { r: 1 });
   for (const sx of [-1, 1]) api.box(sx * 11.5, 0, (ZB + 2 - 138) / 2, 1, 3.4, ZB + 2 + 138, hedge);
   api.box(0, 0, ZB + 2, 24, 3.4, 1, hedge);
-  // ---------- the outdoor course (same lessons and spacing as before, 10 m further on)
-  const z = (v) => v + O;
-  const label = (t, c, zz, y = 4.6) => sign(t, c, 0, y, zz, 5);
-  api.plat(0, 1.1, z(-1), 3, 3, P[1]); label('JUMP', '#3a8ad8', z(-1), 3.4);
-  api.box(0, 0, z(-7), 6, 2.7, 2.5, hedge); label('DOUBLE JUMP', '#ff7ab8', z(-7), 4.6);
-  api.box(0, 0, z(-12.5), 22, 3.0, 1.4, brick(22, 3)); label('CLIMB THE GARDEN WALL', '#c8501a', z(-11.7), 1.6);
-  api.hazard(-11, 11, z(-16), z(-21)); label('DASH OVER THE STREAM', '#3a8ad8', z(-18.5), 3.2);
-  api.heart(-2, 1.0, z(-24)); api.heart(2, 1.0, z(-27)); api.heart(0, 1.0, z(-30));
-  api.heart(3, 1.0, -6.5); api.heart(-3, 1.0, -8); // the first pieces she dropped right outside the door
-  api.hiddenSlot(-8, 0, z(-27));
-  api.hazard(-11, 11, z(-33), z(-47)); label('THE POND', '#3a8ad8', z(-33.5), 3.6);
-  api.plat(0, 0.9, z(-34.5), 2.2, 2.2, P[0]); api.plat(2, 1.4, z(-38), 2.2, 2.2, P[2]);
-  api.mover(0, 1.8, z(-42), 'x', 2.5, 0.9, P[1]); api.plat(-1, 1.9, z(-45.5), 2.2, 2.2, P[3]);
-  api.checkpoint(-4, z(-50)); api.pack(4, 0.8, z(-51));
-  api.plat(0, 1.0, z(-53.5), 2.5, 2, P[2]); api.plat(0, 2.2, z(-56), 3, 2.4, P[0]);
-  api.bar([0, 4.2, z(-57.5)], [0, 4.2, z(-65.5)], 0xffffff); api.hazard(-11, 11, z(-57.3), z(-66));
-  api.plat(0, 2.2, z(-67.2), 3, 2.4, P[1]); label('THE ARBOR', '#6aa84a', z(-56.8), 6.2);
-  const id = L.gates.length; api.wisp(0, 1.0, z(-72), 1.5, 0.8, id);
-  const g = api.gate(0, z(-76), 22, 'arena', 1, id); g.label = sign('BREAK THE WISP', '#9a4dff', 0, 4.8, z(-75.7), 6);
-  label('HOTBAR', '#c89a1a', z(-80));
-  label('THE MEADOW', '#c8501a', z(-90));
-  sign('MERCHANT', '#c89a1a', -5, 3.6, z(-99.5), 4);
-  api.exit(0, z(-120));
-  L.minZ = z(-128);
-  api.decor(-6, z(-128));
+  // ---------- the garden: a picket fence with a gate, a bench under an arbor with the garden chest
+  const wood = lam(0xf4ead8, { r: 0.6 });
+  for (const [x0, x1] of [[-11, -2.6], [2.6, 11]]) { api.box((x0 + x1) / 2, 0, -11, x1 - x0, 0.9, 0.15, wood); for (let x = x0; x <= x1; x += 0.8) deco(x, 0, -11, 0.12, 1.1, 0.12, wood); }
+  for (const sx of [-1, 1]) deco(sx * 2.6, 0, -11, 0.25, 1.6, 0.25, wood);
+  for (const sx of [-1, 1]) deco(-8 + sx * 1.4, 0, -14, 0.15, 2.6, 0.15, lam(0x6a4428));
+  deco(-8, 2.6, -14, 3.2, 0.15, 1.2, lam(0x6a4428)); for (let k = 0; k < 7; k++) { const f = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), flowers[k % 4]); f.position.set(-9.5 + k * 0.5, 2.8, -14 + Math.sin(k) * 0.4); L.root.add(f); }
+  api.box(-8, 0, -15.3, 2.2, 0.45, 0.6, lam(0x8a5a3a));
+  L.houseChests.push(new THREE.Vector3(-8, 0, -13.6));
+  // broken hearts she dropped: by the door and across the lawn
+  api.heart(3, 1.0, -6.5); api.heart(-3, 1.0, -8);
+  api.heart(-2, 1.0, -20); api.heart(2, 1.0, -23); api.heart(0, 1.0, -26); api.heart(-6, 1.0, -41); api.heart(4, 1.0, -58);
+  // ---------- the old well behind a hedge spur (follow the quest arrow / mini-map there)
+  api.box(-7.75, 0, -32, 7.5, 3.0, 0.9, hedge);
+  const well = new THREE.Group(); well.position.set(-8, 0, -38); L.root.add(well);
+  const ring = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.2, 0.9, 16, 1, true), lam(0x9a9088, { r: 1, side: THREE.DoubleSide })); ring.position.y = 0.45; well.add(ring);
+  const water = new THREE.Mesh(new THREE.CircleGeometry(1.0, 16), lam(0x3a8ad8, { e: 0x0a3a6a, ei: 0.6 })); water.rotation.x = -Math.PI / 2; water.position.y = 0.3; well.add(water);
+  for (const sx of [-1, 1]) { const p = new THREE.Mesh(UNIT, lam(0x6a4428)); p.scale.set(0.15, 2, 0.15); p.position.set(sx * 1.0, 1, 0); well.add(p); }
+  const roofW = new THREE.Mesh(new THREE.ConeGeometry(1.6, 0.9, 4), lam(0x8a2a1e)); roofW.position.y = 2.4; roofW.rotation.y = Math.PI / 4; well.add(roofW);
+  L.colliders.push({ min: new THREE.Vector3(-9.2, 0, -39.2), max: new THREE.Vector3(-6.8, 0.9, -36.8) });
+  L.acts.push({ pos: new THREE.Vector3(-8, 0, -36.4), r: 1.8, label: 'LOOK INTO THE WELL', used: false, fn: () => { L.flags.well = true; return 'Coins at the bottom, and two wishes scratched on the stone: "more songs" and "more us".'; } });
+  sign('THE OLD WELL', '#3a8ad8', -8, 3.6, -36.2, 4);
+  api.hiddenSlot(8, 0, -36);
+  // ---------- the Wanderer (an NPC to talk to) and the garden puzzle gate: two stepping stones + a lever
+  api.npcSpot(6, -44, Math.PI, 'wanderer');
+  const gid = L.gates.length;
+  api.plate(-7, -50, gid); api.plate(7, -51, gid); api.lever(-2.5, -53.4, gid);
+  const g = api.gate(0, -56, 22, 'switch', 3, gid); g.label = sign('STEP ON BOTH STONES · PULL THE LEVER', '#9a4dff', 0, 4.8, -55.7, 9);
+  api.checkpoint(-4, -60); api.pack(4, 0.8, -61);
+  // ---------- the stream: walk over the wooden footbridge (no jumping)
+  api.hazard(-11, 11, -64, -70);
+  api.box(0, 0, -67, 3.6, 0.28, 6.6, lam(0x8a5a3a, { r: 0.85 }));
+  for (const sx of [-1, 1]) { api.tube([sx * 1.8, 0.28, -63.8], [sx * 1.8, 1.2, -63.8], 0.05, wood); api.tube([sx * 1.8, 0.28, -70.2], [sx * 1.8, 1.2, -70.2], 0.05, wood); api.tube([sx * 1.8, 1.2, -63.8], [sx * 1.8, 1.2, -70.2], 0.05, wood); L.colliders.push({ min: new THREE.Vector3(sx * 1.8 - 0.08, 0, -70.2), max: new THREE.Vector3(sx * 1.8 + 0.08, 2.6, -63.8) }); }
+  sign('THE STREAM', '#3a8ad8', 0, 3.2, -66.5, 4);
+  // ---------- the meadow: hotbar, cards, mobs, merchant, gear, and the portal
+  sign('HOTBAR', '#c89a1a', 0, 4.6, -80, 5);
+  sign('THE MEADOW', '#c8501a', 0, 4.6, -90, 5);
+  sign('MERCHANT', '#c89a1a', -5, 3.6, -109.5, 4);
+  api.exit(0, -130);
+  L.minZ = -138;
+  api.decor(-6, -138);
 }
 
 // ======================================================================
 // Procedural generator: hand-designed chunk templates assembled with a seeded RNG.
-// Each chunk gets the current z (path runs toward -z) and returns the new z.
+// ADVENTURE, NOT PLATFORMING (Jarred, 2026-12): every chunk is continuous walkable ground (open land, trails, ruins, caves,
+// bridges, courtyards, plazas, camps, groves, halls). Nothing has to be jumped. Puzzles are levers, pressure plates and statues;
+// hazards are ground zones you walk around (or cross on a bridge). Each chunk takes z (levels run toward -z) and returns the new z.
+// Void worlds get solid crystal floors with glowing rails along every edge instead of gaps.
 const CHUNKS = {
-  run(api, z) { // warm-up straight with low blocks
-    const { r, d } = api; const len = 16;
-    api.floor(-6, 6, z, z - len);
-    for (let i = 0; i < 3; i++) { const x = r(-4, 4), zz = z - 3 - i * 4.5, h = r(0.6, 1.4); api.plat(x, h, zz, r(1.6, 2.6), r(1.6, 2.6), api.pick(api.pal)); api.heartSlot(x, h + 0.9, zz); }
-    if (d > 0.25) api.wisp(r(-3, 3), 1.0, z - len / 2, r(1, 2.5), r(0.8, 1.4));
-    api.heartSlot(0, 1, z - len + 2);
+  meadow(api, z) { // open land: boulders to walk around, tufts, a wisp now and then
+    const { r, d, rng, pal } = api; const len = 22; api.ground(z, z - len);
+    const stone = ruinMat(api);
+    for (let i = 0; i < 5; i++) { const sx = i % 2 ? 1 : -1; const x = sx * r(3, 9.5), zz = z - 3 - i * 4 - r(0, 1.5); const s = r(0.8, 1.6); rock(api, x, zz, s, stone); if (rng() < 0.4) api.hiddenSlotMaybe(x + sx * 1.6, zz); }
+    tufts(api, z, z - len, pal[(api.n % 3) + 1]);
+    for (let t = 3; t < len; t += 5) api.heartSlot(r(-2, 2), 1, z - t);
+    if (d > 0.25 && rng() < 0.6) api.wisp(r(-4, 4), 1.0, z - len / 2, r(1, 2.5), r(0.8, 1.4));
     return z - len;
   },
-  steps(api, z) { // stepping stones over a gap
-    const { r, d } = api; const gap = 1.4 + d * 2.0; const n = 4 + Math.round(d * 3);
-    api.floor(-5, 5, z, z - 3); let zz = z - 3; let y = 1, x = 0;
-    const startZ = zz;
-    for (let i = 0; i < n; i++) {
-      const w = Math.max(1.3, 2.6 - d * 1.1); zz -= gap + w / 2; x = Math.max(-5, Math.min(5, x + r(-2.5, 2.5))); y = Math.max(0.6, Math.min(4.5, y + r(-0.6, 1.0)));
-      api.plat(x, y, zz, w, w, api.pick(api.pal)); api.heartSlot(x, y + 0.9, zz); zz -= w / 2;
-    }
-    zz -= gap * 0.8; api.hazard(-10, 10, startZ, zz);
-    api.floor(-5, 5, zz, zz - 3); api.heartSlot(0, 1, zz - 1.5);
-    if (api.rng() < 0.5) api.hiddenSlot(api.pick([-1, 1]) * 9, 0, startZ - 2);
-    return zz - 3;
-  },
-  zigzag(api, z) {
-    const { r, d } = api; const n = 5 + Math.round(d * 3); api.floor(-5, 5, z, z - 3); let zz = z - 3; const s0 = zz;
-    for (let i = 0; i < n; i++) { const x = (i % 2 ? 1 : -1) * (2.5 + d * 1.5), y = 1 + (i % 3) * 0.7 + d; zz -= 2.6 + d * 1.0; api.plat(x, y, zz, 2, 2, api.pal[i % 4]); api.heartSlot(x, y + 0.9, zz); }
-    zz -= 3; api.hazard(-10, 10, s0, zz); api.floor(-5, 5, zz, zz - 3);
-    if (d > 0.4) api.wisp(0, 2.2, (s0 + zz) / 2, 1.5, 1.2);
-    return zz - 3;
-  },
-  tower(api, z) { // climb up and over, hidden item on top
-    const { r, d } = api; const len = 22; api.floor(-7, 7, z, z - len);
-    const levels = 4 + Math.round(d * 3); let y = 0; const cz = z - len / 2; const R = 3.2;
-    for (let i = 0; i < levels; i++) { y += 1.15 + d * 0.35; const a = i * 1.7; const x = Math.cos(a) * R, zz = cz + Math.sin(a) * R; api.plat(x, y, zz, 2, 2, api.pal[i % 4]); api.heartSlot(x, y + 0.9, zz); }
-    const top = y + 1.1; api.plat(0, top, cz, 2.4, 2.4, api.pal[3]);
-    api.hiddenSlot(0, top, cz); api.heartSlot(0, top + 0.9, cz - 0.6);
-    for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) api.tube([dx * 1.1, 0, cz + dz * 1.1], [dx * 1.1, top - 0.4, cz + dz * 1.1], 0.05, api.neon(api.pal[3], 1.6));
-    if (d > 0.3) api.wisp(r(-4, 4), 1, cz, 2.5, 1.0);
-    return z - len;
-  },
-  ledges(api, z) { // tall walls: double-jump or grab the ledge
-    const { r, d } = api; const n = 2 + Math.round(d * 2); let zz = z; api.floor(-7, 7, z, z - n * 7 - 2);
-    for (let i = 0; i < n; i++) { zz -= 6; const h = 2.4 + d * 1.6 + r(0, 0.5); api.box(0, 0, zz, 14, h, 1.6); api.trim(0, h, zz, 14, 1.6, api.pal[i % 4]); api.heartSlot(r(-5, 5), h + 0.9, zz); }
-    api.hiddenSlot(r(-6, 6), 0, zz - 1.6);
-    return zz - 3;
-  },
-  bars(api, z) { // monkey bars across a pit
-    const { r, d } = api; const len = 7 + d * 7; const y = 2.4 + d; const x = r(-3, 3);
-    api.floor(-5, 5, z, z - 3); api.plat(x, y - 2.0, z - 4, 3, 3, api.pal[0]);
-    const z0 = z - 5.6, z1 = z0 - len; api.bar([x, y + 0.2, z0], [x, y + 0.2, z1]);
-    for (let t = 0; t < len; t += 3.5) api.heartSlot(x, y - 1.2, z0 - t - 1);
-    api.plat(x, y - 2.0, z1 - 1.6, 3, 3, api.pal[1]);
-    api.hazard(-10, 10, z - 3, z1 - 3.2); if (d > 0.35) api.wisp(x, 0.9, (z0 + z1) / 2, 1.0, 1.6);
-    api.floor(-5, 5, z1 - 3.2, z1 - 6);
-    return z1 - 6;
-  },
-  movers(api, z) {
-    const { r, d } = api; const n = 3 + Math.round(d * 2); api.floor(-5, 5, z, z - 3); let zz = z - 3; const s0 = zz;
-    for (let i = 0; i < n; i++) { zz -= 4.4; const ax = api.rng() < 0.65 ? 'x' : 'y'; const y = 1.4 + i * 0.4 + d; api.mover(ax === 'x' ? 0 : r(-2, 2), y, zz, ax, ax === 'x' ? 2.5 + d * 2 : 1.0, 0.8 + d * 0.9, api.pal[i % 4], Math.max(1.8, 2.6 - d * 0.6)); api.heartSlot(0, y + 1.2, zz); }
-    zz -= 4; api.hazard(-10, 10, s0, zz); api.floor(-5, 5, zz, zz - 3);
-    return zz - 3;
-  },
-  arena(api, z) { // mob arena: gate opens when every wisp is gone
-    const { r, d } = api; const len = 22; api.floor(-9, 9, z, z - len);
-    const id = api.L.gates.length; const n = 3 + Math.round(d * 5);
-    for (let i = 0; i < n; i++) api.wisp(r(-6, 6), r(0.9, 1.6), z - r(4, len - 5), r(0.5, 2.5), r(0.7, 1.6), id);
-    api.plat(-6, 1.2, z - len / 2, 2, 2, api.pal[2]); api.plat(6, 1.2, z - len / 2, 2, 2, api.pal[2]);
-    api.heartSlot(-6, 2.1, z - len / 2); api.heartSlot(6, 2.1, z - len / 2);
-    if (d > 0.45) api.pack(0, 0.8, z - len / 2);
-    const g = api.gate(0, z - len, 18, 'arena', n, id); g.label = api.sign('CLEAR THE WISPS', '#ff3a5a', 0, 4.8, z - len + 0.3, 6);
-    return z - len - 1;
-  },
-  switches(api, z) { // press every switch to open the gate
-    const { r, d } = api; const len = 22; api.floor(-9, 9, z, z - len); const id = api.L.gates.length; const n = 2 + (d > 0.55 ? 1 : 0);
-    const spots = [[-6, -6], [6, -12], [-5, -17], [5, -5]];
-    for (let i = 0; i < n; i++) { const [x, dz] = spots[i]; const h = 1.2 + i * 1.1 + d * 1.5; api.plat(x, h, z + dz, 2.4, 2.4, api.pal[2]); api.sw(x, h, z + dz, id); api.heartSlot(x, h + 1.2, z + dz); api.plat(x * 0.55, h * 0.5, z + dz + 1.5, 1.6, 1.6, api.pal[1]); }
-    const g = api.gate(0, z - len, 18, 'switch', n, id); g.label = api.sign(`PRESS ${n} SWITCHES`, '#9a4dff', 0, 4.8, z - len + 0.3, 6);
-    if (d > 0.4) api.wisp(0, 1.0, z - len / 2, 3, 1.0);
-    return z - len - 1;
-  },
-  keydoor(api, z) { // key sits up high or behind bars
-    const { r, d } = api; const len = 24; api.floor(-9, 9, z, z - len); const id = api.L.gates.length;
-    const side = api.rng() < 0.5 ? -1 : 1; let y = 0;
-    for (let i = 0; i < 3; i++) { y += 1.3 + d * 0.4; api.plat(side * (3 + i * 1.6), y, z - 6 - i * 3, 2, 2, api.pal[i % 4]); api.heartSlot(side * (3 + i * 1.6), y + 0.9, z - 6 - i * 3); }
-    api.plat(side * 7.5, y + 0.6, z - 16, 2.4, 2.4, 0xffd23a); api.key(side * 7.5, y + 0.6, z - 16);
-    api.hiddenSlot(-side * 7.5, 0, z - 10);
-    const g = api.gate(0, z - len, 18, 'key', 1, id); g.label = api.sign('FIND THE KEY', '#ffd23a', 0, 4.8, z - len + 0.3, 6);
-    return z - len - 1;
-  },
-  slide(api, z) {
-    const { r } = api; const len = 18; api.floor(-6, 6, z, z - len);
-    const x = r(-3, 3); const h = 3 + api.d * 1.5;
-    for (let i = 0; i < 3; i++) api.plat(x - 2.2, 1 + i * (h / 3), z - 2 - i * 1.4, 1.5, 1.4, api.pal[i % 4]);
-    api.plat(x, h, z - 5, 2.2, 2.2, api.pal[3]); api.ramp(x, z - 6.1, z - 6.1 - h * 2.3, h, 0.05, api.pal[0]);
-    api.heartSlot(x, h + 0.9, z - 5); api.heartSlot(x, h * 0.5 + 0.9, z - 6.1 - h * 1.15);
-    return z - len;
-  },
-  // ---- adventure chunks (ground-based exploring: Tomb Raider meets Final Fantasy). Mostly walking, a ramp or a low ledge
-  // now and then, ruins to walk around, side alcoves with chests (L.pockets), and open floor for mobs.
-  trail(api, z) { // open land: a winding stone path between broken pillars and rubble, a ramp up to a lookout ledge
-    const { r, d, rng, pal } = api; const len = 24; api.floor(-10, 10, z, z - len);
+  trail(api, z) { // a winding stone path between broken pillars and rubble, a ramp up to a lookout ledge with a hidden item
+    const { r, d, rng, pal } = api; const len = 24; api.ground(z, z - len);
     const stone = ruinMat(api); let px = 0;
     for (let t = 2; t < len - 1; t += 1.6) { px = Math.max(-4, Math.min(4, px + r(-1.2, 1.2))); const st = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.6, 0.06, 8), stone); st.position.set(px, 0.03, z - t); st.receiveShadow = true; api.L.root.add(st); if (t % 4.8 < 1.6) api.heartSlot(px, 1, z - t); }
     for (let i = 0; i < 4; i++) { const sx = (i % 2 ? 1 : -1), x = sx * r(5.5, 8.5), zz = z - 3 - i * 5.5 - r(0, 2); const h = r(1.2, 3.4); api.box(x, 0, zz, 0.9, h, 0.9, stone); if (rng() < 0.5) { const top = new THREE.Mesh(UNIT, stone); top.scale.set(0.8, 0.5, 0.8); top.position.set(x + sx * 0.9, 0.25, zz + 0.6); top.rotation.y = r(0, 3); api.L.root.add(top); } }
@@ -658,12 +613,13 @@ const CHUNKS = {
     const s = rng() < 0.5 ? -1 : 1, lz = z - len / 2 - 2, lh = 1.4 + d * 0.6;
     api.box(s * 7.5, 0, lz - 2, 3.4, lh, 3.4, stone); api.trim(s * 7.5, lh, lz - 2, 3.4, 3.4, pal[3]);
     api.ramp(s * 7.5, lz + 2.6, lz - 0.3, 0.02, lh, pal[0]);
+    api.L.lookouts.push({ x0: s * 7.5 - 1.7, x1: s * 7.5 + 1.7, z0: lz - 3.7, z1: lz - 0.3, top: lh, foot: [s * 7.5, lz + 3.2] });
     api.heartSlot(s * 7.5, lh + 0.9, lz - 2); api.hiddenSlot(s * 7.5, lh, lz - 2.6);
     if (d > 0.3 && rng() < 0.6) api.wisp(r(-4, 4), 1.1, z - len * 0.7, 2, 1.0);
     return z - len;
   },
   ruins(api, z) { // a ruined courtyard: an archway over the path and two walled alcoves (one holds a chest)
-    const { r, d, rng, pal } = api; const len = 26; api.floor(-11, 11, z, z - len);
+    const { r, d, rng } = api; const len = 26; api.ground(z, z - len);
     const stone = ruinMat(api); const cz = z - len / 2;
     for (const sx of [-1.8, 1.8]) api.box(sx, 0, cz, 0.9, 3.6, 0.9, stone);
     const lintel = new THREE.Mesh(UNIT, stone); lintel.scale.set(4.6, 0.6, 1.0); lintel.position.set(0, 3.9, cz); lintel.castShadow = true; api.L.root.add(lintel);
@@ -677,21 +633,25 @@ const CHUNKS = {
     if (d > 0.45) api.pack(r(-3, 3), 0.8, z - len + 4);
     return z - len;
   },
-  bridge(api, z) { // a river (or a gap) crossed on a wide walkable bridge with rails
-    const { r, d, pal } = api; const span = 9 + d * 5; api.floor(-8, 8, z, z - 3);
-    const z0 = z - 3, z1 = z0 - span; const bw = 3.2, top = 0.4, cz = (z0 + z1) / 2;
-    api.hazard(-10, 10, z0, z1);
-    const wood = new THREE.MeshStandardMaterial({ color: 0x8a5a3a, roughness: 0.85, map: null });
-    api.box(0, top - 0.3, cz, bw, 0.3, span + 0.4, wood);
-    api.ramp(0, z0 + 1.6, z0 + 0.1, 0.01, top, pal[0]); api.ramp(0, z1 - 1.6, z1 - 0.1, 0.01, top, pal[0]);
-    for (const sx of [-1, 1]) { api.tube([sx * bw / 2, top + 0.9, z0], [sx * bw / 2, top + 0.9, z1], 0.05, wood); for (let t = 0; t <= span; t += 2.2) api.tube([sx * bw / 2, top, z0 - t], [sx * bw / 2, top + 0.9, z0 - t], 0.05, wood); }
-    for (let t = 1.5; t < span; t += 3) api.heartSlot(0, top + 1, z0 - t);
-    if (d > 0.35) api.wisp(r(-1, 1), top + 1.2, cz, 1.2, 1.2);
-    api.floor(-8, 8, z1, z1 - 4);
+  bridge(api, z) { // a river / lava fissure / data stream crossed on wide walkable bridges with rails (no jumping)
+    const { r, d, rng, pal } = api; const CW = api.CW; const span = 8 + d * 5; api.ground(z, z - 3);
+    const z0 = z - 3, z1 = z0 - span; const cz = (z0 + z1) / 2;
+    api.hazard(-CW, CW, z0, z1);
+    const wood = api.theme.ground === 'void' ? api.neon(pal[2], 0.5) : new THREE.MeshStandardMaterial({ color: 0x8a5a3a, roughness: 0.85 });
+    const spots = [0]; if (rng() < 0.45 + d * 0.3) spots.push((rng() < 0.5 ? -1 : 1) * r(6.5, 8.5)); // sometimes a second crossing to the side
+    for (const bx of spots) { const bw = bx === 0 ? 3.6 : 2.4;
+      api.box(bx, 0, cz, bw, 0.28, span + 0.6, wood); // deck top 0.28: a plain step up, no jump
+      for (const sx of [-1, 1]) { const x = bx + sx * bw / 2; api.tube([x, 1.15, z0], [x, 1.15, z1], 0.05, wood); for (let t = 0; t <= span; t += 2.2) api.tube([x, 0.28, z0 - t], [x, 1.15, z0 - t], 0.05, wood);
+        api.L.colliders.push({ min: new THREE.Vector3(x - 0.08, 0, z1 - 0.3), max: new THREE.Vector3(x + 0.08, 3, z0 + 0.3), rail: true }); }
+      for (let t = 1.5; t < span; t += 3) api.heartSlot(bx, 1.1, z0 - t);
+    }
+    if (api.theme.ground === 'void') for (const zz of [z0, z1]) api.edgeRail(-CW, CW, zz, spots.map(b => [b - (b === 0 ? 1.8 : 1.2), b + (b === 0 ? 1.8 : 1.2)]));
+    if (d > 0.35) api.wisp(r(-1, 1), 1.3, cz, 1.2, 1.2);
+    api.ground(z1, z1 - 4);
     return z1 - 4;
   },
   cave(api, z) { // a canyon / cave passage: close walls, boulders, a side niche with a chest
-    const { r, d, rng } = api; const len = 22; api.floor(-10, 10, z, z - len);
+    const { r, d, rng } = api; const len = 22; api.ground(z, z - len);
     const stone = ruinMat(api, 0.75); const s = rng() < 0.5 ? -1 : 1; const nz = z - len / 2;
     for (const sd of [-1, 1]) {
       // walls stop 3 m short of each end so the space behind them is never sealed off (cat items and chests can land there)
@@ -705,61 +665,244 @@ const CHUNKS = {
     if (d > 0.25) api.wisp(0, 1.2, z - len * 0.65, 1.2, 1.1);
     return z - len;
   },
-  rest(api, z) { const len = 10; api.floor(-6, 6, z, z - len); api.checkpoint(-3.5, z - 4); api.pack(3, 0.8, z - 5); api.heartSlot(0, 1, z - 6); api.hiddenSlot(api.pick([-1, 1]) * 9.5, 0, z - 6); return z - len; },
+  fork(api, z) { // a hub: a long ridge splits the way into two branches with different things in them, then they meet again
+    const { r, d, rng, pal } = api; const len = 36; api.ground(z, z - len);
+    const stone = ruinMat(api, 0.85); const za = z - 6, zb = z - 30;
+    api.box(0, 0, (za + zb) / 2, 5, 3.4, za - zb, stone); api.trim(0, 3.4, (za + zb) / 2, 5, za - zb, pal[2]);
+    api.obelisk(0, (za + zb) / 2, pal[api.n % pal.length], 3.4);
+    const kinds = ['camp', 'vault', 'cache']; const a = kinds[Math.floor(rng() * 3)]; let b = kinds[Math.floor(rng() * 3)]; if (b === a) b = kinds[(kinds.indexOf(a) + 1) % 3];
+    [[-1, a], [1, b]].forEach(([s, k]) => {
+      const bx = s * 7.6, mz = (za + zb) / 2;
+      if (k === 'camp') { campProps(api, bx, mz, 3.2); api.camp(bx, mz, 3.4, 2 + Math.round(d * 2)); api.heartSlot(bx, 1, mz + 5); }
+      else if (k === 'vault') { // a small walled vault at the far end of the branch: a lever on the ridge opens it, a chest waits inside
+        const vz = zb + 1, x0 = s * 7.2, x1 = s * (api.CW - 0.5); const cx = (x0 + x1) / 2, w = Math.abs(x1 - x0);
+        api.box(cx, 0, vz - 4, w, 3, 0.5, stone); api.box(x0, 0, vz - 2, 0.5, 3, 4, stone);
+        const id = api.L.gates.length; api.lever(s * 2.9, mz, id, 'side'); const gg = api.gate(cx, vz, w, 'switch', 1, id); gg.small = true;
+        api.L.pockets.push({ x: cx, y: 0, z: vz - 2, s, vault: true }); api.heartSlot(cx, 1, vz + 2);
+      } else { // a quiet cache: a ring of stones with hearts and a hidden thing
+        for (let i = 0; i < 6; i++) { const an = i / 6 * Math.PI * 2; rock(api, bx + Math.cos(an) * 3, mz + Math.sin(an) * 3, 0.5, stone, true); }
+        api.heartSlot(bx, 1, mz); api.heartSlot(bx, 1, mz - 1.5); api.hiddenSlot(bx + s * 1, 0, mz + 1); api.L.memorySpots.push({ x: bx, z: mz + 1.2 });
+      }
+      for (let t = 2; t < 22; t += 7) api.heartSlot(bx, 1, za - t);
+    });
+    api.npcSpot(r(-4, 4), zb - 3, 0);
+    return z - len;
+  },
+  plaza(api, z) { // a little town square: a fountain to walk round, stalls, houses along the edges (one you can walk into)
+    const { r, d, rng, pal } = api; const CW = api.CW; const len = 32; api.ground(z, z - len);
+    const cz = z - len / 2; const stone = ruinMat(api); const wall = api.wallMat(6);
+    const tiles = new THREE.Mesh(new THREE.CircleGeometry(9, 40), new THREE.MeshStandardMaterial({ color: new THREE.Color(api.theme.groundTint).lerp(new THREE.Color(0xd8c8b0), 0.4), roughness: 0.9 })); tiles.rotation.x = -Math.PI / 2; tiles.position.set(0, 0.012, cz); api.L.root.add(tiles);
+    // fountain
+    const f = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.3, 0.7, 24), stone); f.position.set(0, 0.35, cz); api.L.root.add(f);
+    const w = new THREE.Mesh(new THREE.CircleGeometry(1.9, 24), api.neon(pal[1], 0.9)); w.rotation.x = -Math.PI / 2; w.position.set(0, 0.68, cz); api.L.root.add(w);
+    const sp = new THREE.Mesh(CYL, stone); sp.scale.set(0.3, 2.2, 0.3); sp.position.set(0, 1.1, cz); api.L.root.add(sp);
+    api.L.colliders.push({ min: new THREE.Vector3(-2.1, 0, cz - 2.1), max: new THREE.Vector3(2.1, 0.7, cz + 2.1), mesh: f });
+    api.L.anims.push(t => { w.material.emissiveIntensity = 0.7 + Math.sin(t * 2) * 0.2; });
+    // houses: one per side, the doorway faces the square; one of them holds a chest
+    const inside = rng() < 0.5 ? -1 : 1;
+    for (const s of [-1, 1]) { const hz = cz + s * 6; const x0 = s * 7, x1 = s * (CW - 0.5); const cx = (x0 + x1) / 2, hw = Math.abs(x1 - x0), hd = 6;
+      api.box(cx, 0, hz - hd / 2, hw, 3.2, 0.4, wall); api.box(cx, 0, hz + hd / 2, hw, 3.2, 0.4, wall); // back & front
+      api.box(x0, 0, hz - 1.6, 0.4, 3.2, hd - 3.2 + 0.4, wall); api.box(x0, 0, hz + 2.6, 0.4, 3.2, 0.8, wall); // doorway gap on the square side
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(hw * 0.78, 1.6, 4), new THREE.MeshStandardMaterial({ color: pal[0], roughness: 0.8, emissive: pal[0], emissiveIntensity: 0.15 })); roof.position.set(cx, 4.0, hz); roof.rotation.y = Math.PI / 4; roof.scale.z = hd / hw; api.L.root.add(roof);
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), api.neon(0xffd27a, 2.5)); lamp.position.set(x0 - s * 0.3, 2.6, hz + 1.6); api.L.root.add(lamp);
+      if (s === inside) { api.L.pockets.push({ x: cx + s * 0.6, y: 0, z: hz - 1, s, inside: true }); api.heartSlot(cx, 1, hz + 1); }
+      else api.hiddenSlot(cx, 0, hz);
+    }
+    // market stalls (solid counters, cloth canopies)
+    for (const s of [-1, 1]) { const sx = s * 4.6, sz = cz - s * 8; api.box(sx, 0, sz, 2.4, 0.9, 1, stone);
+      const cl = new THREE.Mesh(UNIT, api.neon(pal[(s + 3) % 4], 0.5)); cl.scale.set(2.8, 0.08, 1.6); cl.position.set(sx, 2.3, sz); cl.rotation.x = 0.15; api.L.root.add(cl); api.tube([sx - 1.3, 0, sz], [sx - 1.3, 2.3, sz], 0.05, stone); api.tube([sx + 1.3, 0, sz], [sx + 1.3, 2.3, sz], 0.05, stone); }
+    for (let k = 0; k < 6; k++) { const an = k / 6 * Math.PI * 2 + 0.3; api.heartSlot(Math.cos(an) * 4.2, 1, cz + Math.sin(an) * 4.2); }
+    api.npcSpot(r(-1.5, 1.5), cz + 3.4, 0);
+    if (d > 0.3 && rng() < 0.5) api.wisp(0, 1.4, cz - 6, 3, 0.9);
+    return z - len;
+  },
+  camp(api, z) { // a mob camp in a clearing. Half the time the way on is barred until the camp is beaten
+    const { r, d, rng } = api; const len = 26; api.ground(z, z - len - 1); const cz = z - len / 2;
+    const cx = r(-3, 3); campProps(api, cx, cz, 4.4); const id = api.camp(cx, cz, 4.6, 3 + Math.round(d * 3));
+    api.heartSlot(cx - 5, 1, cz + 6); api.heartSlot(cx + 5, 1, cz + 6); api.heartSlot(cx, 1, cz - 6);
+    api.L.pockets.push({ x: cx + 1.6, y: 0, z: cz - 1.2, s: 1, camp: true });
+    if (rng() < 0.5) { const g = api.gate(0, z - len, api.CW * 2, 'camp', 1, id); g.campId = id; g.label = api.sign('DEFEAT THE CAMP', '#ff3a5a', 0, 4.8, z - len + 0.3, 6); return z - len - 1; }
+    return z - len - 1;
+  },
+  plates(api, z) { // pressure-plate puzzle: stand on every plate (one hides in a walled nook) to open the gate
+    const { r, d, rng } = api; const len = 24; api.ground(z, z - len - 1); const id = api.L.gates.length; const stone = ruinMat(api);
+    const n = 2 + (d > 0.5 ? 1 : 0); const side = rng() < 0.5 ? -1 : 1;
+    const spots = [[side * 8.5, -6], [-side * 6, -12], [0, -18]];
+    for (let i = 0; i < n; i++) { const [x, dz] = spots[i]; api.plate(x, z + dz, id); api.heartSlot(x, 1.3, z + dz); }
+    // the nook around the first plate: three low walls, open toward the middle
+    const [nx, nz] = spots[0]; api.box(nx + side * 1.9, 0, z + nz, 0.5, 2.2, 4, stone); api.box(nx, 0, z + nz - 2, 4, 2.2, 0.5, stone); api.box(nx, 0, z + nz + 2, 4, 2.2, 0.5, stone);
+    const g = api.gate(0, z - len, api.CW * 2, 'switch', n, id); g.label = api.sign(`STAND ON ${n} PLATES`, '#9a4dff', 0, 4.8, z - len + 0.3, 6);
+    if (d > 0.4) api.wisp(0, 1.0, z - len / 2, 3, 1.0);
+    return z - len - 1;
+  },
+  levers(api, z) { // two levers, one tucked behind a ruined wall, open the gate
+    const { r, d, rng } = api; const len = 24; api.ground(z, z - len - 1); const id = api.L.gates.length; const stone = ruinMat(api);
+    const s = rng() < 0.5 ? -1 : 1;
+    api.box(s * 6, 0, z - 9, 6, 3, 0.6, stone); api.box(s * 3.2, 0, z - 11, 0.6, 3, 4.6, stone); // a ruined wall hides lever one
+    api.lever(s * 7, z - 11.5, id); api.lever(-s * 8, z - 17, id);
+    api.heartSlot(s * 7, 1, z - 13); api.heartSlot(-s * 6, 1, z - 15); api.hiddenSlot(s * 9.5, 0, z - 6);
+    const g = api.gate(0, z - len, api.CW * 2, 'switch', 2, id); g.label = api.sign('PULL BOTH LEVERS', '#9a4dff', 0, 4.8, z - len + 0.3, 6);
+    if (d > 0.45) api.wisp(0, 1.2, z - 6, 2.5, 1.1);
+    return z - len - 1;
+  },
+  statues(api, z) { // rotate the statues so every one faces the door
+    const { r, d, rng } = api; const len = 26; api.ground(z, z - len - 1); const id = api.L.gates.length;
+    const n = 3; for (let i = 0; i < n; i++) { const x = (i - 1) * 6, zz = z - 10 - (i % 2) * 3; api.statue(x, zz, id, 1 + Math.floor(rng() * 3)); api.heartSlot(x, 1, zz + 2.4); }
+    const g = api.gate(0, z - len, api.CW * 2, 'switch', n, id); g.label = api.sign('TURN EVERY STATUE TO FACE THE DOOR', '#ffd23a', 0, 4.8, z - len + 0.3, 8);
+    api.hiddenSlot(api.pick([-1, 1]) * 10, 0, z - 4);
+    return z - len - 1;
+  },
+  keydoor(api, z) { // the key sits in a little walled garden off to one side; the gold gate waits at the end
+    const { r, d, rng } = api; const len = 26; api.ground(z, z - len - 1); const id = api.L.gates.length; const stone = ruinMat(api);
+    const s = rng() < 0.5 ? -1 : 1; const kx = s * 8.5, kz = z - 13;
+    api.box(s * 5.6, 0, kz + 1.5, 0.5, 2.6, 4, stone); api.box(kx, 0, kz - 3, 6.5, 2.6, 0.5, stone); api.box(kx, 0, kz + 3.5, 6.5, 2.6, 0.5, stone);
+    api.key(kx, 0.2, kz - 1); api.heartSlot(kx, 1, kz + 1); api.hiddenSlot(-s * 9, 0, z - 8);
+    const g = api.gate(0, z - len, api.CW * 2, 'key', 1, id); g.label = api.sign('FIND THE KEY', '#ffd23a', 0, 4.8, z - len + 0.3, 6);
+    if (d > 0.4) api.wisp(-s * 4, 1.0, z - 16, 2, 1.1);
+    return z - len - 1;
+  },
+  arena(api, z) { // a ring of standing stones where Shadow Man's wisps gather: the gate opens when every wisp is gone
+    const { r, d } = api; const len = 22; api.ground(z, z - len - 1); const stone = ruinMat(api);
+    const id = api.L.gates.length; const n = 3 + Math.round(d * 4);
+    for (let i = 0; i < n; i++) api.wisp(r(-6, 6), r(0.9, 1.4), z - r(4, len - 5), r(0.5, 2.5), r(0.7, 1.6), id);
+    for (let i = 0; i < 8; i++) { const an = i / 8 * Math.PI * 2; api.box(Math.cos(an) * 8, 0, z - len / 2 + Math.sin(an) * 7, 0.8, 2.4 + (i % 3) * 0.5, 0.8, stone); }
+    api.heartSlot(-5, 1, z - len / 2); api.heartSlot(5, 1, z - len / 2);
+    if (d > 0.45) api.pack(0, 0.8, z - len / 2);
+    const g = api.gate(0, z - len, api.CW * 2, 'arena', n, id); g.label = api.sign('CLEAR THE WISPS', '#ff3a5a', 0, 4.8, z - len + 0.3, 6);
+    return z - len - 1;
+  },
+  grove(api, z) { // a grove: trees on solid worlds, crystal spires on void worlds, a winding way through
+    const { r, d, rng, pal } = api; const len = 24; api.ground(z, z - len); const vo = api.theme.ground === 'void';
+    const trunk = new THREE.MeshStandardMaterial({ color: vo ? 0x1a1030 : 0x4a3020, roughness: 0.9, emissive: vo ? pal[2] : 0, emissiveIntensity: vo ? 0.4 : 0 });
+    const leaf = vo ? api.neon(pal[api.n % 4], 1.2) : new THREE.MeshStandardMaterial({ color: new THREE.Color(pal[1]).lerp(new THREE.Color(0x3a7a3a), 0.65), roughness: 0.85, flatShading: true });
+    for (let i = 0; i < 12; i++) { const x = (i % 2 ? 1 : -1) * r(2.2, 10.5), zz = z - 1.5 - i * 1.9 - r(0, 1);
+      api.box(x, 0, zz, 0.6, vo ? 2.8 : 2.4, 0.6, trunk);
+      const top = new THREE.Mesh(vo ? new THREE.OctahedronGeometry(0.9, 0) : new THREE.IcosahedronGeometry(1.5, 0), leaf); top.position.set(x, vo ? 3.4 : 3.2, zz); top.scale.y = vo ? 1.8 : 1; top.castShadow = true; api.L.root.add(top); }
+    for (let t = 3; t < len; t += 6) api.heartSlot(r(-1.5, 1.5), 1, z - t);
+    api.hiddenSlot(api.pick([-1, 1]) * r(5, 9), 0, z - len / 2); api.L.memorySpots.push({ x: r(-1, 1), z: z - len / 2 });
+    if (d > 0.3) api.wisp(r(-3, 3), 1.1, z - len * 0.6, 2, 1);
+    return z - len;
+  },
+  pools(api, z) { // hazard pools (toxic paint, tar, lava, live puddles…) scattered over open ground: walk around them
+    const { r, d, rng } = api; const len = 24; api.ground(z, z - len);
+    const n = 3 + Math.round(d); const lane = api.pick([-1, 0, 1]) * 5; // one lane always stays clear
+    for (let i = 0; i < n; i++) { const w = r(2.5, 5), dd = r(2.5, 4.5); let x = r(-8, 8); if (Math.abs(x - lane) < w / 2 + 1.6) x = lane + (x < lane ? -1 : 1) * (w / 2 + 1.8); x = Math.max(-api.CW + w / 2 + 0.6, Math.min(api.CW - w / 2 - 0.6, x)); const zz = z - 3 - i * (len - 6) / n;
+      api.hazard(x - w / 2, x + w / 2, zz, zz - dd); }
+    for (let t = 3; t < len; t += 5) api.heartSlot(lane, 1, z - t);
+    return z - len;
+  },
+  hall(api, z) { // a pillared hall (an interior): close walls with niches, arches overhead, a chest in one niche
+    const { r, d, rng, pal } = api; const len = 26; api.ground(z, z - len); const stone = ruinMat(api, 0.9); const HW = 6.5;
+    const ns = rng() < 0.5 ? -1 : 1; const nz = z - len / 2;
+    for (const s of [-1, 1]) {
+      if (s === ns) { api.box(s * HW, 0, (z + nz + 2) / 2, 0.8, 4.6, Math.abs(z - (nz + 2)), stone); api.box(s * HW, 0, (nz - 2 + z - len) / 2, 0.8, 4.6, Math.abs(nz - 2 - (z - len)), stone);
+        api.box(s * (HW + 4), 0, nz, 0.8, 4, 4.4, stone); api.box(s * (HW + 2), 0, nz + 2.2, 4, 4, 0.6, stone); api.box(s * (HW + 2), 0, nz - 2.2, 4, 4, 0.6, stone); api.L.pockets.push({ x: s * (HW + 2.2), y: 0, z: nz, s }); }
+      else api.box(s * HW, 0, z - len / 2, 0.8, 4.6, len, stone);
+      for (let t = 3; t < len; t += 5) { api.box(s * (HW - 1), 0, z - t, 0.7, 4.4, 0.7, stone); }
+    }
+    for (let t = 5; t < len; t += 5) { const a = new THREE.Mesh(UNIT, stone); a.scale.set(HW * 2, 0.4, 0.6); a.position.set(0, 4.6, z - t); api.L.root.add(a); const l = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), api.neon(pal[t % 4], 2.4)); l.position.set(0, 4.2, z - t); api.L.root.add(l); }
+    for (let t = 2; t < len; t += 4) api.heartSlot(r(-2, 2), 1, z - t);
+    api.hiddenSlot(-ns * 4.4, 0, z - 4);
+    if (d > 0.35) api.wisp(0, 1.1, z - len * 0.7, 1.5, 1.2);
+    return z - len;
+  },
+  approach(api, z) { // the last hub: three lanes split by two ruined walls, all converging on the court before the portal / boss
+    const { r, d, rng } = api; const len = 30; api.ground(z, z - len); const stone = ruinMat(api);
+    for (const s of [-1, 1]) { api.box(s * 4, 0, z - 14, 1.2, 3.2, 20, stone); api.box(s * 4, 3.2, z - 14, 1.4, 0.3, 20.4, stone, false); }
+    const lanes = ['hearts', 'wisps', 'camp'].sort(() => rng() - 0.5);
+    [-8, 0, 8].forEach((lx, i) => { const k = lanes[i];
+      if (k === 'hearts') { for (let t = 0; t < 4; t++) api.heartSlot(lx, 1, z - 6 - t * 4); api.L.pockets.push({ x: lx, y: 0, z: z - 21, s: Math.sign(lx) || 1 }); }
+      else if (k === 'wisps') { if (d > 0.15) api.wisp(lx, 1.1, z - 14, 1.2, 1.1); api.heartSlot(lx, 1, z - 10); api.heartSlot(lx, 1, z - 18); }
+      else { const id = api.camp(lx, z - 14, 2.6, 1 + Math.round(d * 2)); campProps(api, lx, z - 14, 2.2, true); api.heartSlot(lx, 1, z - 8); }
+    });
+    api.npcSpot(r(-6, 6), z - 27, 0);
+    return z - len;
+  },
+  rest(api, z) { const len = 10; api.ground(z, z - len); api.checkpoint(-3.5, z - 4); api.pack(3, 0.8, z - 5); api.heartSlot(0, 1, z - 6); api.hiddenSlot(api.pick([-1, 1]) * 9.5, 0, z - 6); return z - len; },
 };
+// chunk types that close the way with a gate (a level never gets more than two in a row of the pool)
+const GATED = new Set(['plates', 'levers', 'statues', 'keydoor', 'arena']);
+export const CHUNK_TYPES = Object.keys(CHUNKS);
 
 // weathered stone for the adventure chunks, tinted toward the world's ground colour
 const _ruinMats = {};
 function ruinMat(api, k = 1) { const key = api.theme.name + k; if (_ruinMats[key]) return _ruinMats[key]; const c = new THREE.Color(api.theme.groundTint).lerp(new THREE.Color(0x9a9088), 0.6).multiplyScalar(k);
   return (_ruinMats[key] = new THREE.MeshStandardMaterial({ color: c, roughness: 0.95, metalness: 0.05, flatShading: true })); }
+// a boulder you walk around (solid box collider, rough rock look); small ones can be decor only
+function rock(api, x, z, s, mat, decorOnly = false) {
+  const m = new THREE.Mesh(new THREE.DodecahedronGeometry(0.8, 0), mat); m.position.set(x, 0.45 * s, z); m.scale.set(s * 1.2, s * 0.8, s); m.rotation.y = api.r(0, 3); m.castShadow = m.receiveShadow = true; api.L.root.add(m);
+  if (!decorOnly) api.L.colliders.push({ min: new THREE.Vector3(x - s * 0.85, 0, z - s * 0.7), max: new THREE.Vector3(x + s * 0.85, s * 1.1, z + s * 0.7), mesh: m });
+}
+// grass / crystal tufts: cheap scattered cones, no colliders
+function tufts(api, z0, z1, c) {
+  const vo = api.theme.ground === 'void'; const mat = vo ? api.neon(c, 0.9) : new THREE.MeshStandardMaterial({ color: new THREE.Color(c).lerp(new THREE.Color(0x4a8a3a), 0.6), roughness: 1 });
+  const n = Math.round(Math.abs(z1 - z0) / 2); for (let i = 0; i < n; i++) { const t = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.5, 4), mat); t.position.set(api.r(-10, 10), 0.25, z0 - api.r(0, Math.abs(z1 - z0))); api.L.root.add(t); }
+}
+// mob camp set dressing: tents, a campfire, crates (tents are solid)
+function campProps(api, x, z, R, small = false) {
+  const { pal } = api; const cloth = new THREE.MeshStandardMaterial({ color: 0x2a1030, roughness: 0.9, emissive: pal[0], emissiveIntensity: 0.12 });
+  const fire = new THREE.Mesh(new THREE.ConeGeometry(0.4, 0.9, 6), api.neon(0xff8a2a, 2.6)); fire.position.set(x, 0.45, z); api.L.root.add(fire);
+  const logs = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.8, 0.15, 8), new THREE.MeshStandardMaterial({ color: 0x3a2214 })); logs.position.set(x, 0.08, z); api.L.root.add(logs);
+  api.L.anims.push(t => { fire.scale.y = 0.8 + Math.sin(t * 11 + x) * 0.2; });
+  const n = small ? 1 : 3; for (let i = 0; i < n; i++) { const an = i / n * Math.PI * 2 + 0.6; const tx = x + Math.cos(an) * R, tz = z + Math.sin(an) * R;
+    const tent = new THREE.Mesh(new THREE.ConeGeometry(1.3, 2, 4), cloth); tent.position.set(tx, 1, tz); tent.rotation.y = an; tent.castShadow = true; api.L.root.add(tent);
+    api.L.colliders.push({ min: new THREE.Vector3(tx - 0.9, 0, tz - 0.9), max: new THREE.Vector3(tx + 0.9, 2, tz + 0.9), mesh: tent }); }
+}
 
-// exploration pocket off a rest stop: a walled side room (solid worlds) or a floating side island (void worlds)
-// with a landmark; rpg.js puts treasure chests and mobs in L.pockets.
+// exploration pocket off a rest stop: a walled side room. On void worlds it is a crystal terrace joined to the walkway, railed all round.
+// A landmark obelisk stands in it; rpg.js puts a treasure chest (and often a guard) in L.pockets.
 function pocket(api, z0, z1, s) {
-  const { L, pal, rng } = api; const len = Math.abs(z1 - z0), cz = (z0 + z1) / 2; const c = pal[Math.floor(rng() * pal.length)];
-  const glow = api.neon(c, 2.2); let lx;
+  const { L, pal, rng } = api; const CW = api.CW; const len = Math.abs(z1 - z0), cz = (z0 + z1) / 2; const c = pal[Math.floor(rng() * pal.length)];
+  const lx = s * (CW + 8.2);
   if (api.theme.ground === 'void') {
-    api.plat(s * 4.5, 0, cz, 3, 1.6, c); api.plat(s * 9.5, 0, cz, 5, 6, pal[(pal.indexOf(c) + 1) % pal.length]); lx = s * 11.2; L.pockets.push({ x: s * 9, y: 0, z: cz - 1, s });
+    api.floor(Math.min(s * CW, s * (CW + 10)), Math.max(s * CW, s * (CW + 10)), z0, z1);
+    api.sideWalls(z0, z1, CW, -s); // rail on the far side of the walkway only
+    api.L.colliders.push({ min: new THREE.Vector3(Math.min(s * (CW + 10), s * (CW + 10.2)), 0, Math.min(z0, z1)), max: new THREE.Vector3(Math.max(s * (CW + 10), s * (CW + 10.2)), 3, Math.max(z0, z1)), rail: true });
+    api.edgeRail(Math.min(s * CW, s * (CW + 10)), Math.max(s * CW, s * (CW + 10)), z0, []); api.edgeRail(Math.min(s * CW, s * (CW + 10)), Math.max(s * CW, s * (CW + 10)), z1, []);
+    api.railVisual(s * (CW + 10), z0, z1);
   } else {
-    api.box(-s * 11, 0, cz, 1, 5, len, api.wallMat(len)); // the other side stays walled
-    api.box(s * 21, 0, cz, 1, 5, len, api.wallMat(len));
-    for (const zz of [z0, z1]) api.box(s * 16, 0, zz, 10, 5, 1, api.wallMat(10));
-    lx = s * 19.2; L.pockets.push({ x: s * 15.5, y: 0, z: cz, s });
-    api.heartSlot(s * 17, 1, cz + 2);
+    api.box(-s * CW, 0, cz, 1, 5, len, api.wallMat(len)); // the other side stays walled
+    api.box(s * (CW + 10), 0, cz, 1, 5, len, api.wallMat(len));
+    for (const zz of [z0, z1]) api.box(s * (CW + 5), 0, zz, 10, 5, 1, api.wallMat(10));
   }
-  // landmark: a glowing obelisk with a floating ring
-  const ob = api.box(lx, 0, cz, 0.9, 4.2 + rng() * 2, 0.9, glow, false); ob.rotation.y = Math.PI / 4;
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.07, 6, 28), glow); ring.position.set(lx, 6.2, cz); ring.userData.spin = 0.6 + rng(); L.root.add(ring); L.spinners.push(ring);
+  L.pockets.push({ x: s * (CW + 4.5), y: 0, z: cz, s }); api.heartSlot(s * (CW + 6), 1, cz + 2);
+  api.L.memorySpots.push({ x: s * (CW + 6.5), z: cz - 1.5 });
+  api.obelisk(lx, cz, c);
 }
 function generate(api, n) {
-  const { L, rng, d } = api; const boss = isBossLevel(n); const w = worldOf(n);
-  let z = 6; L.maxZ = 18;
-  api.floor(-7, 7, 18, 6); api.box(0, 0, 18, 24, 5, 1, api.theme.ground === 'void' ? undefined : api.wallMat(24)); // back wall
+  const { L, rng, d } = api; const boss = isBossLevel(n); const w = worldOf(n); const CW = api.CW; const vo = api.theme.ground === 'void';
+  let z = 6; L.maxZ = 18; L.chunks = [];
+  api.ground(18, 6); api.box(0, 0, 18, CW * 2 + 2, 5, 1, vo ? undefined : api.wallMat(24)); // back wall
+  api.sideWalls(18, 6, CW);
   api.sign(`${w + 1}-${levelInWorld(n)}`, '#29e0ff', 0, 3.4, 17.45, 4, Math.PI);
-  // weighted chunk pool by difficulty / world
-  // adventure first: mostly ground-based exploring (trail, ruins, bridge, cave, mob arenas); platform chains are rare spice
-  const pool = [['trail', 2.4], ['ruins', 1.8], ['bridge', 1.2], ['cave', api.theme.ground === 'void' ? 0.5 : 1.4], ['arena', 0.9 + d * 0.8], ['run', 0.6], ['switches', 0.25 + d * 0.4], ['keydoor', 0.25 + d * 0.4], ['slide', 0.35],
-    ['ledges', 0.2 + d * 0.2], ['steps', 0.18], ['zigzag', 0.12], ['tower', 0.15], ['bars', 0.15], ['movers', 0.1 + d * 0.1]];
-  const pickChunk = (prev) => { let tot = 0; const p = pool.filter(c => c[0] !== prev); p.forEach(c => tot += c[1]); let x = rng() * tot; for (const c of p) { x -= c[1]; if (x <= 0) return c[0]; } return p[0][0]; };
-  const count = boss ? 4 : 11 + Math.round(d * 5); // adventure chunks are longer, so a few fewer of them
+  // weighted chunk pool: every entry is ground-based exploring (see CHUNKS). Gated puzzle chunks are capped per level.
+  const pool = [['meadow', 1.3], ['trail', 1.6], ['ruins', 1.4], ['bridge', 1.0], ['cave', vo ? 0.4 : 1.1], ['fork', 1.2], ['plaza', 0.9], ['camp', 0.7 + d * 0.6],
+    ['plates', 0.5], ['levers', 0.5], ['statues', 0.45], ['keydoor', 0.45], ['arena', 0.5 + d * 0.5], ['grove', 1.0], ['pools', vo ? 0 : 0.6], ['hall', vo ? 0.3 : 0.7]];
+  let gated = 0;
+  const pickChunk = (prev) => { let tot = 0; const p = pool.filter(c => c[0] !== prev && c[1] > 0 && !(GATED.has(c[0]) && gated >= 2)); p.forEach(c => tot += c[1]); let x = rng() * tot; for (const c of p) { x -= c[1]; if (x <= 0) return c[0]; } return p[0][0]; };
+  const count = boss ? 4 : 9 + Math.round(d * 4);
   let prev = null; const start = z;
   for (let i = 0; i < count; i++) {
-    if (i > 0 && i % 4 === 0) { const zr = z; z = CHUNKS.rest(api, z); pocket(api, zr, z, (i / 4) % 2 ? 1 : -1); }
-    const c = i === 0 ? 'run' : pickChunk(prev); prev = c;
-    const z0 = z; z = CHUNKS[c](api, z); api.sideWalls(z0, z, 11);
+    if (i > 0 && i % 4 === 0) { const zr = z; z = CHUNKS.rest(api, z); L.chunks.push('rest'); pocket(api, zr, z, (i / 4) % 2 ? 1 : -1); }
+    // the first chunk is open land; the second is always a branching hub so every level opens up early
+    const c = i === 0 ? api.pick(['meadow', 'trail', 'grove']) : i === 1 && !boss ? 'fork' : pickChunk(prev); prev = c; if (GATED.has(c)) gated++;
+    L.chunks.push(c);
+    const z0 = z; z = CHUNKS[c](api, z); api.sideWalls(z0, z, CW);
   }
+  // every level ends in a hub whose lanes converge on the portal / boss arena
+  { const z0 = z; z = CHUNKS.approach(api, z); L.chunks.push('approach'); api.sideWalls(z0, z, CW); }
   api.decor(start + 10, z - 10);
   if (boss) {
-    api.floor(-6, 6, z, z - 6); api.checkpoint(-3, z - 2);
-    const R = 19; const cz = z - 6 - R - 1; api.floor(-4, 4, z - 6, cz + R);
+    api.ground(z, z - 6); api.sideWalls(z, z - 6, CW); api.checkpoint(-3, z - 2);
+    const R = 19; const cz = z - 6 - R - 1; api.ground(z - 6, cz + R, 4.5); if (vo) api.sideWalls(z - 6, cz + R, 4.5);
     api.arena(cz, R);
     L.checkpoints.push({ pos: new THREE.Vector3(0, 0, cz + R - 3), z: cz + R, lamp: null, active: false, arena: true });
     api.heartSlot(-10, 1, cz + 4); api.heartSlot(10, 1, cz + 4);
     L.minZ = cz - R - 4;
   } else {
-    api.floor(-6, 6, z, z - 12); api.exit(0, z - 8);
+    api.ground(z, z - 12); api.sideWalls(z, z - 12, CW); api.box(0, 0, z - 12.5, CW * 2 + 2, 5, 1, vo ? undefined : api.wallMat(24)); api.exit(0, z - 8);
     L.minZ = z - 14;
   }
-  // make sure there are enough hidden slots for the cat mission
-  let k = 0; while (L.hiddenSlots.length < 6 && k < 20) { const zz = start - rng() * (start - z); api.hiddenSlot((rng() < 0.5 ? -1 : 1) * (8 + rng() * 1.5), 0, zz); k++; }
+  // make sure there are enough hidden slots for the cat mission (always on open ground, never inside walls)
+  let k = 0; while (L.hiddenSlots.length < 6 && k < 20) { const zz = start - rng() * (start - z); api.hiddenSlot((rng() < 0.5 ? -1 : 1) * (2 + rng() * 2), 0, zz); k++; }
 }

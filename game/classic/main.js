@@ -4,14 +4,16 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { makeLilSynn, makeGirl, makeShadowMan, makeCat, makeBow, tryGLB, setLensTexture } from './characters.js?v=20261201u';
-import { buildLevel, makeSky, glowTexture, makeBrokenHeart } from './world.js?v=20261201u';
-import { houseVisibility } from './house.js?v=20261201u';
-import { Boss, BOSSES } from './boss.js?v=20261201u';
-import { THEMES, WORLD_THEMES, LEVELS_PER_WORLD, TOTAL_LEVELS, worldOf, levelInWorld, isBossLevel, themeFor, difficulty } from './themes.js?v=20261201u';
-import * as SAVE from './progress.js?v=20261201u';
-import { makeCutscenes } from './cutscene.js?v=20261201u';
-import { makeRPG, rpgDefaults } from './rpg.js?v=20261201u';
+import { makeLilSynn, makeGirl, makeShadowMan, makeCat, makeBow, tryGLB, setLensTexture } from './characters.js?v=20261202a';
+import { buildLevel, makeSky, glowTexture, makeBrokenHeart } from './world.js?v=20261202a';
+import { houseVisibility } from './house.js?v=20261202a';
+import { Boss, BOSSES } from './boss.js?v=20261202a';
+import { THEMES, WORLD_THEMES, LEVELS_PER_WORLD, TOTAL_LEVELS, worldOf, levelInWorld, isBossLevel, themeFor, difficulty } from './themes.js?v=20261202a';
+import * as SAVE from './progress.js?v=20261202a';
+import { makeCutscenes } from './cutscene.js?v=20261202a';
+import { makeRPG, rpgDefaults, switchCharacter, WEAPONS } from './rpg.js?v=20261202a';
+import { makeExplore } from './explore.js?v=20261202a';
+import { makeUI } from './ui.js?v=20261202a';
 
 const V3 = THREE.Vector3;
 const $ = (id) => document.getElementById(id);
@@ -62,17 +64,20 @@ let STORY = null;
 const assetsReady = Promise.all([
   ...[['sky', 'sky/sky_nebula_equirect_2048x1024.webp'], ['lens', 'textures/tex_galaxy_lens_512.webp'], ['asphalt', 'textures/tex_wet_asphalt_neon_1024.webp'], ['rubber', 'textures/tex_rubber_playground_1024.webp'], ['metal', 'textures/tex_painted_neon_metal_1024.webp'], ['brick', 'textures/tex_graffiti_brick_1024.webp'], ['wisp', 'sprites/sprite_static_wisp_512.png'], ['orb', 'sprites/sprite_shadow_orb_512.png']]
     .map(([k, p]) => loadTex(p).then(t => { if (t) TEX[k] = t; })),
-  fetch('/game/classic/story.json?v=20261201u').then(r => r.ok ? r.json() : null).then(j => { STORY = j; }).catch(() => {}),
+  fetch('/game/classic/story.json?v=20261202a').then(r => r.ok ? r.json() : null).then(j => { STORY = j; }).catch(() => {}),
 ]).then(() => { if (TEX.lens) setLensTexture(TEX.lens); $('loadMsg').textContent = ''; });
 const story = () => STORY || { worlds: Array.from({ length: 9 }, (_, i) => ({ name: THEMES[WORLD_THEMES[i]].name, lessons: ['…'], preBoss: '…', postBoss: '…', intro: '' })), reveal: ['TO BE CONTINUED…'], rewards: [], catMissions: { kittens: 'Find {n} lost kittens', notes: 'Collect {n} music notes', crowns: 'Find {n} hidden crowns' }, level1Encounter: { before: '…', after: '…' } };
 
 // ---------------- characters ----------------
-const lil = makeLilSynn(); scene.add(lil.root);
+// lilRig / girlRig are the two lead characters. `lil` is whoever the PLAYER controls and `girl` is the PARTNER (the one who
+// gets hurt, follows in training and waits at level 369). Normal story: lil = LIL SYNN, girl = the Girl. Girl mode swaps them.
+const lilRig = makeLilSynn(); scene.add(lilRig.root);
 const cat = makeCat(); scene.add(cat.root);
-const girl = makeGirl(); scene.add(girl.root);
+const girlRig = makeGirl(); scene.add(girlRig.root);
+let lil = lilRig, girl = girlRig;
 const shadow = makeShadowMan(); scene.add(shadow.root);
 const MODELS = BASE + 'models/';
-tryGLB(lil, MODELS + 'lil-synn.glb', 1.85); tryGLB(girl, MODELS + 'girl.glb', 1.7); tryGLB(shadow, MODELS + 'shadow-man.glb', 2.3); tryGLB(cat, MODELS + 'cat.glb', 0.7);
+tryGLB(lilRig, MODELS + 'lil-synn.glb', 1.85); tryGLB(girlRig, MODELS + 'girl.glb', 1.7); tryGLB(shadow, MODELS + 'shadow-man.glb', 2.3); tryGLB(cat, MODELS + 'cat.glb', 0.7);
 
 // ---------------- audio ----------------
 const AU = { muted: localStorage.getItem('lsbh_muted') === '1', el: null, ctx: null, cur: '' };
@@ -186,6 +191,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyE' && G.state === 'play') RPG.interact();
   if (e.code === 'Tab' && G.state === 'play') { e.preventDefault(); RPG.cycleLock(); }
   if (e.code === 'KeyI' && (G.state === 'play' || G.state === 'paused')) RPG.openCards();
+  if (e.code === 'KeyL' && (G.state === 'play' || G.state === 'paused')) EXP.toggleJournal();
   if (P.goto && /^(Key[WASD]|Arrow)/.test(e.code)) { P.goto = null; goMarker.visible = false; }
 });
 addEventListener('keyup', e => keys.delete(e.code));
@@ -259,7 +265,7 @@ $('btnFill').onclick = () => { const on = document.body.classList.toggle('fill')
 let toastT = 0;
 function toast(msg, dur = 2) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); toastT = dur; }
 const show = (id, on = true) => $(id).classList.toggle('show', on);
-const hideCards = () => ['intro', 'codes', 'select', 'levelCard', 'storyCard', 'pause', 'dead', 'complete', 'end'].forEach(id => show(id, false));
+const hideCards = () => ['intro', 'codes', 'select', 'levelCard', 'storyCard', 'pause', 'dead', 'complete', 'end', 'charSel'].forEach(id => show(id, false));
 (() => { // game-art on cards
   const img = new Image(); img.onload = () => { const h = document.querySelector('#intro h1'); const logo = document.createElement('img'); logo.src = img.src; logo.alt = 'LIL SYNN: Broken Hearts'; logo.style.cssText = 'width:min(560px,86cqw);filter:drop-shadow(0 0 18px rgba(255,47,168,.5))'; h.replaceWith(logo); document.querySelector('#intro .kicker').style.display = 'none'; };
   img.src = BASE + 'ui/title_logo_1024x512.png';
@@ -306,7 +312,28 @@ const RPG = makeRPG({ scene, stage, camera, P, G, Q, isTouch, getL: () => L, get
   mobHit: (from, dmg) => { if (P.inv > 0) return; if (RPG.blocks()) { P.inv = 0.6; RPG.dmgNum(P.pos.clone().setY(P.pos.y + 2), 'BLOCK', '#29e0ff'); sfx('gate'); return; } hurt(from, dmg); },
   onBeat: () => { if (!AU.el || AU.el.paused || AU.muted) return false; const t = ROTATION.concat(PLAYLIST).find(x => x.src === AU.cur); const bpm = (t && t.bpm) || 120; const ph = (AU.el.currentTime * bpm / 60) % 1; return ph < 0.14 || ph > 0.86; },
   catFetch: (pos) => cat.root.position.distanceTo(pos) < 0.9,
+  onAttack: (ranged) => { if (ranged || G.asGirl) P.castT = 0.4; },
+  onChest: (count) => { if (count >= 10 && !SAVEDATA.girlUnlocked) { SAVEDATA.girlUnlocked = true; SAVE.save(SAVEDATA); setTimeout(() => RPG.popup('🎀 NEW CHARACTER', 'Ten chests opened: she is playable. Press PLAY to choose.'), 1600); } },
   onArmor: () => { const mx = maxHpNow(); if (mx !== P.maxHp) { P.hp += mx - P.maxHp; P.maxHp = mx; buildHealthHUD(); } } });
+// exploration: NPCs + side quests, world memories, obelisks, the journal
+const EXP = makeExplore({ scene, stage, P, G, Q, isTouch, getL: () => L, getSave: () => SAVEDATA, persist: () => SAVE.save(SAVEDATA), toast, sfx, burst: (...a) => burst(...a), story: () => STORY, RPG,
+  say: (lines, focus, done) => { const f = (focus || P.pos).clone ? (focus || P.pos).clone() : P.pos.clone(); CUT.play(shotsAt(lines, f.lerp(P.pos, 0.5), 1, 4.4, 1.4), done || null, { resume: 'play' }); },
+  objective: () => objectiveText(), onTrainingFlag: (k) => { if (G.n === 0) TR.flags[k] = true; } });
+function objectiveText() {
+  if (!L) return '';
+  if (G.n === 0) { const s = TR.list[TR.i]; return s ? ((isTouch && s.touch) || s.desk) : 'Walk to the portal'; }
+  if (boss && boss.active) return `Defeat ${$('bossName').textContent}`;
+  const g = L.gates.find(x => !x.open && x.z < P.pos.z + 2); const hint = g ? (g.kind === 'key' ? ' · a gold gate ahead needs its key' : g.kind === 'camp' ? ' · a camp bars the way: defeat it' : g.kind === 'arena' ? ' · clear the wisps to open the gate ahead' : ' · solve the puzzle to open the gate ahead') : '';
+  return (L.arena ? 'Reach the arena at the end and face ' + ($('bossName').textContent || 'Shadow Man') : 'Find the portal at the end of the area') + hint + ` · hearts ${P.hearts}/${L.hearts.length}`;
+}
+// the partner's story token: her yellow bow (normal story) or LIL SYNN's pink glasses (girl mode)
+function partnerToken(v) { if (girl === girlRig) girlRig.bow.visible = v; else if (lilRig.glasses) lilRig.glasses.visible = v; }
+function tokenProp() { if (!G.asGirl) return makeBow(1.3); const g = new THREE.Group(); const m = new THREE.MeshStandardMaterial({ color: 0xff2fa8, emissive: 0xff2fa8, emissiveIntensity: 1.2 });
+  for (const sx of [-1, 1]) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.018, 6, 16), m); r.position.x = sx * 0.11; g.add(r); } const b = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.015, 0.015), m); g.add(b); g.scale.setScalar(1.6); return g; }
+function setCharacter(asGirl) {
+  G.asGirl = !!asGirl; lil = asGirl ? girlRig : lilRig; girl = asGirl ? lilRig : girlRig;
+  girlRig.bow.visible = false; if (lilRig.glasses) lilRig.glasses.visible = true; lil.root.visible = true;
+}
 const maxHpNow = () => (SAVE.maxHearts(SAVEDATA) + RPG.extraHearts()) * 2;
 const vadd = (v, x, y, z) => [v.x + x, v.y + y, v.z + z];
 // shots helper: lines [{who,text}] with a camera that frames a point from a side, drifting slowly
@@ -342,7 +369,8 @@ function loadLevel(n, opts = {}) {
   cat.root.position.set(1.5, 0, 9.5);
   $('heartCount').textContent = 0; $('heartTotal').textContent = L.hearts.length;
   $('lvlTag').textContent = n === 0 ? 'LEVEL 0 · TRAINING' : `${worldOf(n) + 1}-${levelInWorld(n)} · ${theme.name.toUpperCase()}`;
-  $('train').classList.add('hidden'); if (n === 0) { G.bowGiven = false; G.lilHidden = false; girl.bow.visible = false; girl.root.position.set(3, 0, -6.5); girl.root.rotation.set(0, Math.PI * 0.8, 0); cat.root.position.copy(L.start).add(new V3(1.2, 0, 1)); trainingStart(); } else girl.bow.visible = false;
+  $('train').classList.add('hidden'); if (!G.asGirl && lilRig.glasses) lilRig.glasses.visible = true; girlRig.bow.visible = false;
+  if (n === 0) { G.bowGiven = false; G.lilHidden = false; partnerToken(false); girl.root.position.set(3, 0, -7.5); girl.root.rotation.set(0, Math.PI * 0.8, 0); cat.root.position.copy(L.start).add(new V3(1.2, 0, 1)); trainingStart(); } else partnerToken(false);
   $('tCello').classList.toggle('hidden', !SAVEDATA.cheats.cello);
   $('boss').classList.add('hidden'); $('keys').textContent = '';
   updateMissionHUD();
@@ -357,7 +385,7 @@ function loadLevel(n, opts = {}) {
     boss = new Boss(scene, shadow, cfg, L.arena, bossCtx);
     $('bossName').textContent = n === 1 ? 'SHADOW MAN' : (story().worlds[worldOf(n)].bossName || 'SHADOW MAN');
   }
-  RPG.setupLevel(L, n, n === 0 ? 0 : difficulty(n)); RPG.drawBar(); addTeasers(n);
+  RPG.setupLevel(L, n, n === 0 ? 0 : difficulty(n)); RPG.drawBar(); addTeasers(n); EXP.setupLevel(L, n);
   if (!opts.silent) { if (n !== G.lastMusicN || !AU.cur || AU.cur === TRACKS.boss) { AU.manual = false; } G.lastMusicN = n; music('level'); }
 }
 // Road To Her teasers: a pink whale drifting in the sky of the late worlds, a purple dragon wing behind the final arena
@@ -409,6 +437,7 @@ function lessonFor(n) {
 }
 function showLevelCard(n) {
   hideCards(); G.state = 'levelcard';
+  $('btnSkipTrain').classList.toggle('hidden', !(n === 0 && (SAVEDATA.training === 'done' || SAVEDATA.unlocked > 1)));
   if (n === 0) { $('lcWorld').textContent = 'LEVEL 0 · HOME MEADOW'; $('lcTitle').textContent = 'TRAINING'; $('lcLine').textContent = (story().training && story().training.levelLine) || 'Home. The meadow. Every lesson starts here.'; $('lcMission').textContent = ''; show('levelCard'); return; }
   const S = story(); const w = worldOf(n); const theme = themeFor(n);
   $('lcWorld').textContent = `WORLD ${w + 1} · ${theme.name.toUpperCase()}`;
@@ -421,44 +450,105 @@ function startLevel(n) { G.daily = null; loadLevel(n); showLevelCard(n); if (n >
 
 // ---------------- flow buttons ----------------
 // training is required: a save without finished training (and no level progress, e.g. ROSIE) plays the intro + training first
-const needsTraining = () => SAVEDATA.training !== 'done' && SAVEDATA.unlocked <= 1 && !Object.keys(SAVEDATA.levels).length;
-$('btnPlay').onclick = () => {
-  sfx('heart'); music('a');
+const needsTraining = () => G.asGirl ? !SAVEDATA.girlTrained : (SAVEDATA.training !== 'done' && SAVEDATA.unlocked <= 1 && !Object.keys(SAVEDATA.levels).length);
+// PLAY: pick a character first when the Girl is unlocked, then (first time) intro + training, else continue at the last level
+$('btnPlay').onclick = () => { sfx('heart'); music('a'); if (SAVEDATA.girlUnlocked) { openCharSelect(); return; } beginPlay(); };
+function beginPlay() {
   assetsReady.then(() => {
     if (needsTraining()) {
       hideCards();
-      if (!SAVEDATA.introSeen) { loadLevel(0, { silent: true }); playIntro(() => { SAVEDATA.introSeen = true; SAVE.save(SAVEDATA); startLevel(0); }); }
+      const seen = G.asGirl ? SAVEDATA.girlIntroSeen : SAVEDATA.introSeen;
+      if (!seen) { loadLevel(0, { silent: true }); G.state = 'title'; playIntro(() => { if (G.asGirl) SAVEDATA.girlIntroSeen = true; else SAVEDATA.introSeen = true; SAVE.save(SAVEDATA); showLevelCard(0); }); }
       else startLevel(0);
       return;
     }
     startLevel(Math.min(SAVEDATA.last || 1, SAVEDATA.unlocked));
   });
-};
-// animated intro (story.json introScene): home in the meadow house, the fight, Shadow Man, she runs out dropping broken hearts,
-// Shadow Man hands over the yellow bow. Plays on the training level (Level 0) and leads straight into training.
+}
+// character select (FF-style party pick): LIL SYNN or The Girl in the Yellow Dress
+function openCharSelect() {
+  hideCards(); show('charSel'); G.state = 'title';
+  document.querySelectorAll('#charSel .hero').forEach(b => b.classList.toggle('on', (b.dataset.c === 'girl') === G.asGirl));
+  setTimeout(() => UI.focusFirst(), 30);
+}
+function chooseCharacter(c) {
+  const toGirl = c === 'girl' && SAVEDATA.girlUnlocked;
+  switchCharacter(SAVEDATA, toGirl ? 'girl' : 'lil'); SAVE.save(SAVEDATA); setCharacter(toGirl); RPG.drawBar(); show('charSel', false); beginPlay();
+}
+document.querySelectorAll('#charSel .hero').forEach(b => b.addEventListener('click', () => chooseCharacter(b.dataset.c)));
+$('btnCharBack').onclick = () => { show('charSel', false); show('intro'); };
+// sign in / account: the cloud-save module installs window.LSAuth; until then, explain that progress is saved on this device
+function openAccount() { if (window.LSAuth && typeof window.LSAuth.open === 'function') { try { window.LSAuth.open(); } catch (e) { console.warn(e); } return; } toast('Accounts are coming soon. Your progress is saved on this device.', 2.6); }
+$('btnAccount').onclick = () => openAccount(); $('btnAccountP').onclick = () => openAccount();
+$('btnJournalP').onclick = () => EXP.openJournal();
+$('btnSkipTrain').onclick = () => { if (G.n !== 0) return; if (G.asGirl) SAVEDATA.girlTrained = 'skipped'; else SAVEDATA.training = 'skipped'; SAVE.save(SAVEDATA); startLevel(Math.min(SAVEDATA.last || 1, SAVEDATA.unlocked)); };
+// OPENING CUTSCENE (story.json introScene, beat-tagged). Staged in the big wooden house: the studio argument, the line
+// "That's why you're stupid!", she runs out crying and dropping broken hearts, LIL SYNN alone, Shadow Man rises out of the
+// studio floor and gives the lesson, then the garden, "Wait!", and the yellow bow. Girl mode uses girlMode.introScene with the
+// same beats and the roles swapped (the player is `lil`, the one who runs is `girl`). Natural pacing: wide → over-shoulder →
+// close-ups, slow push-ins, silent beats, characters walk, turn and gesture (ACT drives their poses while the scene plays).
+const ACT = { hero: { mode: 'idle' }, partner: { mode: 'idle', face: null }, shadow: { mode: 'idle', face: null } };
+function actReset() { ACT.hero = { mode: 'idle' }; ACT.partner = { mode: 'idle', face: null }; ACT.shadow = { mode: 'idle', face: null }; }
+function turnTo(obj, face, dt) { if (face == null) return; let d = face - obj.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); obj.rotation.y += d * Math.min(1, dt * 5); }
+const yawTo = (from, to) => Math.atan2(to.x - from.x, to.z - from.z);
+// walk an object (or P.pos) along points at a speed; `who` picks the ACT pose that runs while moving
+function walkPath(obj, pts, speed, who, opts = {}) {
+  const pv = obj.isVector3 ? obj : obj.position; let i = 0;
+  const next = () => { if (i >= pts.length) { if (who) { ACT[who].mode = opts.end || 'idle'; ACT[who].speed = 0; } opts.done && opts.done(); return; }
+    const to = pts[i++]; const dur = Math.max(0.15, pv.distanceTo(to) / speed);
+    if (who === 'hero') P.face = yawTo(pv, to); else if (who) ACT[who].face = yawTo(pv, to);
+    if (who) { ACT[who].mode = 'run'; ACT[who].speed = speed; }
+    tweenTo(obj, to, dur, { step: opts.step, done: next }); };
+  next();
+}
 function playIntro(done) {
   const S = story(); const lines = ((G.asGirl && S.girlMode && S.girlMode.introScene) || S.introScene || []).slice(); if (!lines.length) { done(); return; }
-  const at = L.start.clone(); P.pos.copy(at); P.face = 0; G.bowGiven = false; G.lilHidden = false; girl.bow.visible = false;
-  const runner = G.asGirl ? lil.root : girl.root; // whoever gets hurt and runs
-  const gAt = at.clone().add(new V3(1.4, 0, 1.2)); girl.root.visible = true; girl.root.position.copy(gAt); girl.root.rotation.set(0, -Math.PI * 0.75, 0);
-  shadow.root.visible = false; shadow.root.scale.setScalar(1.15); const smAt = at.clone().add(new V3(-2.6, 0, 3.2));
-  const shots = shotsAt(lines, at.clone().lerp(gAt, 0.5), 1, 4.6, 1.4);
-  shots[0].cam = { pos: vadd(at, 5.5, 3.4, -5), look: vadd(at, 0, 1, 2), pos2: vadd(at, 4.5, 2.8, -3.5) };
-  const iCry = lines.findIndex(l => /cry|eyes fill/i.test(l.text)); const iSm = lines.findIndex(l => l.who === 'SHADOW MAN');
-  const iRun = lines.findIndex(l => /runs out/i.test(l.text)); const iBow = lines.findIndex(l => l.who === 'SHADOW MAN' && /bow|glasses/i.test(l.text));
-  if (iCry >= 0) shots[iCry].on = () => { const hp = (G.asGirl ? lil.root : girl.root).position.clone().setY(1.6); burst(hp, 0x8ad8ff, 10, 1.2, 0.18, 1.2); };
-  if (iSm >= 0) { shots[iSm].on = () => { shadow.root.visible = true; shadow.root.position.copy(smAt); shadow.root.rotation.y = Math.atan2(at.x - smAt.x, at.z - smAt.z); burst(smAt.clone().setY(1.5), 0x9a4dff, 24, 5); sfx('boss'); };
-    for (let k = iSm; k < Math.min(lines.length, iSm + 3); k++) if (lines[k].who === 'SHADOW MAN') shots[k].cam = { pos: vadd(smAt, 2.6, 2.2, -3.6), look: vadd(smAt, 0, 1.9, 0) }; }
-  if (iRun >= 0) { shots[iRun].cam = { pos: vadd(at, 0, 3.2, 2.5), look: [0, 1, -6], pos2: vadd(at, 0, 3.6, 0) };
-    shots[iRun].on = () => { const door = new V3(0, 0, -4.5), out = new V3(3, 0, -6.5); let drop = 0;
-      const step = (k, dt) => { drop -= dt; if (drop <= 0) { drop = 0.22; hearten(runner.position.clone().setY(0), 1, 0.8); } };
-      const anim = (dt) => (G.asGirl ? lil : girl).animate(G.time, dt, { mode: 'run', speed: 7 });
-      tweenTo(runner, door, 1.6, { face: true, step, anim, done: () => tweenTo(runner, out, 0.7, { face: true, step, anim }) }); }; }
-  if (iBow >= 0) { const prop = makeBow(1.3); prop.visible = false; L.root.add(prop);
-    shots[iBow].on = () => { prop.visible = true; prop.position.copy(smAt).add(new V3(0.4, 1.5, 0.5)); burst(prop.position, 0xffe14a, 16, 2); };
-    const nx = shots[iBow + 1]; if (nx) nx.on = () => { tweenTo(prop, at.clone().add(new V3(0, 1.3, 0.3)), 0.8, { done: () => { prop.visible = false; sfx('pack'); } }); };
-    shots[iBow].cam = { pos: vadd(smAt, 1.8, 1.9, -2.6), look: vadd(smAt, 0.3, 1.5, 0.4) }; }
-  CUT.play(shots, () => { TW.length = 0; shadow.root.visible = true; done(); }, { resume: 'title' });
+  const F = 2.4, Vp = (x, y, z) => new V3(x, y, z);
+  const desk = Vp(6, F, 21.6), pIn = Vp(4.2, F, 19.4), hall = Vp(0, F, 18.6), smAt = Vp(8.7, F, 18.6), porch = Vp(0, 0, -4.8), garden = Vp(3, 0, -7.5);
+  actReset(); TW.length = 0;
+  P.pos.copy(desk); P.face = 0; P.vel.set(0, 0, 0); G.bowGiven = false; G.lilHidden = false; partnerToken(false);
+  girl.root.visible = true; girl.root.position.copy(Vp(-0.2, F, 14)); girl.root.rotation.set(0, Math.PI * 0.2, 0);
+  shadow.root.visible = false; shadow.root.scale.setScalar(0.85); TR.beacon.visible = false; // indoors he must fit under the 2.75 m ceiling
+  const head = (o, y = 1.55) => { const p = (o.isVector3 ? o : o.position).clone(); p.y += y; return p; };
+  const A = (v) => [v.x, v.y, v.z];
+  const partnerPos = () => girl.root.position.clone();
+  const prop = tokenProp(); prop.visible = false; L.root.add(prop);
+  let dropT = 0; const dropHearts = (k, dt) => { dropT -= dt; if (dropT <= 0) { dropT = 0.28; hearten(girl.root.position.clone().setY(girl.root.position.y), 1, 0.7); } };
+  const stage = {
+    establish: () => ({ cut: true, cam: { pos: [21, 10.5, -24], look: [0, 4.5, 12], pos2: [17, 9, -20] }, on: () => { ACT.hero.mode = 'reach'; } }),
+    studio: () => ({ cut: true, cam: { pos: [9.8, F + 2.0, 14.2], look: A(head(desk, 1.1)), pos2: [9.0, F + 1.8, 15.6] }, on: () => { ACT.hero.mode = 'reach'; walkPath(girl.root, [Vp(0, F, 17.5), hall], 1.8, 'partner'); } }),
+    ask: () => ({ cut: true, cam: { pos: [8.3, F + 1.85, 22.1], look: A(head(pIn, 1.4)), pos2: [8.0, F + 1.8, 21.7] }, on: () => { walkPath(girl.root, [Vp(1.2, F, 18.8), pIn], 1.6, 'partner', { end: 'talk', done: () => { ACT.partner.face = yawTo(pIn, desk); } }); } }),
+    refuse: () => ({ cut: true, cam: { pos: [4.2, F + 1.6, 21.0], look: A(head(desk)), pos2: [4.6, F + 1.6, 21.2] }, on: () => { ACT.hero.mode = 'talk'; } }),
+    plead: () => ({ cut: true, cam: { pos: [6.3, F + 1.6, 20.9], look: A(head(pIn, 1.45)), pos2: [6.0, F + 1.6, 20.6] }, on: () => { ACT.hero.mode = 'reach'; ACT.partner.mode = 'talk'; ACT.partner.face = yawTo(pIn, desk); } }),
+    snap: () => ({ cut: true, cam: { pos: [9.4, F + 1.5, 17.6], look: A(head(desk.clone().lerp(pIn, 0.5), 1.2)), pos2: [9.0, F + 1.5, 18.2] }, on: () => { P.face = yawTo(desk, pIn); ACT.hero.mode = 'angry'; ACT.partner.mode = 'idle'; } }),
+    explain: () => ({ cut: true, cam: { pos: [8.1, F + 1.8, 22.3], look: A(head(pIn, 1.4)) }, on: () => { ACT.hero.mode = 'idle'; ACT.partner.mode = 'talk'; } }),
+    stupid: () => { const dir = pIn.clone().sub(desk).setY(0).normalize(); const c1 = desk.clone().addScaledVector(dir, 1.6).setY(F + 1.62), c2 = desk.clone().addScaledVector(dir, 1.0).setY(F + 1.6);
+      return { cut: true, cam: { pos: A(c1), pos2: A(c2), look: A(head(desk)) }, on: () => { ACT.hero.mode = 'point'; ACT.partner.mode = 'idle'; cam.shake = 0.15; sfx('crack'); } }; },
+    silence: () => { const dir = desk.clone().sub(pIn).setY(0).normalize(); const c1 = pIn.clone().addScaledVector(dir, 1.5).setY(F + 1.5), c2 = pIn.clone().addScaledVector(dir, 0.95).setY(F + 1.45);
+      return { cut: true, hold: 2.2, cam: { pos: A(c1), pos2: A(c2), look: A(head(pIn, 1.42)) }, on: () => { ACT.hero.mode = 'idle'; ACT.partner.mode = 'sad'; } }; },
+    okay: () => ({ cam: { pos: [5.2, F + 1.5, 20.6], look: A(head(pIn, 1.4)) }, on: () => { ACT.partner.mode = 'cry'; burst(head(pIn, 1.45), 0x8ad8ff, 10, 1.2, 0.18, 1.2); sfx('crack'); } }),
+    run: () => ({ cut: true, cam: { pos: [0, F + 1.9, 24.5], look: [0, F + 1, 3], pos2: [0, F + 1.8, 22.5] }, on: () => { ACT.hero.mode = 'reach';
+      walkPath(girl.root, [Vp(1.2, F, 18.8), Vp(0, F, 17.6), Vp(0, F, 0.6), Vp(0, F, -0.6), Vp(0, 0, -4.4), garden], 5.5, 'partner', { step: dropHearts, end: 'cry' }); } }),
+    alone: () => { const f = Vp(Math.sin(P.face), 0, Math.cos(P.face)); return { cut: true, hold: 2.6, cam: { pos: A(desk.clone().addScaledVector(f, 2.8).setY(F + 1.4)), pos2: A(desk.clone().addScaledVector(f, 1.6).setY(F + 1.5)), look: A(head(desk, 1.35)) },
+      on: () => { girl.root.position.copy(garden); ACT.partner.face = yawTo(garden, Vp(0, 0, 0)); ACT.partner.mode = 'cry'; TW.length = 0; ACT.hero.mode = 'sad'; } }; },
+    regret: () => ({ cam: { pos: [4.6, F + 1.3, 20.2], look: A(head(desk, 1.3)) }, on: () => { ACT.hero.mode = 'sad'; } }),
+    smRise: () => ({ cut: true, cam: { pos: [3.0, F + 0.7, 16.6], look: [8.7, F + 2.0, 18.6], pos2: [3.4, F + 0.8, 17.1] }, on: () => {
+      shadow.root.visible = true; shadow.root.position.copy(smAt).setY(F - 2.6); ACT.shadow.face = yawTo(smAt, desk); shadow.root.rotation.y = ACT.shadow.face;
+      tweenTo(shadow.root, smAt, 2.2); for (let k = 0; k < 4; k++) setTimeout(() => burst(smAt.clone().setY(F + 0.4 + k * 0.5), 0x9a4dff, 14, 3, 0.5, 0.9), k * 350); sfx('boss'); cam.shake = 0.25;
+      P.face = yawTo(desk, smAt); ACT.hero.mode = 'look'; } }),
+    sm1: () => ({ cut: true, cam: { pos: A(desk.clone().add(Vp(-0.9, 2.0, 2.0))), look: A(head(smAt, 1.9)), pos2: A(desk.clone().add(Vp(-0.6, 2.0, 1.6))) }, on: () => { ACT.hero.mode = 'idle'; ACT.shadow.mode = 'talk'; } }),
+    sm2: () => ({ cut: true, cam: { pos: A(smAt.clone().add(Vp(-2.6, 1.9, 1.1))), pos2: A(smAt.clone().add(Vp(-1.8, 1.95, 0.8))), look: A(head(smAt, 2.05)) }, on: () => { ACT.shadow.mode = 'point'; } }),
+    sm3: () => ({ cut: true, cam: { pos: [7.3, F + 1.9, 14.0], look: A(head(desk.clone().lerp(smAt, 0.5), 1.4)), pos2: [7.4, F + 1.8, 14.8] }, on: () => { ACT.shadow.mode = 'talk'; ACT.hero.mode = 'sad'; } }),
+    outside: () => ({ cut: true, cam: { pos: [8.5, 2.4, -13.5], look: A(head(garden, 1.0)), pos2: [7.4, 2.1, -12.4] }, on: () => { shadow.root.visible = false; girl.root.position.copy(garden); ACT.partner.mode = 'cry'; ACT.partner.face = yawTo(garden, Vp(8, 0, -14)); hearten(garden.clone(), 8, 2.2); } }),
+    wait: () => ({ cut: true, cam: { pos: [2.6, 1.7, -10.5], look: [0, 2.6, 0], pos2: [2.2, 1.6, -9.8] }, on: () => { P.pos.set(0, F, 0.8); walkPath(P.pos, [Vp(0, F, -0.6), Vp(0, 0, -4.4), porch], 6, 'hero', { end: 'reach', done: () => { P.face = yawTo(porch, garden); } }); ACT.partner.face = yawTo(garden, porch); } }),
+    bow1: () => ({ cut: true, cam: { pos: [-5.8, 1.9, -8.8], look: [-0.9, 1.5, -4.6], pos2: [-5.2, 1.8, -8.2] }, on: () => { TW.length = 0; P.pos.copy(porch); P.face = yawTo(porch, Vp(-1.9, 0, -4.4));
+      shadow.root.visible = true; shadow.root.scale.setScalar(1.15); shadow.root.position.set(-1.9, 0, -4.4); ACT.shadow.face = yawTo(shadow.root.position, porch); shadow.root.rotation.y = ACT.shadow.face; burst(Vp(-1.9, 1.5, -4.4), 0x9a4dff, 24, 5); sfx('boss'); ACT.shadow.mode = 'talk'; ACT.hero.mode = 'idle';
+      prop.visible = true; prop.position.set(-1.6, 1.6, -4.9); burst(prop.position, 0xffe14a, 16, 2); } }),
+    bow2: () => ({ cut: true, cam: { pos: [-3.4, 1.9, -8.4], look: [-1.0, 1.4, -4.6], pos2: [-3.0, 1.8, -7.8] }, on: () => { ACT.shadow.mode = 'reach'; ACT.hero.mode = 'reach'; tweenTo(prop, porch.clone().add(Vp(-0.3, 1.25, -0.3)), 1.1, { done: () => { prop.visible = false; sfx('pack'); } }); } }),
+  };
+  const shots = lines.map((l, i) => { const base = shotsAt([l], P.pos.clone(), i % 2 ? -1 : 1, 4.4, 1.4)[0]; const st = stage[l.beat] ? stage[l.beat]() : {}; return Object.assign(base, st, { who: l.who, text: l.text }); });
+  CUT.play(shots, () => { TW.length = 0; actReset(); prop.visible = false; P.pos.copy(porch); P.face = yawTo(porch, garden); girl.root.position.copy(garden); girl.root.rotation.y = yawTo(garden, porch);
+    shadow.root.visible = true; trainingPlaceShadow(true); done(); }, { resume: 'title' });
 }
 // end of training (story.json training.portalScene): they walk to the portal, LIL SYNN steps through, Shadow Man takes the
 // yellow bow, the portal turns black, her heart breaks into broken hearts and Shadow Man gathers them. She is not seen again until level 369.
@@ -466,7 +556,7 @@ function playPortalScene(done) {
   const S = story(); const lines = (G.asGirl && S.girlMode && S.girlMode.portalScene) || (S.training && S.training.portalScene); if (!lines || !lines.length || !L.exit) { done(); return; }
   const ex = L.exit.pos.clone(); const stay = G.asGirl ? lil : girl; // the one left behind
   P.pos.copy(ex).add(new V3(-0.8, 0, 2.2)); P.face = Math.PI; stay.root.visible = true; stay.root.position.copy(ex).add(new V3(0.9, 0, 2.6)); stay.root.rotation.y = Math.PI;
-  if (!G.asGirl) girl.bow.visible = true;
+  partnerToken(true);
   const smAt = ex.clone().add(new V3(-2.6, 0, 3.2)); shadow.root.visible = false; TR.beacon.visible = false;
   const shots = shotsAt(lines, ex.clone().add(new V3(0, 0, 2.4)), -1, 5.5, 1.5);
   shots[0].cam = { pos: vadd(ex, 4, 2.4, 9), look: vadd(ex, 0, 1.4, 0), pos2: vadd(ex, 3, 2.2, 7) };
@@ -475,8 +565,8 @@ function playPortalScene(done) {
   if (iStep >= 0) shots[iStep].on = () => { tweenTo(P.pos, ex.clone().add(new V3(0, 0, -0.4)), 0.9, { done: () => { G.lilHidden = true; burst(ex.clone().setY(2), 0xff7ab8, 20, 4); } }); };
   if (iSm >= 0) shots[iSm].on = () => { shadow.root.visible = true; shadow.root.position.copy(smAt); shadow.root.rotation.y = Math.atan2(stay.root.position.x - smAt.x, stay.root.position.z - smAt.z); burst(smAt.clone().setY(1.5), 0x5a1aa8, 24, 5); sfx('boss'); };
   if (iTake >= 0) shots[iTake].on = () => {
-    if (G.asGirl) { if (lil.glasses) lil.glasses.visible = false; } else girl.bow.visible = false;
-    const prop = makeBow(1.2); prop.position.copy(stay.root.position).setY(1.7); L.root.add(prop); tweenTo(prop, smAt.clone().add(new V3(0.4, 1.5, 0.4)), 0.7);
+    partnerToken(false);
+    const prop = tokenProp(); prop.position.copy(stay.root.position).setY(1.7); L.root.add(prop); tweenTo(prop, smAt.clone().add(new V3(0.4, 1.5, 0.4)), 0.7);
     const black = new THREE.MeshBasicMaterial({ color: 0x000000 }); L.exit.ring.material = black; L.exit.ring2.material = black;
     L.exit.g.children.forEach(c => { if (c.geometry && c.geometry.type === 'CircleGeometry') { c.material = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.92, side: THREE.DoubleSide }); } });
     burst(ex.clone().setY(2.1), 0x000000, 30, 5, 0.5, 1.2); cam.shake = 0.4; sfx('gate'); };
@@ -572,11 +662,21 @@ function openSelect() {
   selWorld = worldOf(Math.min(SAVEDATA.unlocked, TOTAL_LEVELS)); drawSelect();
 }
 function drawSelect() {
+  // world map: nine worlds on a winding road (3 x 3, snaking), each with its colours, progress and boss crown
   const tabs = $('worldTabs'); tabs.innerHTML = '';
+  const cell = (w) => { const r = Math.floor(w / 3), c = r % 2 ? 2 - (w % 3) : w % 3; return [c, r]; };
+  const pts = Array.from({ length: 9 }, (_, w) => { const [c, r] = cell(w); return `${16.7 + c * 33.3},${16.7 + r * 33.3}`; }).join(' ');
+  tabs.insertAdjacentHTML('beforeend', `<svg class="road" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" /></svg>`);
   for (let w = 0; w < 9; w++) {
-    const b = document.createElement('button'); b.textContent = `W${w + 1}`; const first = w * LEVELS_PER_WORLD + 1;
-    if (w === selWorld) b.classList.add('on'); if (first > SAVEDATA.unlocked) b.classList.add('locked');
-    b.onclick = () => { selWorld = w; drawSelect(); }; tabs.appendChild(b);
+    const th = THEMES[WORLD_THEMES[w]]; const first = w * LEVELS_PER_WORLD + 1; const locked = first > SAVEDATA.unlocked && !(SAVEDATA.cheats.bossMaster);
+    let done = 0; for (let k = 1; k <= LEVELS_PER_WORLD; k++) if (SAVEDATA.levels[w * LEVELS_PER_WORLD + k] && SAVEDATA.levels[w * LEVELS_PER_WORLD + k].done) done++;
+    const bossDone = !!(SAVEDATA.levels[(w + 1) * LEVELS_PER_WORLD] && SAVEDATA.levels[(w + 1) * LEVELS_PER_WORLD].done);
+    const [c, r] = cell(w); const hex = (n) => '#' + n.toString(16).padStart(6, '0');
+    const b = document.createElement('button'); b.className = 'node' + (w === selWorld ? ' on' : '') + (locked ? ' locked' : '') + (bossDone ? ' cleared' : '');
+    b.style.gridColumn = c + 1; b.style.gridRow = r + 1; b.style.setProperty('--a', hex(th.palette[0])); b.style.setProperty('--b', hex(th.palette[1]));
+    b.innerHTML = `<span class="wn">${locked ? '🔒' : bossDone ? '👑' : 'W' + (w + 1)}</span><span class="nm">${th.name}</span><span class="pg">${done}/${LEVELS_PER_WORLD}</span>`;
+    b.title = `World ${w + 1}: ${th.name}`; b.setAttribute('aria-label', `World ${w + 1}, ${th.name}, ${done} of ${LEVELS_PER_WORLD} cleared${locked ? ', locked' : ''}`);
+    b.onclick = () => { selWorld = w; sfx('orb'); drawSelect(); setTimeout(() => { const f = $('levelGrid').querySelector('button:not([disabled])'); if (f && !isTouch) f.focus(); }, 20); }; tabs.appendChild(b);
   }
   $('worldName').textContent = `WORLD ${selWorld + 1} · ${THEMES[WORLD_THEMES[selWorld]].name.toUpperCase()}`;
   const grid = $('levelGrid'); grid.innerHTML = '';
@@ -740,7 +840,7 @@ function updatePlayer(dt) {
   // hazards (shadow pools) & falling
   if (P.onGround && !P.ground) {
     const inPool = L.hazards.some(z => P.pos.x > z.minX && P.pos.x < z.maxX && P.pos.z > z.minZ && P.pos.z < z.maxZ);
-    if (inPool) { const s = P.lastSafe.clone(); P.inv = 0; hurt(P.pos.clone().add(new V3(0, 0, 1))); P.pos.copy(s); P.vel.set(0, 0, 0); P.knock = 0; if (P.hp > 0) toast(L.hazardMsg || 'The shadow pool bites! Use the platforms.', 1.6); }
+    if (inPool) { const s = P.lastSafe.clone(); P.inv = 0; hurt(P.pos.clone().add(new V3(0, 0, 1))); P.pos.copy(s); P.vel.set(0, 0, 0); P.knock = 0; if (P.hp > 0) toast(L.hazardMsg || 'The shadow pool bites! Walk around it, or take the bridge.', 1.6); }
     else P.lastSafe.copy(P.pos);
   } else if (P.onGround && !(P.ground.mover || P.ground.ramp)) P.lastSafe.copy(P.pos);
   if (P.pos.y < L.killY) fellOff();
@@ -752,9 +852,10 @@ function updatePlayer(dt) {
   animateLil(dt, mode, P.onGround ? hs : 0);
 }
 function animateLil(dt, mode, speed) {
+  if (P.castT > 0) { P.castT -= dt; if (mode === 'run' && speed < 0.5) mode = 'cast'; else if (mode === 'run') mode = 'cast'; }
   lil.root.position.copy(P.pos);
   const cur = lil.root.rotation.y; let diff = P.face - cur; diff = Math.atan2(Math.sin(diff), Math.cos(diff)); lil.root.rotation.y = cur + diff * Math.min(1, dt * 14);
-  lil.animate(G.time, dt, { mode, speed });
+  lil.animate(G.time, dt, { mode, speed, cast: Math.min(1, (P.castT || 0) * 4) });
   lil.root.visible = G.lilHidden ? false : P.inv > 0 && G.state === 'play' ? Math.floor(G.time * 16) % 2 === 0 : true;
 }
 
@@ -787,7 +888,7 @@ function updateWorld(dt) {
     if (k.obj.position.distanceTo(center) < 1.2) { k.taken = true; k.obj.visible = false; L.keysHeld++; sfx('heart'); toast('Key found. Find the gold gate.', 1.6); $('keys').textContent = `🔑 × ${L.keysHeld}`; }
   }
   for (const s of L.switches) {
-    if (s.on) continue;
+    if (s.on || s.lever || s.statue) continue; // levers and statues are worked with E (L.acts)
     if (P.onGround && Math.hypot(P.pos.x - s.pos.x, P.pos.z - s.pos.z) < 0.9 && Math.abs(P.pos.y - s.pos.y) < 0.4) {
       s.on = true; s.pad.material = s.pad.material.clone(); s.pad.material.color.set(0x2aff8a); s.pad.material.emissive.set(0x2aff8a); s.pad.position.y -= 0.06; sfx('gate');
       const left = L.switches.filter(o => o.gateId === s.gateId && !o.on).length; toast(left ? `Switch on. ${left} to go.` : 'All switches on. The gate opens!', 1.5);
@@ -798,6 +899,7 @@ function updateWorld(dt) {
     let open = false;
     if (g.kind === 'switch') open = L.switches.filter(s => s.gateId === g.id).every(s => s.on);
     else if (g.kind === 'arena') open = L.wisps.filter(w => w.arena === g.id).every(w => !w.alive);
+    else if (g.kind === 'camp') open = RPG.campCleared(g.campId);
     else if (g.kind === 'key') open = L.keysHeld > 0 && Math.abs(P.pos.z - g.z) < 3.5;
     if (open) { g.open = true; g.col.disabled = true; if (g.kind === 'key') { L.keysHeld--; $('keys').textContent = L.keysHeld ? `🔑 × ${L.keysHeld}` : ''; } if (g.label) g.label.visible = false; sfx('gate'); toast('Gate open!', 1.0); }
     else if (g.kind === 'key' && Math.abs(P.pos.z - g.z) < 3 && !g.told) { g.told = true; toast('Locked. There is a key somewhere up high.', 1.8); }
@@ -896,7 +998,7 @@ function levelComplete(extraLine) {
   if (G.state !== 'play' && G.state !== 'win') return;
   G.state = 'complete'; sfx('win');
   if (G.n === 0) {
-    SAVEDATA.training = 'done'; SAVE.save(SAVEDATA);
+    SAVEDATA.training = 'done'; if (G.asGirl) SAVEDATA.girlTrained = 'done'; SAVE.save(SAVEDATA);
     $('hud').classList.add('hidden'); $('touch').classList.add('hidden');
     $('cpKicker').textContent = 'TRAINING COMPLETE'; $('cpTitle').textContent = 'LEVEL 0';
     $('stats').innerHTML = `💔 ${P.hearts}/${L.hearts.length} broken hearts<br><br><i>“Kindness is a road. Walk it, and you'll find her at the end.”</i>`; $('cpRewards').textContent = '';
@@ -1046,10 +1148,11 @@ function pollPad(dt) {
   if (rx || ry) { cam.yaw -= rx * dt * 2.6; cam.pitch = THREE.MathUtils.clamp(cam.pitch + ry * dt * 1.8, -0.15, 1.2); }
   if (edge(9)) togglePause(); if (edge(8)) RPG.openCards();
   if (G.state === 'cut' && (edge(0) || edge(2))) { CUT.advance(); return; }
+  if (G.state !== 'play' && G.state !== 'cut') { UI.pad(b, edge); return; }
   if (G.state !== 'play') return;
   if (edge(0)) inp.jump = 0.15; if (edge(1)) inp.dash = 0.12;
   [2, 3, 4, 5, 6, 7].forEach((bi, slot) => { if (edge(bi)) RPG.useSlot(slot); });
-  if (edge(12) || edge(13)) RPG.cycleLock(); if (edge(14) || edge(15)) RPG.interact();
+  if (edge(12)) RPG.cycleLock(); if (edge(13)) EXP.toggleJournal(); if (edge(14) || edge(15)) RPG.interact();
 }
 
 // ---------------- main loop ----------------
@@ -1068,9 +1171,10 @@ function frame() {
   } else if (G.state === 'levelcard' || G.state === 'title' || G.state === 'select') {
     lil.root.position.copy(P.pos); lil.root.rotation.y = Math.PI; lil.animate(G.time, dt, { mode: 'idle', speed: 0 }); cam.yaw = Math.sin(G.time * 0.15) * 0.6;
   } else if (G.state === 'cut') {
-    animateLil(dt, 'idle', 0); if (shadow.root.visible && !(boss && boss.active)) shadow.animate(G.time, dt, { mode: 'idle', speed: 0 });
-    if (girl.root.visible) girl.animate(G.time, dt, { mode: G.n === TOTAL_LEVELS && W.phase >= 3 ? 'cheer' : 'idle', speed: 0 });
+    animateLil(dt, ACT.hero.mode, ACT.hero.speed || 0); if (shadow.root.visible && !(boss && boss.active)) { shadow.animate(G.time, dt, { mode: ACT.shadow.mode, speed: 0 }); turnTo(shadow.root, ACT.shadow.face, dt); }
+    if (girl.root.visible) { girl.animate(G.time, dt, { mode: G.n === TOTAL_LEVELS && W.phase >= 3 ? 'cheer' : ACT.partner.mode, speed: ACT.partner.speed || 0 }); turnTo(girl.root, ACT.partner.face, dt); }
     updateTweens(dt);
+  } else if (G.state === 'shop' && G.n === 0) { updateTraining(dt); // lessons in the merchant / cards / journal panels advance while the panel is open
   } else if (G.state === 'cine') { G.cine -= dt; animateLil(dt, 'idle', 0); if (G.cine <= 0) G.state = 'play'; }
   else if (G.state === 'dead') animateLil(dt, 'hurt', 0);
   if (G.state !== 'paused') {
@@ -1083,42 +1187,45 @@ function frame() {
     }
     if (L.arena) { const b = L.arena.barrier.material; b.opacity = boss && boss.active && !boss.dead ? Math.min(0.22, b.opacity + dt * 0.2) : Math.max(0, b.opacity - dt * 0.2); }
     if (L.whale) { L.whale.position.x = -40 + Math.sin(G.time * 0.05) * 30; L.whale.position.y = 48 + Math.sin(G.time * 0.3) * 2; } if (L.wing) L.wing.rotation.z = Math.sin(G.time * 0.6) * 0.06;
-    RPG.update(dt, G.time); updateMiniMap(dt); updateParts(dt); updateCamera(dt); adapt(dt);
+    RPG.update(dt, G.time); EXP.update(dt, G.time); updateMiniMap(dt); updateParts(dt); updateCamera(dt); adapt(dt);
   }
-  if (L && L.house) houseVisibility(L.house, P.pos);
+  if (L && L.house) houseVisibility(L.house, G.state === 'cut' ? camera.position : P.pos);
   composer.render(dt);
 }
 applyCatCheats();
+setCharacter(SAVEDATA.character === 'girl' && SAVEDATA.girlUnlocked);
+const UI = makeUI({ stage, sfx, onBack: () => { if (G.state === 'paused' && $('pause').classList.contains('show')) togglePause(false); } });
 
 // ---------------- training (Level 0) ----------------
 addEventListener('lsbh-speakers', () => skipTrack(1));
-const TR = { started: new Set(), i: 0, t: 0, yaw0: 0, dist0: 0, paused: false, early: false, hung: false, climbed: false, smAt: new V3(), list: [
-  { key: 'move', line: 'First, go to her. Slowly.', desk: 'WASD / arrow keys (or click the ground) to walk out of the front door to her', touch: 'Left thumb: drag to move (or tap the ground). Walk out of the front door to her', at: [3, 0, -6.5], sm: [-3.5, -6], done: () => girl.root.position.distanceTo(P.pos) < 2.4 },
+const TR = { started: new Set(), i: 0, t: 0, yaw0: 0, dist0: 0, paused: false, early: false, smAt: new V3(), flags: {}, list: [
+  { key: 'move', line: 'First, go to her. Slowly.', desk: 'WASD / arrow keys (or click the ground) to walk to her in the garden', touch: 'Left thumb: drag to move (or tap the ground). Walk to her in the garden', at: [3, 0, -7.5], sm: [-3.5, -6], done: () => girl.root.position.distanceTo(P.pos) < 2.4 },
   { key: 'bow', line: 'Give her the yellow bow. Gently.', desk: 'Give her the yellow bow', sm: [-4, -7], onStart: () => giveBow(), done: () => G.bowGiven && !CUT.active },
   { key: 'look', line: "Look around. I'm never where you expect.", desk: 'Drag with the mouse to turn the camera · wheel to zoom', touch: 'Drag on the right side of the screen to look', sm: [-6, -8], done: () => Math.abs(cam.yaw - TR.yaw0) > 0.7 || Math.abs(cam.dist - TR.dist0) > 1.2 },
-  { key: 'jump', line: "The ground won't always hold you. Get up on the light.", desk: 'Space to jump onto the garden step', touch: 'Tap JUMP to get onto the garden step', at: [0, 1.1, -11], sm: [5, -12], done: () => P.onGround && P.pos.y > 1.0 },
-  { key: 'djump', line: 'Once is hesitation. Twice is a decision.', desk: 'Jump, then press Space again in mid-air to double jump onto the tall block', touch: 'Tap JUMP, then JUMP again in mid-air: get on the tall block', at: [0, 2.7, -17], sm: [-5, -16], done: () => P.jumps === 2 || (P.onGround && P.pos.y > 2.5) },
-  { key: 'ledge', line: 'Walls are only walls until you climb them.', desk: 'Jump at the wall and keep pushing toward it to grab the ledge and climb', touch: 'JUMP at the wall and keep the stick pushed toward it to climb', at: [0, 3.0, -22.5], sm: [6, -20], done: () => !!P.climb || TR.climbed || P.pos.z < -23.6 },
-  { key: 'dash', line: "When the dark closes in, don't walk. Cut through it.", desk: 'Shift to dash · jump, then dash in mid-air to cross the stream', touch: 'Tap DASH · JUMP, then DASH in mid-air to cross the stream', at: [0, 0, -28.5], sm: [-6, -25], done: () => P.dashT > 0 },
-  { key: 'hearts', line: 'Pick up the pieces. Somebody dropped them.', desk: 'Collect the 3 broken hearts ahead (every 5 in a level mends a crack)', at: [0, 1, -37], sm: [6, -34], onStart: () => { TR.h0 = P.hearts; }, done: () => P.hearts >= (TR.h0 || 0) + 3 },
-  { key: 'cat', line: 'The cat hunts what you miss. Follow where it looks.', desk: "Follow the cat's hint (top left) to the hidden kitten: a cat token", sm: [-5, -34], done: () => L.mission.got >= 1 },
-  { key: 'pool', line: 'That pool is mine. Touch it and it takes a piece of you.', desk: 'Cross the pond on the stepping stones (one of them drifts: wait for it and ride it)', at: [0, 1.8, -52], sm: [7, -42], done: () => P.pos.z < -58 && P.onGround && P.pos.y < 0.2 },
-  { key: 'checkpoint', line: 'Even falling has a place to start again.', desk: 'Pass the checkpoint lamp. Green hearts mend a crack', at: [-4, 0, -60], sm: [-7, -58], min: 2.2, done: () => G.cpIndex >= 0 },
-  { key: 'bars', line: 'Hang on. Hands first, fear second.', desk: 'From the high platform, jump up into the monkey bars, move along them, jump or drop off the end', touch: 'From the high platform, JUMP into the monkey bars, move along, JUMP off the end', at: [0, 4.2, -71], sm: [6, -65], done: () => TR.hung && P.pos.z < -76 && P.onGround || P.pos.z < -78.5 },
-  { key: 'wisp', line: "My wisps don't bleed. Break them anyway.", desk: 'Dash into the wisp, or land on it, to open the gate', touch: 'DASH into the wisp, or land on it, to open the gate', at: [0, 1, -82], sm: [-6, -80], done: () => L.wisps.every(w => !w.alive) },
-  { key: 'pause', line: 'Even I let you breathe. Once.', desk: 'Press Esc or P (or the II button) to pause, then resume', touch: 'Tap the II button (top right) to pause, then resume', sm: [6, -88], done: () => TR.paused },
-  { key: 'hotbar', line: 'Your songs are weapons now. The bar at the bottom holds your cards.', desk: 'Press 1 (or click slot 1 ⚔️) to Strike. Strike twice', touch: 'Tap slot 1 (⚔️) on the hotbar to Strike. Strike twice', at: [0, 0, -92], sm: [5, -92], done: () => (RPG.used.strike || 0) >= 2 },
-  { key: 'slot', line: "A card does nothing in your pocket. Put it where your hand can reach it.", desk: 'Open Cards (I, or the 🂠 button), drag Shockwave 💥 onto slot 4 (or click it, then click the slot), then DONE', touch: 'Tap 🂠, tap Shockwave 💥, tap a slot, then DONE', sm: [-5, -93], done: () => RPG.used.slot && !RPG.isOpen() },
-  { key: 'aoe', line: 'When they surround you, make the whole room hear you.', desk: 'Use Shockwave 💥 from the hotbar (its number key)', touch: 'Tap the Shockwave 💥 slot', sm: [5, -96], done: () => (RPG.used.shockwave || 0) >= 1 },
+  { key: 'examine', line: 'Look closer at the little things.', desk: 'Walk to the mailbox and press E (or click the yellow prompt) to read the letter', touch: 'Walk to the mailbox and tap the yellow prompt to read the letter', at: [7.5, 0, -7.4], sm: [5, -10], done: () => !!(L.flags && L.flags.letter) },
+  { key: 'explore', line: 'This house keeps secrets. Find one.', desk: 'Go back inside and open a hidden door: light the fireplace (E), pull the red book, or try the kitchen lever', touch: 'Go back inside and open a hidden door: tap the prompt at the fireplace, the red book or the kitchen lever', at: [-8.5, 2.4, 14.4], sm: [-5.5, 11.5, 2.4], done: () => (L.doors || []).some(d => d.open) },
+  { key: 'chest', line: 'Not every treasure is gold. Open one anyway.', desk: 'Open a treasure chest (E). There is one behind every secret door, and one under the garden arbor', touch: 'Open a treasure chest (tap the prompt). One waits under the garden arbor', at: () => trainingNearestChest(), sm: [-6, -12], done: () => !!RPG.used.chest },
+  { key: 'map', line: "When you're lost, follow the light, not the noise.", desk: 'Follow the gold arrow at your feet (and the cyan square on the mini-map) to the old well', at: [-8, 0, -38], sm: [-4, -30], done: () => Math.hypot(P.pos.x + 8, P.pos.z + 38) < 3.2 },
+  { key: 'hearts', line: 'Pick up the pieces. Somebody dropped them.', desk: 'Collect 3 broken hearts (every 5 in a level mends a crack)', at: [0, 1, -23], sm: [6, -24], done: () => P.hearts >= 3 },
+  { key: 'cat', line: 'The cat hunts what you miss. Follow where it looks.', desk: "Follow the cat's hint (top left) to the hidden kitten: a cat token", sm: [5, -33], done: () => L.mission.got >= 1 },
+  { key: 'npc', line: 'Strangers are only people you have not listened to yet.', desk: 'Talk to the Wanderer (E / click the prompt)', touch: 'Talk to the Wanderer (tap the prompt)', at: [6, 0, -44], sm: [2, -41], done: () => !!TR.flags.npc },
+  { key: 'journal', line: 'Write it down. Patience remembers.', desk: 'Open your journal: press L (or the 📖 button), read it, then close it', touch: 'Tap 📖 to open your journal, read it, then close it', sm: [-5, -45], done: () => !!TR.flags.journal && !EXP.journalOpen() },
+  { key: 'puzzle', line: 'Some doors only open when you slow down and look.', desk: 'Stand on both stepping stones and pull the lever (E) to open the gate', touch: 'Stand on both stepping stones and pull the lever to open the gate', at: [0, 0, -52], sm: [9, -47], done: () => L.gates.length && L.gates[0].open },
+  { key: 'checkpoint', line: 'Even falling has a place to start again.', desk: 'Pass the checkpoint lamp. The heart shrine beside it mends every crack', at: [-4, 0, -60], sm: [-8, -58], min: 1.2, done: () => G.cpIndex >= 0 },
+  { key: 'pause', line: 'Even I let you breathe. Once.', desk: 'Press Esc or P (or the II button) to pause, then resume', touch: 'Tap the II button (top right) to pause, then resume', sm: [6, -74], done: () => TR.paused },
+  { key: 'hotbar', line: 'Your songs are weapons now. The bar at the bottom holds your cards.', desk: 'Press 1 (or click slot 1 ⚔️) to Strike. Strike twice', touch: 'Tap slot 1 (⚔️) on the hotbar to Strike. Strike twice', at: [0, 0, -82], sm: [5, -84], done: () => (RPG.used.strike || 0) >= 2 },
+  { key: 'slot', line: "A card does nothing in your pocket. Put it where your hand can reach it.", desk: 'Open Cards (I, or the 🂠 button), drag Shockwave 💥 onto slot 4 (or click it, then click the slot), then DONE', touch: 'Tap 🂠, tap Shockwave 💥, tap a slot, then DONE', sm: [-5, -85], done: () => RPG.used.slot && !RPG.isOpen() },
+  { key: 'aoe', line: 'When they surround you, make the whole room hear you.', desk: 'Use Shockwave 💥 from the hotbar (its number key)', touch: 'Tap the Shockwave 💥 slot', sm: [5, -88], done: () => (RPG.used.shockwave || 0) + (RPG.used.starBurst || 0) >= 1 },
   { key: 'mobs', line: 'These ones are mine. Make them yours.', desk: 'Defeat the shadow blobs: Strike, Shockwave, or click one to attack it. They drop broken hearts', touch: 'Defeat the shadow blobs: tap slot 1, Shockwave, or tap a blob. They drop broken hearts', at: [0, 0, -104], sm: [-6, -102],
     onStart: () => { const pal = L.theme.palette; RPG.spawnAt('blob', new V3(-2, 0, -105), pal, 0); RPG.spawnAt('blob', new V3(2.5, 0, -107), pal, 0); TR.mobsUp = true; }, done: () => TR.mobsUp && RPG.mobs.every(m => m.dead) },
   { key: 'trade', line: "Hearts get heavy. The merchant turns them into SYN coin.", desk: 'Go to the merchant 🏮, press E (or click the prompt). TRADE: 10 💔 = 1 SYN', touch: 'Walk to the merchant 🏮, tap the yellow prompt. TRADE: 10 💔 = 1 SYN', at: [-5, 0, -111], sm: [-8, -108],
     onStart: () => { if (SAVEDATA.bank < 20) { SAVEDATA.bank = 20; SAVE.save(SAVEDATA); RPG.drawInfo(); toast('Shadow Man drops a pouch of broken hearts in your bag (20 💔)', 2.2); } }, done: () => RPG.used.trade },
-  { key: 'buy', line: 'Coin is only worth what it becomes.', desk: 'Spend SYN: buy a Heart Potion (ITEMS) or UPgrade your Pink Mic (WEAPONS) or Neon Hoodie (ARMOR)', sm: [-8, -108], done: () => RPG.used.buy },
-  { key: 'equip', line: "A gift. A Melody Blade. Don't get used to gifts.", desk: 'In the WEAPONS tab, EQUIP the Melody Blade 🗡️, then LEAVE', sm: [-8, -108],
-    onStart: () => { if (!SAVEDATA.weapons.melodyBlade) { SAVEDATA.weapons.melodyBlade = 1; SAVE.save(SAVEDATA); } }, done: () => (RPG.used.equip || SAVEDATA.weapon !== 'pinkMic') && !RPG.isOpen() },
-  { key: 'portal', line: 'Go on. The real worlds are waiting. So is she. So am I.', desk: 'Step into the portal', at: [0, 0, -130], sm: [-4, -133], done: () => false },
+  { key: 'buy', line: 'Coin is only worth what it becomes.', desk: 'Spend SYN: buy a Heart Potion (ITEMS) or upgrade your weapon (WEAPONS) or armor (ARMOR)', sm: [-8, -108], done: () => RPG.used.buy },
+  { key: 'equip', line: "A gift. A Melody Blade. Don't get used to gifts.", desk: 'In the WEAPONS tab, EQUIP the gift weapon, then LEAVE', sm: [-8, -108],
+    onStart: () => { const gift = G.asGirl ? 'moonStaff' : 'melodyBlade'; if (!SAVEDATA.weapons[gift]) { SAVEDATA.weapons[gift] = 1; SAVE.save(SAVEDATA); } }, done: () => (RPG.used.equip || SAVEDATA.weapon !== RPG.starterWeapon()) && !RPG.isOpen() },
+  { key: 'portal', line: 'Go on. The real worlds are waiting. So is she. So am I.', desk: 'Walk to the portal together', at: [0, 0, -130], sm: [-4, -133], done: () => false },
 ] };
+function trainingNearestChest() { let best = null, bd = 1e9; for (const c of RPG.chests) { if (c.open) continue; const d = c.g.position.distanceTo(P.pos); if (d < bd) { bd = d; best = c.g.position; } } return best ? [best.x, best.y, best.z] : [-8, 0, -13.6]; }
 // objective beacon: a soft column of light over the current lesson's target
 TR.beacon = (() => {
   const g = new THREE.Group();
@@ -1129,16 +1236,16 @@ TR.beacon = (() => {
 })();
 function trainingPlaceShadow(instant) {
   const s = TR.list[TR.i]; if (!s || !s.sm) return;
-  const to = new V3(s.sm[0], 0, s.sm[1]);
+  const to = new V3(s.sm[0], s.sm[2] || 0, s.sm[1]);
   if (!instant) { burst(shadow.root.position.clone().setY(1.5), 0x5a1aa8, 14, 3, 0.5, 0.8); burst(to.clone().setY(1.5), 0x9a4dff, 14, 3, 0.5, 0.8); }
   TR.smAt.copy(to); shadow.root.position.copy(to);
 }
 function trainingShow() {
   const s = TR.list[TR.i]; if (s.onStart && !TR.started.has(s.key)) { TR.started.add(s.key); try { s.onStart(); } catch (e) { console.warn(e); } } $('trainLine').textContent = trainLine(s); $('trainHint').textContent = (isTouch && s.touch) || s.desk;
   const el = $('train'); el.classList.remove('hidden', 'pop'); void el.offsetWidth; el.classList.add('pop');
-  if (s.at) { TR.beacon.position.set(s.at[0], s.at[1], s.at[2]); TR.beacon.visible = true; } else TR.beacon.visible = false;
+  const at = typeof s.at === 'function' ? s.at() : s.at; if (at) { TR.beacon.position.set(at[0], at[1], at[2]); TR.beacon.visible = true; } else TR.beacon.visible = false;
 }
-function trainingStart() { TR.started = new Set(); TR.mobsUp = false; TR.i = 0; TR.t = 0; TR.paused = false; TR.early = false; TR.hung = false; TR.climbed = false; TR.yaw0 = 0; TR.dist0 = cam.dist; trainingShow(); trainingPlaceShadow(true); }
+function trainingStart() { TR.started = new Set(); TR.mobsUp = false; TR.i = 0; TR.t = 0; TR.paused = false; TR.early = false; TR.flags = {}; TR.yaw0 = 0; TR.dist0 = cam.dist; trainingShow(); trainingPlaceShadow(true); }
 const trainingReady = () => TR.i >= TR.list.length - 1;
 // story-driven training text: story.json → training.lessons[key] (girlMode overrides when playing as her)
 function trainLine(s) { const S = story(); const gm = G.asGirl && S.girlMode && S.girlMode.lessonOverrides; return (gm && gm[s.key]) || (S.training && S.training.lessons && S.training.lessons[s.key]) || s.line; }
@@ -1162,18 +1269,18 @@ function giveBow() {
   const shots = shotsAt(lines, mid, 1, 4.2, 1.3);
   shots.forEach((sh, k) => { sh.cam = { pos: vadd(mid, 2.6 - k * 1.2, 2.0, -4.2), look: vadd(mid, 0, 1.1, 0), pos2: vadd(mid, 2.2 - k * 1.2, 1.8, -3.6) }; }); // from the meadow side, never inside the wall
   const iTie = Math.max(0, lines.findIndex(l => /bow|glasses/i.test(l.text) && l.who === 'NARRATOR'));
-  shots[iTie].on = () => { if (G.asGirl) lil.glasses && (lil.glasses.visible = true); else girl.bow.visible = true; burst(gp.clone().setY(1.7), 0xffe14a, 22, 3, 0.35, 0.9); sfx('pack'); };
-  CUT.play(shots, () => { if (!G.asGirl) girl.bow.visible = true; G.bowGiven = true; toast(G.asGirl ? 'He follows you now' : 'She follows you now 🎀', 2); }, { resume: 'play' });
+  shots[iTie].on = () => { partnerToken(true); burst(gp.clone().setY(1.7), 0xffe14a, 22, 3, 0.35, 0.9); sfx('pack'); };
+  CUT.play(shots, () => { partnerToken(true); G.bowGiven = true; toast(G.asGirl ? 'He follows you now' : 'She follows you now 🎀', 2); }, { resume: 'play' });
 }
 function updateTraining(dt) {
   TR.t += dt; const s = TR.list[TR.i];
-  if (P.hang) TR.hung = true; if (P.climb) TR.climbed = true;
-  if (G.bowGiven) updateGirlFollow(dt); else { const to = P.pos.clone().sub(girl.root.position); girl.root.rotation.y = Math.atan2(to.x, to.z) + Math.PI * 0.6; girl.animate(G.time, dt, { mode: 'idle', speed: 0 }); girl.body.position.y = Math.sin(G.time * 7) * 0.012; }
+  const cur = TR.list[TR.i]; if (cur && typeof cur.at === 'function' && TR.beacon.visible && Math.floor(TR.t * 2) !== Math.floor((TR.t - dt) * 2)) { const a = cur.at(); TR.beacon.position.set(a[0], a[1], a[2]); }
+  if (G.bowGiven) updateGirlFollow(dt); else { const to = P.pos.clone().sub(girl.root.position); girl.root.rotation.y = Math.atan2(to.x, to.z) + Math.PI * 0.6; girl.animate(G.time, dt, { mode: to.length() < 4 ? 'sad' : 'cry', speed: 0 }); girl.body.position.y = Math.sin(G.time * 7) * 0.012; }
   // the house: rug-switch steps and memories (photos/notes of the couple, saved in memories[])
   if (L.steps) for (const st of L.steps) if (!st.used && Math.hypot(P.pos.x - st.pos.x, P.pos.z - st.pos.z) < st.r && Math.abs(P.pos.y - st.pos.y) < 0.6) { st.used = true; const m = st.fn(); if (m) { toast(m, 2.6); sfx('gate'); } }
   if (L.memories && G.state === 'play') for (const m of L.memories) if (!m.got && m.obj.position.distanceTo(P.pos.clone().setY(P.pos.y + 1.2)) < 1.4) {
-    m.got = true; m.obj.visible = false; const mem = SAVEDATA.memories || (SAVEDATA.memories = []); if (!mem.includes(m.id)) mem.push(m.id); SAVE.save(SAVEDATA); sfx('pack');
-    burst(m.obj.position.clone(), 0xff7ab8, 18, 2.5); CUT.play([{ who: 'MEMORY · ' + m.title, text: m.text }, { who: 'NARRATOR', text: `Memories found: ${mem.length} of ${L.memories.length}.` }], null, { resume: 'play' }); }
+    m.got = true; m.obj.visible = false; const mem = SAVEDATA.memories || (SAVEDATA.memories = []); if (!mem.includes(m.id)) mem.push(m.id); (SAVEDATA.memoryText || (SAVEDATA.memoryText = {}))[m.id] = { title: m.title, text: m.text }; SAVE.save(SAVEDATA); sfx('pack');
+    burst(m.obj.position.clone(), 0xff7ab8, 18, 2.5); CUT.play([{ who: 'MEMORY · ' + m.title, text: m.text }, { who: 'NARRATOR', text: `Memories found: ${mem.length}. Read them any time in your journal (L).` }], null, { resume: 'play' }); }
   if (!trainingReady() && TR.t > (s.min || 0.6) && s.done()) { TR.i++; TR.t = 0; TR.yaw0 = cam.yaw; TR.dist0 = cam.dist; sfx('gate'); trainingShow(); trainingPlaceShadow(false); }
   if (!trainingReady() && L.exit && Math.hypot(P.pos.x - L.exit.pos.x, P.pos.z - L.exit.pos.z) < 1.8 && !TR.early) { TR.early = true; toast('Not yet. Finish the lesson.', 1.6); }
   // Shadow Man watches from the side of each station
@@ -1213,7 +1320,7 @@ const CODES = {
     return 'ROSIE accepted. All 369 levels and every reward are unlocked. (The fully powered Level 369 sword waits in Road To Her.)';
   },
   LILSYNN: () => once('lilSynn', 'LIL SYNN accepted. Your dash carries a blade’s edge: it breaks wisps from further away. (The Level 5 magic sword itself is in Road To Her.)'),
-  YELLOWDRESS: () => once('yellowDress', 'YELLOW DRESS accepted. ' + FULL_GAME + ' Here, she still needs saving.'),
+  YELLOWDRESS: () => { const had = setFlag('yellowDress'); SAVEDATA.girlUnlocked = true; SAVE.save(SAVEDATA); return (had ? 'Already active. ' : '') + 'YELLOW DRESS accepted. Play as Her: press PLAY and choose The Girl in the Yellow Dress. Same nine worlds, roles reversed, and she fights with magic.'; },
   SHADOWMAN: () => once('shadowMan', 'SHADOW MAN accepted. Your maximum hearts are doubled for the whole game.'),
   CELLO: () => { const m = once('cello', 'CELLO accepted. The Pink Cello is yours: press C (or ♫ on touch) to release a pink shockwave that shatters every wisp within 9 m. 10-minute cooldown.'); return m; },
   PINK: () => once('pinkQuest', "PINK accepted. The cat's ears prick up: the Lost Microphone quest is now active. It continues in Road To Her."),
@@ -1272,4 +1379,4 @@ assetsReady.then(() => {
 frame();
 
 // test / screenshot hooks (harmless in production)
-window.__LSBH = { RPG, clickWorld, CUT, camera, shadow, girl, trainingGoto: (i) => { TR.i = i; TR.t = 0; trainingShow(); trainingPlaceShadow(false); }, G, P, get B() { return boss; }, get L() { return L; }, Q, SAVE: () => SAVEDATA, startLevel, loadLevel, levelComplete, cam };
+window.__LSBH = { RPG, EXP, TR, clickWorld, CUT, camera, shadow, get girl() { return girl; }, get hero() { return lil; }, setCharacter, chooseCharacter: (c) => chooseCharacter(c), trainingGoto: (i) => { TR.i = i; TR.t = 0; trainingShow(); trainingPlaceShadow(false); }, G, P, get B() { return boss; }, get L() { return L; }, Q, SAVE: () => SAVEDATA, startLevel, loadLevel, levelComplete, cam };

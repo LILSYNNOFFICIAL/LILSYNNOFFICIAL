@@ -1,616 +1,961 @@
 {
- "_readme": "Edit freely. The whole story is about kindness and patience: LIL SYNN hurt the person he loves, and every world teaches him to be kind and patient with others and with himself. 'introScene' plays on the first PLAY, at home in the meadow house, before training. 'training' holds the training lines: 'lessons' (one line per lesson key), 'bowGive' (when LIL SYNN gives her the yellow bow) and 'portalScene' (end of training: Shadow Man takes the bow, the portal turns black). 'girlMode' holds the same scenes with the roles reversed (she plays, he runs, she calms him with a pair of glasses). worlds[i].lessons show on the card between levels (cycled). worlds[i].scene plays at the first level of each world. preBoss/postBoss frame each world boss (levels 41, 82, ... 369). 'finale' plays after the final boss, then 'reveal'. Speakers: NARRATOR, LIL SYNN, SHADOW MAN, THE GIRL.",
- "title": "LIL SYNN: Broken Hearts",
- "prologue": [
-  "A little brick house in a quiet meadow. Two people in love.",
-  "One unkind word broke something. Shadow Man took the yellow bow, and the Girl in the Yellow Dress was gone.",
-  "Gather the broken hearts. Learn to be kind and patient. Win her heart back."
- ],
- "level1Encounter": {
-  "before": "You made it through the black portal. Most people turn back the moment it goes dark.",
-  "after": "Not bad. But strength isn't the lesson. Kindness is. 368 more steps, LIL SYNN."
- },
- "worlds": [
-  {
-   "name": "Neon Playground",
-   "theme": "playground",
-   "bossName": "SHADOW MAN · Fear",
-   "intro": "The swings creak on their own. A trail of broken hearts leads past the slide.",
-   "lessons": [
-    "Patience starts with your own feet. One step, then the next.",
-    "Every heart you pick up is one thing you can make right.",
-    "Fear makes people sharp. Notice when it happens to you.",
-    "Nobody is kind by accident. It takes practice. You are practising.",
-    "Breathe before you answer. Even the shadows."
-   ],
-   "preBoss": "Show me what you do when you're afraid. Do you lash out?",
-   "postBoss": "You didn't lash out. That's the first lesson. She'd be proud.",
-   "scene": [
-    {
-     "who": "NARRATOR",
-     "text": "Through the black portal: the Neon Playground. Broken hearts glow on the path like breadcrumbs."
-    },
-    {
-     "who": "LIL SYNN",
-     "text": "These are hers. Every one is something I said."
-    },
-    {
-     "who": "SHADOW MAN",
-     "text": "First lesson: don't run from what you did. Walk toward it."
-    }
-   ]
-  },
-  {
-   "name": "Graffiti Alley",
-   "theme": "alley",
-   "bossName": "SHADOW MAN · Pride",
-   "intro": "Twilight. Every wall here has someone's name on it, and none of them were written kindly.",
-   "lessons": [
-    "Words are paint. They stay on the wall long after you leave.",
-    "Pride says \"they started it\". Kindness asks \"what do they need?\"",
-    "Say less. Mean more.",
-    "The loudest wall in the alley is still just a wall.",
-    "Repaint what you broke, one heart at a time."
-   ],
-   "preBoss": "I'm your pride. Go on, prove you're right.",
-   "postBoss": "You stopped needing to be right. You climbed over me instead. Good.",
-   "scene": [
-    {
-     "who": "NARRATOR",
-     "text": "Graffiti Alley. Someone sprayed the words he said to her across a wall."
-    },
-    {
-     "who": "LIL SYNN",
-     "text": "That's... what I said. It looks worse written down."
-    },
-    {
-     "who": "SHADOW MAN",
-     "text": "Words stay longer than the moment. Remember that."
-    }
-   ]
-  },
-  {
-   "name": "Sunrise Rooftops",
-   "theme": "rooftops",
-   "bossName": "SHADOW MAN · Impatience",
-   "intro": "Morning on the rooftops. The gaps look wider in daylight.",
-   "lessons": [
-    "Impatience jumps before it looks.",
-    "Waiting is not weakness. It is aim.",
-    "The sun rises slowly and nobody calls it late.",
-    "Be patient with the climb. Be patient with yourself.",
-    "She needed you to slow down. So slow down."
-   ],
-   "preBoss": "I'm your impatience. Can you wait for the right moment?",
-   "postBoss": "You waited. You didn't force it. That's what she needed from you.",
-   "scene": [
-    {
-     "who": "NARRATOR",
-     "text": "Sunrise on the rooftops. Far ahead, a flash of yellow between the water towers."
-    },
-    {
-     "who": "SHADOW MAN",
-     "text": "You want to rush to her. Rushing is how you fell last time."
-    }
-   ]
-  },
-  {
-   "name": "Sunset City",
-   "theme": "sunset",
-   "bossName": "SHADOW MAN · The Crowd",
-   "intro": "The city glows gold and every window is a stranger.",
-   "lessons": [
-    "A thousand eyes, and the only ones that matter are hers.",
-    "Kindness to strangers is practice for kindness at home.",
-    "Shine, but not so bright you blind the people next to you.",
-    "Being seen is easy. Seeing someone else is the skill.",
-    "Gold light, soft voice."
-   ],
-   "preBoss": "A thousand eyes. Do you shrink, or do you show off?",
-   "postBoss": "You did neither. You were just kind. That's rarer than shining.",
-   "scene": [
-    {
-     "who": "NARRATOR",
-     "text": "Sunset City. A thousand windows, and in one of them, for a second, her face."
-    },
-    {
-     "who": "LIL SYNN",
-     "text": "Hold on. I'm coming. And I'm sorry."
-    },
-    {
-     "who": "SHADOW MAN",
-     "text": "Say it to her, not to the city. When you're ready."
-    }
-   ]
-  },
-  {
-   "name": "Rainy Neon Street",
-   "theme": "rain",
-   "bossName": "SHADOW MAN · Anger",
-   "intro": "Rain on neon. The reflections make it look like two cities.",
-   "lessons": [
-    "Let the storm pass before you speak.",
-    "Anger is loud. Love is louder if you let it be.",
-    "You can feel it without throwing it at someone.",
-    "Count the raindrops. Then decide.",
-    "Even storms run out of rain."
-   ],
-   "preBoss": "I'm your anger. Let's see you dance in it without drowning anyone.",
-   "postBoss": "You felt it and you didn't hurt anyone with it. That's control. That's kindness.",
-   "scene": [
-    {
-     "who": "NARRATOR",
-     "text": "Rain on neon. Her footprints show only in the reflection."
-    },
-    {
-     "who": "SHADOW MAN",
-     "text": "Anger is a storm. It passes. What you say during it does not."
-    }
-   ]
-  },
-  {
-   "name": "Underground Relics",
-   "theme": "underground",
-   "bossName": "SHADOW MAN · Shame",
-   "intro": "Below the city: old tunnels, older stories. Some of them are about you.",
-   "lessons": [
-    "Be as kind to yourself as you are learning to be to her.",
-    "Shame says \"I am bad\". Truth says \"I did something bad, and I can do better\".",
-    "You are allowed to be unfinished.",
-    "Old mistakes are teachers, not sentences.",
-    "Patience with yourself is still patience."
-   ],
-   "preBoss": "I am every time you hated yourself. Fight me kindly.",
-   "postBoss": "You forgave yourself in there. That's the hardest hit you'll ever land.",
-   "scene": [
-    {
-     "who": "NARRATOR",
-     "text": "Beneath the city, the Underground Relics. Every mistake he ever made is carved into the stone."
-    },
-    {
-     "who": "LIL SYNN",
-     "text": "I can't fix all of these."
-    },
-    {
-     "who": "SHADOW MAN",
-     "text": "You don't have to. You have to forgive the one who made them. That's you."
-    }
-   ]
-  },
-  {
-   "name": "Archive Vault",
-   "theme": "archive",
-   "bossName": "SHADOW MAN · The Record",
-   "intro": "Rows and rows of saved moments. Every word you ever said is filed here.",
-   "lessons": [
-    "You can't unsay it. You can say better things after.",
-    "Listen to understand, not to answer.",
-    "Every apology is a promise. Keep it.",
-    "The record shows who you were. You decide who you are.",
-    "She remembers how you made her feel. Make it good from now on."
-   ],
-   "preBoss": "Let's play the tape you're most afraid of.",
-   "postBoss": "You listened to all of it. You didn't make excuses. You're ready to say sorry properly.",
-   "scene": [
-    {
-     "who": "NARRATOR",
-     "text": "The Archive Vault. Every moment saved. One tape is labelled THE DAY I HURT HER."
-    },
-    {
-     "who": "SHADOW MAN",
-     "text": "Listen to it. All of it. Then decide who you'll be next time."
-    }
-   ]
-  },
-  {
-   "name": "Nebula Path",
-   "theme": "nebula",
-   "bossName": "SHADOW MAN · The Void",
-   "intro": "No more ground. Just light, and the space between the light.",
-   "lessons": [
-    "Trust grows slowly, like light reaching across space.",
-    "Patience is believing she is worth the wait.",
-    "Gentle is not the same as weak.",
-    "Every kind thing you do is a star. Look how many there are now.",
-    "Almost there. Stay soft."
-   ],
-   "preBoss": "The void is honest. Are you?",
-   "postBoss": "One more door. She's on the other side. Bring her your kindness, not your strength.",
-   "scene": [
-    {
-     "who": "NARRATOR",
-     "text": "The Nebula Path. No ground. Only light, and the space between."
-    },
-    {
-     "who": "THE GIRL",
-     "text": "(far away) ...LIL SYNN? Is that you?"
-    },
-    {
-     "who": "LIL SYNN",
-     "text": "I hear you! I'm coming, and I'm sorry!"
-    }
-   ]
-  },
-  {
-   "name": "Cosmic Portal",
-   "theme": "portal",
-   "bossName": "SHADOW MAN · The Mirror",
-   "intro": "The portal hums the song he never finished for her.",
-   "lessons": [
-    "Everything you learned, you learned for her and for you.",
-    "Be kind. Be patient. Be brave enough to say sorry.",
-    "The last steps are the slowest. Take them anyway.",
-    "Love is a choice you keep making.",
-    "She is waiting. Go gently."
-   ],
-   "preBoss": "Last lesson. Show me everything I taught you: not how to win, but how to love.",
-   "postBoss": "That's it. That's who you are now.",
-   "scene": [
-    {
-     "who": "NARRATOR",
-     "text": "The Cosmic Portal. It hums the sunrise song, the one he never played for her."
-    },
-    {
-     "who": "SHADOW MAN",
-     "text": "Last world. She's at the center. So is the last lesson."
-    },
-    {
-     "who": "LIL SYNN",
-     "text": "Then I'll learn it."
-    }
-   ]
-  }
- ],
- "reveal": [
-  "The shadows fall away. Underneath there is no monster, only a soft light shaped like a man.",
-  "\"I was never your enemy, LIL SYNN. I was the patient part of you. The part that never gave up on you.\"",
-  "\"Every lesson was yours. Kindness for her. Patience for you.\"",
-  "The Girl in the Yellow Dress takes the bow and ties it back in her hair. \"I forgive you,\" she says. \"Let's go home.\"",
-  "\"Be kind. Be patient. And when you hurt someone, be brave enough to make it right.\"",
-  "TO BE CONTINUED…"
- ],
- "catMissions": {
-  "kittens": "Help the cat find {n} lost kittens",
-  "notes": "Help the cat collect {n} floating music notes",
-  "crowns": "The cat smells {n} hidden gold crowns"
- },
- "rewards": [
-  {
-   "tokens": 3,
-   "id": "heart6",
-   "label": "+1 max heart (6)"
-  },
-  {
-   "tokens": 8,
-   "id": "trailCyan",
-   "label": "Cyan dash trail"
-  },
-  {
-   "tokens": 15,
-   "id": "heart7",
-   "label": "+1 max heart (7)"
-  },
-  {
-   "tokens": 25,
-   "id": "trailGold",
-   "label": "Gold crown dash trail"
-  },
-  {
-   "tokens": 40,
-   "id": "heart8",
-   "label": "+1 max heart (8)"
-  },
-  {
-   "tokens": 60,
-   "id": "catDash",
-   "label": "Cat Dash: dashing also stuns nearby wisps"
-  },
-  {
-   "tokens": 100,
-   "id": "heart9",
-   "label": "+1 max heart (9)"
-  },
-  {
-   "tokens": 150,
-   "id": "trailRainbow",
-   "label": "Nebula dash trail"
-  }
- ],
- "arc": "LIL SYNN and the Girl in the Yellow Dress live together in a little brick house in a peaceful meadow. One afternoon an argument turns sharp, and LIL SYNN says something hurtful. She cries, and Shadow Man steps out of the shadows of their own home: there is a lesson in hurting someone, and LIL SYNN must learn to be kind and patient with others and, most of all, with himself. She runs out into the meadow, dropping broken hearts everywhere. Shadow Man gives LIL SYNN a yellow bow, the only thing that can calm her, and trains him around the house and meadow while she follows. At the end of training they walk to the portal together. LIL SYNN steps through, and behind him Shadow Man takes the yellow bow; the portal turns black, her heart breaks into a thousand pieces, and Shadow Man gathers every one. LIL SYNN chases those broken hearts through nine worlds (the Neon Playground, Graffiti Alley, the Sunrise Rooftops, Sunset City, the Rainy Neon Street, the Underground Relics, the Archive Vault, the Nebula Path and the Cosmic Portal). Each world's boss is a part of himself he has to face: fear, pride, impatience, anger, shame, the past, and the words he can't take back. He finds her only at the very end, at the heart of the Cosmic Portal (level 369). He doesn't win her back by fighting; he wins her back by saying sorry and meaning it, and Shadow Man is revealed as the patient, kind part of LIL SYNN that never gave up on him.",
- "introScene": [
-  {
-   "who": "NARRATOR",
-   "text": "A little brick house in a quiet meadow. Sunlight on the floor. Two people who love each other."
-  },
-  {
-   "who": "THE GIRL",
-   "text": "Play me the new one again? The song you wrote about the sunrise."
-  },
-  {
-   "who": "LIL SYNN",
-   "text": "Later. I've been working on it all day. Can you just stop asking?"
-  },
-  {
-   "who": "THE GIRL",
-   "text": "I only wanted to hear it. Why are you being like this?"
-  },
-  {
-   "who": "LIL SYNN",
-   "text": "Because you never let me breathe! Maybe I'd write better if you weren't always here."
-  },
-  {
-   "who": "NARRATOR",
-   "text": "The words land before he can catch them. She goes very quiet, and then she starts to cry."
-  },
-  {
-   "who": "SHADOW MAN",
-   "text": "There's a lesson to be learned from hurting someone."
-  },
-  {
-   "who": "SHADOW MAN",
-   "text": "You must become kind and patient with others, and most importantly, yourself."
-  },
-  {
-   "who": "SHADOW MAN",
-   "text": "The fate of you two is now in jeopardy. I must train you if you want to win her heart back."
-  },
-  {
-   "who": "NARRATOR",
-   "text": "She runs out the front door and into the meadow, dropping broken hearts everywhere she goes."
-  },
-  {
-   "who": "LIL SYNN",
-   "text": "Wait!"
-  },
-  {
-   "who": "SHADOW MAN",
-   "text": "The only way to calm her is a yellow bow."
-  },
-  {
-   "who": "SHADOW MAN",
-   "text": "Take it. Go to her gently. Then we begin."
-  }
- ],
- "bossTaunt": "Show me what you learned. Not how hard you hit: how you treat what's in front of you.",
- "finale": [
-  {
-   "who": "NARRATOR",
-   "text": "The cage at the heart of the portal cracks like ice in the sun."
-  },
-  {
-   "who": "THE GIRL",
-   "text": "You came. All this way."
-  },
-  {
-   "who": "LIL SYNN",
-   "text": "I'm sorry. For what I said, and for how long it took me to learn how to say this. I'm sorry."
-  },
-  {
-   "who": "NARRATOR",
-   "text": "He holds out the yellow bow. Shadow Man had given it back to him, without a word."
-  }
- ],
- "training": {
-  "levelLine": "Home. The meadow. Every lesson starts here, with her.",
-  "lessons": {
-   "move": "First, go to her. Slowly. Nobody calms down because you rushed at them.",
-   "look": "Look around. This is the home you almost broke. Take it in.",
-   "bow": "Give her the yellow bow. Gently.",
-   "jump": "Good. She's following you now. Hop up onto the garden step.",
-   "djump": "Twice is a decision. Make the high hedge block in two hops.",
-   "ledge": "Walls are only walls until you climb them. Patience: grab the ledge and pull.",
-   "dash": "The stream is cold. Don't wade through it. Dash.",
-   "hearts": "She dropped these when she ran. Pick up the pieces, every one.",
-   "cat": "The cat notices what you miss. Follow where it looks.",
-   "pool": "Cross the pond on the stones. One of them drifts: wait for it. Patience.",
-   "checkpoint": "Even when you fall, there's a place to start again. Be kind to yourself there.",
-   "bars": "Hands first, fear second. Swing across the arbor.",
-   "wisp": "That wisp is your temper. Break it before it breaks something else.",
-   "pause": "Rest is allowed. Pause, breathe, come back.",
-   "hotbar": "Your songs can protect what you love. The bar at the bottom holds your cards.",
-   "slot": "A card does nothing in your pocket. Put it where your hand can reach it.",
-   "aoe": "When everything crowds in at once, answer with one clear note.",
-   "mobs": "These shadows feed on unkind words. Clear them out of her meadow.",
-   "trade": "Broken hearts are heavy. The merchant turns them into SYN coin.",
-   "buy": "Spend it on something that helps. That's what coin is for.",
-   "equip": "A gift: the Melody Blade. Use it to protect, never to hurt.",
-   "portal": "Walk her to the portal. Together. The real journey starts on the other side."
-  },
-  "bowGive": [
-   {
-    "who": "LIL SYNN",
-    "text": "I'm sorry. I didn't mean it. I brought you something."
-   },
-   {
-    "who": "NARRATOR",
-    "text": "He ties the yellow bow in her hair. Her breathing slows. She wipes her eyes."
-   },
-   {
-    "who": "THE GIRL",
-    "text": "...Okay. I'll stay close. But you have to show me you mean it."
-   },
-   {
-    "who": "SHADOW MAN",
-    "text": "Sorry is a start, not an ending. Now, train. She'll follow you."
-   }
+  "_readme": "Edit freely. The whole story is about kindness and patience: LIL SYNN hurt the person he loves, and every world teaches him to be kind and patient with others and with himself. 'introScene' plays on the first PLAY, at home in the meadow house, before training. 'training' holds the training lines: 'lessons' (one line per lesson key), 'bowGive' (when LIL SYNN gives her the yellow bow) and 'portalScene' (end of training: Shadow Man takes the bow, the portal turns black). 'girlMode' holds the same scenes with the roles reversed (she plays, he runs, she calms him with a pair of glasses). worlds[i].lessons show on the card between levels (cycled). worlds[i].scene plays at the first level of each world. preBoss/postBoss frame each world boss (levels 41, 82, ... 369). 'finale' plays after the final boss, then 'reveal'. Speakers: NARRATOR, LIL SYNN, SHADOW MAN, THE GIRL. 2026-12: introScene/girlMode.introScene lines carry a \"beat\" tag that main.js stages (camera + acting). npcs[w] = the side-quest traveler of world w; memories[w] = two memories hidden in each world; wanderer = the training NPC.",
+  "title": "LIL SYNN: Broken Hearts",
+  "prologue": [
+    "A little brick house in a quiet meadow. Two people in love.",
+    "One unkind word broke something. Shadow Man took the yellow bow, and the Girl in the Yellow Dress was gone.",
+    "Gather the broken hearts. Learn to be kind and patient. Win her heart back."
   ],
-  "portalScene": [
-   {
-    "who": "NARRATOR",
-    "text": "They walk to the portal together, hand in hand."
-   },
-   {
-    "who": "LIL SYNN",
-    "text": "Stay right behind me. We'll go through together."
-   },
-   {
-    "who": "NARRATOR",
-    "text": "LIL SYNN steps through. Behind him, a shadow moves."
-   },
-   {
-    "who": "SHADOW MAN",
-    "text": "Not yet. Sorry is a word. Kindness is a road. I'll keep the bow until you've walked it."
-   },
-   {
-    "who": "NARRATOR",
-    "text": "Shadow Man takes the yellow bow. The portal turns black."
-   },
-   {
-    "who": "THE GIRL",
-    "text": "LIL SYNN!"
-   },
-   {
-    "who": "NARRATOR",
-    "text": "Her heart breaks into a thousand pieces. Shadow Man gathers every one."
-   },
-   {
-    "who": "SHADOW MAN",
-    "text": "Nine worlds. Three hundred and sixty-nine steps. Collect the broken hearts, and learn what each one cost her."
-   },
-   {
-    "who": "LIL SYNN",
-    "text": "I'll find you. And this time I'll be someone who deserves you."
-   }
-  ]
- },
- "girlMode": {
-  "_readme": "Same story, roles reversed: THE GIRL plays, LIL SYNN gets upset and runs, and she calms him with a pair of glasses.",
+  "level1Encounter": {
+    "before": "You made it through the black portal. Most people turn back the moment it goes dark.",
+    "after": "Not bad. But strength isn't the lesson. Kindness is. 368 more steps, LIL SYNN."
+  },
+  "worlds": [
+    {
+      "name": "Neon Playground",
+      "theme": "playground",
+      "bossName": "SHADOW MAN · Fear",
+      "intro": "The swings creak on their own. A trail of broken hearts leads past the slide.",
+      "lessons": [
+        "Patience starts with your own feet. One step, then the next.",
+        "Every heart you pick up is one thing you can make right.",
+        "Fear makes people sharp. Notice when it happens to you.",
+        "Nobody is kind by accident. It takes practice. You are practising.",
+        "Breathe before you answer. Even the shadows."
+      ],
+      "preBoss": "Show me what you do when you're afraid. Do you lash out?",
+      "postBoss": "You didn't lash out. That's the first lesson. She'd be proud.",
+      "scene": [
+        {
+          "who": "NARRATOR",
+          "text": "Through the black portal: the Neon Playground. Broken hearts glow on the path like breadcrumbs."
+        },
+        {
+          "who": "LIL SYNN",
+          "text": "These are hers. Every one is something I said."
+        },
+        {
+          "who": "SHADOW MAN",
+          "text": "First lesson: don't run from what you did. Walk toward it."
+        }
+      ]
+    },
+    {
+      "name": "Graffiti Alley",
+      "theme": "alley",
+      "bossName": "SHADOW MAN · Pride",
+      "intro": "Twilight. Every wall here has someone's name on it, and none of them were written kindly.",
+      "lessons": [
+        "Words are paint. They stay on the wall long after you leave.",
+        "Pride says \"they started it\". Kindness asks \"what do they need?\"",
+        "Say less. Mean more.",
+        "The loudest wall in the alley is still just a wall.",
+        "Repaint what you broke, one heart at a time."
+      ],
+      "preBoss": "I'm your pride. Go on, prove you're right.",
+      "postBoss": "You stopped needing to be right. You climbed over me instead. Good.",
+      "scene": [
+        {
+          "who": "NARRATOR",
+          "text": "Graffiti Alley. Someone sprayed the words he said to her across a wall."
+        },
+        {
+          "who": "LIL SYNN",
+          "text": "That's... what I said. It looks worse written down."
+        },
+        {
+          "who": "SHADOW MAN",
+          "text": "Words stay longer than the moment. Remember that."
+        }
+      ]
+    },
+    {
+      "name": "Sunrise Rooftops",
+      "theme": "rooftops",
+      "bossName": "SHADOW MAN · Impatience",
+      "intro": "Morning on the rooftops. The gaps look wider in daylight.",
+      "lessons": [
+        "Impatience jumps before it looks.",
+        "Waiting is not weakness. It is aim.",
+        "The sun rises slowly and nobody calls it late.",
+        "Be patient with the climb. Be patient with yourself.",
+        "She needed you to slow down. So slow down."
+      ],
+      "preBoss": "I'm your impatience. Can you wait for the right moment?",
+      "postBoss": "You waited. You didn't force it. That's what she needed from you.",
+      "scene": [
+        {
+          "who": "NARRATOR",
+          "text": "Sunrise on the rooftops. Far ahead, a flash of yellow between the water towers."
+        },
+        {
+          "who": "SHADOW MAN",
+          "text": "You want to rush to her. Rushing is how you fell last time."
+        }
+      ]
+    },
+    {
+      "name": "Sunset City",
+      "theme": "sunset",
+      "bossName": "SHADOW MAN · The Crowd",
+      "intro": "The city glows gold and every window is a stranger.",
+      "lessons": [
+        "A thousand eyes, and the only ones that matter are hers.",
+        "Kindness to strangers is practice for kindness at home.",
+        "Shine, but not so bright you blind the people next to you.",
+        "Being seen is easy. Seeing someone else is the skill.",
+        "Gold light, soft voice."
+      ],
+      "preBoss": "A thousand eyes. Do you shrink, or do you show off?",
+      "postBoss": "You did neither. You were just kind. That's rarer than shining.",
+      "scene": [
+        {
+          "who": "NARRATOR",
+          "text": "Sunset City. A thousand windows, and in one of them, for a second, her face."
+        },
+        {
+          "who": "LIL SYNN",
+          "text": "Hold on. I'm coming. And I'm sorry."
+        },
+        {
+          "who": "SHADOW MAN",
+          "text": "Say it to her, not to the city. When you're ready."
+        }
+      ]
+    },
+    {
+      "name": "Rainy Neon Street",
+      "theme": "rain",
+      "bossName": "SHADOW MAN · Anger",
+      "intro": "Rain on neon. The reflections make it look like two cities.",
+      "lessons": [
+        "Let the storm pass before you speak.",
+        "Anger is loud. Love is louder if you let it be.",
+        "You can feel it without throwing it at someone.",
+        "Count the raindrops. Then decide.",
+        "Even storms run out of rain."
+      ],
+      "preBoss": "I'm your anger. Let's see you dance in it without drowning anyone.",
+      "postBoss": "You felt it and you didn't hurt anyone with it. That's control. That's kindness.",
+      "scene": [
+        {
+          "who": "NARRATOR",
+          "text": "Rain on neon. Her footprints show only in the reflection."
+        },
+        {
+          "who": "SHADOW MAN",
+          "text": "Anger is a storm. It passes. What you say during it does not."
+        }
+      ]
+    },
+    {
+      "name": "Underground Relics",
+      "theme": "underground",
+      "bossName": "SHADOW MAN · Shame",
+      "intro": "Below the city: old tunnels, older stories. Some of them are about you.",
+      "lessons": [
+        "Be as kind to yourself as you are learning to be to her.",
+        "Shame says \"I am bad\". Truth says \"I did something bad, and I can do better\".",
+        "You are allowed to be unfinished.",
+        "Old mistakes are teachers, not sentences.",
+        "Patience with yourself is still patience."
+      ],
+      "preBoss": "I am every time you hated yourself. Fight me kindly.",
+      "postBoss": "You forgave yourself in there. That's the hardest hit you'll ever land.",
+      "scene": [
+        {
+          "who": "NARRATOR",
+          "text": "Beneath the city, the Underground Relics. Every mistake he ever made is carved into the stone."
+        },
+        {
+          "who": "LIL SYNN",
+          "text": "I can't fix all of these."
+        },
+        {
+          "who": "SHADOW MAN",
+          "text": "You don't have to. You have to forgive the one who made them. That's you."
+        }
+      ]
+    },
+    {
+      "name": "Archive Vault",
+      "theme": "archive",
+      "bossName": "SHADOW MAN · The Record",
+      "intro": "Rows and rows of saved moments. Every word you ever said is filed here.",
+      "lessons": [
+        "You can't unsay it. You can say better things after.",
+        "Listen to understand, not to answer.",
+        "Every apology is a promise. Keep it.",
+        "The record shows who you were. You decide who you are.",
+        "She remembers how you made her feel. Make it good from now on."
+      ],
+      "preBoss": "Let's play the tape you're most afraid of.",
+      "postBoss": "You listened to all of it. You didn't make excuses. You're ready to say sorry properly.",
+      "scene": [
+        {
+          "who": "NARRATOR",
+          "text": "The Archive Vault. Every moment saved. One tape is labelled THE DAY I HURT HER."
+        },
+        {
+          "who": "SHADOW MAN",
+          "text": "Listen to it. All of it. Then decide who you'll be next time."
+        }
+      ]
+    },
+    {
+      "name": "Nebula Path",
+      "theme": "nebula",
+      "bossName": "SHADOW MAN · The Void",
+      "intro": "No more ground. Just light, and the space between the light.",
+      "lessons": [
+        "Trust grows slowly, like light reaching across space.",
+        "Patience is believing she is worth the wait.",
+        "Gentle is not the same as weak.",
+        "Every kind thing you do is a star. Look how many there are now.",
+        "Almost there. Stay soft."
+      ],
+      "preBoss": "The void is honest. Are you?",
+      "postBoss": "One more door. She's on the other side. Bring her your kindness, not your strength.",
+      "scene": [
+        {
+          "who": "NARRATOR",
+          "text": "The Nebula Path. No ground. Only light, and the space between."
+        },
+        {
+          "who": "THE GIRL",
+          "text": "(far away) ...LIL SYNN? Is that you?"
+        },
+        {
+          "who": "LIL SYNN",
+          "text": "I hear you! I'm coming, and I'm sorry!"
+        }
+      ]
+    },
+    {
+      "name": "Cosmic Portal",
+      "theme": "portal",
+      "bossName": "SHADOW MAN · The Mirror",
+      "intro": "The portal hums the song he never finished for her.",
+      "lessons": [
+        "Everything you learned, you learned for her and for you.",
+        "Be kind. Be patient. Be brave enough to say sorry.",
+        "The last steps are the slowest. Take them anyway.",
+        "Love is a choice you keep making.",
+        "She is waiting. Go gently."
+      ],
+      "preBoss": "Last lesson. Show me everything I taught you: not how to win, but how to love.",
+      "postBoss": "That's it. That's who you are now.",
+      "scene": [
+        {
+          "who": "NARRATOR",
+          "text": "The Cosmic Portal. It hums the sunrise song, the one he never played for her."
+        },
+        {
+          "who": "SHADOW MAN",
+          "text": "Last world. She's at the center. So is the last lesson."
+        },
+        {
+          "who": "LIL SYNN",
+          "text": "Then I'll learn it."
+        }
+      ]
+    }
+  ],
+  "reveal": [
+    "The shadows fall away. Underneath there is no monster, only a soft light shaped like a man.",
+    "\"I was never your enemy, LIL SYNN. I was the patient part of you. The part that never gave up on you.\"",
+    "\"Every lesson was yours. Kindness for her. Patience for you.\"",
+    "The Girl in the Yellow Dress takes the bow and ties it back in her hair. \"I forgive you,\" she says. \"Let's go home.\"",
+    "\"Be kind. Be patient. And when you hurt someone, be brave enough to make it right.\"",
+    "TO BE CONTINUED…"
+  ],
+  "catMissions": {
+    "kittens": "Help the cat find {n} lost kittens",
+    "notes": "Help the cat collect {n} floating music notes",
+    "crowns": "The cat smells {n} hidden gold crowns"
+  },
+  "rewards": [
+    {
+      "tokens": 3,
+      "id": "heart6",
+      "label": "+1 max heart (6)"
+    },
+    {
+      "tokens": 8,
+      "id": "trailCyan",
+      "label": "Cyan dash trail"
+    },
+    {
+      "tokens": 15,
+      "id": "heart7",
+      "label": "+1 max heart (7)"
+    },
+    {
+      "tokens": 25,
+      "id": "trailGold",
+      "label": "Gold crown dash trail"
+    },
+    {
+      "tokens": 40,
+      "id": "heart8",
+      "label": "+1 max heart (8)"
+    },
+    {
+      "tokens": 60,
+      "id": "catDash",
+      "label": "Cat Dash: dashing also stuns nearby wisps"
+    },
+    {
+      "tokens": 100,
+      "id": "heart9",
+      "label": "+1 max heart (9)"
+    },
+    {
+      "tokens": 150,
+      "id": "trailRainbow",
+      "label": "Nebula dash trail"
+    }
+  ],
+  "arc": "LIL SYNN and the Girl in the Yellow Dress live together in a little brick house in a peaceful meadow. One afternoon an argument turns sharp, and LIL SYNN says something hurtful. She cries, and Shadow Man steps out of the shadows of their own home: there is a lesson in hurting someone, and LIL SYNN must learn to be kind and patient with others and, most of all, with himself. She runs out into the meadow, dropping broken hearts everywhere. Shadow Man gives LIL SYNN a yellow bow, the only thing that can calm her, and trains him around the house and meadow while she follows. At the end of training they walk to the portal together. LIL SYNN steps through, and behind him Shadow Man takes the yellow bow; the portal turns black, her heart breaks into a thousand pieces, and Shadow Man gathers every one. LIL SYNN chases those broken hearts through nine worlds (the Neon Playground, Graffiti Alley, the Sunrise Rooftops, Sunset City, the Rainy Neon Street, the Underground Relics, the Archive Vault, the Nebula Path and the Cosmic Portal). Each world's boss is a part of himself he has to face: fear, pride, impatience, anger, shame, the past, and the words he can't take back. He finds her only at the very end, at the heart of the Cosmic Portal (level 369). He doesn't win her back by fighting; he wins her back by saying sorry and meaning it, and Shadow Man is revealed as the patient, kind part of LIL SYNN that never gave up on him.",
   "introScene": [
-   {
-    "who": "NARRATOR",
-    "text": "A little brick house in a quiet meadow. Sunlight on the floor. Two people who love each other."
-   },
-   {
-    "who": "LIL SYNN",
-    "text": "Want to hear the new one? The song about the sunrise?"
-   },
-   {
-    "who": "THE GIRL",
-    "text": "Not now. I've heard it ten times today. Can you just be quiet for once?"
-   },
-   {
-    "who": "LIL SYNN",
-    "text": "I just wanted you to hear it. Why are you being like this?"
-   },
-   {
-    "who": "THE GIRL",
-    "text": "Because it's always about your songs! Maybe I'd be happier if you weren't always playing them."
-   },
-   {
-    "who": "NARRATOR",
-    "text": "The words land before she can catch them. He goes very quiet. His eyes fill up."
-   },
-   {
-    "who": "SHADOW MAN",
-    "text": "There's a lesson to be learned from hurting someone."
-   },
-   {
-    "who": "SHADOW MAN",
-    "text": "You must become kind and patient with others, and most importantly, yourself."
-   },
-   {
-    "who": "SHADOW MAN",
-    "text": "The fate of you two is now in jeopardy. I must train you if you want to win his heart back."
-   },
-   {
-    "who": "NARRATOR",
-    "text": "He runs out the front door and into the meadow, dropping broken hearts everywhere he goes."
-   },
-   {
-    "who": "THE GIRL",
-    "text": "Wait!"
-   },
-   {
-    "who": "SHADOW MAN",
-    "text": "The only way to calm him is his glasses. He left them behind."
-   },
-   {
-    "who": "SHADOW MAN",
-    "text": "Take them. Go to him gently. Then we begin."
-   }
+    {
+      "beat": "establish",
+      "who": "NARRATOR",
+      "text": "A big wooden house in a quiet meadow. Morning light on red carpets. Two people who love each other."
+    },
+    {
+      "beat": "studio",
+      "who": "NARRATOR",
+      "text": "Down the hall, in the music studio, LIL SYNN has been chasing one song since sunrise."
+    },
+    {
+      "beat": "ask",
+      "who": "THE GIRL",
+      "text": "Hey, you. Play me the new one? The sunrise song?"
+    },
+    {
+      "beat": "refuse",
+      "who": "LIL SYNN",
+      "text": "Not now. I've been on this all day."
+    },
+    {
+      "beat": "plead",
+      "who": "THE GIRL",
+      "text": "You said that yesterday. And the day before. I just want to be part of it."
+    },
+    {
+      "beat": "snap",
+      "who": "LIL SYNN",
+      "text": "Part of it? You don't even get what I'm doing in here!"
+    },
+    {
+      "beat": "explain",
+      "who": "THE GIRL",
+      "text": "Then explain it to me. I'm trying."
+    },
+    {
+      "beat": "stupid",
+      "who": "LIL SYNN",
+      "text": "That's why you're stupid!"
+    },
+    {
+      "beat": "silence",
+      "who": "",
+      "text": ""
+    },
+    {
+      "beat": "okay",
+      "who": "THE GIRL",
+      "text": "...Okay."
+    },
+    {
+      "beat": "run",
+      "who": "NARRATOR",
+      "text": "She turns and runs. Down the hall and out of the front door, crying, and every step leaves a broken heart behind her."
+    },
+    {
+      "beat": "alone",
+      "who": "",
+      "text": ""
+    },
+    {
+      "beat": "regret",
+      "who": "LIL SYNN",
+      "text": "...What did I just do?"
+    },
+    {
+      "beat": "smRise",
+      "who": "NARRATOR",
+      "text": "The studio lights dim. A shadow stands up out of the floor."
+    },
+    {
+      "beat": "sm1",
+      "who": "SHADOW MAN",
+      "text": "There's a lesson to be learned from hurting someone."
+    },
+    {
+      "beat": "sm2",
+      "who": "SHADOW MAN",
+      "text": "You must become kind and patient with others, and most importantly, yourself."
+    },
+    {
+      "beat": "sm3",
+      "who": "SHADOW MAN",
+      "text": "The fate of you two is now in jeopardy. I must train you if you want to win her heart back."
+    },
+    {
+      "beat": "outside",
+      "who": "NARRATOR",
+      "text": "Outside, she stands in the garden, crying. Broken hearts lie all around her in the grass."
+    },
+    {
+      "beat": "wait",
+      "who": "LIL SYNN",
+      "text": "Wait!"
+    },
+    {
+      "beat": "bow1",
+      "who": "SHADOW MAN",
+      "text": "Not like that. The only way to calm her is a yellow bow."
+    },
+    {
+      "beat": "bow2",
+      "who": "SHADOW MAN",
+      "text": "Take it. Go to her gently. Then we begin."
+    }
   ],
-  "lessonOverrides": {
-   "move": "First, go to him. Slowly. Nobody calms down because you rushed at them.",
-   "bow": "Give him his glasses. Gently.",
-   "jump": "Good. He's following you now. Hop up onto the garden step.",
-   "hearts": "He dropped these when he ran. Pick up the pieces, every one.",
-   "mobs": "These shadows feed on unkind words. Clear them out of his meadow. Your magic works from a distance.",
-   "equip": "A gift: the Moon Staff. Use it to protect, never to hurt.",
-   "portal": "Walk him to the portal. Together. The real journey starts on the other side."
-  },
-  "bowGive": [
-   {
-    "who": "THE GIRL",
-    "text": "I'm sorry. I didn't mean it. You forgot these."
-   },
-   {
-    "who": "NARRATOR",
-    "text": "She slides the pink glasses back onto his face. His shoulders drop. He breathes again."
-   },
-   {
-    "who": "LIL SYNN",
-    "text": "...Okay. I'll stay close. But you have to show me you mean it."
-   },
-   {
-    "who": "SHADOW MAN",
-    "text": "Sorry is a start, not an ending. Now, train. He'll follow you."
-   }
-  ],
-  "portalScene": [
-   {
-    "who": "NARRATOR",
-    "text": "They walk to the portal together, hand in hand."
-   },
-   {
-    "who": "THE GIRL",
-    "text": "Stay right behind me. We'll go through together."
-   },
-   {
-    "who": "NARRATOR",
-    "text": "She steps through. Behind her, a shadow moves."
-   },
-   {
-    "who": "SHADOW MAN",
-    "text": "Not yet. Sorry is a word. Kindness is a road. I'll keep the glasses until you've walked it."
-   },
-   {
-    "who": "NARRATOR",
-    "text": "Shadow Man takes the glasses. The portal turns black."
-   },
-   {
-    "who": "LIL SYNN",
-    "text": "Wait for me!"
-   },
-   {
-    "who": "NARRATOR",
-    "text": "His heart breaks into a thousand pieces. Shadow Man gathers every one."
-   },
-   {
-    "who": "SHADOW MAN",
-    "text": "Nine worlds. Three hundred and sixty-nine steps. Collect the broken hearts, and learn what each one cost him."
-   },
-   {
-    "who": "THE GIRL",
-    "text": "I'll find you. And this time I'll be someone who deserves you."
-   }
-  ],
+  "bossTaunt": "Show me what you learned. Not how hard you hit: how you treat what's in front of you.",
   "finale": [
-   {
-    "who": "NARRATOR",
-    "text": "The cage at the heart of the portal cracks like ice in the sun."
-   },
-   {
-    "who": "LIL SYNN",
-    "text": "You came. All this way."
-   },
-   {
-    "who": "THE GIRL",
-    "text": "I'm sorry. For what I said, and for how long it took me to learn how to say this. I'm sorry."
-   },
-   {
-    "who": "NARRATOR",
-    "text": "She holds out his glasses. Shadow Man had given them back to her, without a word."
-   }
+    {
+      "who": "NARRATOR",
+      "text": "The cage at the heart of the portal cracks like ice in the sun."
+    },
+    {
+      "who": "THE GIRL",
+      "text": "You came. All this way."
+    },
+    {
+      "who": "LIL SYNN",
+      "text": "I'm sorry. For what I said, and for how long it took me to learn how to say this. I'm sorry."
+    },
+    {
+      "who": "NARRATOR",
+      "text": "He holds out the yellow bow. Shadow Man had given it back to him, without a word."
+    }
+  ],
+  "training": {
+    "levelLine": "Home. The meadow. Every lesson starts here, with her.",
+    "lessons": {
+      "move": "First, go to her. Slowly. Nobody calms down because you rushed at them.",
+      "bow": "Give her the yellow bow. Gently.",
+      "look": "Good. She's following you now. Look around: this is the home you almost broke. Take it in.",
+      "examine": "Look closer at the little things. She left you a letter this morning. Read it.",
+      "explore": "This house keeps secrets, like you do. Go back inside and find one. Fire, books, levers: try things.",
+      "chest": "Not every treasure is gold. Open one anyway.",
+      "map": "When you're lost, follow the light, not the noise. The gold arrow and the map will take you to the old well.",
+      "hearts": "She dropped these when she ran. Pick up the pieces, every one.",
+      "cat": "The cat notices what you miss. Follow where it looks.",
+      "npc": "Strangers are only people you haven't listened to yet. Talk to the Wanderer.",
+      "journal": "Write it down. Patience remembers what anger forgets. Open your journal.",
+      "puzzle": "Some doors only open when you slow down and look. Two stones and a lever. No rushing.",
+      "checkpoint": "Even when you fall, there's a place to start again. Be kind to yourself there.",
+      "pause": "Rest is allowed. Pause, breathe, come back.",
+      "hotbar": "Your songs can protect what you love. The bar at the bottom holds your cards.",
+      "slot": "A card does nothing in your pocket. Put it where your hand can reach it.",
+      "aoe": "When everything crowds in at once, answer with one clear note.",
+      "mobs": "These shadows feed on unkind words. Clear them out of her meadow.",
+      "trade": "Broken hearts are heavy. The merchant turns them into SYN coin.",
+      "buy": "Spend it on something that helps. That's what coin is for.",
+      "equip": "A gift: the Melody Blade. Use it to protect, never to hurt.",
+      "portal": "Walk her to the portal. Together. The real journey starts on the other side."
+    },
+    "bowGive": [
+      {
+        "who": "LIL SYNN",
+        "text": "I'm sorry. I didn't mean it. I brought you something."
+      },
+      {
+        "who": "NARRATOR",
+        "text": "He ties the yellow bow in her hair. Her breathing slows. She wipes her eyes."
+      },
+      {
+        "who": "THE GIRL",
+        "text": "...Okay. I'll stay close. But you have to show me you mean it."
+      },
+      {
+        "who": "SHADOW MAN",
+        "text": "Sorry is a start, not an ending. Now, train. She'll follow you."
+      }
+    ],
+    "portalScene": [
+      {
+        "who": "NARRATOR",
+        "text": "They walk to the portal together, hand in hand."
+      },
+      {
+        "who": "LIL SYNN",
+        "text": "Stay right behind me. We'll go through together."
+      },
+      {
+        "who": "NARRATOR",
+        "text": "LIL SYNN steps through. Behind him, a shadow moves."
+      },
+      {
+        "who": "SHADOW MAN",
+        "text": "Not yet. Sorry is a word. Kindness is a road. I'll keep the bow until you've walked it."
+      },
+      {
+        "who": "NARRATOR",
+        "text": "Shadow Man takes the yellow bow. The portal turns black."
+      },
+      {
+        "who": "THE GIRL",
+        "text": "LIL SYNN!"
+      },
+      {
+        "who": "NARRATOR",
+        "text": "Her heart breaks into a thousand pieces. Shadow Man gathers every one."
+      },
+      {
+        "who": "SHADOW MAN",
+        "text": "Nine worlds. Three hundred and sixty-nine steps. Collect the broken hearts, and learn what each one cost her."
+      },
+      {
+        "who": "LIL SYNN",
+        "text": "I'll find you. And this time I'll be someone who deserves you."
+      }
+    ],
+    "letter": "A letter in her handwriting: \"Dinner at 7. Wear the pink shades. I love you, even when you are grumpy.\" There is a little heart drawn under it."
+  },
+  "girlMode": {
+    "_readme": "Same story, roles reversed: THE GIRL plays, LIL SYNN gets upset and runs, and she calms him with a pair of glasses.",
+    "introScene": [
+      {
+        "beat": "establish",
+        "who": "NARRATOR",
+        "text": "A big wooden house in a quiet meadow. Morning light on red carpets. Two people who love each other."
+      },
+      {
+        "beat": "studio",
+        "who": "NARRATOR",
+        "text": "In the music studio, she has been at the desk since sunrise, finishing the artwork for his album."
+      },
+      {
+        "beat": "ask",
+        "who": "LIL SYNN",
+        "text": "Hey, you. Want to hear the new one? The sunrise song?"
+      },
+      {
+        "beat": "refuse",
+        "who": "THE GIRL",
+        "text": "Not now. I've been on this all day."
+      },
+      {
+        "beat": "plead",
+        "who": "LIL SYNN",
+        "text": "You said that yesterday. And the day before. I just want you to hear it."
+      },
+      {
+        "beat": "snap",
+        "who": "THE GIRL",
+        "text": "Hear it? It's always your songs! You don't even see what I'm doing in here!"
+      },
+      {
+        "beat": "explain",
+        "who": "LIL SYNN",
+        "text": "Then show me. I'm trying."
+      },
+      {
+        "beat": "stupid",
+        "who": "THE GIRL",
+        "text": "That's why you're stupid!"
+      },
+      {
+        "beat": "silence",
+        "who": "",
+        "text": ""
+      },
+      {
+        "beat": "okay",
+        "who": "LIL SYNN",
+        "text": "...Okay."
+      },
+      {
+        "beat": "run",
+        "who": "NARRATOR",
+        "text": "He turns and runs. Down the hall and out of the front door, and every step leaves a broken heart behind him. His pink glasses lie on the studio floor."
+      },
+      {
+        "beat": "alone",
+        "who": "",
+        "text": ""
+      },
+      {
+        "beat": "regret",
+        "who": "THE GIRL",
+        "text": "...What did I just do?"
+      },
+      {
+        "beat": "smRise",
+        "who": "NARRATOR",
+        "text": "The studio lights dim. A shadow stands up out of the floor."
+      },
+      {
+        "beat": "sm1",
+        "who": "SHADOW MAN",
+        "text": "There's a lesson to be learned from hurting someone."
+      },
+      {
+        "beat": "sm2",
+        "who": "SHADOW MAN",
+        "text": "You must become kind and patient with others, and most importantly, yourself."
+      },
+      {
+        "beat": "sm3",
+        "who": "SHADOW MAN",
+        "text": "The fate of you two is now in jeopardy. I must train you if you want to win his heart back."
+      },
+      {
+        "beat": "outside",
+        "who": "NARRATOR",
+        "text": "Outside, he stands in the garden, shaking. Broken hearts lie all around him in the grass."
+      },
+      {
+        "beat": "wait",
+        "who": "THE GIRL",
+        "text": "Wait!"
+      },
+      {
+        "beat": "bow1",
+        "who": "SHADOW MAN",
+        "text": "Not like that. The only way to calm him is his glasses. He left them behind."
+      },
+      {
+        "beat": "bow2",
+        "who": "SHADOW MAN",
+        "text": "Take them. Go to him gently. Then we begin."
+      }
+    ],
+    "lessonOverrides": {
+      "move": "First, go to him. Slowly. Nobody calms down because you rushed at them.",
+      "bow": "Give him his glasses. Gently.",
+      "hearts": "He dropped these when he ran. Pick up the pieces, every one.",
+      "mobs": "These shadows feed on unkind words. Clear them out of his meadow. Your magic works from a distance.",
+      "equip": "A gift: the Moon Staff. Use it to protect, never to hurt.",
+      "portal": "Walk him to the portal. Together. The real journey starts on the other side.",
+      "look": "Good. He's following you now. Look around: this is the home you almost broke. Take it in.",
+      "examine": "Look closer at the little things. He left you a letter this morning. Read it.",
+      "aoe": "When everything crowds in at once, let the stars answer for you.",
+      "hotbar": "Your magic can protect what you love. The bar at the bottom holds your spells. Your bow reaches far.",
+      "puzzle": "Some doors only open when you slow down and look. Two stones and a lever. No rushing."
+    },
+    "bowGive": [
+      {
+        "who": "THE GIRL",
+        "text": "I'm sorry. I didn't mean it. You forgot these."
+      },
+      {
+        "who": "NARRATOR",
+        "text": "She slides the pink glasses back onto his face. His shoulders drop. He breathes again."
+      },
+      {
+        "who": "LIL SYNN",
+        "text": "...Okay. I'll stay close. But you have to show me you mean it."
+      },
+      {
+        "who": "SHADOW MAN",
+        "text": "Sorry is a start, not an ending. Now, train. He'll follow you."
+      }
+    ],
+    "portalScene": [
+      {
+        "who": "NARRATOR",
+        "text": "They walk to the portal together, hand in hand."
+      },
+      {
+        "who": "THE GIRL",
+        "text": "Stay right behind me. We'll go through together."
+      },
+      {
+        "who": "NARRATOR",
+        "text": "She steps through. Behind her, a shadow moves."
+      },
+      {
+        "who": "SHADOW MAN",
+        "text": "Not yet. Sorry is a word. Kindness is a road. I'll keep the glasses until you've walked it."
+      },
+      {
+        "who": "NARRATOR",
+        "text": "Shadow Man takes the glasses. The portal turns black."
+      },
+      {
+        "who": "LIL SYNN",
+        "text": "Wait for me!"
+      },
+      {
+        "who": "NARRATOR",
+        "text": "His heart breaks into a thousand pieces. Shadow Man gathers every one."
+      },
+      {
+        "who": "SHADOW MAN",
+        "text": "Nine worlds. Three hundred and sixty-nine steps. Collect the broken hearts, and learn what each one cost him."
+      },
+      {
+        "who": "THE GIRL",
+        "text": "I'll find you. And this time I'll be someone who deserves you."
+      }
+    ],
+    "finale": [
+      {
+        "who": "NARRATOR",
+        "text": "The cage at the heart of the portal cracks like ice in the sun."
+      },
+      {
+        "who": "LIL SYNN",
+        "text": "You came. All this way."
+      },
+      {
+        "who": "THE GIRL",
+        "text": "I'm sorry. For what I said, and for how long it took me to learn how to say this. I'm sorry."
+      },
+      {
+        "who": "NARRATOR",
+        "text": "She holds out his glasses. Shadow Man had given them back to her, without a word."
+      }
+    ]
+  },
+  "wanderer": [
+    {
+      "who": "THE WANDERER",
+      "text": "Morning. I heard shouting from the house, then crying. Then quiet. Quiet is the loudest sound."
+    },
+    {
+      "who": "THE WANDERER",
+      "text": "I walk these roads talking to people. Most of them just want to be heard for one minute."
+    },
+    {
+      "who": "THE WANDERER",
+      "text": "You'll meet travelers like me out there. Help them. Kindness to strangers is practice for kindness at home. Here, for the road."
+    }
+  ],
+  "npcs": [
+    {
+      "name": "ROSA THE SWING KEEPER",
+      "robe": 16723880,
+      "hat": 2744575,
+      "item": "glowing marble",
+      "items": "glowing marbles",
+      "hello": "Oh! A kind face. I hope it's a kind face.",
+      "askFind": "My grandkids lost their {items} all over the park. They cried the whole way home. There are {n} of them.",
+      "askHunt": "Shadows are scaring the kids off the swings. Could you chase {n} of them away?",
+      "askCamp": "A shadow camp settled by the slide. Clear it, please, so the park is a park again.",
+      "waiting": "Still out there? Take your time. Patience is a kindness too.",
+      "thanks": "You came back. People don't always come back. Thank you, truly.",
+      "done": "Thank you again. Go gently, and say sorry to her for me too."
+    },
+    {
+      "name": "DEZ THE PAINTER",
+      "robe": 10223418,
+      "hat": 16747050,
+      "item": "spray can",
+      "items": "spray cans",
+      "hello": "Oh! A kind face. I hope it's a kind face.",
+      "askFind": "Somebody kicked over my cart. My {items} rolled everywhere. I was going to paint something kind on that wall. There are {n} of them.",
+      "askHunt": "The shadows keep tagging mean words over my murals. Stop {n} of them for me?",
+      "askCamp": "Their camp is right in the alley. Break it up and I'll paint your name somewhere nice.",
+      "waiting": "Still out there? Take your time. Patience is a kindness too.",
+      "thanks": "You came back. People don't always come back. Thank you, truly.",
+      "done": "Thank you again. Go gently, and say sorry to her for me too."
+    },
+    {
+      "name": "PIP THE PIGEON KEEPER",
+      "robe": 16765498,
+      "hat": 16736168,
+      "item": "lost feather",
+      "items": "lost feathers",
+      "hello": "Oh! A kind face. I hope it's a kind face.",
+      "askFind": "My birds got startled and dropped their {items} across the rooftops. Silly birds. I love them anyway. There are {n} of them.",
+      "askHunt": "Shadows chase my pigeons off the ledges. Shoo {n} of them, would you?",
+      "askCamp": "There's a shadow camp up here now. My birds won't land. Please?",
+      "waiting": "Still out there? Take your time. Patience is a kindness too.",
+      "thanks": "You came back. People don't always come back. Thank you, truly.",
+      "done": "Thank you again. Go gently, and say sorry to her for me too."
+    },
+    {
+      "name": "MARISOL OF THE MARKET",
+      "robe": 16747050,
+      "hat": 10112511,
+      "item": "golden coin",
+      "items": "golden coins",
+      "hello": "Oh! A kind face. I hope it's a kind face.",
+      "askFind": "I dropped my {items} when the crowd rushed by. Nobody stopped. Would you? There are {n} of them.",
+      "askHunt": "The shadows scare my customers away. Drive off {n} of them and I'll make it worth your while.",
+      "askCamp": "A camp of them sits where my stall used to be. Clear it?",
+      "waiting": "Still out there? Take your time. Patience is a kindness too.",
+      "thanks": "You came back. People don't always come back. Thank you, truly.",
+      "done": "Thank you again. Go gently, and say sorry to her for me too."
+    },
+    {
+      "name": "OLD MAN THEO",
+      "robe": 2744575,
+      "hat": 3828735,
+      "item": "umbrella charm",
+      "items": "umbrella charms",
+      "hello": "Oh! A kind face. I hope it's a kind face.",
+      "askFind": "My wife gave me {items} for every year we were married. The wind took them. I want them back. There are {n} of them.",
+      "askHunt": "The storm shadows push people into the puddles. Stop {n} of them, son.",
+      "askCamp": "Their camp blocks the way to the bus stop. Clear it, please.",
+      "waiting": "Still out there? Take your time. Patience is a kindness too.",
+      "thanks": "You came back. People don't always come back. Thank you, truly.",
+      "done": "Thank you again. Go gently, and say sorry to her for me too."
+    },
+    {
+      "name": "IRIS THE RELIC HUNTER",
+      "robe": 16765498,
+      "hat": 2818000,
+      "item": "carved relic",
+      "items": "carved relics",
+      "hello": "Oh! A kind face. I hope it's a kind face.",
+      "askFind": "I've been down here so long I lost my {items}. And I think I lost a little of myself too. There are {n} of them.",
+      "askHunt": "Shadows guard every corner down here. Help me clear {n} of them?",
+      "askCamp": "They built a camp on the old altar. Break it, and the relics breathe again.",
+      "waiting": "Still out there? Take your time. Patience is a kindness too.",
+      "thanks": "You came back. People don't always come back. Thank you, truly.",
+      "done": "Thank you again. Go gently, and say sorry to her for me too."
+    },
+    {
+      "name": "ARCHIVIST NOOR",
+      "robe": 3828735,
+      "hat": 16777215,
+      "item": "lost page",
+      "items": "lost pages",
+      "hello": "Oh! A kind face. I hope it's a kind face.",
+      "askFind": "Pages from the record have scattered. {items}, loose and lonely. Help me gather them? There are {n} of them.",
+      "askHunt": "Shadows are eating the records. Stop {n} of them before they eat more.",
+      "askCamp": "A camp of them nests among the shelves. Clear it, please.",
+      "waiting": "Still out there? Take your time. Patience is a kindness too.",
+      "thanks": "You came back. People don't always come back. Thank you, truly.",
+      "done": "Thank you again. Go gently, and say sorry to her for me too."
+    },
+    {
+      "name": "STARGAZER VEGA",
+      "robe": 10112511,
+      "hat": 2744575,
+      "item": "fallen star",
+      "items": "fallen stars",
+      "hello": "Oh! A kind face. I hope it's a kind face.",
+      "askFind": "The night dropped its {items}. Pick them up gently. They are still warm. There are {n} of them.",
+      "askHunt": "Void shadows drift between the stars. Calm {n} of them, would you?",
+      "askCamp": "They gathered in a camp out on the path. Clear it so the light can travel.",
+      "waiting": "Still out there? Take your time. Patience is a kindness too.",
+      "thanks": "You came back. People don't always come back. Thank you, truly.",
+      "done": "Thank you again. Go gently, and say sorry to her for me too."
+    },
+    {
+      "name": "THE MIRROR CHILD",
+      "robe": 65488,
+      "hat": 16723920,
+      "item": "mirror shard",
+      "items": "mirror shards",
+      "hello": "Oh! A kind face. I hope it's a kind face.",
+      "askFind": "I broke a mirror and scattered the {items}. When I look into them, I see someone I want to be kinder to. There are {n} of them.",
+      "askHunt": "Shadows wear your face here. Face {n} of them for me.",
+      "askCamp": "They made a camp at the heart of the portal. Clear it, and we'll both be braver.",
+      "waiting": "Still out there? Take your time. Patience is a kindness too.",
+      "thanks": "You came back. People don't always come back. Thank you, truly.",
+      "done": "Thank you again. Go gently, and say sorry to her for me too."
+    }
+  ],
+  "memories": [
+    [
+      {
+        "title": "THE FIRST SWING",
+        "text": "On the old swings: two sets of initials carved into the seat. Under them: \"first date, she pushed me higher than I wanted to go.\""
+      },
+      {
+        "title": "THE SLIDE",
+        "text": "A cassette under the slide, labelled in her writing: \"songs you play when you think I'm asleep.\""
+      }
+    ],
+    [
+      {
+        "title": "THE MURAL",
+        "text": "A half-finished mural of a girl in a yellow dress. In the corner, his tag, and under it in pink: \"you're the best thing I ever painted over.\""
+      },
+      {
+        "title": "THE WORDS ON THE WALL",
+        "text": "Someone painted over a cruel word with flowers. He wonders if words can be painted over. He knows they can't."
+      }
+    ],
+    [
+      {
+        "title": "SUNRISE",
+        "text": "A photo taken from a rooftop at dawn: the two of them wrapped in one blanket. She wrote on the back: \"this is the song.\""
+      },
+      {
+        "title": "THE WAITING",
+        "text": "A note held down by a stone: \"I waited for you on the roof until the sun came up. I'll wait again.\""
+      }
+    ],
+    [
+      {
+        "title": "THE CROWD",
+        "text": "A ticket stub from his first real show. On the back: \"I was the one screaming loudest. Look for me.\""
+      },
+      {
+        "title": "GOLDEN HOUR",
+        "text": "A polaroid of her laughing at the sun going down. He never noticed he was in the corner of it, looking at her instead."
+      }
+    ],
+    [
+      {
+        "title": "THE UMBRELLA",
+        "text": "A yellow umbrella with one broken spoke. He remembers holding it over her and getting soaked himself, and being happy."
+      },
+      {
+        "title": "THE THUNDER",
+        "text": "A voice memo: thunder, rain, and her saying \"it's okay to be angry. Just don't be angry at me.\""
+      }
+    ],
+    [
+      {
+        "title": "THE BURIED LETTER",
+        "text": "A letter he wrote and never sent: \"I'm sorry I'm hard to love some days.\" The envelope is addressed to himself."
+      },
+      {
+        "title": "THE SMALL LIGHT",
+        "text": "A tiny lamp she bought him for the studio, because he hated working in the dark. It still turns on."
+      }
+    ],
+    [
+      {
+        "title": "THE RECORDING",
+        "text": "A tape of the fight. He can't make himself press play. He puts it down gently and leaves it."
+      },
+      {
+        "title": "THE BETTER THINGS",
+        "text": "A list in his handwriting, titled \"things I should have said\". It is very long."
+      }
+    ],
+    [
+      {
+        "title": "THE PINK STAR",
+        "text": "A star chart with one little pink star circled: \"ours. don't tell anyone.\""
+      },
+      {
+        "title": "SLOW LIGHT",
+        "text": "A note: \"light from the stars takes years to arrive. Trust is like that. Be patient.\""
+      }
+    ],
+    [
+      {
+        "title": "THE MIRROR",
+        "text": "In a cracked mirror he sees himself, tired and sorry. For the first time he doesn't look away."
+      },
+      {
+        "title": "HOME",
+        "text": "A photo of the wooden house with every window lit. On the back: \"come home. I'll leave the porch light on.\""
+      }
+    ]
   ]
- }
 }
