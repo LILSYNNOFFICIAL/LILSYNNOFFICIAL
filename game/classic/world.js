@@ -1,9 +1,9 @@
 // Level construction: builder API, hand-made Level 1, and the seeded chunk generator for levels 2-369.
 import * as THREE from 'three';
-import { buildHouse, HF } from './house.js?v=20261202c';
+import { buildHouse, HF } from './house.js?v=20261202d';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { difficulty, isBossLevel, worldOf, levelInWorld } from './themes.js?v=20261202c';
-import { STYLES, styleTex, PROC, decorPiece, decorMats, makeAmbient, underDetail, wispGeo, SHARED_GEOS, WISP_GEOS } from './decor.js?v=20261202c';
+import { difficulty, isBossLevel, worldOf, levelInWorld } from './themes.js?v=20261202d';
+import { STYLES, styleTex, PROC, decorPiece, decorMats, makeAmbient, underDetail, wispGeo, SHARED_GEOS, WISP_GEOS } from './decor.js?v=20261202d';
 
 // ---------- seeded RNG ----------
 export function mulberry32(seed) {
@@ -540,7 +540,7 @@ function training(api) {
   // the mailbox holds a letter (first E / tap interaction)
   deco(7.5, 0, ZF - 3, 0.12, 1.1, 0.12, lam(0x7a4a2a)); const box = deco(7.5, 1.1, ZF - 3, 0.35, 0.3, 0.55, lam(0xff7ab8));
   const flag = deco(7.72, 1.25, ZF - 3, 0.04, 0.3, 0.12, lam(0xffd23a));
-  L.acts.push({ pos: new THREE.Vector3(7.5, 0, ZF - 3), r: 1.9, label: 'READ THE LETTER', used: false, fn: () => { L.flags.letter = true; flag.rotation.x = 1.2; box.material.emissive && box.material.emissive.set(0x331020); return (L.story && L.story.training && L.story.training.letter) || 'A letter in her handwriting: "Dinner at 7. Wear the shades. I love you, even when you are grumpy."'; } });
+  L.acts.push({ pos: new THREE.Vector3(7.5, 0, ZF - 3), r: 1.9, label: 'READ THE LETTER', used: false, fn: () => { L.flags.letter = true; flag.rotation.x = 1.2; box.material.emissive && box.material.emissive.set(0x331020); return L.letterText || (L.story && L.story.training && L.story.training.letter) || 'A letter in her handwriting: "Dinner at 7. Wear the shades. I love you, even when you are grumpy."'; } });
   L.maxZ = ZB + 3;
   // hedges all round (the playable lane is x -11..11)
   const hedge = lam(0x3f7a32, { r: 1 });

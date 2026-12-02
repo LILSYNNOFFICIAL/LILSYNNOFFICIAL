@@ -259,7 +259,7 @@ See 5.3. HUD hides (`body.incut`). Scenes: intro, bowGive, portalScene, world sc
 
 ## 7. Conventions
 
-- **Cache tag:** every import between modules, `index.html → main.js/game.css`, and the `story.json` fetch carry `?v=YYYYMMDDx`. Bump the letter on every code push (current `20261202c`): find/replace the old tag (find/replace in `game/classic`), then grep for leftovers. Docs-only pushes don't need a bump.
+- **Cache tag:** every import between modules, `index.html → main.js/game.css`, and the `story.json` fetch carry `?v=YYYYMMDDx`. Bump the letter on every code push (current `20261202d`): find/replace the old tag (find/replace in `game/classic`), then grep for leftovers. Docs-only pushes don't need a bump.
 - **Commit:** identity in rule 9; clear messages ("Broken Hearts: …"). Push to `main`. GitHub Pages / Cloudflare picks it up within minutes; JS may be cached up to 4 h without a new tag.
 - **Comments:** one line explaining *why* above non-obvious code. Keep the file style (compact, two-space indent).
 - **Story text** only in `story.json`; UI strings may live in `main.js`.

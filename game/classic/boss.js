@@ -2,8 +2,8 @@
 // A phase runs its pattern sequence IN ORDER (learnable). Surviving the whole sequence makes him stagger:
 // DASH into him while he staggers to land a hit. Enough hits ends the phase.
 import * as THREE from 'three';
-import { makePeacockFeather } from './characters.js?v=20261202c';
-import { glowTexture } from './world.js?v=20261202c';
+import { makePeacockFeather } from './characters.js?v=20261202d';
+import { glowTexture } from './world.js?v=20261202d';
 
 const ph = (seq, hits, stun, speed = 1) => ({ seq, hits, stun, speed });
 export const BOSSES = {

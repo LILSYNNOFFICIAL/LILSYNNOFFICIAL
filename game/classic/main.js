@@ -4,16 +4,16 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { makeLilSynn, makeGirl, makeShadowMan, makeCat, makeBow, tryGLB, setLensTexture } from './characters.js?v=20261202c';
-import { buildLevel, makeSky, glowTexture, makeBrokenHeart } from './world.js?v=20261202c';
-import { houseVisibility } from './house.js?v=20261202c';
-import { Boss, BOSSES } from './boss.js?v=20261202c';
-import { THEMES, WORLD_THEMES, LEVELS_PER_WORLD, TOTAL_LEVELS, worldOf, levelInWorld, isBossLevel, themeFor, difficulty } from './themes.js?v=20261202c';
-import * as SAVE from './progress.js?v=20261202c';
-import { makeCutscenes } from './cutscene.js?v=20261202c';
-import { makeRPG, rpgDefaults, switchCharacter, WEAPONS } from './rpg.js?v=20261202c';
-import { makeExplore } from './explore.js?v=20261202c';
-import { makeUI } from './ui.js?v=20261202c';
+import { makeLilSynn, makeGirl, makeShadowMan, makeCat, makeBow, tryGLB, setLensTexture } from './characters.js?v=20261202d';
+import { buildLevel, makeSky, glowTexture, makeBrokenHeart } from './world.js?v=20261202d';
+import { houseVisibility } from './house.js?v=20261202d';
+import { Boss, BOSSES } from './boss.js?v=20261202d';
+import { THEMES, WORLD_THEMES, LEVELS_PER_WORLD, TOTAL_LEVELS, worldOf, levelInWorld, isBossLevel, themeFor, difficulty } from './themes.js?v=20261202d';
+import * as SAVE from './progress.js?v=20261202d';
+import { makeCutscenes } from './cutscene.js?v=20261202d';
+import { makeRPG, rpgDefaults, switchCharacter, WEAPONS } from './rpg.js?v=20261202d';
+import { makeExplore } from './explore.js?v=20261202d';
+import { makeUI } from './ui.js?v=20261202d';
 
 const V3 = THREE.Vector3;
 const $ = (id) => document.getElementById(id);
@@ -64,7 +64,7 @@ let STORY = null;
 const assetsReady = Promise.all([
   ...[['sky', 'sky/sky_nebula_equirect_2048x1024.webp'], ['lens', 'textures/tex_galaxy_lens_512.webp'], ['asphalt', 'textures/tex_wet_asphalt_neon_1024.webp'], ['rubber', 'textures/tex_rubber_playground_1024.webp'], ['metal', 'textures/tex_painted_neon_metal_1024.webp'], ['brick', 'textures/tex_graffiti_brick_1024.webp'], ['wisp', 'sprites/sprite_static_wisp_512.png'], ['orb', 'sprites/sprite_shadow_orb_512.png']]
     .map(([k, p]) => loadTex(p).then(t => { if (t) TEX[k] = t; })),
-  fetch('/game/classic/story.json?v=20261202c').then(r => r.ok ? r.json() : null).then(j => { STORY = j; }).catch(() => {}),
+  fetch('/game/classic/story.json?v=20261202d').then(r => r.ok ? r.json() : null).then(j => { STORY = j; }).catch(() => {}),
 ]).then(() => { if (TEX.lens) setLensTexture(TEX.lens); $('loadMsg').textContent = ''; });
 const story = () => STORY || { worlds: Array.from({ length: 9 }, (_, i) => ({ name: THEMES[WORLD_THEMES[i]].name, lessons: ['…'], preBoss: '…', postBoss: '…', intro: '' })), reveal: ['TO BE CONTINUED…'], rewards: [], catMissions: { kittens: 'Find {n} lost kittens', notes: 'Collect {n} music notes', crowns: 'Find {n} hidden crowns' }, level1Encounter: { before: '…', after: '…' } };
 
@@ -386,6 +386,7 @@ function loadLevel(n, opts = {}) {
     $('bossName').textContent = n === 1 ? 'SHADOW MAN' : (story().worlds[worldOf(n)].bossName || 'SHADOW MAN');
   }
   RPG.setupLevel(L, n, n === 0 ? 0 : difficulty(n)); RPG.drawBar(); addTeasers(n); EXP.setupLevel(L, n);
+  if (n === 0 && G.asGirl && story().girlMode && story().girlMode.letter) L.letterText = story().girlMode.letter;
   if (!opts.silent) { if (n !== G.lastMusicN || !AU.cur || AU.cur === TRACKS.boss) { AU.manual = false; } G.lastMusicN = n; music('level'); }
 }
 // Road To Her teasers: a pink whale drifting in the sky of the late worlds, a purple dragon wing behind the final arena
