@@ -10,7 +10,7 @@
 
 1. **Never change the lead characters' identities or locked looks** (section 3). Upgrades, gear and cosmetics change **stats and effects only**, never the character's look.
 2. **Bump the cache tag** (`?v=…`) in every file on every code push. Cloudflare caches `.js`/`.css` for up to 4 hours; a missed bump ships new HTML with old code (this broke the pause MAIN MENU on 2026-12-01).
-3. **Procedural geometry only.** Everything 3D is built in code from three.js primitives. No new 3D model files. Textures are drawn on canvases or in shaders.
+3. **Procedural geometry only.** Everything 3D is built in code from three.js primitives. No new 3D model files (Jarred, 2026-12-02: the triverse GLB character models are for Road To Her only; Broken Hearts builds every character in code to its canon spec). Textures are drawn on canvases or in shaders.
 4. **Free assets only:** CC0 or CC-BY (credit CC-BY in the README). No paid/unknown-license assets.
 5. **No secrets in the repo.** Only a Supabase *anon* key may ever appear in client code. Service keys, SMTP keys, Stripe keys, Drive service-account JSON live in GitHub/Supabase secrets.
 6. **Never break old saves.** `lsbh_save_v1` must keep loading; every new field gets a default (`progress.js` `blank()` and `rpg.js` `rpgDefaults()`).
@@ -188,6 +188,8 @@ Touch: left thumbstick or tap-to-move; drag on the right to look; JUMP, DASH, ta
 Gamepad (`pollPad`): left stick move, right stick camera, A jump (and advance cutscenes), B dash, X/Y/LB/RB/LT/RT = hotbar 1-6, D-pad up/down lock-on, left/right interact, Back = cards, Start = pause.
 `clickWorld(cx, cy, run)` raycasts the ground for click-to-move; a drag is told from a click by movement distance.
 
+**Planned (Jarred, 2026-12-02 11:02 PT; README HANDOFF (5) J1-J4):** the 📖 journal button moves from the bottom-left to the top of the screen; walking gets a real walk speed with eased accel/turning (today one `RUN = 7.2` m/s speed feels too fast); a dedicated **RUN** control; an unarmed **HEADBUTT** melee when he can't use a weapon. Update this section when they ship.
+
 ### 6.2 Hotbar & cards
 8 slots, cooldown sweeps, keys 1-8. Defaults: 1 Strike, 2 Shockwave, 3 Heart Potion. Cards panel (I / 🂠 / pause → CARDS & GEAR): drag a card to a slot, or tap card then slot; swap slots; CLEAR. Strike can't be removed. Saved as `hotbar` and `cards`. The panel doubles as the equipment panel.
 
@@ -282,7 +284,7 @@ Target 30+ fps on a 3-4 year-old Android at `q=low`: ≤ ~250 draw calls, ≤ ~3
 
 ---
 
-## 11. GRAPHICS UPGRADE PLAN (to do later — not started)
+## 11. GRAPHICS UPGRADE PLAN (Jarred 2026-12-02 11:02 PT: this is now the NEXT job, before the gameplay items; see README HANDOFF (5) item G)
 
 Jarred's goal: Broken Hearts should look **as good as three.js can go with code-made graphics**. His words: it's a programming fault, not an engine fault. Everything below is procedural (no model files) and must keep `q=low` playable.
 
@@ -324,7 +326,8 @@ From `game/README.md` (accounts section): one login for **both games**. Supabase
 - Real-money SYN only in Road To Her, or Broken Hearts too?
 - Daily challenge online board (needs accounts).
 - Two new characters announced (details TBD).
-- Graphics upgrade (section 11) priority vs. new content.
+- ~~Graphics upgrade (section 11) priority vs. new content.~~ Answered 2026-12-02: graphics first (README HANDOFF (5) item G), then J1-J4.
+- Girl mode unarmed move for the headbutt feature (J4): her own shove / push, or none?
 
 
 ## 13. Graphics presets and post chain (2026-12-02)
