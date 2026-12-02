@@ -4,16 +4,16 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { makeLilSynn, makeGirl, makeShadowMan, makeCat, makeBow, tryGLB, setLensTexture } from './characters.js?v=20261202d';
-import { buildLevel, makeSky, glowTexture, makeBrokenHeart } from './world.js?v=20261202d';
-import { houseVisibility } from './house.js?v=20261202d';
-import { Boss, BOSSES } from './boss.js?v=20261202d';
-import { THEMES, WORLD_THEMES, LEVELS_PER_WORLD, TOTAL_LEVELS, worldOf, levelInWorld, isBossLevel, themeFor, difficulty } from './themes.js?v=20261202d';
-import * as SAVE from './progress.js?v=20261202d';
-import { makeCutscenes } from './cutscene.js?v=20261202d';
-import { makeRPG, rpgDefaults, switchCharacter, WEAPONS } from './rpg.js?v=20261202d';
-import { makeExplore } from './explore.js?v=20261202d';
-import { makeUI } from './ui.js?v=20261202d';
+import { makeLilSynn, makeGirl, makeShadowMan, makeCat, makeBow, tryGLB, setLensTexture } from './characters.js?v=20261202e';
+import { buildLevel, makeSky, glowTexture, makeBrokenHeart } from './world.js?v=20261202e';
+import { houseVisibility } from './house.js?v=20261202e';
+import { Boss, BOSSES } from './boss.js?v=20261202e';
+import { THEMES, WORLD_THEMES, LEVELS_PER_WORLD, TOTAL_LEVELS, worldOf, levelInWorld, isBossLevel, themeFor, difficulty } from './themes.js?v=20261202e';
+import * as SAVE from './progress.js?v=20261202e';
+import { makeCutscenes } from './cutscene.js?v=20261202e';
+import { makeRPG, rpgDefaults, switchCharacter, WEAPONS } from './rpg.js?v=20261202e';
+import { makeExplore } from './explore.js?v=20261202e';
+import { makeUI } from './ui.js?v=20261202e';
 
 const V3 = THREE.Vector3;
 const $ = (id) => document.getElementById(id);
@@ -64,7 +64,7 @@ let STORY = null;
 const assetsReady = Promise.all([
   ...[['sky', 'sky/sky_nebula_equirect_2048x1024.webp'], ['lens', 'textures/tex_galaxy_lens_512.webp'], ['asphalt', 'textures/tex_wet_asphalt_neon_1024.webp'], ['rubber', 'textures/tex_rubber_playground_1024.webp'], ['metal', 'textures/tex_painted_neon_metal_1024.webp'], ['brick', 'textures/tex_graffiti_brick_1024.webp'], ['wisp', 'sprites/sprite_static_wisp_512.png'], ['orb', 'sprites/sprite_shadow_orb_512.png']]
     .map(([k, p]) => loadTex(p).then(t => { if (t) TEX[k] = t; })),
-  fetch('/game/classic/story.json?v=20261202d').then(r => r.ok ? r.json() : null).then(j => { STORY = j; }).catch(() => {}),
+  fetch('/game/classic/story.json?v=20261202e').then(r => r.ok ? r.json() : null).then(j => { STORY = j; }).catch(() => {}),
 ]).then(() => { if (TEX.lens) setLensTexture(TEX.lens); $('loadMsg').textContent = ''; });
 const story = () => STORY || { worlds: Array.from({ length: 9 }, (_, i) => ({ name: THEMES[WORLD_THEMES[i]].name, lessons: ['…'], preBoss: '…', postBoss: '…', intro: '' })), reveal: ['TO BE CONTINUED…'], rewards: [], catMissions: { kittens: 'Find {n} lost kittens', notes: 'Collect {n} music notes', crowns: 'Find {n} hidden crowns' }, level1Encounter: { before: '…', after: '…' } };
 
@@ -479,7 +479,9 @@ function chooseCharacter(c) {
 document.querySelectorAll('#charSel .hero').forEach(b => b.addEventListener('click', () => chooseCharacter(b.dataset.c)));
 $('btnCharBack').onclick = () => { show('charSel', false); show('intro'); };
 // sign in / account: the cloud-save module installs window.LSAuth; until then, explain that progress is saved on this device
-function openAccount() { if (window.LSAuth && typeof window.LSAuth.open === 'function') { try { window.LSAuth.open(); } catch (e) { console.warn(e); } return; } toast('Accounts are coming soon. Your progress is saved on this device.', 2.6); }
+function openAccount() { if (window.LSAuth && typeof window.LSAuth.open === 'function') { try { window.LSAuth.open(); } catch (e) { console.warn(e); } return; } toast('Accounts need a connection. Your progress is saved on this device.', 2.6); }
+// cloud saves: auth.js is local; it loads supabase-js from the network only when needed, so offline play is unaffected
+import('./auth.js?v=20261202e').then((m) => m.initAuth({ SAVE, getSave: () => SAVEDATA, setSave: (s) => { SAVEDATA = rpgDefaults(s); }, toast })).catch((e) => console.warn('auth', e));
 $('btnAccount').onclick = () => openAccount(); $('btnAccountP').onclick = () => openAccount();
 $('btnJournalP').onclick = () => EXP.openJournal();
 $('btnSkipTrain').onclick = () => { if (G.n !== 0) return; if (G.asGirl) SAVEDATA.girlTrained = 'skipped'; else SAVEDATA.training = 'skipped'; SAVE.save(SAVEDATA); startLevel(Math.min(SAVEDATA.last || 1, SAVEDATA.unlocked)); };
