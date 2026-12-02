@@ -1,10 +1,11 @@
 // Level construction: builder API, hand-made Level 1, and the seeded chunk generator for levels 2-369.
 import * as THREE from 'three';
-import { buildHouse, HF } from './house.js?v=20261202m';
+import { buildHouse, HF } from './house.js?v=20261202q';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { waterize } from './fx.js?v=20261202m';
-import { difficulty, isBossLevel, worldOf, levelInWorld } from './themes.js?v=20261202m';
-import { STYLES, styleTex, PROC, decorPiece, decorMats, makeAmbient, underDetail, wispGeo, SHARED_GEOS, WISP_GEOS } from './decor.js?v=20261202m';
+import { waterize } from './fx.js?v=20261202q';
+import { dressWorld, dressArena } from './worldfx.js?v=20261202q';
+import { difficulty, isBossLevel, worldOf, levelInWorld } from './themes.js?v=20261202q';
+import { STYLES, styleTex, PROC, decorPiece, decorMats, makeAmbient, underDetail, wispGeo, SHARED_GEOS, WISP_GEOS } from './decor.js?v=20261202q';
 
 // ---------- seeded RNG ----------
 export function mulberry32(seed) {
@@ -400,6 +401,9 @@ export function buildLevel({ scene, Q, renderer, n, theme, TEX, story }) {
   for (let i = 0; i < nl; i++) { const l = new THREE.PointLight(pal[i % pal.length], 40 * (ST.lights ?? 1), 32, 2); l.position.set(0, 6, L.maxZ - (i + 0.5) * (L.maxZ - L.minZ) / nl); add(l); }
   if (theme.rain) L.rain = makeRain(add, Q);
   L.ambient = makeAmbient(add, ST.ambient, Q, glowTexture());
+  // world dressing part 2 (worldfx.js): far skylines/landmarks, ground decals, special boss arenas
+  L.dress = dressWorld({ L, theme, Q, add, n });
+  if (L.arena) L.arenaFx = dressArena({ L, arena: L.arena, theme, Q, add, n, final: n === 369 });
   if (ST.lightning) { // rain world: distant lightning flashes
     const fl = new THREE.DirectionalLight(0xc8d8ff, 0); fl.position.set(-20, 40, (L.minZ + L.maxZ) / 2); add(fl); let next = 4;
     L.anims.push((t, dt) => { next -= dt || 0; if (next <= 0) { next = 5 + Math.random() * 7; fl.userData.t = 0.35; } if (fl.userData.t > 0) { fl.userData.t -= dt || 0; fl.intensity = (Math.sin(fl.userData.t * 60) > 0 ? 3.5 : 0.4) * (fl.userData.t / 0.35); } else fl.intensity = 0; });
@@ -421,6 +425,7 @@ export function buildLevel({ scene, Q, renderer, n, theme, TEX, story }) {
     for (const a of L.anims) a(t, dt);
     if (L.rain && camPos) L.rain.update(dt, camPos);
     if (L.ambient && camPos) L.ambient.update(t, dt, camPos);
+    if (L.dress) L.dress.update(t, dt); if (L.arenaFx) L.arenaFx.update(t, dt);
   };
   L.dispose = () => {
     scene.remove(root);
