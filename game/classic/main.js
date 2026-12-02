@@ -4,13 +4,13 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { makeLilSynn, makeGirl, makeShadowMan, makeCat, tryGLB, setLensTexture } from './characters.js?v=20261201i';
-import { buildLevel, makeSky, glowTexture } from './world.js?v=20261201i';
-import { Boss, BOSSES } from './boss.js?v=20261201i';
-import { THEMES, WORLD_THEMES, LEVELS_PER_WORLD, TOTAL_LEVELS, worldOf, levelInWorld, isBossLevel, themeFor, difficulty } from './themes.js?v=20261201i';
-import * as SAVE from './progress.js?v=20261201i';
-import { makeCutscenes } from './cutscene.js?v=20261201i';
-import { makeRPG, rpgDefaults } from './rpg.js?v=20261201i';
+import { makeLilSynn, makeGirl, makeShadowMan, makeCat, tryGLB, setLensTexture } from './characters.js?v=20261201j';
+import { buildLevel, makeSky, glowTexture } from './world.js?v=20261201j';
+import { Boss, BOSSES } from './boss.js?v=20261201j';
+import { THEMES, WORLD_THEMES, LEVELS_PER_WORLD, TOTAL_LEVELS, worldOf, levelInWorld, isBossLevel, themeFor, difficulty } from './themes.js?v=20261201j';
+import * as SAVE from './progress.js?v=20261201j';
+import { makeCutscenes } from './cutscene.js?v=20261201j';
+import { makeRPG, rpgDefaults } from './rpg.js?v=20261201j';
 
 const V3 = THREE.Vector3;
 const $ = (id) => document.getElementById(id);
@@ -61,7 +61,7 @@ let STORY = null;
 const assetsReady = Promise.all([
   ...[['sky', 'sky/sky_nebula_equirect_2048x1024.webp'], ['lens', 'textures/tex_galaxy_lens_512.webp'], ['asphalt', 'textures/tex_wet_asphalt_neon_1024.webp'], ['rubber', 'textures/tex_rubber_playground_1024.webp'], ['metal', 'textures/tex_painted_neon_metal_1024.webp'], ['brick', 'textures/tex_graffiti_brick_1024.webp'], ['wisp', 'sprites/sprite_static_wisp_512.png'], ['orb', 'sprites/sprite_shadow_orb_512.png']]
     .map(([k, p]) => loadTex(p).then(t => { if (t) TEX[k] = t; })),
-  fetch('/game/classic/story.json?v=20261201i').then(r => r.ok ? r.json() : null).then(j => { STORY = j; }).catch(() => {}),
+  fetch('/game/classic/story.json?v=20261201j').then(r => r.ok ? r.json() : null).then(j => { STORY = j; }).catch(() => {}),
 ]).then(() => { if (TEX.lens) setLensTexture(TEX.lens); $('loadMsg').textContent = ''; });
 const story = () => STORY || { worlds: Array.from({ length: 9 }, (_, i) => ({ name: THEMES[WORLD_THEMES[i]].name, lessons: ['…'], preBoss: '…', postBoss: '…', intro: '' })), reveal: ['TO BE CONTINUED…'], rewards: [], catMissions: { kittens: 'Find {n} lost kittens', notes: 'Collect {n} music notes', crowns: 'Find {n} hidden crowns' }, level1Encounter: { before: '…', after: '…' } };
 
@@ -100,7 +100,7 @@ const PLAYLIST = [
 // Rotation: the synced Drive manifest (/game/audio/tracks.json) when present, otherwise PLAYLIST above.
 let ROTATION = PLAYLIST.filter(t => t.src !== TRACKS.boss);
 fetch('/game/audio/tracks.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => {
-  const list = (j && j.tracks || []).filter(t => t.file && t.rotation !== false).map(t => ({ name: t.title || t.id, src: '/game/' + t.file.replace(/^\/+/, '') }));
+  const list = (j && j.tracks || []).filter(t => t.file && t.rotation !== false).map(t => ({ name: t.title || t.id, src: '/game/' + t.file.replace(/^\/+/, ''), bpm: t.bpm }));
   if (list.length) ROTATION = list;
 }).catch(() => {});
 const randTrack = () => { const pool = ROTATION.length > 1 ? ROTATION.filter(t => t.src !== AU.cur) : ROTATION; return pool[Math.floor(Math.random() * pool.length)]; };
@@ -157,6 +157,7 @@ const inp = { jump: 0, dash: 0, stick: new THREE.Vector2() };
 addEventListener('keydown', e => {
   if (e.target && e.target.tagName === 'INPUT') { if (e.key === 'Enter') submitCode(); if (e.code === 'Escape') closeCodes(); return; }
   if ((e.key === 'Control' || e.code === 'ControlLeft' || e.code === 'ControlRight') && canOpenCodes()) { e.preventDefault(); openCodes(); return; }
+  if (e.code === 'Tab' && G.state === 'play') e.preventDefault();
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
   if (e.repeat) return; keys.add(e.code);
   if (e.code === 'Space') inp.jump = 0.15;
@@ -170,6 +171,7 @@ addEventListener('keydown', e => {
   if (/^Digit[1-8]$/.test(e.code) && G.state === 'play') RPG.useSlot(+e.code.slice(5) - 1);
   if (e.code === 'KeyJ' && G.state === 'play') RPG.useCard('strike');
   if (e.code === 'KeyE' && G.state === 'play') RPG.interact();
+  if (e.code === 'Tab' && G.state === 'play') { e.preventDefault(); RPG.cycleLock(); }
   if (e.code === 'KeyI' && (G.state === 'play' || G.state === 'paused')) RPG.openCards();
   if (P.goto && /^(Key[WASD]|Arrow)/.test(e.code)) { P.goto = null; goMarker.visible = false; }
 });
@@ -189,7 +191,7 @@ function clickWorld(cx, cy, run) {
   const v = new V3(); let best = null, bd = 34;
   for (const m of RPG.mobs) { if (m.dead) continue; v.copy(m.g.position).setY(m.g.position.y + m.cfg.h * 0.5).project(camera); if (v.z > 1) continue;
     const d = Math.hypot((v.x * 0.5 + 0.5) * rc.width - sx, (-v.y * 0.5 + 0.5) * rc.height - sy); if (d < bd) { bd = d; best = m; } }
-  if (best) { const d = best.g.position.clone().sub(P.pos); P.face = Math.atan2(d.x, d.z);
+  if (best) { RPG.setLock(best); const d = best.g.position.clone().sub(P.pos); P.face = Math.atan2(d.x, d.z);
     if (d.setY(0).length() > (best.cfg.reach + 1.2) && SAVEDATA.weapon !== 'starWand') { P.goto = { p: best.g.position.clone(), run: true, mob: best }; } else RPG.useCard('strike'); return; }
   ndc.set(sx / rc.width * 2 - 1, -(sy / rc.height) * 2 + 1); ray.setFromCamera(ndc, camera);
   const hits = ray.intersectObject(L.root, true); let pt = null;
@@ -289,6 +291,7 @@ const CUT = makeCutscenes({ stage, camera, sfx, getState: () => G.state, setStat
 const RPG = makeRPG({ scene, stage, camera, P, G, Q, isTouch, getL: () => L, getSave: () => SAVEDATA, persist: () => SAVE.save(SAVEDATA), getBoss: () => boss,
   toast, sfx, burst: (...a) => burst(...a), heal: (a) => heal(a), shake: (s) => { cam.shake = Math.max(cam.shake, s); },
   mobHit: (from, dmg) => { if (P.inv > 0) return; if (RPG.blocks()) { P.inv = 0.6; RPG.dmgNum(P.pos.clone().setY(P.pos.y + 2), 'BLOCK', '#29e0ff'); sfx('gate'); return; } hurt(from, dmg); },
+  onBeat: () => { if (!AU.el || AU.el.paused || AU.muted) return false; const t = ROTATION.concat(PLAYLIST).find(x => x.src === AU.cur); const bpm = (t && t.bpm) || 120; const ph = (AU.el.currentTime * bpm / 60) % 1; return ph < 0.14 || ph > 0.86; },
   onArmor: () => { const mx = maxHpNow(); if (mx !== P.maxHp) { P.hp += mx - P.maxHp; P.maxHp = mx; buildHealthHUD(); } } });
 const maxHpNow = () => (SAVE.maxHearts(SAVEDATA) + RPG.extraHearts()) * 2;
 const vadd = (v, x, y, z) => [v.x + x, v.y + y, v.z + z];

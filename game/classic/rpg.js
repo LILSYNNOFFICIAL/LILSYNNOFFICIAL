@@ -1,7 +1,7 @@
 // LIL SYNN: Broken Hearts — RPG layer: card hotbar, combat, mobs, gear, SYN coin, merchant shop, chests.
 // Everything is procedural geometry. Lead characters are untouched: gear changes stats and effects only.
 import * as THREE from 'three';
-import { glowTexture, makeBrokenHeart } from './world.js?v=20261201i';
+import { glowTexture, makeBrokenHeart } from './world.js?v=20261201j';
 
 const V3 = THREE.Vector3;
 export const RATE = 10; // 10 broken hearts = 1 SYN
@@ -189,6 +189,7 @@ export function makeRPG(ctx) {
     R.mobs.push(m); return m;
   }
   function clearMobs() {
+    setLock(null);
     for (const m of R.mobs) { scene.remove(m.g); m.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
     R.mobs.length = 0; for (const d of R.drops) scene.remove(d.obj); R.drops.length = 0;
     for (const f of R.fx) scene.remove(f.m); R.fx.length = 0;
@@ -253,15 +254,18 @@ export function makeRPG(ctx) {
   function useCard(id, slot) {
     if (G.state !== 'play') return; const c = CARDS[id]; const s = S(); if (!c) return;
     const now = G.time; if ((R.cds[id] || 0) > now) return;
-    const W = WEAPONS[s.weapon]; const lvl = s.weapons[s.weapon] || 1; const dmg = weaponDmg(s.weapon, lvl);
+    const W = WEAPONS[s.weapon]; const lvl = s.weapons[s.weapon] || 1; let dmg = weaponDmg(s.weapon, lvl);
+    const offensive = id === 'strike' || c.kind === 'aoe';
+    if (offensive && ctx.onBeat && ctx.onBeat()) { dmg = Math.round(dmg * 1.25); dmgNum(P.pos.clone().setY(P.pos.y + 2.4), '♪ ON BEAT', '#ff7ad9'); }
+    if (R.lock && (R.lock.dead || R.lock.g.position.distanceTo(P.pos) > 18)) setLock(null);
     if (slot !== undefined) flashSlot(slot);
     const fwd = new V3(Math.sin(P.face), 0, Math.cos(P.face));
     if (id === 'strike') {
       R.cds[id] = now + W.cd;
-      if (s.weapon === 'starWand') { const tg = nearestMob(W.range); const to = tg ? tg.g.position.clone().setY(tg.g.position.y + 0.6) : P.pos.clone().addScaledVector(fwd, W.range).setY(P.pos.y + 1);
+      if (s.weapon === 'starWand') { const tg = (R.lock && R.lock.g.position.distanceTo(P.pos) < W.range + 2) ? R.lock : nearestMob(W.range); const to = tg ? tg.g.position.clone().setY(tg.g.position.y + 0.6) : P.pos.clone().addScaledVector(fwd, W.range).setY(P.pos.y + 1);
         if (tg) { const d = tg.g.position.clone().sub(P.pos); P.face = Math.atan2(d.x, d.z); }
         star(P.pos.clone().setY(P.pos.y + 1.2), to, W.color, () => { if (tg && !tg.dead) damageMob(tg, dmg, P.pos); else hitArea(to, 0.8, dmg); }); ctx.sfx('orb'); }
-      else { const tg = nearestMob(W.range + 0.6); if (tg) { const d = tg.g.position.clone().sub(P.pos); P.face = Math.atan2(d.x, d.z); fwd.set(Math.sin(P.face), 0, Math.cos(P.face)); }
+      else { const tg = (R.lock && R.lock.g.position.distanceTo(P.pos) < W.range + 1.2) ? R.lock : nearestMob(W.range + 0.6); if (tg) { const d = tg.g.position.clone().sub(P.pos); P.face = Math.atan2(d.x, d.z); fwd.set(Math.sin(P.face), 0, Math.cos(P.face)); }
         swing(W.color, W.range); ctx.sfx('dash'); const n = hitArea(P.pos.clone().addScaledVector(fwd, 0.3), W.range, dmg, fwd);
         if (s.weapon === 'bassHammer') { ring(P.pos.clone().addScaledVector(fwd, 1.4), W.color, 2, 0.3); if (n) ctx.shake(0.15); } }
       R.used.strike = (R.used.strike || 0) + 1;
@@ -269,7 +273,9 @@ export function makeRPG(ctx) {
       R.cds[id] = now + c.cd; ring(P.pos, c.color, c.radius, 0.5); ring(P.pos, 0xffffff, c.radius * 0.7, 0.35, 0.4);
       ctx.burst(P.pos.clone().setY(P.pos.y + 0.8), c.color, 20, c.radius * 1.4, 0.4, 0.5); ctx.sfx('boss'); ctx.shake(0.25);
       setTimeout(() => hitArea(P.pos.clone(), c.radius, Math.round(dmg * c.mult)), 90); R.used[id] = (R.used[id] || 0) + 1;
-    } else if (c.kind === 'heal') {
+    }
+    if (offensive) combo(id, dmg);
+    if (c.kind === 'heal') {
       if (P.hp >= P.maxHp) { ctx.toast('Your hearts are already whole.', 1.2); return; }
       R.cds[id] = now + c.cd; ctx.heal(c.heal); ctx.sfx('pack'); ring(P.pos, 0x2aff8a, 2.5, 0.6); ctx.burst(P.pos.clone().setY(P.pos.y + 1.4), 0x2aff8a, 16, 2.5); dmgNum(P.pos.clone().setY(P.pos.y + 2.1), `+${c.heal / 2} ♥`, '#2aff8a');
     } else if (c.kind === 'buff') {
@@ -296,6 +302,24 @@ export function makeRPG(ctx) {
   const bossCard = (w) => Object.keys(CARDS).find(k => CARDS[k].boss === w);
   const speedMul = () => (G.time < R.buff.speed ? 1.5 : 1);
   const shielded = () => G.time < R.buff.shield;
+
+  // ---------- combos: Strike, Strike, Strike = Triple Verse; Strike, Strike, any AoE = Encore ----------
+  const chain = [];
+  function combo(id, dmg) {
+    const now = G.time; chain.push({ id, t: now }); while (chain.length && now - chain[0].t > 3) chain.shift(); if (chain.length > 3) chain.shift();
+    if (chain.length < 3) return; const [a, b, c] = chain.map(x => x.id); let name = null;
+    if (a === 'strike' && b === 'strike' && c === 'strike') { name = 'TRIPLE VERSE'; const tg = R.lock && !R.lock.dead ? R.lock : nearestMob(4); if (tg) setTimeout(() => { if (!tg.dead) { damageMob(tg, Math.round(dmg * 1.5), P.pos); ring(tg.g.position, 0xffd23a, 1.5, 0.3); } }, 120); }
+    else if (a === 'strike' && b === 'strike' && CARDS[c] && CARDS[c].kind === 'aoe') { name = 'ENCORE'; setTimeout(() => { ring(P.pos, 0xffffff, 3.5, 0.4); hitArea(P.pos.clone(), 3.5, Math.round(dmg * 2)); }, 260); }
+    if (name) { chain.length = 0; R.combos = (R.combos || 0) + 1; dmgNum(P.pos.clone().setY(P.pos.y + 2.8), '✦ COMBO: ' + name, '#ffd23a'); ctx.sfx('win'); }
+  }
+  // ---------- lock-on (Tab cycles; clicking / tapping a mob locks it) ----------
+  const lockRing = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.06, 6, 24), new THREE.MeshBasicMaterial({ color: 0xff3a5a, transparent: true, opacity: 0.9, depthWrite: false })); lockRing.rotation.x = -Math.PI / 2; lockRing.visible = false; scene.add(lockRing);
+  function setLock(m) { R.lock = m; lockRing.visible = !!m; }
+  function cycleLock() {
+    const list = R.mobs.filter(m => !m.dead && m.g.position.distanceTo(P.pos) < 16).sort((a, b) => a.g.position.distanceTo(P.pos) - b.g.position.distanceTo(P.pos));
+    if (!list.length) { setLock(null); ctx.toast('No foes nearby', 1); return; }
+    const i = list.indexOf(R.lock); setLock(list[(i + 1) % list.length]); ctx.sfx('orb');
+  }
 
   // ---------- armor ----------
   const blocks = () => Math.random() < armorDef(S().armor);
@@ -456,7 +480,7 @@ export function makeRPG(ctx) {
       const r = rng(i); const type = !solid ? (r < 0.7 ? 'bat' : 'blob') : (r < 0.45 ? 'blob' : r < 0.78 ? 'bat' : 'brute');
       if (type === 'brute' && d < 0.25) continue;
       let pos;
-      if (solid) pos = new V3((rng(i + 50) - 0.5) * 7, 0, z0 + (z1 - z0) * ((i + 0.5) / count));
+      if (solid) { for (let k = 0; k < 6 && !pos; k++) { const q = new V3((rng(i + 50 + k * 7) - 0.5) * 8, 0, z0 + (z1 - z0) * ((i + 0.5 + (k ? rng(i + k) - 0.5 : 0)) / count)); if (freeSpot(L, q)) pos = q; } if (!pos) continue; }
       else { const sl = L.heartSlots[Math.floor(rng(i + 7) * L.heartSlots.length)]; if (!sl) continue; pos = sl.p.clone(); pos.y = Math.max(0, pos.y - 1); }
       if (L.arena && pos.z < L.arena.gateZ + 2) continue;
       if (pos.distanceTo(L.start) < 7) continue;
@@ -468,9 +492,14 @@ export function makeRPG(ctx) {
       if (rng(ci + 90) < 0.6 + d * 0.4) spawnMob(solid ? (rng(ci + 91) < 0.3 + d * 0.3 ? 'brute' : 'blob') : 'bat', new V3(pk.x - pk.s * 1.5, pk.y, pk.z + 2), pal, d); }
     const nc = 1 + (n % 3 === 0);
     for (let i = 0; i < nc; i++) { const key = n + ':x' + i; const side = i % 2 ? 1 : -1;
-      let pos; if (solid) pos = new V3(side * (7 + rng(i + 30) * 2.5), 0, z0 + (z1 - z0) * (0.3 + i * 0.3 + rng(i + 40) * 0.1));
+      let pos; if (solid) pos = new V3(side * (7 + rng(i + 30) * 2.5), 0, z0 + (z1 - z0) * (0.3 + i * 0.3 + rng(i + 40) * 0.1)); if (pos && !freeSpot(L, pos)) pos.x = side * 9.5;
       else { const hs = L.hiddenSlots[i] || (L.heartSlots[i * 3] && L.heartSlots[i * 3].p); if (!hs) continue; pos = hs.clone(); pos.y = Math.max(0, pos.y - 0.9); pos.x += 0.8; }
       buildChest(pos, key, loot(i + 20)); }
+  }
+  // a mob spot must be on open floor: not in a hazard pool and not inside a block
+  function freeSpot(L, q) {
+    if (L.hazards.some(z => q.x > z.minX - 1 && q.x < z.maxX + 1 && q.z > z.minZ - 1 && q.z < z.maxZ + 1)) return false;
+    return !L.colliders.some(c => q.x > c.min.x - 0.8 && q.x < c.max.x + 0.8 && q.z > c.min.z - 0.8 && q.z < c.max.z + 0.8 && c.max.y > 0.3 && c.min.y < 2);
   }
   // spawn a single training mob / extra mobs on demand
   const spawnAt = (type, pos, pal, d = 0) => spawnMob(type, pos, pal, d);
@@ -480,9 +509,10 @@ export function makeRPG(ctx) {
     if (on && !R.shieldFx) { R.shieldFx = new THREE.Mesh(new THREE.SphereGeometry(1.2, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffd23a, transparent: true, opacity: 0.18, depthWrite: false, blending: THREE.AdditiveBlending })); scene.add(R.shieldFx); }
     if (R.shieldFx) { R.shieldFx.visible = on; if (on) { R.shieldFx.position.copy(P.pos).setY(P.pos.y + 0.95); R.shieldFx.scale.setScalar(1 + Math.sin(G.time * 10) * 0.04); } }
   }
-  function update(dt, t) { updateBuffs(); if (G.state === 'play' || G.state === 'cut' || G.state === 'win') updateMobs(dt, t); updateFx(dt); updateProps(dt, t); tickBar(); }
+  function update(dt, t) { updateBuffs();
+    if (R.lock) { if (R.lock.dead) setLock(null); else { const lp = R.lock.g.position; lockRing.position.set(lp.x, (R.lock.cfg.fly ? R.lock.home.y : lp.y) + 0.06, lp.z); lockRing.rotation.z += dt * 3; } } if (G.state === 'play' || G.state === 'cut' || G.state === 'win') updateMobs(dt, t); updateFx(dt); updateProps(dt, t); tickBar(); }
   ctx.persist(); drawBar();
-  return { popup, unlockCard, bossCard, speedMul, shielded, update, setupLevel, clearMobs, useSlot, useCard, interact, openShop, openCards, closeShop, closeCards, drawBar, drawInfo, setVisible, blocks, extraHearts, nearestMob, spawnAt, damageMob, dmgNum,
+  return { setLock, cycleLock, get lock() { return R.lock; }, popup, unlockCard, bossCard, speedMul, shielded, update, setupLevel, clearMobs, useSlot, useCard, interact, openShop, openCards, closeShop, closeCards, drawBar, drawInfo, setVisible, blocks, extraHearts, nearestMob, spawnAt, damageMob, dmgNum,
     get mobs() { return R.mobs; }, get used() { return R.used; }, get kills() { return R.kills; }, get merchant() { return R.merchant; }, get chests() { return R.chests; },
     isOpen: () => shop.classList.contains('show') || cp.classList.contains('show') };
 }

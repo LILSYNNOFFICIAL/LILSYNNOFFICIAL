@@ -22,9 +22,9 @@ Jarred's "pimp out Broken Hearts" plan. Marks are kept current with each push.
 | Exploration: side pockets off every rest stop (walled side rooms on solid worlds, floating islands on void worlds) with a glowing landmark obelisk, a treasure chest and often a guard mob; extra chests off the path; denser set dressing; per-level fog/light variety | ✅ Done |
 | Polish: damage numbers, level-up popups, equipment panel in pause | ✅ Done |
 | 8. Heal/buff cards: Healing Note, Shield Chorus, Speed Tempo | ✅ Done |
-| 9. Auto-target / lock-on (Tab on desktop, tap a mob on mobile) | ⏳ Planned |
-| 10. Combo chains: set card orders trigger a bonus hit | ⏳ Planned |
-| 11. Beat-timed attacks: bonus when a hit lands near the track's beat | ⏳ Planned |
+| 9. Auto-target / lock-on (Tab on desktop, tap a mob on mobile) | ✅ Done |
+| 10. Combo chains: set card orders trigger a bonus hit | ✅ Done |
+| 11. Beat-timed attacks: bonus when a hit lands near the track's beat | ✅ Done |
 | 12. Checkpoint heart shrines mid-level | ⏳ Planned |
 | 13. Mini-map + quest arrow | ⏳ Planned |
 | 14. Boss loot: each boss drops a unique card | ✅ Done |
@@ -115,6 +115,7 @@ The key is **not** written if any of these are true: ROSIE or BOSS MASTER was ev
 | Hotbar slots 1-8 | Keys **1-8** (or click a slot) | Tap a slot |
 | Basic attack | Slot 1 by default (Strike), also **J**, or click a mob | Slot 1, or tap a mob |
 | Cards panel | **I**, the 🂠 button at the end of the hotbar, or CARDS & GEAR in pause | 🂠 button |
+| Lock-on | **Tab** cycles the nearest foes (red ring under the target); clicking a mob locks it too | Tap a mob |
 | Merchant / chest | **E** (or click the yellow prompt) when close | Tap the yellow prompt |
 | Pause | Esc / P / II | II |
 | Pink Cello (code) | C | ♫ |
@@ -129,6 +130,8 @@ Heal / buff cards: **Healing Note** 🎵 (mends 1 heart, 18 s, merchant 6 SYN), 
 **Boss loot**: each world boss drops a unique card the first time you beat it: Shield Chorus (W1), Graffiti Burst (W2), Skyline Dive (W3), Golden Hour (W4, mends 3 hearts), Thunder Verse (W5), Relic Echo (W6), Archive Loop (W7, resets other cooldowns), Nebula Nova (W8), Mirror Chorus (W9). New cards drop into the first free slot with a NEW CARD popup.
 
 **Polish**: floating damage numbers (crits in gold, BLOCK / SHIELD on you), LEVEL UP popups for weapon and armor upgrades, and the Cards panel doubles as the **equipment panel** (weapon, armor, SYN, hearts, potions) from the hotbar 🂠 or pause → CARDS & GEAR.
+
+**Lock-on**: Strike, the Star Wand and combo hits go to the locked mob when it's in reach. **Combos** (within 3 s): Strike → Strike → Strike = **Triple Verse** (bonus hit ×1.5); Strike → Strike → any AoE = **Encore** (extra white ring, ×2). **Beat timing**: an attack that lands within ~14% of a beat of the current song does ×1.25 damage (♪ ON BEAT). BPM comes from an optional `bpm` field on a `tracks.json` entry, else 120.
 
 Cards now: **Strike** (equipped weapon), **Shockwave** (AoE 4.5 m, 6 s cooldown, pink rings), **Bass Drop** (AoE 6.5 m, 12 s, bought from the merchant), **Heart Potion** (mends 2 hearts, uses a potion).
 
@@ -177,7 +180,7 @@ three.js r160 is self-hosted under `vendor/three/` (no CDN). The import map in `
 
 ## Cache busting (lilsynn.com sits behind Cloudflare)
 
-Cloudflare caches `.js` / `.css` for up to 4 hours, so players could get a new `index.html` with old code (that's what broke the pause **MAIN MENU** button on 2026-12-01). Every classic file is loaded with a `?v=` version tag (`index.html` → `main.js` / `game.css`, every `import` between modules, and `story.json`). **When you change any classic file, bump the tag everywhere** (one find-and-replace of the old tag, e.g. `20261201i`).
+Cloudflare caches `.js` / `.css` for up to 4 hours, so players could get a new `index.html` with old code (that's what broke the pause **MAIN MENU** button on 2026-12-01). Every classic file is loaded with a `?v=` version tag (`index.html` → `main.js` / `game.css`, every `import` between modules, and `story.json`). **When you change any classic file, bump the tag everywhere** (one find-and-replace of the old tag, e.g. `20261201j`).
 
 ## 📋 Planned next (Jarred, 2026-12-01) — queued, not started
 
