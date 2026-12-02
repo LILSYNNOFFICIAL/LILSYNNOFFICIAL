@@ -1845,3 +1845,11 @@ INTEGRATE
 **PRESERVE THE LIL SYNN IDENTITY.**
 
 **DIVINE PERFECTION IS THE STANDARD.**
+
+---
+## STATUS SNAPSHOT 2026-12-02 12:33 PT (all work stopped, daily usage cap)
+- Main: J1 journal button in top HUD row (59ad79a, cache 20261202n). NOT yet verified on mobile 390x844. Next push must use cache > 20261202n.
+- ROLLED BACK: J2-J4 walk/run/headbutt (a14332a, 9620496) after a solid red screen on mobile, Level 0 Training. Cause unknown; best guess NaN in half-float render target spread by bloom. Repro: /workspace/work/bh-shots/repro.py with ROOT=worktree of 9620496 at 390x844; add NaN guard, re-land, full tests.
+- NOT DONE: camera views (HANDOFF 00, awaiting Jarred OK); menu redesign (Jarred dislikes current; G2 commit 86254d8 held, not on main; style direction pending); per-world graphics (bh-graphics2, nothing pushed).
+- SHOP (7.10) NOT BUILT. Plan: game/classic/shop.js + game/shop/shop-core.js + game/shop/index.html; shop key O (B = previous track); new id above #shopCard; use window.LSAuth (add LSAuth.client); pack ids syn_5..syn_700. Server needs: grant select on shop_items to anon, authenticated; grant select on wallets, inventory, purchases, syn_ledger to authenticated; new columns hot, sale, is_new, was_price, sale_ends, featured, description. bh-shop branch (migration + functions) still local only.
+- STRIPE: account can accept payments, bank added, 2FA on (code by phone/authenticator). Still to do: 16 products + Payment Links (test mode first), STRIPE_WEBHOOK_SECRET, $100 deal end date.
