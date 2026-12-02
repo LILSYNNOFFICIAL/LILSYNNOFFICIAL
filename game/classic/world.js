@@ -1,10 +1,11 @@
 // Level construction: builder API, hand-made Level 1, and the seeded chunk generator for levels 2-369.
 import * as THREE from 'three';
-import { buildHouse, HF } from './house.js?v=20261202r';
+import { buildHouse, HF } from './house.js?v=20261202s';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { waterize } from './fx.js?v=20261202r';
-import { difficulty, isBossLevel, worldOf, levelInWorld } from './themes.js?v=20261202r';
-import { STYLES, styleTex, PROC, decorPiece, decorMats, makeAmbient, underDetail, wispGeo, SHARED_GEOS, WISP_GEOS } from './decor.js?v=20261202r';
+import { waterize } from './fx.js?v=20261202s';
+import { windGrass } from './textures.js?v=20261202s';
+import { difficulty, isBossLevel, worldOf, levelInWorld } from './themes.js?v=20261202s';
+import { STYLES, styleTex, PROC, decorPiece, decorMats, makeAmbient, underDetail, wispGeo, SHARED_GEOS, WISP_GEOS } from './decor.js?v=20261202s';
 
 // ---------- seeded RNG ----------
 export function mulberry32(seed) {
@@ -70,7 +71,9 @@ export function makeSky(theme, tex) {
           vec2 uv = vec2(atan(d.z, d.x) / 6.2831853 + 0.5, asin(clamp(d.y,-1.0,1.0)) / 3.14159265 + 0.5);
           col = texture2D(uTex, uv).rgb * uTint * 1.1;
         } else {
-          col = mix(uBot, uTop, pow(clamp(d.y*1.2+0.15,0.0,1.0), 0.7));
+          float gy = clamp(d.y*1.2+0.15,0.0,1.0); col = mix(uBot, uTop, smoothstep(0.0, 1.0, pow(gy, 0.7)));
+          col += mix(uBot, vec3(1.0), 0.3) * exp(-abs(d.y - 0.02) * 10.0) * 0.28; // G: soft horizon glow band
+          col = mix(col, uTop * 0.55, smoothstep(0.55, 1.0, d.y) * 0.5); // deeper zenith
           float neb = fbm(d*2.2 + vec3(0.0, 0.0, uTime*0.004)); float neb2 = fbm(d*4.5 + vec3(3.1));
           col += uNeb1 * smoothstep(0.5,0.9,neb) * 0.45 * (0.3+up);
           col += uNeb2 * smoothstep(0.55,0.92,neb2) * 0.4 * up;
@@ -586,6 +589,8 @@ function training(api) {
   sign('MERCHANT', '#c89a1a', -5, 3.6, -109.5, 4);
   api.exit(0, -130);
   L.minZ = -138;
+  // G: instanced wind grass over the lawn and meadow (MEDIUM+; skips the path, the stream and the paving stones)
+  windGrass(L.root, { count: 16000, seed: 5, height: 0.42, base: 0x2e6a26, tip: 0xa8e070, area: (r) => { const x = r() * 21.6 - 10.8, z = -5.2 - r() * 132; if (z < -63.2 && z > -70.8) return null; if (Math.abs(x) < 1.1 && z > -16) return null; return [x, z]; } });
   api.decor(-6, -138);
 }
 
@@ -837,6 +842,7 @@ function rock(api, x, z, s, mat, decorOnly = false) {
 // grass / crystal tufts: cheap scattered cones, no colliders
 function tufts(api, z0, z1, c) {
   const vo = api.theme.ground === 'void'; const mat = vo ? api.neon(c, 0.9) : new THREE.MeshStandardMaterial({ color: new THREE.Color(c).lerp(new THREE.Color(0x4a8a3a), 0.6), roughness: 1 });
+  if (!vo && windGrass(api.L.root, { count: Math.round(Math.abs(z1 - z0) * 55), seed: Math.round(z0 * 7 + 3), height: 0.5, base: new THREE.Color(c).lerp(new THREE.Color(0x1e4a1a), 0.7).getHex(), tip: new THREE.Color(c).lerp(new THREE.Color(0x8ad860), 0.55).getHex(), area: (r) => [r() * 20 - 10, z0 - r() * Math.abs(z1 - z0)] })) return;
   const n = Math.round(Math.abs(z1 - z0) / 2); for (let i = 0; i < n; i++) { const t = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.5, 4), mat); t.position.set(api.r(-10, 10), 0.25, z0 - api.r(0, Math.abs(z1 - z0))); api.L.root.add(t); }
 }
 // mob camp set dressing: tents, a campfire, crates (tents are solid)

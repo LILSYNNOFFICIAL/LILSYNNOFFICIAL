@@ -1851,6 +1851,7 @@ INTEGRATE
 - Main: J1 journal button in top HUD row (59ad79a, cache 20261202n). NOT yet verified on mobile 390x844. Next push must use cache > 20261202n.
 - RE-LANDED (W1, cache 20261202o+): J2-J4 walk 3.8 / run (hold Shift, RUN toggle, L3) / dash (X or quick Shift tap) / headbutt-shove (Q, 🤕, D-pad right). Red screen cause found: the follow camera could sit inside the house's front stairs (visual-only carpet steps, no colliders) and fill the screen; camera.js now keeps out of stairs. Also added a NaN/Inf sanitize pass before bloom and player/animation NaN guards. J1 journal button verified at 390x844 (top HUD row).
 - NEW: after training the cat picks up loose broken hearts within 3.5 m of the player (one at a time, line of sight, |dy|<2, 6 m leash). tests/cat_test.py.
+- G WORLD part 1 (W5, cache 20261202s): textures.js PBR relief on the house, height fog, instanced wind grass (training + meadow chunks), sky horizon glow; MEDIUM+ only.
 - G CHARACTERS (W5, cache 20261202q): all four rigs rebuilt to canon 1.0 (pink star/nebula aviators, cloth face, gloves, jeans+chain, boots, gold cross; Girl high-low dress/hair/hazel/flats/locket; Maine Coon cat; Shadow Man pen/LYRICS book/fedora feather/tailcoat). Procedural only, LOW lighter. Screens: /workspace/work/shots/w5_*.
 - NOT DONE: camera views (HANDOFF 00, awaiting Jarred OK); per-world graphics (bh-graphics2, nothing pushed).
 

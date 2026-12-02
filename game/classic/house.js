@@ -7,6 +7,7 @@
 // Floors above the player hide (dollhouse cut-away), so the camera can always see the room you're in and upper floors cast no shadow.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { addRelief, woodMaps, stoneMaps, carpetMaps } from './textures.js?v=20261202s';
 
 export const HF = { F: 2.4, U: 5.4, A: 8.4, D: 11.0, X: 11, Z0: 0, Z1: 34 };
 
@@ -53,6 +54,7 @@ export function buildHouse(api) {
     water: std({ map: waterTex(), color: 0x7ad8ff, emissive: 0x0a5a8a, emissiveIntensity: 0.5, transparent: true, opacity: 0.82, roughness: 0.05, metalness: 0.2 }),
     tile: std({ color: 0xdff4ff, roughness: 0.3 }), fire: std({ color: 0xff8a2a, emissive: 0xff6a1a, emissiveIntensity: 2.4 }), book: std({ color: 0xd8203a, emissive: 0x400010, emissiveIntensity: 0.6 }),
   };
+  addRelief(MAT.wall, woodMaps(), 0.7); addRelief(MAT.wallIn, woodMaps(), 0.5); addRelief(MAT.floor, woodMaps(), 0.6); addRelief(MAT.stone, stoneMaps(), 1.0); addRelief(MAT.carpet, carpetMaps(), 0.6); // G: canvas PBR relief, MEDIUM+
   const groups = { B: new THREE.Group(), G: new THREE.Group(), U: new THREE.Group(), A: new THREE.Group(), R: new THREE.Group() };
   for (const g of Object.values(groups)) L.root.add(g);
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
