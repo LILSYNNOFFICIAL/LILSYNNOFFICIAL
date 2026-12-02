@@ -1,5 +1,27 @@
 # LIL SYNN: Broken Hearts (classic)
 
+## Overhaul 2026-12
+
+Jarred's "pimp out Broken Hearts" plan. Marks are kept current with each push.
+
+| Item | Status |
+|---|---|
+| Random music: random song each level start and on song end (tracks.json, fallback playlist); boss track kept | ✅ Done |
+| Story arc in `story.json`: Shadow Man took the girl, LIL SYNN chases her through 9 worlds, she is saved only at level 369 | ⏳ Planned |
+| Cutscene system: letterbox, camera moves, speaker + typed text, tap/Space to advance, SKIP. Intro on first PLAY, world openers, boss intros, final rescue | ⏳ Planned |
+| Girl removed from level 1 (no cage); she appears only in training (follows LIL SYNN) and in the final rescue | ⏳ Planned |
+| Girl follows LIL SYNN in training (like the cat) | ⏳ Planned |
+| Mobs: shadow blob, wisp-bat, brute (procedural, theme colors), AI, HP bars, hit flash, death burst, drop broken hearts, scale with difficulty | ⏳ Planned |
+| Bosses: one per world (existing Boss system) with cutscene intros | ⏳ Planned |
+| Weapons (Pink Mic, Melody Blade, Bass Hammer, Star Wand) levels 1-10 | ⏳ Planned |
+| Armor levels 1-10 (max HP / defense) | ⏳ Planned |
+| SYN coin (broken hearts → SYN at a fixed rate) and a Merchant NPC with a shop | ⏳ Planned |
+| Card hotbar (Grand Fantasia style): 8 slots, keys 1-8, tap on touch, cooldown sweeps; attacks/AoEs/potions are cards; Cards panel with drag (or tap-card-then-slot) to arrange; saved | ⏳ Planned |
+| Click/tap-to-move: click ground to walk, double-click/hold to run, ground marker; drag still turns the camera; WASD + thumbstick stay | ⏳ Planned |
+| Shadow Man teaches everything in training: movement, hotbar + slotting a card, attack, AoE, a mob fight, trading hearts for SYN, buying/upgrading/equipping gear, portal | ⏳ Planned |
+| Exploration: wider areas, side paths, treasure chests (SYN/items), more set dressing, landmarks, fog/light variety | ⏳ Planned |
+| Polish: damage numbers, level-up popups, equipment panel in pause | ⏳ Planned |
+
 ## Training (Level 0)
 
 A short, hand-made Neon Playground run before Level 1. Shadow Man stands beside each station and gives one prompt at a time; the next prompt appears once the player has done the current one. A purple light column marks where the current lesson happens.
