@@ -8,18 +8,18 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
-import { FX } from './fx.js?v=20261202g';
-import { makeQuality, getPref, setPref, nextPref, qualityLabel } from './quality.js?v=20261202g';
-import { makeLilSynn, makeGirl, makeShadowMan, makeCat, makeBow, tryGLB, setLensTexture } from './characters.js?v=20261202g';
-import { buildLevel, makeSky, glowTexture, makeBrokenHeart } from './world.js?v=20261202g';
-import { houseVisibility } from './house.js?v=20261202g';
-import { Boss, BOSSES } from './boss.js?v=20261202g';
-import { THEMES, WORLD_THEMES, LEVELS_PER_WORLD, TOTAL_LEVELS, worldOf, levelInWorld, isBossLevel, themeFor, difficulty } from './themes.js?v=20261202g';
-import * as SAVE from './progress.js?v=20261202g';
-import { makeCutscenes } from './cutscene.js?v=20261202g';
-import { makeRPG, rpgDefaults, switchCharacter, WEAPONS } from './rpg.js?v=20261202g';
-import { makeExplore } from './explore.js?v=20261202g';
-import { makeUI } from './ui.js?v=20261202g';
+import { FX } from './fx.js?v=20261202h';
+import { makeQuality, getPref, setPref, nextPref, qualityLabel } from './quality.js?v=20261202h';
+import { makeLilSynn, makeGirl, makeShadowMan, makeCat, makeBow, tryGLB, setLensTexture } from './characters.js?v=20261202h';
+import { buildLevel, makeSky, glowTexture, makeBrokenHeart } from './world.js?v=20261202h';
+import { houseVisibility } from './house.js?v=20261202h';
+import { Boss, BOSSES } from './boss.js?v=20261202h';
+import { THEMES, WORLD_THEMES, LEVELS_PER_WORLD, TOTAL_LEVELS, worldOf, levelInWorld, isBossLevel, themeFor, difficulty } from './themes.js?v=20261202h';
+import * as SAVE from './progress.js?v=20261202h';
+import { makeCutscenes } from './cutscene.js?v=20261202h';
+import { makeRPG, rpgDefaults, switchCharacter, WEAPONS } from './rpg.js?v=20261202h';
+import { makeExplore } from './explore.js?v=20261202h';
+import { makeUI } from './ui.js?v=20261202h';
 
 const V3 = THREE.Vector3;
 const $ = (id) => document.getElementById(id);
@@ -75,6 +75,10 @@ const hemi = new THREE.HemisphereLight(0x9a7cff, 0x1a0620, 0.75); scene.add(hemi
 const moon = new THREE.DirectionalLight(0xc8b8ff, 1.3); moon.position.set(12, 25, 10); moon.castShadow = Q.shadows;
 moon.shadow.mapSize.set(Q.shadowSize, Q.shadowSize); moon.shadow.radius = Q.low ? 2 : 4; moon.shadow.normalBias = 0.02; Object.assign(moon.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 80 }); moon.shadow.bias = -0.0005;
 scene.add(moon, moon.target);
+const SH_OFF = new THREE.Vector3(10, 22, 8), SH_R = new THREE.Matrix4().lookAt(SH_OFF, new THREE.Vector3(), new THREE.Vector3(0, 1, 0)), SH_RI = SH_R.clone().transpose(), _shp = new THREE.Vector3();
+function snapShadow(p) { const ts = (moon.shadow.camera.right - moon.shadow.camera.left) / Q.shadowSize;
+  _shp.copy(p).applyMatrix4(SH_RI); _shp.x = Math.round(_shp.x / ts) * ts; _shp.y = Math.round(_shp.y / ts) * ts; _shp.applyMatrix4(SH_R);
+  moon.target.position.copy(_shp); moon.position.copy(_shp).add(SH_OFF); }
 const keyLight = new THREE.PointLight(0xffb0e8, 7, 7, 2); scene.add(keyLight);
 const pmrem = new THREE.PMREMGenerator(renderer);
 
@@ -86,7 +90,7 @@ let STORY = null;
 const assetsReady = Promise.all([
   ...[['sky', 'sky/sky_nebula_equirect_2048x1024.webp'], ['lens', 'textures/tex_galaxy_lens_512.webp'], ['asphalt', 'textures/tex_wet_asphalt_neon_1024.webp'], ['rubber', 'textures/tex_rubber_playground_1024.webp'], ['metal', 'textures/tex_painted_neon_metal_1024.webp'], ['brick', 'textures/tex_graffiti_brick_1024.webp'], ['wisp', 'sprites/sprite_static_wisp_512.png'], ['orb', 'sprites/sprite_shadow_orb_512.png']]
     .map(([k, p]) => loadTex(p).then(t => { if (t) TEX[k] = t; })),
-  fetch('/game/classic/story.json?v=20261202g').then(r => r.ok ? r.json() : null).then(j => { STORY = j; }).catch(() => {}),
+  fetch('/game/classic/story.json?v=20261202h').then(r => r.ok ? r.json() : null).then(j => { STORY = j; }).catch(() => {}),
 ]).then(() => { if (TEX.lens) setLensTexture(TEX.lens); $('loadMsg').textContent = ''; });
 const story = () => STORY || { worlds: Array.from({ length: 9 }, (_, i) => ({ name: THEMES[WORLD_THEMES[i]].name, lessons: ['…'], preBoss: '…', postBoss: '…', intro: '' })), reveal: ['TO BE CONTINUED…'], rewards: [], catMissions: { kittens: 'Find {n} lost kittens', notes: 'Collect {n} music notes', crowns: 'Find {n} hidden crowns' }, level1Encounter: { before: '…', after: '…' } };
 
@@ -503,7 +507,7 @@ $('btnCharBack').onclick = () => { show('charSel', false); show('intro'); };
 // sign in / account: the cloud-save module installs window.LSAuth; until then, explain that progress is saved on this device
 function openAccount() { if (window.LSAuth && typeof window.LSAuth.open === 'function') { try { window.LSAuth.open(); } catch (e) { console.warn(e); } return; } toast('Accounts need a connection. Your progress is saved on this device.', 2.6); }
 // cloud saves: auth.js is local; it loads supabase-js from the network only when needed, so offline play is unaffected
-import('./auth.js?v=20261202g').then((m) => m.initAuth({ SAVE, getSave: () => SAVEDATA, setSave: (s) => { SAVEDATA = rpgDefaults(s); }, toast })).catch((e) => console.warn('auth', e));
+import('./auth.js?v=20261202h').then((m) => m.initAuth({ SAVE, getSave: () => SAVEDATA, setSave: (s) => { SAVEDATA = rpgDefaults(s); }, toast })).catch((e) => console.warn('auth', e));
 // GRAPHICS setting (title + pause): cycles AUTO/LOW/MEDIUM/HIGH/ULTRA; from the title it reloads now, from pause it applies next load
 function drawGraphicsBtn() { const t = 'GRAPHICS: ' + qualityLabel(getPref()) + (getPref() === 'auto' ? ' (' + qualityLabel(Q.preset) + ')' : ''); for (const id of ['btnGfx', 'btnGfxP']) if ($(id)) $(id).textContent = '🎨 ' + t; }
 function cycleGraphics(fromPause) { const p = nextPref(getPref()); setPref(p); drawGraphicsBtn();
@@ -1119,7 +1123,7 @@ function updateCamera(dt) {
   if (cam.shake > 0) { cam.shake = Math.max(0, cam.shake - dt); const s = cam.shake * 0.5; camera.position.add(new V3((Math.random() - 0.5) * s, (Math.random() - 0.5) * s, (Math.random() - 0.5) * s)); }
   camera.lookAt(cam.target);
   if (sky) sky.position.copy(camera.position);
-  moon.position.copy(P.pos).add(new V3(10, 22, 8)); moon.target.position.copy(P.pos);
+  snapShadow(P.pos); // shadow camera follows the player, snapped to shadow-map texels in light space (no shimmer)
   keyLight.position.copy(camera.position).lerp(P.pos, 0.55).add(new V3(0, 1.2, 0));
 }
 
