@@ -25,7 +25,9 @@ A short, hand-made Neon Playground run before Level 1. Shadow Man stands beside 
 
 ## Secret codes
 
-- Codes only work from the **main menu**. Press **CTRL**, or tap the faint ✦ in the bottom-left corner of the title card on touch. They never work during gameplay or from the pause menu.
+- Open the codes screen with the **CODES** button on the **main menu** or the **pause menu** (Jarred, 2026-12-01). On the main menu, **CTRL** or the faint ✦ in the bottom-left corner still work too. Codes can't be typed during live gameplay; pause first.
+- A code entered from the pause menu takes effect in the current run (Pink Cello button, doubled hearts, cat crown) without restarting the level. BACK returns to the pause menu.
+- Any power code still blocks the true-clear flag (`lilsynn.classicCleared`), wherever it was entered.
 - Codes are case-insensitive, and extra spaces don't matter (`lil   synn` = `LIL SYNN`).
 - Unlocks are saved as `cheats: {…}` in the existing save (`lsbh_save_v1`). Older saves load with the new fields set to defaults. A code never deletes or resets progress. An unknown code shows a friendly message and changes nothing.
 - Codes for things this game doesn't have are still accepted, with the message "This one unlocks in the full game: Road To Her."

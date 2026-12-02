@@ -322,6 +322,8 @@ $('btnPlay').onclick = () => {
 $('btnTrain').onclick = () => { sfx('heart'); music('a'); assetsReady.then(() => startLevel(0)); };
 $('btnStorySkip').onclick = () => { G.after = null; show('storyCard', false); SAVEDATA.training = 'skipped'; SAVE.save(SAVEDATA); startLevel(1); };
 $('codeTap').onclick = () => { if (canOpenCodes()) openCodes(); };
+$('btnCodes').onclick = () => { if (canOpenCodes()) openCodes(); };
+$('btnCodesP').onclick = () => { if (canOpenCodes()) openCodes(); };
 $('btnCodeOk').onclick = () => submitCode();
 $('btnCodeBack').onclick = () => closeCodes();
 $('btnSelect').onclick = () => openSelect();
@@ -363,6 +365,7 @@ function storyCard(kicker, title, who, line, btn, after) {
 function togglePause(force) {
   if (G.state !== 'play' && G.state !== 'paused') return;
   const p = force !== undefined ? force : G.state === 'play';
+  if ($('codes').classList.contains('show')) return; // finish with the codes card first (BACK returns to pause)
   G.state = p ? 'paused' : 'play'; show('pause', p); show('select', false);
   if (p) { const t = PLAYLIST.find(x => x.src === AU.cur); $('nowPlaying').textContent = t ? '♪ ' + t.name : ''; }
   if (p && G.n === 0 && TR.list[TR.i] && TR.list[TR.i].key === 'pause') TR.paused = true;
@@ -849,11 +852,24 @@ function updateTraining(dt) {
   if (TR.beacon.visible) { TR.beacon.userData.ring.scale.setScalar(1 + Math.sin(G.time * 4) * 0.15); TR.beacon.rotation.y += dt; }
 }
 
-// ---------------- secret codes (main menu only) ----------------
+// ---------------- secret codes (main menu + pause menu) ----------------
 const FULL_GAME = 'This one unlocks in the full game: Road To Her.';
-const canOpenCodes = () => G.state === 'title' && $('intro').classList.contains('show');
-function openCodes() { hideCards(); show('codes'); $('codeMsg').textContent = 'Codes are not case-sensitive.'; $('codeMsg').className = 'story dim'; $('codeIn').value = ''; setTimeout(() => $('codeIn').focus(), 30); }
-function closeCodes() { $('codeIn').blur(); show('codes', false); if (G.state === 'title') show('intro'); }
+const canOpenCodes = () => (G.state === 'title' && $('intro').classList.contains('show')) || (G.state === 'paused' && $('pause').classList.contains('show'));
+let codesFrom = 'intro';
+function openCodes() { codesFrom = G.state === 'paused' ? 'pause' : 'intro'; hideCards(); show('codes'); $('codeMsg').textContent = 'Codes are not case-sensitive.'; $('codeMsg').className = 'story dim'; $('codeIn').value = ''; setTimeout(() => $('codeIn').focus(), 30); }
+function closeCodes() {
+  $('codeIn').blur(); show('codes', false);
+  if (G.state === 'paused' && codesFrom === 'pause') { applyCodesMidRun(); show('pause'); return; }
+  if (G.state === 'title') show('intro');
+}
+// Codes entered from the pause menu take effect in the current run without restarting the level.
+function applyCodesMidRun() {
+  if (!L) return;
+  $('tCello').classList.toggle('hidden', !SAVEDATA.cheats.cello);
+  const mx = SAVE.maxHearts(SAVEDATA) * 2;
+  if (mx !== P.maxHp) { const gain = Math.max(0, mx - P.maxHp); P.maxHp = mx; P.hp = Math.min(mx, P.hp + gain); buildHealthHUD(); }
+  applyCatCheats();
+}
 const C = () => SAVEDATA.cheats;
 const setFlag = (k) => { const had = !!C()[k]; C()[k] = true; SAVE.save(SAVEDATA); return had; };
 const toggleFlag = (k) => { C()[k] = !C()[k]; SAVE.save(SAVEDATA); return C()[k]; };
