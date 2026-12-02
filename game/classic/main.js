@@ -6,19 +6,20 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
-import { FX } from './fx.js?v=20261202f';
-import { makeQuality, getPref, setPref, nextPref, qualityLabel } from './quality.js?v=20261202f';
-import { makeLilSynn, makeGirl, makeShadowMan, makeCat, makeBow, tryGLB, setLensTexture } from './characters.js?v=20261202f';
-import { buildLevel, makeSky, glowTexture, makeBrokenHeart } from './world.js?v=20261202f';
-import { houseVisibility } from './house.js?v=20261202f';
-import { Boss, BOSSES } from './boss.js?v=20261202f';
-import { THEMES, WORLD_THEMES, LEVELS_PER_WORLD, TOTAL_LEVELS, worldOf, levelInWorld, isBossLevel, themeFor, difficulty } from './themes.js?v=20261202f';
-import * as SAVE from './progress.js?v=20261202f';
-import { makeCutscenes } from './cutscene.js?v=20261202f';
-import { makeRPG, rpgDefaults, switchCharacter, WEAPONS } from './rpg.js?v=20261202f';
-import { makeExplore } from './explore.js?v=20261202f';
-import { makeUI } from './ui.js?v=20261202f';
+import { FX } from './fx.js?v=20261202g';
+import { makeQuality, getPref, setPref, nextPref, qualityLabel } from './quality.js?v=20261202g';
+import { makeLilSynn, makeGirl, makeShadowMan, makeCat, makeBow, tryGLB, setLensTexture } from './characters.js?v=20261202g';
+import { buildLevel, makeSky, glowTexture, makeBrokenHeart } from './world.js?v=20261202g';
+import { houseVisibility } from './house.js?v=20261202g';
+import { Boss, BOSSES } from './boss.js?v=20261202g';
+import { THEMES, WORLD_THEMES, LEVELS_PER_WORLD, TOTAL_LEVELS, worldOf, levelInWorld, isBossLevel, themeFor, difficulty } from './themes.js?v=20261202g';
+import * as SAVE from './progress.js?v=20261202g';
+import { makeCutscenes } from './cutscene.js?v=20261202g';
+import { makeRPG, rpgDefaults, switchCharacter, WEAPONS } from './rpg.js?v=20261202g';
+import { makeExplore } from './explore.js?v=20261202g';
+import { makeUI } from './ui.js?v=20261202g';
 
 const V3 = THREE.Vector3;
 const $ = (id) => document.getElementById(id);
@@ -51,6 +52,8 @@ const camera = new THREE.PerspectiveCamera(70, SW() / SH(), 0.1, isMobile ? 130 
 const rt = new THREE.WebGLRenderTarget(SW() * Q.pixelRatio, SH() * Q.pixelRatio, { type: THREE.HalfFloatType, samples: Q.msaa });
 const composer = new EffectComposer(renderer, rt); composer.setPixelRatio(Q.pixelRatio);
 composer.addPass(new RenderPass(scene, camera));
+// ambient occlusion (ultra): grounds props, walls and characters in contact shadows
+if (Q.ao) { const gtao = new GTAOPass(scene, camera, SW(), SH()); gtao.blendIntensity = 0.85; gtao.updateGtaoMaterial({ radius: 0.6, distanceExponent: 1.5, thickness: 1.2, scale: 1, samples: 12 }); composer.addPass(gtao); }
 const bloomScale = Q.bloomScale;
 const bloom = new UnrealBloomPass(new THREE.Vector2(SW() * bloomScale, SH() * bloomScale), Q.bloom, 0.5, 0.72);
 composer.addPass(bloom);
@@ -83,7 +86,7 @@ let STORY = null;
 const assetsReady = Promise.all([
   ...[['sky', 'sky/sky_nebula_equirect_2048x1024.webp'], ['lens', 'textures/tex_galaxy_lens_512.webp'], ['asphalt', 'textures/tex_wet_asphalt_neon_1024.webp'], ['rubber', 'textures/tex_rubber_playground_1024.webp'], ['metal', 'textures/tex_painted_neon_metal_1024.webp'], ['brick', 'textures/tex_graffiti_brick_1024.webp'], ['wisp', 'sprites/sprite_static_wisp_512.png'], ['orb', 'sprites/sprite_shadow_orb_512.png']]
     .map(([k, p]) => loadTex(p).then(t => { if (t) TEX[k] = t; })),
-  fetch('/game/classic/story.json?v=20261202f').then(r => r.ok ? r.json() : null).then(j => { STORY = j; }).catch(() => {}),
+  fetch('/game/classic/story.json?v=20261202g').then(r => r.ok ? r.json() : null).then(j => { STORY = j; }).catch(() => {}),
 ]).then(() => { if (TEX.lens) setLensTexture(TEX.lens); $('loadMsg').textContent = ''; });
 const story = () => STORY || { worlds: Array.from({ length: 9 }, (_, i) => ({ name: THEMES[WORLD_THEMES[i]].name, lessons: ['…'], preBoss: '…', postBoss: '…', intro: '' })), reveal: ['TO BE CONTINUED…'], rewards: [], catMissions: { kittens: 'Find {n} lost kittens', notes: 'Collect {n} music notes', crowns: 'Find {n} hidden crowns' }, level1Encounter: { before: '…', after: '…' } };
 
@@ -500,7 +503,7 @@ $('btnCharBack').onclick = () => { show('charSel', false); show('intro'); };
 // sign in / account: the cloud-save module installs window.LSAuth; until then, explain that progress is saved on this device
 function openAccount() { if (window.LSAuth && typeof window.LSAuth.open === 'function') { try { window.LSAuth.open(); } catch (e) { console.warn(e); } return; } toast('Accounts need a connection. Your progress is saved on this device.', 2.6); }
 // cloud saves: auth.js is local; it loads supabase-js from the network only when needed, so offline play is unaffected
-import('./auth.js?v=20261202f').then((m) => m.initAuth({ SAVE, getSave: () => SAVEDATA, setSave: (s) => { SAVEDATA = rpgDefaults(s); }, toast })).catch((e) => console.warn('auth', e));
+import('./auth.js?v=20261202g').then((m) => m.initAuth({ SAVE, getSave: () => SAVEDATA, setSave: (s) => { SAVEDATA = rpgDefaults(s); }, toast })).catch((e) => console.warn('auth', e));
 // GRAPHICS setting (title + pause): cycles AUTO/LOW/MEDIUM/HIGH/ULTRA; from the title it reloads now, from pause it applies next load
 function drawGraphicsBtn() { const t = 'GRAPHICS: ' + qualityLabel(getPref()) + (getPref() === 'auto' ? ' (' + qualityLabel(Q.preset) + ')' : ''); for (const id of ['btnGfx', 'btnGfxP']) if ($(id)) $(id).textContent = '🎨 ' + t; }
 function cycleGraphics(fromPause) { const p = nextPref(getPref()); setPref(p); drawGraphicsBtn();
