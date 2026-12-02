@@ -1,7 +1,7 @@
 // LIL SYNN: Broken Hearts — RPG layer: card hotbar, combat, mobs, gear, SYN coin, merchant shop, chests.
 // Everything is procedural geometry. Lead characters are untouched: gear changes stats and effects only.
 import * as THREE from 'three';
-import { glowTexture, makeBrokenHeart } from './world.js?v=20261201j';
+import { glowTexture, makeBrokenHeart } from './world.js?v=20261201k';
 
 const V3 = THREE.Vector3;
 export const RATE = 10; // 10 broken hearts = 1 SYN
@@ -87,7 +87,7 @@ export function makeRPG(ctx) {
   const bar = document.createElement('div'); bar.id = 'hotbar'; hud.appendChild(bar);
   const info = document.createElement('div'); info.id = 'rpgHud'; hud.appendChild(info);
   const prompt = document.createElement('button'); prompt.id = 'rpgPrompt'; hud.appendChild(prompt);
-  const R = { buff: { speed: 0, shield: 0 }, shieldFx: null, cds: {}, mobs: [], fx: [], drops: [], merchant: null, chests: [], selCard: null, selSlot: null, near: null, kills: 0, used: {} };
+  const R = { shrines: [], buff: { speed: 0, shield: 0 }, shieldFx: null, cds: {}, mobs: [], fx: [], drops: [], merchant: null, chests: [], selCard: null, selSlot: null, near: null, kills: 0, used: {} };
 
   // ---------- HUD ----------
   function drawInfo() { const s = S(); info.innerHTML = `💔 ${s.bank} <span class="syn">◈ ${s.syn} SYN</span> · ${WEAPONS[s.weapon].icon} Lv${s.weapons[s.weapon]} · 🛡 Lv${s.armor}`; }
@@ -195,6 +195,7 @@ export function makeRPG(ctx) {
     for (const f of R.fx) scene.remove(f.m); R.fx.length = 0;
     if (R.merchant) { scene.remove(R.merchant.g); R.merchant = null; }
     for (const c of R.chests) scene.remove(c.g); R.chests.length = 0;
+    for (const c of R.shrines) scene.remove(c.g); R.shrines.length = 0;
   }
   function damageMob(m, amt, from) {
     if (m.dead) return; const crit = Math.random() < 0.12; if (crit) amt = Math.round(amt * 1.8);
@@ -344,6 +345,25 @@ export function makeRPG(ctx) {
     scene.add(g); R.merchant = { g, lantern, sign, pos: pos.clone() };
   }
 
+  // ---------- heart shrines (beside checkpoints): mend every crack, once per level ----------
+  function buildShrine(pos) {
+    const g = new THREE.Group(); g.position.copy(pos);
+    const stone = new THREE.MeshStandardMaterial({ color: 0x2a1a3a, roughness: 0.7, emissive: 0x1a0a2a, emissiveIntensity: 0.4 });
+    const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.6, 1, 8), stone); ped.position.y = 0.5; g.add(ped);
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.12, 8), stone); top.position.y = 1.05; g.add(top);
+    const heart = makeBrokenHeart(); heart.position.y = 1.75; heart.scale.setScalar(1.1); g.add(heart);
+    const rg = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.04, 6, 24), new THREE.MeshBasicMaterial({ color: 0x2aff8a })); rg.rotation.x = Math.PI / 2; rg.position.y = 1.12; g.add(rg);
+    const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: 0x2aff8a, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.6 })); gl.position.y = 1.75; gl.scale.setScalar(1.8); g.add(gl);
+    scene.add(g); R.shrines.push({ g, heart, gl, rg, used: false });
+  }
+  function updateShrines(dt, t) {
+    for (const sh of R.shrines) { sh.heart.rotation.y += dt * 1.5; sh.heart.position.y = 1.75 + Math.sin(t * 2) * 0.1;
+      if (sh.used || G.state !== 'play') continue;
+      if (sh.g.position.distanceTo(P.pos) < 1.8) { if (P.hp >= P.maxHp) { if (!sh.told) { sh.told = true; ctx.toast('Heart shrine: come back when you are cracked.', 1.6); } continue; }
+        sh.used = true; ctx.heal(P.maxHp); ctx.sfx('win'); ring(sh.g.position, 0x2aff8a, 3, 0.6); ctx.burst(sh.g.position.clone().setY(1.8), 0x2aff8a, 26, 4); popup('💚 HEART SHRINE', 'Every crack mended');
+        sh.gl.visible = false; sh.rg.material.color.set(0x444444); sh.heart.visible = false; } }
+  }
+
   // ---------- chests ----------
   function buildChest(pos, key, loot) {
     const g = new THREE.Group(); g.position.copy(pos);
@@ -471,6 +491,7 @@ export function makeRPG(ctx) {
     // merchant: training spot, else near the first checkpoint (or the start)
     if (n === 0) buildMerchant(new V3(-5, 0, -102));
     else { const cp0 = L.checkpoints.find(c => !c.arena); const at = cp0 ? cp0.pos.clone().add(new V3(3.2, 0, -1)) : L.start.clone().add(new V3(3, 0, -2.5)); if (solid || cp0) buildMerchant(at); }
+    for (const c of L.checkpoints) if (!c.arena && c.pos) { const q = c.pos.clone().add(new V3(2.2, 0, -0.8)); if (n === 0 || solid) buildShrine(q); }
     if (n === 0) return;
     // mobs: on solid ground along the route; void worlds use heart spots (mostly bats)
     const count = Math.min(ctx.Q.low ? 7 : 11, 2 + Math.round(d * 8) + (n % 3));
@@ -509,10 +530,12 @@ export function makeRPG(ctx) {
     if (on && !R.shieldFx) { R.shieldFx = new THREE.Mesh(new THREE.SphereGeometry(1.2, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffd23a, transparent: true, opacity: 0.18, depthWrite: false, blending: THREE.AdditiveBlending })); scene.add(R.shieldFx); }
     if (R.shieldFx) { R.shieldFx.visible = on; if (on) { R.shieldFx.position.copy(P.pos).setY(P.pos.y + 0.95); R.shieldFx.scale.setScalar(1 + Math.sin(G.time * 10) * 0.04); } }
   }
-  function update(dt, t) { updateBuffs();
+  function update(dt, t) { updateBuffs(); updateShrines(dt, t);
     if (R.lock) { if (R.lock.dead) setLock(null); else { const lp = R.lock.g.position; lockRing.position.set(lp.x, (R.lock.cfg.fly ? R.lock.home.y : lp.y) + 0.06, lp.z); lockRing.rotation.z += dt * 3; } } if (G.state === 'play' || G.state === 'cut' || G.state === 'win') updateMobs(dt, t); updateFx(dt); updateProps(dt, t); tickBar(); }
   ctx.persist(); drawBar();
-  return { setLock, cycleLock, get lock() { return R.lock; }, popup, unlockCard, bossCard, speedMul, shielded, update, setupLevel, clearMobs, useSlot, useCard, interact, openShop, openCards, closeShop, closeCards, drawBar, drawInfo, setVisible, blocks, extraHearts, nearestMob, spawnAt, damageMob, dmgNum,
+  function nearestDrop(p, maxD) { let b = null, bd = maxD; for (const d of R.drops) { const dd = d.obj.position.distanceTo(p); if (dd < bd) { bd = dd; b = d; } } return b; }
+  function nearestFoe(p, maxD) { let b = null, bd = maxD; for (const m of R.mobs) { if (m.dead) continue; const dd = m.g.position.distanceTo(p); if (dd < bd) { bd = dd; b = m; } } return b; }
+  return { nearestDrop, nearestFoe, setLock, cycleLock, get lock() { return R.lock; }, popup, unlockCard, bossCard, speedMul, shielded, update, setupLevel, clearMobs, useSlot, useCard, interact, openShop, openCards, closeShop, closeCards, drawBar, drawInfo, setVisible, blocks, extraHearts, nearestMob, spawnAt, damageMob, dmgNum,
     get mobs() { return R.mobs; }, get used() { return R.used; }, get kills() { return R.kills; }, get merchant() { return R.merchant; }, get chests() { return R.chests; },
     isOpen: () => shop.classList.contains('show') || cp.classList.contains('show') };
 }

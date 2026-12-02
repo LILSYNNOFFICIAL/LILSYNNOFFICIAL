@@ -4,13 +4,13 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { makeLilSynn, makeGirl, makeShadowMan, makeCat, tryGLB, setLensTexture } from './characters.js?v=20261201j';
-import { buildLevel, makeSky, glowTexture } from './world.js?v=20261201j';
-import { Boss, BOSSES } from './boss.js?v=20261201j';
-import { THEMES, WORLD_THEMES, LEVELS_PER_WORLD, TOTAL_LEVELS, worldOf, levelInWorld, isBossLevel, themeFor, difficulty } from './themes.js?v=20261201j';
-import * as SAVE from './progress.js?v=20261201j';
-import { makeCutscenes } from './cutscene.js?v=20261201j';
-import { makeRPG, rpgDefaults } from './rpg.js?v=20261201j';
+import { makeLilSynn, makeGirl, makeShadowMan, makeCat, tryGLB, setLensTexture } from './characters.js?v=20261201k';
+import { buildLevel, makeSky, glowTexture } from './world.js?v=20261201k';
+import { Boss, BOSSES } from './boss.js?v=20261201k';
+import { THEMES, WORLD_THEMES, LEVELS_PER_WORLD, TOTAL_LEVELS, worldOf, levelInWorld, isBossLevel, themeFor, difficulty } from './themes.js?v=20261201k';
+import * as SAVE from './progress.js?v=20261201k';
+import { makeCutscenes } from './cutscene.js?v=20261201k';
+import { makeRPG, rpgDefaults } from './rpg.js?v=20261201k';
 
 const V3 = THREE.Vector3;
 const $ = (id) => document.getElementById(id);
@@ -61,7 +61,7 @@ let STORY = null;
 const assetsReady = Promise.all([
   ...[['sky', 'sky/sky_nebula_equirect_2048x1024.webp'], ['lens', 'textures/tex_galaxy_lens_512.webp'], ['asphalt', 'textures/tex_wet_asphalt_neon_1024.webp'], ['rubber', 'textures/tex_rubber_playground_1024.webp'], ['metal', 'textures/tex_painted_neon_metal_1024.webp'], ['brick', 'textures/tex_graffiti_brick_1024.webp'], ['wisp', 'sprites/sprite_static_wisp_512.png'], ['orb', 'sprites/sprite_shadow_orb_512.png']]
     .map(([k, p]) => loadTex(p).then(t => { if (t) TEX[k] = t; })),
-  fetch('/game/classic/story.json?v=20261201j').then(r => r.ok ? r.json() : null).then(j => { STORY = j; }).catch(() => {}),
+  fetch('/game/classic/story.json?v=20261201k').then(r => r.ok ? r.json() : null).then(j => { STORY = j; }).catch(() => {}),
 ]).then(() => { if (TEX.lens) setLensTexture(TEX.lens); $('loadMsg').textContent = ''; });
 const story = () => STORY || { worlds: Array.from({ length: 9 }, (_, i) => ({ name: THEMES[WORLD_THEMES[i]].name, lessons: ['…'], preBoss: '…', postBoss: '…', intro: '' })), reveal: ['TO BE CONTINUED…'], rewards: [], catMissions: { kittens: 'Find {n} lost kittens', notes: 'Collect {n} music notes', crowns: 'Find {n} hidden crowns' }, level1Encounter: { before: '…', after: '…' } };
 
@@ -292,6 +292,7 @@ const RPG = makeRPG({ scene, stage, camera, P, G, Q, isTouch, getL: () => L, get
   toast, sfx, burst: (...a) => burst(...a), heal: (a) => heal(a), shake: (s) => { cam.shake = Math.max(cam.shake, s); },
   mobHit: (from, dmg) => { if (P.inv > 0) return; if (RPG.blocks()) { P.inv = 0.6; RPG.dmgNum(P.pos.clone().setY(P.pos.y + 2), 'BLOCK', '#29e0ff'); sfx('gate'); return; } hurt(from, dmg); },
   onBeat: () => { if (!AU.el || AU.el.paused || AU.muted) return false; const t = ROTATION.concat(PLAYLIST).find(x => x.src === AU.cur); const bpm = (t && t.bpm) || 120; const ph = (AU.el.currentTime * bpm / 60) % 1; return ph < 0.14 || ph > 0.86; },
+  catFetch: (pos) => cat.root.position.distanceTo(pos) < 0.9,
   onArmor: () => { const mx = maxHpNow(); if (mx !== P.maxHp) { P.hp += mx - P.maxHp; P.maxHp = mx; buildHealthHUD(); } } });
 const maxHpNow = () => (SAVE.maxHearts(SAVEDATA) + RPG.extraHearts()) * 2;
 const vadd = (v, x, y, z) => [v.x + x, v.y + y, v.z + z];
@@ -431,6 +432,16 @@ $('btnNextT').onclick = e => { e.stopPropagation(); skipTrack(1); };
 $('btnRestart').onclick = () => { hideCards(); startLevel(G.n); };
 $('btnToSelect').onclick = () => openSelect();
 $('btnMainMenu').onclick = () => goMainMenu();
+(() => { const b = document.createElement('button'); b.id = 'btnJuke'; b.textContent = 'JUKEBOX'; $('btnMainMenu').before(b); b.onclick = () => openJukebox(); })();
+// jukebox: one song unlocks per world cleared (its boss beaten)
+function jukeList() { const list = ROTATION.length ? ROTATION : PLAYLIST; return Array.from({ length: 9 }, (_, w) => ({ w, t: list[w % list.length], open: !!(SAVEDATA.levels[(w + 1) * LEVELS_PER_WORLD] && SAVEDATA.levels[(w + 1) * LEVELS_PER_WORLD].done) })); }
+function openJukebox() {
+  let el = $('jukeCard'); if (!el) { el = document.createElement('div'); el.id = 'jukeCard'; el.className = 'rpgCard'; stage.appendChild(el);
+    el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.close) { el.classList.remove('show'); return; } const it = jukeList()[+b.dataset.w]; if (it && it.open) { AU.manual = true; ensureAudio(); AU.el.loop = false; playSrc(it.t.src); $('nowPlaying').textContent = '♪ ' + it.t.name; drawJuke(); } }); }
+  drawJuke(); el.classList.add('show');
+}
+function drawJuke() { const el = $('jukeCard'); const items = jukeList();
+  el.innerHTML = `<div class="in"><h2>🎶 JUKEBOX</h2><div>One song unlocks for every world you clear.</div>${items.map(it => `<div class="row"><span class="ic">${it.open ? '💿' : '🔒'}</span><span class="tx">World ${it.w + 1}: ${it.open ? it.t.name : '???'}<small>${it.open ? (AU.cur === it.t.src ? 'now playing' : 'unlocked') : 'beat the World ' + (it.w + 1) + ' boss'}</small></span>${it.open ? `<button data-w="${it.w}">PLAY</button>` : ''}</div>`).join('')}<div style="margin-top:10px;text-align:right"><button data-close="1">DONE</button></div></div>`; }
 (() => { const b = document.createElement('button'); b.id = 'btnCardsP'; b.textContent = 'CARDS & GEAR'; $('btnMainMenu').before(b); b.onclick = () => RPG.openCards(); })();
 // Pause → Main Menu: stop audio and gameplay, reset per-run state, rebuild the title backdrop. Reuses the one
 // renderer, scene and loop (nothing is re-created, so no duplicate listeners or canvases).
@@ -738,6 +749,7 @@ function updateGirlFollow(dt) { // training only: she walks beside LIL SYNN, opp
 function updateCat(dt) {
   const back = new V3(Math.sin(P.face), 0, Math.cos(P.face)).multiplyScalar(-1.5), side = new V3(Math.cos(P.face), 0, -Math.sin(P.face)).multiplyScalar(0.9);
   const goal = P.pos.clone().add(back).add(side); if (P.onGround && !P.hang) P.groundY = P.pos.y; goal.y = P.groundY;
+  const fetch = G.state === 'play' && RPG.nearestDrop(P.pos, 9); if (fetch) { goal.copy(fetch.obj.position); goal.y = P.groundY; } // the cat fetches dropped hearts
   const cp = cat.root.position; const to = goal.clone().sub(cp); const dist = to.length();
   if (dist > 18) cp.copy(goal); else { const spd = THREE.MathUtils.clamp(dist * 3, 0, 10); if (dist > 0.4) cp.addScaledVector(to.normalize(), Math.min(spd * dt, dist)); }
   cp.y += (goal.y - cp.y) * Math.min(1, dt * 6);
@@ -760,6 +772,9 @@ function updateCat(dt) {
     $('catHint').textContent = `🐈‍⬛ ${isItem ? 'the cat smells something hidden' : 'the cat senses a heart'} ${arrows[idx]} ${Math.round(dir.length())}m`;
   }
   if (!target || (boss && boss.active)) $('catHint').textContent = '';
+  const foe = G.state === 'play' && RPG.nearestFoe(P.pos, 11);
+  if (foe && foe.state !== 'chase' && !foe.warned) { foe.warned = true; const dir = foe.g.position.clone().sub(P.pos); const ang = Math.atan2(dir.x, dir.z) - Math.atan2(-Math.sin(cam.yaw), -Math.cos(cam.yaw)); const arrows = ['↑', '↖', '←', '↙', '↓', '↘', '→', '↗']; const idx = ((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8;
+    $('catHint').textContent = `🐈‍⬛ the cat hisses: a ${foe.type === 'bat' ? 'wisp-bat' : foe.type === 'brute' ? 'brute' : 'shadow blob'} ${arrows[idx]} ${Math.round(dir.length())}m`; pingT = Math.max(pingT, 2.5); sfx('meow'); }
   for (let i = pings.length - 1; i >= 0; i--) {
     const p = pings[i]; p.t += dt / 1.1; const k = Math.min(p.t, 1); const travel = Math.min(1, 5 / Math.max(p.from.distanceTo(p.to), 0.1));
     p.s.position.lerpVectors(p.from, p.to, k * travel); p.s.position.y += Math.sin(k * Math.PI) * 0.6; p.s.material.opacity = 1 - k; p.s.scale.setScalar(0.6 + k * 0.6);
@@ -900,6 +915,22 @@ function onResize() {
 addEventListener('resize', onResize);
 if (window.ResizeObserver) new ResizeObserver(() => onResize()).observe(stage);
 
+// ---------------- gamepad (A jump, B dash, X/Y/LB/RB/LT/RT = hotbar 1-6, Back = cards, Start = pause, right stick = camera) ----------------
+const GP = { prev: [], active: false };
+function pollPad(dt) {
+  const pads = navigator.getGamepads ? navigator.getGamepads() : []; const p = pads && [...pads].find(x => x && x.connected); if (!p) { if (GP.active) { GP.active = false; if (stick.id === null) inp.stick.set(0, 0); } return; }
+  const dz = (v) => Math.abs(v) < 0.18 ? 0 : v; const b = p.buttons.map(x => x.pressed); const edge = (i) => b[i] && !GP.prev[i]; GP.prev = b;
+  const lx = dz(p.axes[0] || 0), ly = dz(p.axes[1] || 0), rx = dz(p.axes[2] || 0), ry = dz(p.axes[3] || 0);
+  if (lx || ly || GP.active) { GP.active = !!(lx || ly); if (stick.id === null) inp.stick.set(lx, -ly); }
+  if (rx || ry) { cam.yaw -= rx * dt * 2.6; cam.pitch = THREE.MathUtils.clamp(cam.pitch + ry * dt * 1.8, -0.15, 1.2); }
+  if (edge(9)) togglePause(); if (edge(8)) RPG.openCards();
+  if (G.state === 'cut' && (edge(0) || edge(2))) { CUT.advance(); return; }
+  if (G.state !== 'play') return;
+  if (edge(0)) inp.jump = 0.15; if (edge(1)) inp.dash = 0.12;
+  [2, 3, 4, 5, 6, 7].forEach((bi, slot) => { if (edge(bi)) RPG.useSlot(slot); });
+  if (edge(12) || edge(13)) RPG.cycleLock(); if (edge(14) || edge(15)) RPG.interact();
+}
+
 // ---------------- main loop ----------------
 const clock = new THREE.Clock();
 function frame() {
@@ -909,6 +940,7 @@ function frame() {
   if (goMarker.visible) { goMarker.rotation.z += dt * 3; goMarker.scale.setScalar(1 + Math.sin(G.time * 8) * 0.12); }
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('on'); }
   if (!L) { composer.render(dt); return; }
+  pollPad(dt);
   if (G.state === 'play') {
     G.levelTime += dt; updatePlayer(dt); if (G.n === 0) updateTraining(dt);
     if (boss && !boss.active && L.arena && P.pos.z < L.arena.gateZ - 3) startBoss();

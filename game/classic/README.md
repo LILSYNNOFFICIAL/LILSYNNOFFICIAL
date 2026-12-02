@@ -25,12 +25,12 @@ Jarred's "pimp out Broken Hearts" plan. Marks are kept current with each push.
 | 9. Auto-target / lock-on (Tab on desktop, tap a mob on mobile) | ✅ Done |
 | 10. Combo chains: set card orders trigger a bonus hit | ✅ Done |
 | 11. Beat-timed attacks: bonus when a hit lands near the track's beat | ✅ Done |
-| 12. Checkpoint heart shrines mid-level | ⏳ Planned |
+| 12. Checkpoint heart shrines mid-level | ✅ Done |
 | 13. Mini-map + quest arrow | ⏳ Planned |
 | 14. Boss loot: each boss drops a unique card | ✅ Done |
-| 15. Cat helper: fetches dropped hearts, warns about nearby mobs (look unchanged) | ⏳ Planned |
-| 16. Song unlocks: jukebox in pause, one track per world cleared | ⏳ Planned |
-| 17. Gamepad support (hotbar on face + shoulder buttons) | ⏳ Planned |
+| 15. Cat helper: fetches dropped hearts, warns about nearby mobs (look unchanged) | ✅ Done |
+| 16. Song unlocks: jukebox in pause, one track per world cleared | ✅ Done |
+| 17. Gamepad support (hotbar on face + shoulder buttons) | ✅ Done |
 | 18. Star ratings, cat-token cosmetic shop (effects/trails only), Road To Her teasers, daily challenge | ⏳ Planned |
 
 ## Training (Level 0)
@@ -119,6 +119,7 @@ The key is **not** written if any of these are true: ROSIE or BOSS MASTER was ev
 | Merchant / chest | **E** (or click the yellow prompt) when close | Tap the yellow prompt |
 | Pause | Esc / P / II | II |
 | Pink Cello (code) | C | ♫ |
+| Gamepad | Left stick move, right stick camera, A jump, B dash, X / Y / LB / RB / LT / RT = hotbar 1-6, D-pad up/down lock-on, D-pad left/right merchant/chest, Back = Cards, Start = pause, A advances cutscenes | — |
 | Music next / back, mute, fullscreen | N or ] / B or [, M, F | pause menu |
 
 ## Combat, mobs and the card hotbar
@@ -136,6 +137,12 @@ Heal / buff cards: **Healing Note** 🎵 (mends 1 heart, 18 s, merchant 6 SYN), 
 Cards now: **Strike** (equipped weapon), **Shockwave** (AoE 4.5 m, 6 s cooldown, pink rings), **Bass Drop** (AoE 6.5 m, 12 s, bought from the merchant), **Heart Potion** (mends 2 hearts, uses a potion).
 
 **Mobs** are built from primitives in the world's palette: **Shadow Blob** (hops), **Wisp-Bat** (flies, flaps), **Hulking Brute** (slow, heavy, 2 damage at high difficulty). They wander near home, chase when you're close, attack in reach, show an HP bar once hit, flash white on hits, burst on death and **drop broken hearts** (sometimes a potion). Count and HP scale with difficulty; void worlds are mostly bats. Attacks also break wisps, and a weapon or AoE hit counts as a hit on a **staggered boss** (like a dash).
+
+## Shrines, cat helper, jukebox
+
+- **Heart shrines**: a stone pedestal with a floating heart beside each mid-level checkpoint (and in training). Step on it while cracked to mend every heart, once per level.
+- **Cat helper** (look unchanged): runs to fetch dropped mob hearts near you (they go to your heart bank) and hisses a warning in the hint line, with a direction arrow, when a mob is close but hasn't noticed you yet.
+- **Jukebox** (pause → JUKEBOX): one song unlocks per world cleared (its boss beaten). PLAY picks it until the next level starts.
 
 ## Exploration
 
@@ -180,7 +187,7 @@ three.js r160 is self-hosted under `vendor/three/` (no CDN). The import map in `
 
 ## Cache busting (lilsynn.com sits behind Cloudflare)
 
-Cloudflare caches `.js` / `.css` for up to 4 hours, so players could get a new `index.html` with old code (that's what broke the pause **MAIN MENU** button on 2026-12-01). Every classic file is loaded with a `?v=` version tag (`index.html` → `main.js` / `game.css`, every `import` between modules, and `story.json`). **When you change any classic file, bump the tag everywhere** (one find-and-replace of the old tag, e.g. `20261201j`).
+Cloudflare caches `.js` / `.css` for up to 4 hours, so players could get a new `index.html` with old code (that's what broke the pause **MAIN MENU** button on 2026-12-01). Every classic file is loaded with a `?v=` version tag (`index.html` → `main.js` / `game.css`, every `import` between modules, and `story.json`). **When you change any classic file, bump the tag everywhere** (one find-and-replace of the old tag, e.g. `20261201k`).
 
 ## 📋 Planned next (Jarred, 2026-12-01) — queued, not started
 
