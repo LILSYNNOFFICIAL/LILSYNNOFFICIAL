@@ -77,3 +77,16 @@ three.js r160 is self-hosted under `vendor/three/` (no CDN). The import map in `
 ## Cache busting (lilsynn.com sits behind Cloudflare)
 
 Cloudflare caches `.js` / `.css` for up to 4 hours, so players could get a new `index.html` with old code (that's what broke the pause **MAIN MENU** button on 2026-12-01). Every classic file is loaded with a `?v=` version tag (`index.html` → `main.js` / `game.css`, every `import` between modules, and `story.json`). **When you change any classic file, bump the tag everywhere** (one find-and-replace of the old tag, e.g. `20261201c`).
+
+## 📋 Planned next (Jarred, 2026-12-01) — queued, not started
+
+To build in a later session (saving daily usage for Road To Her first):
+
+1. **Animated intro** — plays the first time a player presses PLAY, before the training offer.
+2. **Star ratings** — up to 3 stars per level: all broken hearts, cat mission done, beat a target time.
+3. **Cat token shop** — spend cat tokens on cosmetics only (cat outfits, dash trails, LIL SYNN looks). Lead characters' base look stays locked.
+4. **Road To Her teasers** — Pink Whale silhouette in the sky in later worlds, a purple dragon wing in the final arena; the true no-code ending already unlocks the secret Road To Her opening (`lilsynn.classicCleared`).
+5. **Daily challenge** — one remixed level a day with a best-time board (board waits on player accounts / Supabase).
+6. **Controller support** — Xbox / PlayStation pads via the browser Gamepad API.
+
+Not planned for now: real character GLBs in `assets/models/` (stand-ins still used), lyric pages, beat-synced levels.
