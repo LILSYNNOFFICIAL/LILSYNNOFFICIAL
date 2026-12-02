@@ -4,7 +4,7 @@
 // O key (B stays "previous track"). Its own element #lsGameShop layers above the merchant's #shopCard (z 20) and below the
 // account panel (z 40) so SIGN IN can open on top. The client never grants SYN: see shop-core.js.
 // Loaded as its own module BEFORE main.js (index.html) so its key handler runs before the game's.
-import { mountShop } from '/game/shop/shop-core.js?v=20261202q';
+import { mountShop } from '/game/shop/shop-core.js?v=20261202r';
 
 const Z = 35;
 let el = null, view = null, prevState = null, opened = false;
