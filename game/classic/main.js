@@ -4,13 +4,13 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { makeLilSynn, makeGirl, makeShadowMan, makeCat, tryGLB, setLensTexture } from './characters.js?v=20261201h';
-import { buildLevel, makeSky, glowTexture } from './world.js?v=20261201h';
-import { Boss, BOSSES } from './boss.js?v=20261201h';
-import { THEMES, WORLD_THEMES, LEVELS_PER_WORLD, TOTAL_LEVELS, worldOf, levelInWorld, isBossLevel, themeFor, difficulty } from './themes.js?v=20261201h';
-import * as SAVE from './progress.js?v=20261201h';
-import { makeCutscenes } from './cutscene.js?v=20261201h';
-import { makeRPG, rpgDefaults } from './rpg.js?v=20261201h';
+import { makeLilSynn, makeGirl, makeShadowMan, makeCat, tryGLB, setLensTexture } from './characters.js?v=20261201i';
+import { buildLevel, makeSky, glowTexture } from './world.js?v=20261201i';
+import { Boss, BOSSES } from './boss.js?v=20261201i';
+import { THEMES, WORLD_THEMES, LEVELS_PER_WORLD, TOTAL_LEVELS, worldOf, levelInWorld, isBossLevel, themeFor, difficulty } from './themes.js?v=20261201i';
+import * as SAVE from './progress.js?v=20261201i';
+import { makeCutscenes } from './cutscene.js?v=20261201i';
+import { makeRPG, rpgDefaults } from './rpg.js?v=20261201i';
 
 const V3 = THREE.Vector3;
 const $ = (id) => document.getElementById(id);
@@ -61,7 +61,7 @@ let STORY = null;
 const assetsReady = Promise.all([
   ...[['sky', 'sky/sky_nebula_equirect_2048x1024.webp'], ['lens', 'textures/tex_galaxy_lens_512.webp'], ['asphalt', 'textures/tex_wet_asphalt_neon_1024.webp'], ['rubber', 'textures/tex_rubber_playground_1024.webp'], ['metal', 'textures/tex_painted_neon_metal_1024.webp'], ['brick', 'textures/tex_graffiti_brick_1024.webp'], ['wisp', 'sprites/sprite_static_wisp_512.png'], ['orb', 'sprites/sprite_shadow_orb_512.png']]
     .map(([k, p]) => loadTex(p).then(t => { if (t) TEX[k] = t; })),
-  fetch('/game/classic/story.json?v=20261201h').then(r => r.ok ? r.json() : null).then(j => { STORY = j; }).catch(() => {}),
+  fetch('/game/classic/story.json?v=20261201i').then(r => r.ok ? r.json() : null).then(j => { STORY = j; }).catch(() => {}),
 ]).then(() => { if (TEX.lens) setLensTexture(TEX.lens); $('loadMsg').textContent = ''; });
 const story = () => STORY || { worlds: Array.from({ length: 9 }, (_, i) => ({ name: THEMES[WORLD_THEMES[i]].name, lessons: ['…'], preBoss: '…', postBoss: '…', intro: '' })), reveal: ['TO BE CONTINUED…'], rewards: [], catMissions: { kittens: 'Find {n} lost kittens', notes: 'Collect {n} music notes', crowns: 'Find {n} hidden crowns' }, level1Encounter: { before: '…', after: '…' } };
 
@@ -577,6 +577,7 @@ function nearestOnSeg(a, b, p) { const ab = b.clone().sub(a); const t = THREE.Ma
 function hurt(from, amt = 1) {
   if (P.inv > 0 || G.state !== 'play') return;
   if (SAVEDATA.cheats.godMode) return;
+  if (RPG.shielded()) { P.inv = 0.5; RPG.dmgNum(P.pos.clone().setY(P.pos.y + 2), 'SHIELD', '#ffd23a'); return; }
   P.hp = Math.max(SAVEDATA.cheats.infiniteHearts ? 1 : 0, P.hp - amt); P.inv = 1.3; drawHealth(); sfx(P.hp % 2 ? 'crack' : 'hurt'); cam.shake = 0.4;
   const away = P.pos.clone().sub(from).setY(0); if (away.lengthSq() < 1e-4) away.set(0, 0, 1); away.normalize();
   P.vel.set(away.x * 9, 6.5, away.z * 9); P.knock = 0.3; P.hang = null; P.climb = null; P.dashT = 0;
@@ -620,7 +621,7 @@ function updatePlayer(dt) {
   if (P.dashT > 0) {
     P.dashT -= dt; P.vel.x = P.dashDir.x * DASH; P.vel.z = P.dashDir.z * DASH; P.vel.y = 0; mode = 'dash';
     if (Math.random() < 0.7) burst(P.pos.clone().setY(P.pos.y + 0.9), SAVE.trailColor(SAVEDATA), 1, 0.5, 0.5, 0.35);
-  } else { const k = 1 - Math.exp(-ctrl * dt); P.vel.x += (d.x * RUN - P.vel.x) * k; P.vel.z += (d.z * RUN - P.vel.z) * k; }
+  } else { const k = 1 - Math.exp(-ctrl * dt), rs = RUN * RPG.speedMul(); P.vel.x += (d.x * rs - P.vel.x) * k; P.vel.z += (d.z * rs - P.vel.z) * k; }
   if (P.onGround) { P.coyote = 0.1; P.jumps = 0; P.airDash = true; } else P.coyote -= dt;
   if (inp.jump > 0 && P.knock <= 0) {
     if (P.coyote > 0) { P.vel.y = JUMP; P.jumps = 1; P.coyote = 0; inp.jump = 0; sfx('jump'); P.dashT = 0; }
@@ -799,6 +800,7 @@ function levelComplete(extraLine) {
   }
   const n = G.n; const res = { hearts: P.hearts, total: L.hearts.length, cat: L.mission.n > 0 && L.mission.got >= L.mission.n, time: Math.round(G.levelTime) };
   const out = SAVE.recordLevel(SAVEDATA, n, res, story().rewards);
+  if (isBossLevel(n)) { const bc = RPG.bossCard(worldOf(n)); if (bc && RPG.unlockCard(bc)) extraLine = (extraLine ? extraLine + ' ' : '') + 'Boss loot: a new card.'; }
   $('hud').classList.add('hidden'); $('touch').classList.add('hidden');
   $('cpKicker').textContent = isBossLevel(n) ? 'BOSS DEFEATED' : 'LEVEL COMPLETE';
   $('cpTitle').textContent = `${worldOf(n) + 1}-${levelInWorld(n)} · ${themeFor(n).name}`;

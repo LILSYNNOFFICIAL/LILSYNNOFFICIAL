@@ -1,7 +1,7 @@
 // LIL SYNN: Broken Hearts — RPG layer: card hotbar, combat, mobs, gear, SYN coin, merchant shop, chests.
 // Everything is procedural geometry. Lead characters are untouched: gear changes stats and effects only.
 import * as THREE from 'three';
-import { glowTexture, makeBrokenHeart } from './world.js?v=20261201h';
+import { glowTexture, makeBrokenHeart } from './world.js?v=20261201i';
 
 const V3 = THREE.Vector3;
 export const RATE = 10; // 10 broken hearts = 1 SYN
@@ -16,6 +16,17 @@ export const CARDS = {
   strike: { name: 'Strike', icon: '⚔️', kind: 'attack', cd: 0, desc: 'Basic attack with your equipped weapon. Always available.' },
   shockwave: { name: 'Shockwave', icon: '💥', kind: 'aoe', cd: 6, radius: 4.5, mult: 1.4, color: 0xff2fa8, desc: 'Pink ring around you. Hits everything within 4.5 m.' },
   bassDrop: { name: 'Bass Drop', icon: '🔊', kind: 'aoe', cd: 12, radius: 6.5, mult: 2.4, color: 0x9a4dff, price: 12, desc: 'Huge purple ring, heavy damage.' },
+  healingNote: { name: 'Healing Note', icon: '🎵', kind: 'heal', cd: 18, heal: 2, price: 6, desc: 'A soft note mends 1 heart. No potion needed.' },
+  speedTempo: { name: 'Speed Tempo', icon: '⏩', kind: 'buff', cd: 20, dur: 6, price: 8, desc: 'Run 50% faster for 6 s.' },
+  shieldChorus: { name: 'Shield Chorus', icon: '🛡️', kind: 'buff', cd: 24, dur: 5, boss: 0, desc: 'Boss loot (World 1). A ring of voices blocks every hit for 5 s.' },
+  graffitiBurst: { name: 'Graffiti Burst', icon: '🎨', kind: 'aoe', cd: 9, radius: 5, mult: 1.8, color: 0x9bff3a, boss: 1, desc: 'Boss loot (World 2). Paint-green ring, 5 m.' },
+  skylineDive: { name: 'Skyline Dive', icon: '🌅', kind: 'aoe', cd: 10, radius: 5.5, mult: 2, color: 0xffd23a, boss: 2, desc: 'Boss loot (World 3). Golden ring, 5.5 m.' },
+  goldenHour: { name: 'Golden Hour', icon: '🌇', kind: 'heal', cd: 40, heal: 6, boss: 3, desc: 'Boss loot (World 4). Mends 3 hearts.' },
+  thunderVerse: { name: 'Thunder Verse', icon: '⚡', kind: 'aoe', cd: 11, radius: 6, mult: 2.2, color: 0x29e0ff, boss: 4, desc: 'Boss loot (World 5). Lightning ring, 6 m.' },
+  relicEcho: { name: 'Relic Echo', icon: '🏺', kind: 'aoe', cd: 12, radius: 6, mult: 2.6, color: 0xff8a2a, boss: 5, desc: 'Boss loot (World 6). Ancient ring, heavy damage.' },
+  archiveLoop: { name: 'Archive Loop', icon: '🔁', kind: 'reset', cd: 45, boss: 6, desc: 'Boss loot (World 7). Resets every other card cooldown.' },
+  nebulaNova: { name: 'Nebula Nova', icon: '🌌', kind: 'aoe', cd: 14, radius: 7.5, mult: 3, color: 0xb08aff, boss: 7, desc: 'Boss loot (World 8). Huge violet nova.' },
+  mirrorChorus: { name: 'Mirror Chorus', icon: '🪞', kind: 'aoe', cd: 16, radius: 9, mult: 3.6, color: 0x00ffd0, boss: 8, desc: 'Boss loot (World 9). The biggest ring of all.' },
   potion: { name: 'Heart Potion', icon: '🧪', kind: 'item', cd: 1, heal: 4, price: 2, desc: 'Mends 2 hearts. Uses one potion.' },
 };
 export const ARMOR_NAME = 'Neon Hoodie';
@@ -76,7 +87,7 @@ export function makeRPG(ctx) {
   const bar = document.createElement('div'); bar.id = 'hotbar'; hud.appendChild(bar);
   const info = document.createElement('div'); info.id = 'rpgHud'; hud.appendChild(info);
   const prompt = document.createElement('button'); prompt.id = 'rpgPrompt'; hud.appendChild(prompt);
-  const R = { cds: {}, mobs: [], fx: [], drops: [], merchant: null, chests: [], selCard: null, selSlot: null, near: null, kills: 0, used: {} };
+  const R = { buff: { speed: 0, shield: 0 }, shieldFx: null, cds: {}, mobs: [], fx: [], drops: [], merchant: null, chests: [], selCard: null, selSlot: null, near: null, kills: 0, used: {} };
 
   // ---------- HUD ----------
   function drawInfo() { const s = S(); info.innerHTML = `💔 ${s.bank} <span class="syn">◈ ${s.syn} SYN</span> · ${WEAPONS[s.weapon].icon} Lv${s.weapons[s.weapon]} · 🛡 Lv${s.armor}`; }
@@ -258,6 +269,14 @@ export function makeRPG(ctx) {
       R.cds[id] = now + c.cd; ring(P.pos, c.color, c.radius, 0.5); ring(P.pos, 0xffffff, c.radius * 0.7, 0.35, 0.4);
       ctx.burst(P.pos.clone().setY(P.pos.y + 0.8), c.color, 20, c.radius * 1.4, 0.4, 0.5); ctx.sfx('boss'); ctx.shake(0.25);
       setTimeout(() => hitArea(P.pos.clone(), c.radius, Math.round(dmg * c.mult)), 90); R.used[id] = (R.used[id] || 0) + 1;
+    } else if (c.kind === 'heal') {
+      if (P.hp >= P.maxHp) { ctx.toast('Your hearts are already whole.', 1.2); return; }
+      R.cds[id] = now + c.cd; ctx.heal(c.heal); ctx.sfx('pack'); ring(P.pos, 0x2aff8a, 2.5, 0.6); ctx.burst(P.pos.clone().setY(P.pos.y + 1.4), 0x2aff8a, 16, 2.5); dmgNum(P.pos.clone().setY(P.pos.y + 2.1), `+${c.heal / 2} ♥`, '#2aff8a');
+    } else if (c.kind === 'buff') {
+      R.cds[id] = now + c.cd; if (id === 'speedTempo') { R.buff.speed = now + c.dur; ring(P.pos, 0x29e0ff, 3, 0.5); popup('⏩ SPEED TEMPO'); }
+      else { R.buff.shield = now + c.dur; ring(P.pos, 0xffd23a, 2, 0.6); popup('🛡️ SHIELD CHORUS'); }
+      ctx.sfx('win');
+    } else if (c.kind === 'reset') { R.cds = { [id]: now + c.cd }; ctx.sfx('gate'); popup('🔁 COOLDOWNS RESET'); ring(P.pos, 0xffffff, 3, 0.5);
     } else if (id === 'potion') {
       if (s.potions <= 0) { ctx.toast('No potions. The merchant sells them.', 1.6); return; }
       if (P.hp >= P.maxHp) { ctx.toast('Your hearts are already whole.', 1.2); return; }
@@ -265,6 +284,18 @@ export function makeRPG(ctx) {
       R.used.potion = (R.used.potion || 0) + 1;
     }
   }
+
+  // ---------- popups / unlocks ----------
+  function popup(text, sub) {
+    const el = document.createElement('div'); el.style.cssText = 'position:absolute;left:50%;top:34%;transform:translate(-50%,-50%) scale(.6);z-index:9;pointer-events:none;text-align:center;font:900 clamp(16px,6cqw,30px) system-ui;color:#ffd23a;text-shadow:0 0 14px #ff2fa8,0 0 3px #000;letter-spacing:.06em;transition:transform .35s cubic-bezier(.2,1.6,.4,1),opacity .6s;opacity:0;white-space:nowrap';
+    el.innerHTML = text + (sub ? `<div style="font-size:.5em;color:#fff">${sub}</div>` : ''); stage.appendChild(el);
+    requestAnimationFrame(() => { el.style.opacity = '1'; el.style.transform = 'translate(-50%,-50%) scale(1)'; });
+    setTimeout(() => { el.style.opacity = '0'; }, 1500); setTimeout(() => el.remove(), 2200);
+  }
+  function unlockCard(id) { const s = S(); if (!CARDS[id] || s.cards.includes(id)) return false; s.cards.push(id); const e = s.hotbar.indexOf(null); if (e >= 0) s.hotbar[e] = id; ctx.persist(); drawBar(); popup(`${CARDS[id].icon} NEW CARD`, CARDS[id].name + (e >= 0 ? ` · slot ${e + 1}` : ' · open Cards to slot it')); ctx.sfx('win'); return true; }
+  const bossCard = (w) => Object.keys(CARDS).find(k => CARDS[k].boss === w);
+  const speedMul = () => (G.time < R.buff.speed ? 1.5 : 1);
+  const shielded = () => G.time < R.buff.shield;
 
   // ---------- armor ----------
   const blocks = () => Math.random() < armorDef(S().armor);
@@ -364,8 +395,8 @@ export function makeRPG(ctx) {
     if (a.startsWith('card:')) { const id = a.slice(5); if (spend(CARDS[id].price)) { s.cards.push(id); const e = s.hotbar.indexOf(null); if (e >= 0) s.hotbar[e] = id; ctx.toast(`${CARDS[id].name} card unlocked`, 1.6); R.used.buy = true; } }
     if (a.startsWith('buy:')) { const id = a.slice(4); if (spend(WEAPONS[id].price)) { s.weapons[id] = 1; ctx.toast(`${WEAPONS[id].name} bought. Equip it!`, 1.6); R.used.buy = true; } }
     if (a.startsWith('eq:')) { s.weapon = a.slice(3); ctx.sfx('gate'); R.used.equip = true; }
-    if (a.startsWith('up:')) { const id = a.slice(3); const lv = s.weapons[id]; if (lv < 10 && spend(upCost(lv))) { s.weapons[id] = lv + 1; ctx.sfx('win'); ctx.toast(`${WEAPONS[id].name} → Lv ${lv + 1}!`, 1.6); R.used.upgrade = true; R.used.buy = true; } }
-    if (a === 'armor') { const lv = s.armor; if (lv < 10 && spend(armorCost(lv))) { s.armor = lv + 1; ctx.sfx('win'); ctx.toast(`${ARMOR_NAME} → Lv ${lv + 1}!`, 1.6); R.used.upgrade = true; R.used.buy = true; ctx.onArmor && ctx.onArmor(); } }
+    if (a.startsWith('up:')) { const id = a.slice(3); const lv = s.weapons[id]; if (lv < 10 && spend(upCost(lv))) { s.weapons[id] = lv + 1; ctx.sfx('win'); popup(`${WEAPONS[id].icon} LEVEL UP!`, `${WEAPONS[id].name} Lv ${lv + 1} · damage ${weaponDmg(id, lv + 1)}`); R.used.upgrade = true; R.used.buy = true; } }
+    if (a === 'armor') { const lv = s.armor; if (lv < 10 && spend(armorCost(lv))) { s.armor = lv + 1; ctx.sfx('win'); popup('🛡 LEVEL UP!', `${ARMOR_NAME} Lv ${lv + 1} · blocks ${Math.round(armorDef(lv + 1) * 100)}%`); R.used.upgrade = true; R.used.buy = true; ctx.onArmor && ctx.onArmor(); } }
     ctx.persist(); drawShop(); drawInfo();
   });
 
@@ -376,7 +407,11 @@ export function makeRPG(ctx) {
   function closeCards() { cp.classList.remove('show'); if (G.state === 'shop') G.state = cpPrev; drawBar(); }
   function drawCards() {
     const s = S();
-    cp.innerHTML = `<div class="in"><h2>🂠 CARDS</h2><div class="small">${ctx.isTouch ? 'Tap a card, then tap a slot. Tap two slots to swap them. Tap a slot then CLEAR to empty it.' : 'Drag a card onto a slot (or click card, then slot). Drag or click two slots to swap. Keys 1-8 use a slot.'}</div>
+    const W = WEAPONS[s.weapon], wl = s.weapons[s.weapon];
+    cp.innerHTML = `<div class="in"><h2>🂠 CARDS & GEAR</h2>
+      <div class="row"><span class="ic">${W.icon}</span><span class="tx">${W.name} · Lv ${wl}/10<small>Damage ${weaponDmg(s.weapon, wl)} · reach ${W.range} m · owned: ${Object.keys(s.weapons).map(k => WEAPONS[k].icon + s.weapons[k]).join(' ')}</small></span></div>
+      <div class="row"><span class="ic">🛡</span><span class="tx">${ARMOR_NAME} · Lv ${s.armor}/10<small>Blocks ${Math.round(armorDef(s.armor) * 100)}% of hits · +${armorHearts(s.armor)} max hearts</small></span></div>
+      <div class="row"><span class="ic">◈</span><span class="tx"><b class="bal">${s.syn} SYN</b> · 💔 ${s.bank} · 🧪 ${s.potions}<small>Trade hearts at a merchant: ${RATE} 💔 = 1 SYN</small></span></div><div class="small">${ctx.isTouch ? 'Tap a card, then tap a slot. Tap two slots to swap them. Tap a slot then CLEAR to empty it.' : 'Drag a card onto a slot (or click card, then slot). Drag or click two slots to swap. Keys 1-8 use a slot.'}</div>
       <div style="margin-top:8px"><b>Hotbar</b></div><div class="grid slots">${s.hotbar.map((id, i) => `<button class="hs ${R.selSlot === i ? 'sel' : ''}" draggable="true" data-slot="${i}" title="${id ? CARDS[id].name : 'empty'}">${id ? CARDS[id].icon : '<span style="opacity:.4">' + (i + 1) + '</span>'}</button>`).join('')}</div>
       <div><b>Unlocked cards</b></div><div class="grid">${s.cards.filter(id => CARDS[id]).map(id => `<button class="hs ${R.selCard === id ? 'sel' : ''}" draggable="true" data-card="${id}" title="${CARDS[id].name}">${CARDS[id].icon}</button>`).join('')}</div>
       ${s.cards.filter(id => CARDS[id]).map(id => `<div class="row"><span class="ic">${CARDS[id].icon}</span><span class="tx">${CARDS[id].name}${CARDS[id].cd ? ` · ${CARDS[id].cd}s cooldown` : ''}<small>${CARDS[id].desc}</small></span></div>`).join('')}
@@ -440,9 +475,14 @@ export function makeRPG(ctx) {
   // spawn a single training mob / extra mobs on demand
   const spawnAt = (type, pos, pal, d = 0) => spawnMob(type, pos, pal, d);
 
-  function update(dt, t) { if (G.state === 'play' || G.state === 'cut' || G.state === 'win') updateMobs(dt, t); updateFx(dt); updateProps(dt, t); tickBar(); }
+  function updateBuffs() {
+    const on = shielded();
+    if (on && !R.shieldFx) { R.shieldFx = new THREE.Mesh(new THREE.SphereGeometry(1.2, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffd23a, transparent: true, opacity: 0.18, depthWrite: false, blending: THREE.AdditiveBlending })); scene.add(R.shieldFx); }
+    if (R.shieldFx) { R.shieldFx.visible = on; if (on) { R.shieldFx.position.copy(P.pos).setY(P.pos.y + 0.95); R.shieldFx.scale.setScalar(1 + Math.sin(G.time * 10) * 0.04); } }
+  }
+  function update(dt, t) { updateBuffs(); if (G.state === 'play' || G.state === 'cut' || G.state === 'win') updateMobs(dt, t); updateFx(dt); updateProps(dt, t); tickBar(); }
   ctx.persist(); drawBar();
-  return { update, setupLevel, clearMobs, useSlot, useCard, interact, openShop, openCards, closeShop, closeCards, drawBar, drawInfo, setVisible, blocks, extraHearts, nearestMob, spawnAt, damageMob, dmgNum,
+  return { popup, unlockCard, bossCard, speedMul, shielded, update, setupLevel, clearMobs, useSlot, useCard, interact, openShop, openCards, closeShop, closeCards, drawBar, drawInfo, setVisible, blocks, extraHearts, nearestMob, spawnAt, damageMob, dmgNum,
     get mobs() { return R.mobs; }, get used() { return R.used; }, get kills() { return R.kills; }, get merchant() { return R.merchant; }, get chests() { return R.chests; },
     isOpen: () => shop.classList.contains('show') || cp.classList.contains('show') };
 }

@@ -20,14 +20,14 @@ Jarred's "pimp out Broken Hearts" plan. Marks are kept current with each push.
 | Click/tap-to-move: click ground to walk, double-click/hold to run, ground marker; drag still turns the camera; WASD + thumbstick stay | ✅ Done |
 | Shadow Man teaches everything in training: movement, hotbar + slotting a card, attack, AoE, a mob fight, trading hearts for SYN, buying/upgrading/equipping gear, portal | ✅ Done |
 | Exploration: side pockets off every rest stop (walled side rooms on solid worlds, floating islands on void worlds) with a glowing landmark obelisk, a treasure chest and often a guard mob; extra chests off the path; denser set dressing; per-level fog/light variety | ✅ Done |
-| Polish: damage numbers, level-up popups, equipment panel in pause | ⏳ Planned |
-| 8. Heal/buff cards: Healing Note, Shield Chorus, Speed Tempo | ⏳ Planned |
+| Polish: damage numbers, level-up popups, equipment panel in pause | ✅ Done |
+| 8. Heal/buff cards: Healing Note, Shield Chorus, Speed Tempo | ✅ Done |
 | 9. Auto-target / lock-on (Tab on desktop, tap a mob on mobile) | ⏳ Planned |
 | 10. Combo chains: set card orders trigger a bonus hit | ⏳ Planned |
 | 11. Beat-timed attacks: bonus when a hit lands near the track's beat | ⏳ Planned |
 | 12. Checkpoint heart shrines mid-level | ⏳ Planned |
 | 13. Mini-map + quest arrow | ⏳ Planned |
-| 14. Boss loot: each boss drops a unique card | ⏳ Planned |
+| 14. Boss loot: each boss drops a unique card | ✅ Done |
 | 15. Cat helper: fetches dropped hearts, warns about nearby mobs (look unchanged) | ⏳ Planned |
 | 16. Song unlocks: jukebox in pause, one track per world cleared | ⏳ Planned |
 | 17. Gamepad support (hotbar on face + shoulder buttons) | ⏳ Planned |
@@ -124,6 +124,12 @@ The key is **not** written if any of these are true: ROSIE or BOSS MASTER was ev
 
 `rpg.js` holds the RPG layer. The **hotbar** (Grand Fantasia style) sits at the bottom: 8 slots with key numbers and cooldown sweeps. Attacks, AoEs and potions are **cards**. Default layout: 1 Strike, 2 Shockwave, 3 Heart Potion. Open **Cards** to rearrange: drag a card onto a slot (desktop) or tap a card then tap a slot (touch); tap/drag two slots to swap; CLEAR empties a slot. Strike can't be removed from the bar. The layout is saved (`hotbar`, `cards`).
 
+Heal / buff cards: **Healing Note** 🎵 (mends 1 heart, 18 s, merchant 6 SYN), **Speed Tempo** ⏩ (+50% run speed for 6 s, 20 s, merchant 8 SYN), **Shield Chorus** 🛡️ (blocks every hit for 5 s, boss loot World 1).
+
+**Boss loot**: each world boss drops a unique card the first time you beat it: Shield Chorus (W1), Graffiti Burst (W2), Skyline Dive (W3), Golden Hour (W4, mends 3 hearts), Thunder Verse (W5), Relic Echo (W6), Archive Loop (W7, resets other cooldowns), Nebula Nova (W8), Mirror Chorus (W9). New cards drop into the first free slot with a NEW CARD popup.
+
+**Polish**: floating damage numbers (crits in gold, BLOCK / SHIELD on you), LEVEL UP popups for weapon and armor upgrades, and the Cards panel doubles as the **equipment panel** (weapon, armor, SYN, hearts, potions) from the hotbar 🂠 or pause → CARDS & GEAR.
+
 Cards now: **Strike** (equipped weapon), **Shockwave** (AoE 4.5 m, 6 s cooldown, pink rings), **Bass Drop** (AoE 6.5 m, 12 s, bought from the merchant), **Heart Potion** (mends 2 hearts, uses a potion).
 
 **Mobs** are built from primitives in the world's palette: **Shadow Blob** (hops), **Wisp-Bat** (flies, flaps), **Hulking Brute** (slow, heavy, 2 damage at high difficulty). They wander near home, chase when you're close, attack in reach, show an HP bar once hit, flash white on hits, burst on death and **drop broken hearts** (sometimes a potion). Count and HP scale with difficulty; void worlds are mostly bats. Attacks also break wisps, and a weapon or AoE hit counts as a hit on a **staggered boss** (like a dash).
@@ -171,7 +177,7 @@ three.js r160 is self-hosted under `vendor/three/` (no CDN). The import map in `
 
 ## Cache busting (lilsynn.com sits behind Cloudflare)
 
-Cloudflare caches `.js` / `.css` for up to 4 hours, so players could get a new `index.html` with old code (that's what broke the pause **MAIN MENU** button on 2026-12-01). Every classic file is loaded with a `?v=` version tag (`index.html` → `main.js` / `game.css`, every `import` between modules, and `story.json`). **When you change any classic file, bump the tag everywhere** (one find-and-replace of the old tag, e.g. `20261201h`).
+Cloudflare caches `.js` / `.css` for up to 4 hours, so players could get a new `index.html` with old code (that's what broke the pause **MAIN MENU** button on 2026-12-01). Every classic file is loaded with a `?v=` version tag (`index.html` → `main.js` / `game.css`, every `import` between modules, and `story.json`). **When you change any classic file, bump the tag everywhere** (one find-and-replace of the old tag, e.g. `20261201i`).
 
 ## 📋 Planned next (Jarred, 2026-12-01) — queued, not started
 
