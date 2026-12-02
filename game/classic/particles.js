@@ -4,7 +4,7 @@
 // CPU only updates two uniforms per frame. Additive blending, small procedural canvas sprite, depthWrite off.
 // Count by quality preset: low = off, medium 110, high 240, ultra 420. Purely visual: no gameplay, no collision.
 import * as THREE from 'three';
-import { FX } from './fx.js?v=20261202m';
+import { FX } from './fx.js?v=20261202n';
 
 const COUNT = { low: 0, medium: 110, high: 240, ultra: 420 };
 // kind: 0 firefly (blink + wander), 1 ember (rise + flicker), 2 petal (fall + sway), 3 dust (slow float)

@@ -1,8 +1,8 @@
 // LIL SYNN: Broken Hearts — exploration layer: NPCs and their side quests, world memories, landmark obelisks, the journal
 // (quest log, memories, chests, bag). Procedural only. Story text lives in story.json (npcs, memories, wanderer).
 import * as THREE from 'three';
-import { glowTexture } from './world.js?v=20261202m';
-import { worldOf, levelInWorld, isBossLevel, TOTAL_LEVELS } from './themes.js?v=20261202m';
+import { glowTexture } from './world.js?v=20261202n';
+import { worldOf, levelInWorld, isBossLevel, TOTAL_LEVELS } from './themes.js?v=20261202n';
 
 const V3 = THREE.Vector3;
 export const QUEST_LEVELS = [3, 14, 25, 36]; // levelInWorld values that have a side-quest NPC
@@ -19,7 +19,7 @@ const css = `
 #journal .mem b{font-style:normal;color:#ffd23a;letter-spacing:.08em;font-size:.85em}
 #journal .bar{height:8px;border-radius:6px;background:rgba(255,255,255,.1);overflow:hidden;margin:4px 0 8px}
 #journal .bar i{display:block;height:100%;background:linear-gradient(90deg,#ffd23a,#ff2fa8)}
-#btnJournal{position:absolute;left:8px;bottom:calc(2% + min(44px,10.2cqw) + 40px);pointer-events:auto;width:40px;height:40px;padding:0;border-radius:50%;font-size:18px;z-index:6}
+#btnJournal{position:relative;pointer-events:auto;min-width:44px;min-height:44px;height:44px;padding:0 .45em;border-radius:12px;font-size:20px;z-index:6;border-color:#ffd88a;box-shadow:0 0 12px rgba(255,190,90,.4)}
 `;
 
 export function makeExplore(ctx) {
@@ -28,7 +28,7 @@ export function makeExplore(ctx) {
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   const X = { npcs: [], items: [], memory: null, quest: null, revealed: false, open: false, tab: 'quest' };
   const jb = document.createElement('button'); jb.id = 'btnJournal'; jb.title = 'Journal (L)'; jb.setAttribute('aria-label', 'Journal'); jb.textContent = '📖';
-  jb.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); openJournal(); }); document.getElementById('hud').appendChild(jb);
+  jb.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); openJournal(); }); { const row = document.querySelector('#hud .topBtns'); if (row) row.insertBefore(jb, row.firstChild); else document.getElementById('hud').appendChild(jb); } // J1: journal sits first in the top HUD row (clear of the move stick, minimap and now-playing bar)
 
   // ---------- NPC model: a hooded traveler in the world's colours (never one of the lead characters) ----------
   function buildNPC(def, pal) {

@@ -187,4 +187,8 @@ button.acct { border-style:dashed; font-size:.92em; }
 #stage .rpgCard .row { border-bottom-color:rgba(255,216,138,.12); }
 #stage .rpgCard .kick { font:700 11px Georgia,serif; letter-spacing:.28em; color:#9fe8ff; margin-top:8px; }
 #rpgHud .lv { color:#9fe8ff; }
-body.touch #btnJournal { width:48px; height:48px; }
+body.touch #btnJournal { min-width:44px; min-height:44px; height:44px; }
+.topBtns { align-items:center; }
+/* J1: the journal joins the top-right HUD row. On the narrow desktop stage the duplicate ⏮/⏭ buttons step aside (the now-playing bar's ◀ ▶, the pause menu and B/N keys still skip tracks) and the hearts wrap instead of sliding under the row */
+body:not(.touch):not(.fill) #btnPrevT, body:not(.touch):not(.fill) #btnNextT { display:none; }
+body:not(.touch):not(.fill) #health { max-width:calc(100cqw - 300px); }
