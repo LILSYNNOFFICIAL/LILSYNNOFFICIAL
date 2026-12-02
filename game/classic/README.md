@@ -73,3 +73,7 @@ Each world has its own style in `decor.js` (`STYLES`), on top of the sky/fog/lig
 ## three.js
 
 three.js r160 is self-hosted under `vendor/three/` (no CDN). The import map in `index.html` points `three` and `three/addons/` there. If you add a new addon import, copy that file (and its relative imports) from the three@0.160.0 package into the same path under `vendor/three/examples/jsm/`.
+
+## Cache busting (lilsynn.com sits behind Cloudflare)
+
+Cloudflare caches `.js` / `.css` for up to 4 hours, so players could get a new `index.html` with old code (that's what broke the pause **MAIN MENU** button on 2026-12-01). Every classic file is loaded with a `?v=` version tag (`index.html` → `main.js` / `game.css`, every `import` between modules, and `story.json`). **When you change any classic file, bump the tag everywhere** (one find-and-replace of the old tag, e.g. `20261201c`).
