@@ -451,9 +451,10 @@ const W = { t: 0, phase: 0 };
 
 // ---------------- level loading ----------------
 function applyTheme(theme) {
-  scene.fog.color.set(theme.fog[0]); scene.fog.density = theme.fog[1] * (Q.low ? 1.15 : 1);
+  // Diagnostic modes may deliberately remove fog or the composer/bloom pass. Theme application must tolerate both.
+  if (scene.fog) { scene.fog.color.set(theme.fog[0]); scene.fog.density = theme.fog[1] * (Q.low ? 1.15 : 1); }
   hemi.color.set(theme.hemi[0]); hemi.groundColor.set(theme.hemi[1]); hemi.intensity = theme.hemi[2];
-  bloom.strength = Math.min(theme.bloom ?? Q.bloom, Q.bloomCap ?? 9); bloom.threshold = theme.bloomThreshold ?? 0.72;
+  if (bloom) { bloom.strength = Math.min(theme.bloom ?? Q.bloom, Q.bloomCap ?? 9); bloom.threshold = theme.bloomThreshold ?? 0.72; }
   moon.color.set(theme.moon[0]); moon.intensity = theme.moon[1]; renderer.toneMappingExposure = theme.exposure;
   if (sky) { scene.remove(sky); sky.geometry.dispose(); sky.material.dispose(); }
   sky = makeSky(theme, TEX.sky); sky.scale.setScalar(isMobile ? 0.3 : 0.45); scene.add(sky);
@@ -467,7 +468,7 @@ function loadLevel(n, opts = {}) {
   parts.splice(0).forEach(p => scene.remove(p.s)); pings.splice(0).forEach(p => scene.remove(p.s));
   G.n = n; const theme = n === 0 ? THEMES.meadow : themeFor(n);
   applyTheme(theme);
-  if (n > 0) { const v = ((n * 37) % 11) / 10; scene.fog.density *= 0.75 + v * 0.55; hemi.intensity *= 0.88 + ((n * 13) % 7) / 25; scene.fog.color.offsetHSL(((n * 7) % 9 - 4) / 300, 0, ((n * 5) % 7 - 3) / 200); }
+  if (n > 0) { const v = ((n * 37) % 11) / 10; if (scene.fog) { scene.fog.density *= 0.75 + v * 0.55; scene.fog.color.offsetHSL(((n * 7) % 9 - 4) / 300, 0, ((n * 5) % 7 - 3) / 200); } hemi.intensity *= 0.88 + ((n * 13) % 7) / 25; }
   L = buildLevel({ scene, Q, renderer, n, theme, TEX, story: story() });
   if (motes) motes.dispose(); motes = makeMotes({ scene, Q, theme, renderer }); // ambient realm particles (particles.js)
   // player
