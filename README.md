@@ -1847,7 +1847,7 @@ INTEGRATE
 **DIVINE PERFECTION IS THE STANDARD.**
 
 ---
-## STATUS SNAPSHOT 2026-12-02 12:33 PT (all work stopped, daily usage cap)
+## STATUS SNAPSHOT 2026-12-03 (renderer diagnostic pass; device confirmation pending)
 - Main: J1 journal button in top HUD row (59ad79a, cache 20261202n). NOT yet verified on mobile 390x844. Next push must use cache > 20261202n.
 - RE-LANDED (W1, cache 20261202o+): J2-J4 walk 3.8 / run (hold Shift, RUN toggle, L3) / dash (X or quick Shift tap) / headbutt-shove (Q, 🤕, D-pad right). Red screen cause found: the follow camera could sit inside the house's front stairs (visual-only carpet steps, no colliders) and fill the screen; camera.js now keeps out of stairs. Also added a NaN/Inf sanitize pass before bloom and player/animation NaN guards. J1 journal button verified at 390x844 (top HUD row).
 - NEW: after training the cat picks up loose broken hearts within 3.5 m of the player (one at a time, line of sight, |dy|<2, 6 m leash). tests/cat_test.py.
@@ -1863,5 +1863,6 @@ INTEGRATE
 
 ### 2026-12-02 16:20 PST — HANDOFF NOTE (Hark → next AI)
 - **Game is UNPLAYABLE on Jarred's real devices:** canvas turns one colour that changes as he moves; world/characters invisible. Attempted fix 58895c7 did not work. See `game/classic/README.md` section 13.0 for hypotheses and the bisect plan.
+- **2026-12-03 diagnostic work:** after pressing PLAY, desktop Chrome/WebGL2 on Apple M5 Pro rendered the level 0 world at both LOW and HIGH with normal post-processing enabled, with no page/console errors; the reported color-shifting failure was not reproduced. Automation FPS was extremely low (LOW ~3.1; HIGH ~0.2–0.7), so performance remains a separate blocker. The first `?nopost=1` test exposed a null `bloom` dereference in `applyTheme`; fog/bloom null guards were added in `main.js` (commit `feccf832`) and the `index.html` main script cache tag bumped to `20261203b` (commit `8b3be460`). Diagnostic bypass modes still need live verification and user-device confirmation.
 - Desktop lags at HIGH. Graphics still read as Roblox/Lego; upgrade plan in section 13.3. Menu video task in 13.5.
 - Next AI prompt: `game/classic/HANDOFF_CHATGPT.md`. Main at 10deb03, cache 20261202s.
