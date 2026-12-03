@@ -5,8 +5,8 @@
 // main.js calls setTexQuality(Q) once at boot. LOW skips all of it (phones stay light); MEDIUM+ gets maps, fog and grass.
 import * as THREE from 'three';
 
-let LOW = true, HIGH = false; // stays LOW (no maps/grass/fog) until main.js calls setTexQuality, e.g. in node tests
-export function setTexQuality(q) { const p = q && q.preset; LOW = p === 'low'; HIGH = p === 'high' || p === 'ultra'; }
+let LOW = true, HIGH = false, GRASS_ENABLED = true; // stays LOW (no maps/grass/fog) until main.js calls setTexQuality
+export function setTexQuality(q) { const p = q && q.preset; LOW = p === 'low'; HIGH = p === 'high' || p === 'ultra'; GRASS_ENABLED = !q || q.grass !== false; }
 export const texLow = () => LOW;
 
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -97,7 +97,7 @@ function blade() { // a tapered, slightly bent blade: 5 vertices, normal tilted 
 }
 // windGrass(parent, { count, area: () => [x, z] | null, base, tip, height }) -> InstancedMesh (null on LOW)
 export function windGrass(parent, o = {}) {
-  if (LOW) return null;
+  if (LOW || !GRASS_ENABLED) return null;
   const n = Math.round((o.count || 2000) * (HIGH ? 1 : 0.55)), r = rng(o.seed || 7);
   const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide, vertexColors: false });
   const base = new THREE.Color(o.base ?? 0x2f6a2a), tip = new THREE.Color(o.tip ?? 0x9ad86a);
