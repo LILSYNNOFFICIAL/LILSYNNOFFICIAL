@@ -1859,3 +1859,9 @@ INTEGRATE
 - STRIPE (W3, 12:55 PT): TEST mode done: 16 SYN pack products + one-time prices + Payment Links (syn_5..syn_700, metadata pack_id/syn on product, price, link; redirect /game/shop/?paid=1; $100 pack syn=100000). Links in /workspace/work/team/pack_links.json (public, ok for PACK_LINKS). Test webhook we_1UiLCxH7LHuLomXt7i37LyEY -> Supabase stripe-webhook, checkout.session.completed; whsec only in Hark vault (not repo), still to set as Supabase STRIPE_WEBHOOK_SECRET. No live-mode products yet. Open: $100 deal end date.
 - /game/ HUB (W3): Road To Her tab now shows only a COMING SOON panel (no story text, old chapter rail removed; #road-to-her and old #ch-0N links open it); Broken Hearts stays default, PLAY -> /game/classic/, 🛒 Shop + store link -> /game/shop/.
 - G2 MENUS DONE (Worker 4, cache 20261202p): sleek dark neon glass UI matching lilsynn.com (Orbitron + Rajdhani self-hosted, magenta/pink/violet/cyan glow, animated galaxy title, focus ring for keys/pad) on every Broken Hearts screen + HUD; ids unchanged. Jarred may redirect the style. Held commit 86254d8 not used.
+
+
+### 2026-12-02 16:20 PST — HANDOFF NOTE (Hark → next AI)
+- **Game is UNPLAYABLE on Jarred's real devices:** canvas turns one colour that changes as he moves; world/characters invisible. Attempted fix 58895c7 did not work. See `game/classic/README.md` section 13.0 for hypotheses and the bisect plan.
+- Desktop lags at HIGH. Graphics still read as Roblox/Lego; upgrade plan in section 13.3. Menu video task in 13.5.
+- Next AI prompt: `game/classic/HANDOFF_CHATGPT.md`. Main at 10deb03, cache 20261202s.
