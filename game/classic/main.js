@@ -8,32 +8,35 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
-import { FX, rimify } from './fx.js?v=20261202s';
-import { makeQuality, getPref, setPref, nextPref, qualityLabel } from './quality.js?v=20261202s';
-import { makeLilSynn, makeGirl, makeShadowMan, makeCat, makeBow, tryGLB, setLensTexture, setCharQuality } from './characters.js?v=20261202s';
-import { buildLevel, makeSky, glowTexture, makeBrokenHeart } from './world.js?v=20261202s';
-import { houseVisibility } from './house.js?v=20261202s';
-import { Boss, BOSSES } from './boss.js?v=20261202s';
-import { THEMES, WORLD_THEMES, LEVELS_PER_WORLD, TOTAL_LEVELS, worldOf, levelInWorld, isBossLevel, themeFor, difficulty } from './themes.js?v=20261202s';
-import * as SAVE from './progress.js?v=20261202s';
-import { makeCutscenes } from './cutscene.js?v=20261202s';
-import { makeRPG, rpgDefaults, switchCharacter, WEAPONS } from './rpg.js?v=20261202s';
-import { makeExplore } from './explore.js?v=20261202s';
-import { makeUI } from './ui.js?v=20261202s';
-import { makeFollowCam, nextSens, sensLabel, sphereCast } from './camera.js?v=20261202s';
-import { makeMotes } from './particles.js?v=20261202s';
-import { setTexQuality, installHeightFog, grassTime } from './textures.js?v=20261202s';
+import { FX, rimify } from './fx.js?v=20261203a';
+import { makeQuality, getPref, setPref, nextPref, qualityLabel } from './quality.js?v=20261203a';
+import { makeLilSynn, makeGirl, makeShadowMan, makeCat, makeBow, tryGLB, setLensTexture, setCharQuality } from './characters.js?v=20261203a';
+import { buildLevel, makeSky, glowTexture, makeBrokenHeart } from './world.js?v=20261203a';
+import { houseVisibility } from './house.js?v=20261203a';
+import { Boss, BOSSES } from './boss.js?v=20261203a';
+import { THEMES, WORLD_THEMES, LEVELS_PER_WORLD, TOTAL_LEVELS, worldOf, levelInWorld, isBossLevel, themeFor, difficulty } from './themes.js?v=20261203a';
+import * as SAVE from './progress.js?v=20261203a';
+import { makeCutscenes } from './cutscene.js?v=20261203a';
+import { makeRPG, rpgDefaults, switchCharacter, WEAPONS } from './rpg.js?v=20261203a';
+import { makeExplore } from './explore.js?v=20261203a';
+import { makeUI } from './ui.js?v=20261203a';
+import { makeFollowCam, nextSens, sensLabel, sphereCast } from './camera.js?v=20261203a';
+import { makeMotes } from './particles.js?v=20261203a';
+import { setTexQuality, installHeightFog, grassTime } from './textures.js?v=20261203a';
 
 const V3 = THREE.Vector3;
 const $ = (id) => document.getElementById(id);
 const BASE = '/game/classic/assets/';
 const params = new URLSearchParams(location.search);
+const noPost = params.has('nopost');
+const debugMode = params.has('dbg');
 
 // ---------------- quality ----------------
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 let isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (isTouch && Math.min(screen.width, screen.height) < 900);
 // graphics presets (quality.js): auto / low / medium / high / ultra; ?q= overrides for one visit
 const Q = makeQuality(isMobile, params.get('q'));
+Q.grass = !params.has('nograss');
 isMobile = Q.low;
 if (isTouch) document.body.classList.add('touch');
 
@@ -50,44 +53,82 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.shadowMap.enabled = Q.shadows; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 $('app').appendChild(renderer.domElement);
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(0x160826, 0.016);
+scene.fog = params.has('nofog') ? null : new THREE.FogExp2(0x160826, 0.016);
 const camera = new THREE.PerspectiveCamera(70, SW() / SH(), 0.1, isMobile ? 130 : 190);
-const rt = new THREE.WebGLRenderTarget(SW() * Q.pixelRatio, SH() * Q.pixelRatio, { type: THREE.HalfFloatType, samples: Q.msaa });
-const composer = new EffectComposer(renderer, rt); composer.setPixelRatio(Q.pixelRatio);
-composer.addPass(new RenderPass(scene, camera));
-// ambient occlusion (ultra): grounds props, walls and characters in contact shadows
-if (Q.ao) { const gtao = new GTAOPass(scene, camera, SW(), SH()); gtao.blendIntensity = 0.85; gtao.updateGtaoMaterial({ radius: 0.6, distanceExponent: 1.5, thickness: 1.2, scale: 1, samples: 12 }); composer.addPass(gtao); }
-// NaN / Inf guard (2026-12-02, red-screen fix): one bad HDR pixel (NaN / Inf / a huge value in a half-float target) gets spread over
-// the whole frame by the bloom blur and the screen turns one solid colour on some mobile GPUs. Zero NaN, clamp to a sane HDR range.
-const SanitizeShader = { uniforms: { tDiffuse: { value: null }, maxV: { value: 64.0 } },
-  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float maxV; varying vec2 vUv;
-  float fix1(float v){
-  #if __VERSION__ >= 300
-    if (isnan(v) || isinf(v)) return 0.0;
-  #else
-    if (!(v == v) || v > 1e30 || v < -1e30) return 0.0;
-  #endif
-    return clamp(v, 0.0, maxV); }
-  void main(){ vec4 c = texture2D(tDiffuse, vUv); gl_FragColor = vec4(fix1(c.r), fix1(c.g), fix1(c.b), clamp(fix1(c.a), 0.0, 1.0)); }` };
-const sanitize = new ShaderPass(SanitizeShader); composer.addPass(sanitize);
+// ?nopost=1 avoids creating the HalfFloat/MSAA render target or any post-processing passes.
+let composer = null, bloom = null, fxaa = null;
 const bloomScale = Q.bloomScale;
-const bloom = new UnrealBloomPass(new THREE.Vector2(SW() * bloomScale, SH() * bloomScale), Q.bloom, 0.5, 0.72);
-composer.addPass(bloom);
-// colour grade + vignette (linear HDR, before tone mapping): gentle contrast, a touch of saturation, violet shadows / warm highlights
-const GradeShader = { uniforms: { tDiffuse: { value: null }, vig: { value: 0.32 }, sat: { value: 1.08 }, contrast: { value: 1.05 } },
-  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float vig, sat, contrast; varying vec2 vUv;
-  void main(){ vec4 c = texture2D(tDiffuse, vUv); float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
-    c.rgb = mix(vec3(l), c.rgb, sat); c.rgb = max(vec3(0.0), (c.rgb - 0.18) * contrast + 0.18);
-    float t = smoothstep(0.0, 1.0, l); c.rgb *= mix(vec3(0.97, 0.94, 1.05), vec3(1.04, 1.0, 0.96), t);
-    vec2 d = vUv - 0.5; c.rgb *= 1.0 - vig * smoothstep(0.25, 0.85, dot(d, d) * 2.2); gl_FragColor = c; }` };
-const grade = new ShaderPass(GradeShader); grade.enabled = Q.grade; composer.addPass(grade);
-composer.addPass(new OutputPass());
-// anti-aliasing after tone mapping: FXAA (low/medium, no MSAA) or SMAA (ultra, on top of MSAA)
-let fxaa = null; if (Q.aa === 'fxaa') { fxaa = new ShaderPass(FXAAShader); composer.addPass(fxaa); }
-if (Q.aa === 'smaa') composer.addPass(new SMAAPass(SW() * Q.pixelRatio, SH() * Q.pixelRatio));
+if (!noPost) {
+  const rt = new THREE.WebGLRenderTarget(SW() * Q.pixelRatio, SH() * Q.pixelRatio, { type: THREE.HalfFloatType, samples: Q.msaa });
+  composer = new EffectComposer(renderer, rt); composer.setPixelRatio(Q.pixelRatio);
+  composer.addPass(new RenderPass(scene, camera));
+  // ambient occlusion (ultra): grounds props, walls and characters in contact shadows
+  if (Q.ao) { const gtao = new GTAOPass(scene, camera, SW(), SH()); gtao.blendIntensity = 0.85; gtao.updateGtaoMaterial({ radius: 0.6, distanceExponent: 1.5, thickness: 1.2, scale: 1, samples: 12 }); composer.addPass(gtao); }
+  // NaN / Inf guard: sanitize HDR before bloom so one invalid pixel cannot spread across the frame.
+  const SanitizeShader = { uniforms: { tDiffuse: { value: null }, maxV: { value: 64.0 } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform sampler2D tDiffuse; uniform float maxV; varying vec2 vUv;
+    float fix1(float v){
+    #if __VERSION__ >= 300
+      if (isnan(v) || isinf(v)) return 0.0;
+    #else
+      if (!(v == v) || v > 1e30 || v < -1e30) return 0.0;
+    #endif
+      return clamp(v, 0.0, maxV); }
+    void main(){ vec4 c = texture2D(tDiffuse, vUv); gl_FragColor = vec4(fix1(c.r), fix1(c.g), fix1(c.b), clamp(fix1(c.a), 0.0, 1.0)); }` };
+  composer.addPass(new ShaderPass(SanitizeShader));
+  bloom = new UnrealBloomPass(new THREE.Vector2(SW() * bloomScale, SH() * bloomScale), Q.bloom, 0.5, 0.72);
+  composer.addPass(bloom);
+  // colour grade + vignette (linear HDR, before tone mapping)
+  const GradeShader = { uniforms: { tDiffuse: { value: null }, vig: { value: 0.32 }, sat: { value: 1.08 }, contrast: { value: 1.05 } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform sampler2D tDiffuse; uniform float vig, sat, contrast; varying vec2 vUv;
+    void main(){ vec4 c = texture2D(tDiffuse, vUv); float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
+      c.rgb = mix(vec3(l), c.rgb, sat); c.rgb = max(vec3(0.0), (c.rgb - 0.18) * contrast + 0.18);
+      float t = smoothstep(0.0, 1.0, l); c.rgb *= mix(vec3(0.97, 0.94, 1.05), vec3(1.04, 1.0, 0.96), t);
+      vec2 d = vUv - 0.5; c.rgb *= 1.0 - vig * smoothstep(0.25, 0.85, dot(d, d) * 2.2); gl_FragColor = c; }` };
+  const grade = new ShaderPass(GradeShader); grade.enabled = Q.grade; composer.addPass(grade);
+  composer.addPass(new OutputPass());
+  // anti-aliasing after tone mapping: FXAA (low/medium) or SMAA (ultra)
+  if (Q.aa === 'fxaa') { fxaa = new ShaderPass(FXAAShader); composer.addPass(fxaa); }
+  if (Q.aa === 'smaa') composer.addPass(new SMAAPass(SW() * Q.pixelRatio, SH() * Q.pixelRatio));
+}
 const setFxaa = () => { if (fxaa) { const pr = renderer.getPixelRatio(); fxaa.material.uniforms.resolution.value.set(1 / (SW() * pr), 1 / (SH() * pr)); } }; setFxaa();
+
+// Diagnostics are local-only: no telemetry is sent. GPU details are read only when ?dbg=1 is requested.
+let debugPanel = null, debugGpu = 'unavailable', debugLast = performance.now(), debugFrames = 0;
+if (debugMode) {
+  renderer.info.autoReset = false;
+  debugPanel = document.createElement('pre');
+  debugPanel.id = 'lsbhDebug';
+  debugPanel.setAttribute('aria-live', 'off');
+  debugPanel.style.cssText = 'position:absolute;z-index:99999;left:6px;top:6px;max-width:calc(100% - 12px);max-height:34%;overflow:hidden;margin:0;padding:7px 9px;border:1px solid rgba(41,224,255,.65);border-radius:7px;background:rgba(0,0,0,.82);color:#bffcff;font:11px/1.35 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;pointer-events:none;text-shadow:0 1px 2px #000';
+  stage.appendChild(debugPanel);
+  try {
+    const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info');
+    debugGpu = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : (gl.getParameter(gl.RENDERER) || 'renderer info restricted');
+  } catch (e) { debugGpu = 'renderer info unavailable'; }
+}
+function renderScene(dt) {
+  if (composer) composer.render(dt); else renderer.render(scene, camera);
+  if (!debugPanel) return;
+  debugFrames++;
+  const now = performance.now();
+  if (now - debugLast >= 500) {
+    const fps = debugFrames * 1000 / (now - debugLast);
+    const p = camera.position;
+    debugPanel.textContent = [
+      'LIL SYNN DEBUG',
+      'FPS: ' + fps.toFixed(1) + ' | QUALITY: ' + Q.preset.toUpperCase(),
+      'DRAWS: ' + renderer.info.render.calls + ' | TRIANGLES: ' + renderer.info.render.triangles,
+      'CAMERA: ' + p.x.toFixed(1) + ', ' + p.y.toFixed(1) + ', ' + p.z.toFixed(1),
+      'GPU: ' + debugGpu,
+      'POST: ' + (composer ? 'ON' : 'BYPASS') + ' | FOG: ' + (params.has('nofog') ? 'OFF' : 'ON') + ' | GRASS: ' + (Q.grass ? 'ON' : 'OFF') + ' | RIM: ' + (params.has('norim') ? 'OFF' : 'ON')
+    ].join('\n');
+    debugLast = now; debugFrames = 0;
+    renderer.info.reset();
+  }
+}
 const hemi = new THREE.HemisphereLight(0x9a7cff, 0x1a0620, 0.75); scene.add(hemi);
 const moon = new THREE.DirectionalLight(0xc8b8ff, 1.3); moon.position.set(12, 25, 10); moon.castShadow = Q.shadows;
 moon.shadow.mapSize.set(Q.shadowSize, Q.shadowSize); moon.shadow.radius = Q.low ? 2 : 4; moon.shadow.normalBias = 0.02; Object.assign(moon.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 80 }); moon.shadow.bias = -0.0005;
@@ -107,7 +148,7 @@ let STORY = null;
 const assetsReady = Promise.all([
   ...[['sky', 'sky/sky_nebula_equirect_2048x1024.webp'], ['lens', 'textures/tex_galaxy_lens_512.webp'], ['asphalt', 'textures/tex_wet_asphalt_neon_1024.webp'], ['rubber', 'textures/tex_rubber_playground_1024.webp'], ['metal', 'textures/tex_painted_neon_metal_1024.webp'], ['brick', 'textures/tex_graffiti_brick_1024.webp'], ['wisp', 'sprites/sprite_static_wisp_512.png'], ['orb', 'sprites/sprite_shadow_orb_512.png']]
     .map(([k, p]) => loadTex(p).then(t => { if (t) TEX[k] = t; })),
-  fetch('/game/classic/story.json?v=20261202s').then(r => r.ok ? r.json() : null).then(j => { STORY = j; }).catch(() => {}),
+  fetch('/game/classic/story.json?v=20261203a').then(r => r.ok ? r.json() : null).then(j => { STORY = j; }).catch(() => {}),
 ]).then(() => { if (TEX.lens) setLensTexture(TEX.lens); $('loadMsg').textContent = ''; });
 const story = () => STORY || { worlds: Array.from({ length: 9 }, (_, i) => ({ name: THEMES[WORLD_THEMES[i]].name, lessons: ['…'], preBoss: '…', postBoss: '…', intro: '' })), reveal: ['TO BE CONTINUED…'], rewards: [], catMissions: { kittens: 'Find {n} lost kittens', notes: 'Collect {n} music notes', crowns: 'Find {n} hidden crowns' }, level1Encounter: { before: '…', after: '…' } };
 
@@ -115,13 +156,13 @@ const story = () => STORY || { worlds: Array.from({ length: 9 }, (_, i) => ({ na
 // lilRig / girlRig are the two lead characters. `lil` is whoever the PLAYER controls and `girl` is the PARTNER (the one who
 // gets hurt, follows in training and waits at level 369). Normal story: lil = LIL SYNN, girl = the Girl. Girl mode swaps them.
 setCharQuality(Q); // LOW builds lighter character shells (characters.js)
-setTexQuality(Q); installHeightFog(); // canvas PBR maps, height fog and wind grass on MEDIUM+ (textures.js)
+setTexQuality(Q); if (!params.has('nofog')) installHeightFog(); // ?nofog=1 skips the global fog shader patch
 const lilRig = makeLilSynn(); scene.add(lilRig.root);
 const cat = makeCat(); scene.add(cat.root);
 const girlRig = makeGirl(); scene.add(girlRig.root);
 let lil = lilRig, girl = girlRig;
 const shadow = makeShadowMan(); scene.add(shadow.root);
-if (Q.preset !== 'low') { rimify(lilRig.root, 0xff8ad8, 0.32); rimify(girlRig.root, 0xfff0c8, 0.22); rimify(shadow.root, 0x9a5aff, 0.55); } // fresnel rim light, medium+ (fx.js)
+if (!params.has('norim') && Q.preset !== 'low') { rimify(lilRig.root, 0xff8ad8, 0.32); rimify(girlRig.root, 0xfff0c8, 0.22); rimify(shadow.root, 0x9a5aff, 0.55); } // ?norim=1 isolates the character rim shader
 const MODELS = BASE + 'models/';
 void MODELS; void tryGLB; // procedural only (README rule): no GLB probes, so no 404s in the console
 
@@ -548,7 +589,7 @@ $('btnCharBack').onclick = () => { show('charSel', false); show('intro'); };
 // sign in / account: the cloud-save module installs window.LSAuth; until then, explain that progress is saved on this device
 function openAccount() { if (window.LSAuth && typeof window.LSAuth.open === 'function') { try { window.LSAuth.open(); } catch (e) { console.warn(e); } return; } toast('Accounts need a connection. Your progress is saved on this device.', 2.6); }
 // cloud saves: auth.js is local; it loads supabase-js from the network only when needed, so offline play is unaffected
-import('./auth.js?v=20261202s').then((m) => m.initAuth({ SAVE, getSave: () => SAVEDATA, setSave: (s) => { SAVEDATA = rpgDefaults(s); }, toast })).catch((e) => console.warn('auth', e));
+import('./auth.js?v=20261203a').then((m) => m.initAuth({ SAVE, getSave: () => SAVEDATA, setSave: (s) => { SAVEDATA = rpgDefaults(s); }, toast })).catch((e) => console.warn('auth', e));
 // GRAPHICS setting (title + pause): cycles AUTO/LOW/MEDIUM/HIGH/ULTRA; from the title it reloads now, from pause it applies next load
 function drawGraphicsBtn() { const t = 'GRAPHICS: ' + qualityLabel(getPref()) + (getPref() === 'auto' ? ' (' + qualityLabel(Q.preset) + ')' : ''); for (const id of ['btnGfx', 'btnGfxP']) if ($(id)) $(id).textContent = '🎨 ' + t; }
 function cycleGraphics(fromPause) { const p = nextPref(getPref()); setPref(p); drawGraphicsBtn();
@@ -1223,13 +1264,13 @@ function adapt(dt) {
   if (fps > 48 || G.state !== 'play' || params.has('shot')) return;
   perf.level++;
   if (perf.level === 1 && L.reflector) { L.reflector.visible = false; Q.reflections = false; if (L.groundMat) { L.groundMat.transparent = false; L.groundMat.opacity = 1; L.groundMat.needsUpdate = true; } return; }
-  if (perf.level <= 3 && renderer.getPixelRatio() > 0.75) { const pr = Math.max(0.75, renderer.getPixelRatio() - 0.25); renderer.setPixelRatio(pr); composer.setPixelRatio(pr); onResize(); return; }
+  if (perf.level <= 3 && renderer.getPixelRatio() > 0.75) { const pr = Math.max(0.75, renderer.getPixelRatio() - 0.25); renderer.setPixelRatio(pr); if (composer) composer.setPixelRatio(pr); onResize(); return; }
   if (moon.castShadow) { moon.castShadow = false; return; }
-  bloom.strength = Math.min(bloom.strength, 0.5); Q.bloomCap = 0.5;
+  if (bloom) bloom.strength = Math.min(bloom.strength, 0.5); Q.bloomCap = 0.5;
 }
 function onResize() {
   const w = SW(), h = SH(); camera.aspect = w / h; camera.fov = w / h < 0.8 ? 70 : 58; camera.updateProjectionMatrix();
-  renderer.setSize(w, h); composer.setSize(w, h); bloom.resolution.set(w * bloomScale, h * bloomScale); setFxaa();
+  renderer.setSize(w, h); if (composer) composer.setSize(w, h); if (bloom) bloom.resolution.set(w * bloomScale, h * bloomScale); setFxaa();
 }
 addEventListener('resize', onResize);
 if (window.ResizeObserver) new ResizeObserver(() => onResize()).observe(stage);
@@ -1289,7 +1330,7 @@ function frame() {
   grassTime(G.time);
   if (goMarker.visible) { goMarker.rotation.z += dt * 3; goMarker.scale.setScalar(1 + Math.sin(G.time * 8) * 0.12); }
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('on'); }
-  if (!L) { composer.render(dt); return; }
+  if (!L) { renderScene(dt); return; }
   pollPad(dt);
   if (G.state === 'play') {
     G.levelTime += dt; updatePlayer(dt); if (G.n === 0) updateTraining(dt);
@@ -1316,7 +1357,7 @@ function frame() {
     if (motes) motes.update(P.pos); RPG.update(dt, G.time); EXP.update(dt, G.time); updateMiniMap(dt); updateParts(dt); updateCamera(dt); adapt(dt);
   }
   if (L && L.house) houseVisibility(L.house, G.state === 'cut' ? camera.position : P.pos);
-  composer.render(dt);
+  renderScene(dt);
 }
 applyCatCheats();
 setCharacter(SAVEDATA.character === 'girl' && SAVEDATA.girlUnlocked);
