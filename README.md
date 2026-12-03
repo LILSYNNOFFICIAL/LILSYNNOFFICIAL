@@ -1867,3 +1867,11 @@ INTEGRATE
 - **GitHub Actions gate:** Site Doctor scan passed, but the unrelated canonical site-shell regression failed because `sync-music.yml` is an unclassified main-mutating workflow (`scripts/test-site-shell.mjs:138`). Main Surface QA was cancelled; GitHub Pages Preview build was cancelled while its README-link job remained in progress. This is not a game-level test result. `node tests/levelcheck.mjs` has not yet been run in this environment.
 - Desktop lags at HIGH. Graphics still read as Roblox/Lego; upgrade plan in section 13.3. Menu video task in 13.5.
 - Next AI prompt: `game/classic/HANDOFF_CHATGPT.md`. Main at 10deb03, cache 20261202s.
+
+
+### 2026-12-03 follow-up — Hark handoff / Classic version discrepancy
+- Compared `fed765f...main`: nine forward commits, zero behind; changed paths are root `README.md`, `game/classic/AGENTS.md`, `game/classic/README.md`, `game/classic/index.html`, `game/classic/main.js`, and `game/classic/textures.js`. No rollback/revert; `world.js`, `characters.js`, `decor.js`, and save logic are unchanged. Comparison: https://github.com/LILSYNNOFFICIAL/LILSYNNOFFICIAL/compare/fed765f...main.
+- Only public test URL opened: https://lilsynn.com/game/classic/. No older copy, alternate folder, preview deployment, or branch was created or served. Nine commits were pushed to main; no manual older-build deployment and no hosting configuration changes.
+- Current `world.js` routes Level 1 to its dedicated Neon Playground park implementation (continuous solid ground, swings/slide/carousel to walk around, branching path, bridge, ruins, Shadow Man arena); levels 2–369 use the continuous-ground chunk generator. Source inspection does not support a reverted platform-game implementation.
+- Interactive browser checks at 390×844 and 1280×720 could not complete: Browser Use runs failed and subsequent attempt reported insufficient credits. `node tests/levelcheck.mjs` remains unrun because the local clone could not reach GitHub. Do not claim viewport coverage, zero page errors, or levelcheck pass.
+- Next: obtain interactive browser access; test fresh save through title → PLAY → training → Level 1 in normal and `?dbg=1` modes at both viewports; then continue one-flag-at-a-time testing on Jarred's Moto G 2025. No code/cache/deployment changes until rendered evidence isolates the cause.
