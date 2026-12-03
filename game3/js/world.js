@@ -1,0 +1,199 @@
+// Shared world utilities: terrain, colliders, props, particles.
+import { G, Tex, pbr, glowMat, spriteMat, grassMaterial, fbm2, addShadowCaster } from './gfx.js';
+const B = window.BABYLON;
+const V3 = (x, y, z) => new B.Vector3(x, y, z);
+
+export class World {
+  constructor(name) {
+    this.name = name; this.root = new B.TransformNode(name, G.scene);
+    this.circles = []; this.boxes = []; this.camMeshes = []; this.updaters = []; this.interactables = []; this.hazards = [];
+    this.heightFn = () => 0; this.groundOverrides = [];
+  }
+  height(x, z) { return this.heightFn(x, z); }
+  // highest standable surface at (x,z) not above y+step
+  groundAt(x, z, y = 1e9, step = 0.5) {
+    let g = this.heightFn(x, z);
+    for (const o of this.groundOverrides) { const h = o(x, z); if (h != null && h <= y + step && h > g) g = h; }
+    for (const c of this.circles) if (c.top != null) { const dx = x - c.x, dz = z - c.z; if (dx * dx + dz * dz < c.r * c.r && c.top <= y + step && c.top > g) g = c.top; }
+    for (const b of this.boxes) if (b.top != null && b.walk) { const p = this._boxLocal(b, x, z); if (Math.abs(p.x) < b.hw && Math.abs(p.z) < b.hd && b.top <= y + step && b.top > g) g = b.top; }
+    return g;
+  }
+  _boxLocal(b, x, z) { const dx = x - b.x, dz = z - b.z; if (!b.rot) return { x: dx, z: dz }; const c = Math.cos(-b.rot), s = Math.sin(-b.rot); return { x: dx * c - dz * s, z: dx * s + dz * c }; }
+  // push a moving circle (player) out of obstacles; y = feet height
+  collide(pos, r, y) {
+    for (const c of this.circles) {
+      if (c.top != null && y >= c.top - 0.15) continue; if (c.bottom != null && y + 1.6 < c.bottom) continue;
+      const dx = pos.x - c.x, dz = pos.z - c.z; const d2 = dx * dx + dz * dz, rr = c.r + r;
+      if (d2 < rr * rr && d2 > 1e-8) { const d = Math.sqrt(d2); pos.x = c.x + dx / d * rr; pos.z = c.z + dz / d * rr; }
+    }
+    for (const b of this.boxes) {
+      if (b.top != null && y >= b.top - 0.15) continue; if (b.bottom != null && y + 1.6 < b.bottom) continue;
+      const p = this._boxLocal(b, pos.x, pos.z); const ex = b.hw + r - Math.abs(p.x), ez = b.hd + r - Math.abs(p.z);
+      if (ex > 0 && ez > 0) {
+        if (ex < ez) p.x += Math.sign(p.x || 1) * ex; else p.z += Math.sign(p.z || 1) * ez;
+        if (!b.rot) { pos.x = b.x + p.x; pos.z = b.z + p.z; }
+        else { const c = Math.cos(b.rot), s = Math.sin(b.rot); pos.x = b.x + p.x * c - p.z * s; pos.z = b.z + p.x * s + p.z * c; }
+      }
+    }
+    if (this.bounds) { const bd = this.bounds; const d = Math.hypot(pos.x - bd.x, pos.z - bd.z); if (d > bd.r) { pos.x = bd.x + (pos.x - bd.x) / d * bd.r; pos.z = bd.z + (pos.z - bd.z) / d * bd.r; } }
+  }
+  addCircle(x, z, r, top = null) { const c = { x, z, r, top }; this.circles.push(c); return c; }
+  addBox(x, z, hw, hd, rot = 0, top = null, walk = false) { const b = { x, z, hw, hd, rot, top, walk }; this.boxes.push(b); return b; }
+  cam(m) { m.metadata = Object.assign(m.metadata || {}, { cam: true }); this.camMeshes.push(m); return m; }
+  own(m) { m.parent = m.parent || this.root; return m; }
+  update(dt, t) { for (const u of this.updaters) u(dt, t); }
+  // merge static child meshes by material to cut draw calls (keeps camera-collision flags)
+  mergeStatic(node) {
+    const groups = new Map();
+    for (const m of node.getChildMeshes(false)) {
+      if (m instanceof B.InstancedMesh || !m.material || !m.isEnabled() || !m.getTotalVertices() || (m.metadata && (m.metadata.dynamic || m.metadata.merged)) || m.hasThinInstances || m.skeleton || m.billboardMode) continue;
+      if (m.getChildren().length) continue;
+      const k = m.material.uniqueId + (m.isVisible ? 'v' : 'i'); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(m);
+    }
+    let n = 0;
+    for (const [, list] of groups) { if (list.length < 2) continue; const cam = list.some(m => m.metadata && m.metadata.cam); const recv = list.some(m => m.receiveShadows);
+      const merged = B.Mesh.MergeMeshes(list, true, true); if (!merged) continue; merged.parent = node === this.root ? this.root : null; merged.metadata = Object.assign(merged.metadata || {}, { merged: true }); if (node !== this.root) merged.setParent(this.root); merged.receiveShadows = recv; merged.isPickable = cam; if (cam) this.cam(merged); addShadowCaster(merged, false); merged.freezeWorldMatrix(); n += list.length; }
+    this.camMeshes = this.camMeshes.filter(m => !m.isDisposed());
+    return n;
+  }
+  dispose() { this.root.dispose(false, true); this.updaters = []; }
+
+  // ---------- builders ----------
+  terrain(size, subdiv, colorFn, uv = 60) {
+    const s = G.scene;
+    const g = B.MeshBuilder.CreateGround(this.name + '_ground', { width: size, height: size, subdivisions: subdiv, updatable: false }, s);
+    const pos = g.getVerticesData(B.VertexBuffer.PositionKind); const cols = [];
+    for (let i = 0; i < pos.length; i += 3) { const x = pos[i] + (this.originX || 0), z = pos[i + 2] + (this.originZ || 0); pos[i + 1] = this.heightFn(x, z); const c = colorFn(x, z, pos[i + 1]); cols.push(c[0], c[1], c[2], 1); }
+    g.setVerticesData(B.VertexBuffer.PositionKind, pos); g.setVerticesData(B.VertexBuffer.ColorKind, cols);
+    const idx = g.getIndices(); const nrm = []; B.VertexData.ComputeNormals(pos, idx, nrm); g.setVerticesData(B.VertexBuffer.NormalKind, nrm);
+    g.position.x = this.originX || 0; g.position.z = this.originZ || 0;
+    const m = pbr(this.name + '_groundMat', { tex: Tex.stone(s), uv, rough: 0.95, bump: Tex.normalNoise(s, 'tNrmG', 40), bumpLevel: 0.35, unique: true });
+    m.albedoTexture = this._detailTex(); m.albedoTexture.uScale = m.albedoTexture.vScale = uv;
+    g.material = m; g.receiveShadows = true; g.isPickable = true; g.metadata = { ground: true };
+    g.freezeWorldMatrix(); this.own(g); this.ground = g; return g;
+  }
+  _detailTex() { const s = G.scene; if (this._dt) return this._dt;
+    const t = new B.DynamicTexture('tDetail', { width: 256, height: 256 }, s, true); const c = t.getContext(); const img = c.createImageData(256, 256);
+    for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) { const u = x / 256, v = y / 256; const a = u * 6.283, b = v * 6.283;
+      const n = fbm2(Math.cos(a) * 6 + 30, Math.sin(a) * 6 + Math.cos(b) * 2.3, 3) * 0.6 + fbm2(Math.cos(a) * 20 + Math.sin(b) * 7 + 9, Math.sin(b) * 20, 7, 2) * 0.4;
+      const val = 160 + n * 120; const i = (y * 256 + x) * 4; img.data[i] = img.data[i + 1] = img.data[i + 2] = Math.min(255, val); img.data[i + 3] = 255; }
+    c.putImageData(img, 0, 0); t.update(); t.wrapU = t.wrapV = 1; this._dt = t; return t; }
+
+  grass(count, areaFn, tint = [1, 1, 1]) {
+    const s = G.scene; if (!count) return;
+    const blade = B.MeshBuilder.CreatePlane('blade', { width: 0.7, height: 0.55 }, s);
+    blade.bakeTransformIntoVertices(B.Matrix.Translation(0, 0.27, 0));
+    const b2 = blade.clone('b2'); b2.rotation.y = Math.PI / 2; b2.bakeCurrentTransformIntoVertices();
+    const tuft = B.Mesh.MergeMeshes([blade, b2], true);
+    tuft.material = grassMaterial(s); tuft.material.setVector3('tint', V3(...tint));
+    const mats = []; let n = 0, tries = 0;
+    while (n < count && tries < count * 4) { tries++;
+      const p = areaFn(); if (!p) continue; const y = this.heightFn(p.x, p.z);
+      const sc = 0.7 + Math.random() * 0.8; const m = B.Matrix.Compose(V3(sc, sc * (0.8 + Math.random() * 0.6), sc), B.Quaternion.FromEulerAngles(0, Math.random() * 6.28, 0), V3(p.x, y - 0.03, p.z));
+      mats.push(m); n++; }
+    const buf = new Float32Array(mats.length * 16); mats.forEach((m, i) => m.copyToArray(buf, i * 16));
+    tuft.thinInstanceSetBuffer('matrix', buf, 16, true); tuft.isPickable = false; tuft.alwaysSelectAsActiveMesh = true;
+    this.own(tuft); this.grassMesh = tuft;
+    this.updaters.push(() => { const m = tuft.material; m.setFloat('time', G.time); if (G.playerPos) m.setVector3('playerPos', G.playerPos); const c = s.activeCamera; if (c) m.setVector3('camPos', c.globalPosition); m.setColor3('fogColor', s.fogColor); m.setFloat('fogDensity', s.fogDensity); });
+    return tuft;
+  }
+  flowers(count, areaFn, colors) {
+    const s = G.scene; if (!count) return;
+    colors.forEach((col, ci) => {
+      const tex = Tex.flower(s, 'tFlower' + ci + this.name, col);
+      const p1 = B.MeshBuilder.CreatePlane('fl', { size: 0.42 }, s); p1.bakeTransformIntoVertices(B.Matrix.Translation(0, 0.2, 0));
+      const p2 = p1.clone(); p2.rotation.y = Math.PI / 2; p2.bakeCurrentTransformIntoVertices();
+      const f = B.Mesh.MergeMeshes([p1, p2], true);
+      const m = new B.StandardMaterial('flm' + ci + this.name, s); m.diffuseTexture = tex; m.diffuseTexture.hasAlpha = true; m.useAlphaFromDiffuseTexture = false; m.backFaceCulling = false;
+      m.emissiveColor = new B.Color3(0.25, 0.2, 0.25); m.specularColor = B.Color3.Black(); f.material = m;
+      const per = Math.floor(count / colors.length); const buf = new Float32Array(per * 16); let n = 0;
+      for (let i = 0; i < per * 3 && n < per; i++) { const p = areaFn(); if (!p) continue; const sc = 0.6 + Math.random() * 0.7;
+        B.Matrix.Compose(V3(sc, sc, sc), B.Quaternion.FromEulerAngles(0, Math.random() * 6.28, 0), V3(p.x, this.heightFn(p.x, p.z), p.z)).copyToArray(buf, n * 16); n++; }
+      f.thinInstanceSetBuffer('matrix', buf.subarray(0, n * 16), 16, true); f.isPickable = false; this.own(f);
+    });
+  }
+  // stylised but solid tree: tapered trunk + clustered displaced canopy blobs
+  treeTemplate(key, opts = {}) {
+    const s = G.scene; const h = opts.h || 9, tr = opts.trunk || 0.6;
+    const trunk = B.MeshBuilder.CreateCylinder('trunk', { height: h, diameterTop: tr * 0.9, diameterBottom: tr * 2.2, tessellation: 12, subdivisions: 4 }, s);
+    trunk.position.y = h / 2;
+    const tp = trunk.getVerticesData('position'); for (let i = 0; i < tp.length; i += 3) { const n = fbm2(tp[i] * 2 + tp[i + 1] * 0.3, tp[i + 2] * 2, 5, 2); tp[i] *= 0.85 + n * 0.35; tp[i + 2] *= 0.85 + n * 0.35; }
+    trunk.setVerticesData('position', tp); trunk.createNormals(true);
+    trunk.material = pbr('barkMat', { tex: Tex.bark(s), uv: 1, bump: Tex.normalNoise(s, 'tNrmB', 60), bumpLevel: 1, rough: 0.95 });
+    const parts = [trunk];
+    const blobs = opts.blobs || 7; const cr = opts.crown || 4.2;
+    for (let i = 0; i < blobs; i++) {
+      const b = B.MeshBuilder.CreateIcoSphere('leaf', { radius: cr * (0.55 + Math.random() * 0.4), subdivisions: G.preset === 'LOW' ? 2 : 3 }, s);
+      const p = b.getVerticesData('position'); for (let j = 0; j < p.length; j += 3) { const n = fbm2(p[j] * 0.7 + i * 3, p[j + 1] * 0.7 + p[j + 2] * 0.5, 9, 3); const k = 0.78 + n * 0.45; p[j] *= k; p[j + 1] *= k * 0.8; p[j + 2] *= k; }
+      b.setVerticesData('position', p); b.createNormals(true);
+      const a = i / blobs * Math.PI * 2; const rr = i === 0 ? 0 : cr * 0.7;
+      b.position.set(Math.cos(a) * rr, h + (i === 0 ? cr * 0.4 : (Math.random() - 0.3) * cr * 0.5), Math.sin(a) * rr);
+      b.material = pbr('leafMat' + (opts.leafKey || ''), G.preset === 'LOW' ? { color: opts.leaf || '#7fbf5a', tex: Tex.leaves(s), uv: 2, rough: 0.9 } : { color: opts.leaf || '#7fbf5a', tex: Tex.leaves(s), uv: 2, rough: 0.9, sss: 0.5, sheen: 0.4 });
+      parts.push(b);
+    }
+    const tree = B.Mesh.MergeMeshes(parts, true, true, undefined, false, true); tree.name = 'tree_' + key; tree.isVisible = false; tree.addLODLevel(G.preset === 'LOW' ? 80 : 130, null);
+    return tree;
+  }
+  placeTree(tpl, x, z, scale = 1, collR = 0.7) {
+    const t = tpl.createInstance('t'); t.position.set(x, this.heightFn(x, z) - 0.2, z); t.scaling.setAll(scale); t.rotation.y = Math.random() * 6.28;
+    t.isPickable = false; this.own(t); addShadowCaster(t); t.freezeWorldMatrix();
+    this.addCircle(x, z, collR * scale);
+    const camC = B.MeshBuilder.CreateCylinder('tc', { height: 8 * scale, diameter: collR * 2 * scale, tessellation: 6 }, G.scene); camC.position.set(x, t.position.y + 4 * scale, z); camC.isVisible = false; camC.isPickable = true; this.own(camC); this.cam(camC);
+    return t;
+  }
+  rock(x, z, size = 1.5, opts = {}) {
+    const s = G.scene; const r = B.MeshBuilder.CreateIcoSphere('rock', { radius: size, subdivisions: 3 }, s);
+    const p = r.getVerticesData('position'); const seed = Math.random() * 100;
+    for (let j = 0; j < p.length; j += 3) { const n = fbm2(p[j] / size * 1.2 + seed, p[j + 1] / size * 1.2 + p[j + 2] / size, 4, 3); const k = 0.7 + n * 0.6; p[j] *= k * (opts.sx || 1); p[j + 1] *= k * (opts.sy || 0.75); p[j + 2] *= k * (opts.sz || 1); }
+    r.setVerticesData('position', p); r.createNormals(true);
+    r.material = opts.mat || pbr('rockMat', { tex: Tex.stone(s), uv: 2, bump: Tex.normalNoise(s, 'tNrmR', 30), bumpLevel: 1.2, rough: 0.9 });
+    const y = this.heightFn(x, z); r.position.set(x, y + (opts.lift ?? size * 0.25), z); r.rotation.y = Math.random() * 6; r.receiveShadows = true; this.own(r); addShadowCaster(r); this.cam(r);
+    const topY = opts.top !== undefined ? opts.top : (opts.standable ? r.position.y + size * (opts.sy || 0.75) * 0.9 : null);
+    this.addCircle(x, z, size * 0.85 * (opts.sx || 1), topY);
+    r.freezeWorldMatrix(); return r;
+  }
+  particles(name, opts) {
+    const s = G.scene; const ps = new B.ParticleSystem(name, Math.floor((opts.cap || 300) * (G.P.particles || 1)), s);
+    ps.particleTexture = opts.tex || Tex.dot(s); ps.emitter = opts.emitter || V3(0, 0, 0);
+    const box = opts.box || [10, 2, 10]; ps.minEmitBox = V3(-box[0], 0, -box[2]); ps.maxEmitBox = V3(box[0], box[1], box[2]);
+    ps.color1 = B.Color4.FromHexString(opts.c1 || '#ffffffff'); ps.color2 = B.Color4.FromHexString(opts.c2 || opts.c1 || '#ffffffff'); ps.colorDead = new B.Color4(0, 0, 0, 0);
+    ps.minSize = opts.minSize || 0.05; ps.maxSize = opts.maxSize || 0.15; ps.minLifeTime = opts.life?.[0] || 2; ps.maxLifeTime = opts.life?.[1] || 5;
+    ps.emitRate = (opts.rate || 30) * (G.P.particles || 1); ps.blendMode = B.ParticleSystem.BLENDMODE_ADD;
+    ps.gravity = opts.gravity || V3(0, 0, 0); ps.direction1 = opts.d1 || V3(-0.2, 0.2, -0.2); ps.direction2 = opts.d2 || V3(0.2, 0.5, 0.2);
+    ps.minEmitPower = opts.power?.[0] ?? 0.1; ps.maxEmitPower = opts.power?.[1] ?? 0.4; ps.updateSpeed = 0.016;
+    if (opts.noise) { const n = new B.NoiseProceduralTexture('pn' + name, 64, s); n.animationSpeedFactor = 2; n.brightness = 0.5; ps.noiseTexture = n; ps.noiseStrength = V3(opts.noise, opts.noise * 0.5, opts.noise); }
+    ps.start(); this.root.onDisposeObservable.add(() => ps.dispose()); return ps;
+  }
+}
+
+// ---------- small reusable props ----------
+// extruded star-shaped polygon (fan triangulated around c) -> no earcut dependency
+function fanPrism(name, pts, c, depth) {
+  const pos = [], idx = [], n = pts.length, d = depth / 2;
+  pos.push(c.x, c.y, d, c.x, c.y, -d);
+  for (const p of pts) pos.push(p.x, p.y, d, p.x, p.y, -d);
+  for (let i = 0; i < n; i++) { const a = 2 + i * 2, b = 2 + ((i + 1) % n) * 2; idx.push(0, a, b, 1, b + 1, a + 1, a, a + 1, b + 1, a, b + 1, b); }
+  const vd = new B.VertexData(); vd.positions = pos; vd.indices = idx; const nr = []; B.VertexData.ComputeNormals(pos, idx, nr); vd.normals = nr;
+  const m = new B.Mesh(name, G.scene); vd.applyToMesh(m); return m;
+}
+export function heartMesh(name, broken = true) {
+  const pts = [];
+  for (let i = 0; i < 48; i++) { const t = i / 48 * Math.PI * 2; const x = 16 * Math.pow(Math.sin(t), 3); const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t); pts.push({ x: x / 34, y: y / 34 }); }
+  if (!broken) return fanPrism(name, pts, { x: 0, y: -0.05 }, 0.12);
+  const crack = [{ x: 0, y: 0.15 }, { x: -0.06, y: 0.04 }, { x: 0.05, y: -0.08 }, { x: -0.04, y: -0.2 }, { x: 0, y: -0.5 }];
+  const halves = [1, -1].map(sg => {
+    const side = pts.filter(p => sg * p.x > 0.002);
+    const cx = sg * 0.2, cy = 0.0;
+    const all = [...side, ...crack].sort((a, b) => Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx));
+    const m = fanPrism(name + sg, all, { x: cx, y: cy }, 0.1); m.position.x = sg * 0.035; m.rotation.z = -sg * 0.14; m.bakeCurrentTransformIntoVertices(); return m;
+  });
+  return B.Mesh.MergeMeshes(halves, true);
+}
+
+export function makeLantern(color = '#ffb347') {
+  const s = G.scene; const root = new B.TransformNode('lantern', s);
+  const cage = B.MeshBuilder.CreateCylinder('lc', { height: 0.3, diameterTop: 0.14, diameterBottom: 0.2, tessellation: 6 }, s); cage.material = pbr('brass', { color: '#b08a3e', metal: 0.9, rough: 0.35 }); cage.parent = root;
+  const glow = B.MeshBuilder.CreateSphere('lg', { diameter: 0.14 }, s); glow.material = glowMat('lanternGlow' + color, color, 2.2); glow.parent = root; cage.metadata = { dynamic: true }; glow.metadata = { dynamic: true };
+  const light = new B.PointLight('ll', V3(0, 0, 0), s); light.diffuse = B.Color3.FromHexString(color); light.intensity = 1.2; light.range = 7; light.parent = root;
+  return { root, light };
+}

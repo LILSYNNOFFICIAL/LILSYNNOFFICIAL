@@ -810,89 +810,95 @@ The **first 5 players** who sign up and reach **Level 5** can be sent **100,000,
 
 ## 9. Controls
 
-Full support for **keyboard and mouse**, **Xbox controllers** and **PlayStation controllers**. The game detects the device in use and switches every on-screen prompt and button icon automatically. Buttons can be remapped in Settings.
+Full support for **keyboard and mouse**, **Xbox controllers**, **PlayStation controllers** and **touch**. The game detects the device in use and switches every on-screen prompt and button icon automatically (PlayStation pads get ✕ ◯ □ △ glyphs, Xbox pads A B X Y). Keys and controller buttons can be remapped in Settings.
 
 ### 9.1 Keyboard and mouse
-| Action | Key |
+| Action | Input |
 |---|---|
-| Move | **W A S D** / arrow keys (or click the ground; double-click or hold to run) |
-| Camera | Mouse (click the game to lock the mouse) or drag · wheel zooms |
-| Run | Hold **Shift** |
-| Dash / dodge roll | **X**, or a quick tap of Shift |
-| Jump / double jump / ledge grab | **Space** (again in the air) |
-| Crouch / crawl · dive while swimming | Hold **C** |
-| Climb | Walk into a climbable surface; W/S up and down, A/D sideways, Space leaps off, C lets go |
-| Strike | **Left click** or **J** (click an enemy to lock on and attack) |
+| Move | **W A S D** / arrow keys |
+| Camera | **Mouse** (click the game to lock the mouse) · wheel zooms |
+| Sprint | Hold **Shift** (can be set to toggle in Settings) |
+| Walk (toggle) | **Alt** |
+| Auto-run | **U** |
+| Jump / double jump | **Space** (again in the air) |
+| Dodge / dash | **Ctrl**, **X** or **mouse button 4** |
+| Crouch | **C** |
+| Attack | **Left click** (or **J**): tap for a combo, hold for a charged attack |
+| Lock-on | **Right click** or **Tab** · flick the mouse left/right while locked to switch target |
+| Quick skills | **Q** (hotbar slot 2) and **F** (hotbar slot 4) |
+| Interact / talk / open / pick up | **E** |
 | Hotbar cards | **1 - 8** |
-| Headbutt (her: shove) | **Q** |
-| Interact / talk / open / pick up / grab | **E** |
+| Headbutt (her: shove) | **B** |
 | Raise the microphone (absorb hearts into mana) | **R** |
+| Quick Heart Potion | **H** |
 | Switch weapon | **T** |
-| Lock-on / cycle targets | **Tab** |
-| Quick Heart Potion / health pack | **H** |
-| Summon / dismiss mount | **G** |
-| View mode (Normal → First person → Overhead) | **V** |
+| View mode | **V** |
 | Recenter camera | **Z** |
 | Cards & Gear (inventory) | **I** |
 | Journal | **L** |
 | World map / Pink Whale | **M** |
 | Store | **O** |
 | Next random song | **N** |
-| Pause | **Esc** / **P** |
+| Pause | **Esc** (or **P**) |
 | Cutscenes | Space / Enter / click to advance · Esc skips |
-| Secret codes | **Ctrl** or the CODES button on the main menu |
+| Secret codes | **Ctrl** on the title screen, or the ✦ CODES button |
 
 ### 9.2 Xbox controller
 | Action | Button |
 |---|---|
 | Move (light push walks, full push runs) | **Left stick** |
-| Run (toggle, until the stick is released) | **Left stick click (LS)** |
+| Sprint (toggle, until the stick is released) | **L3** (left stick click) |
 | Camera | **Right stick** |
-| Recenter camera · hold: cycle view mode | **Right stick click (RS)** |
+| Lock-on (tap) · switch target: flick the right stick left/right while locked · hold: cycle view mode | **R3** (right stick click) |
 | Jump / double jump · confirm · advance cutscene | **A** |
-| Dodge roll / dash · hold: crouch, crawl, dive · back / cancel · let go of a climb | **B** |
-| Strike | **X** |
-| Interact / talk / open / pick up / grab | **Y** |
-| Lock-on (tap) · cycle targets (flick the right stick while locked) | **LB** |
+| Dodge / dash · back / cancel | **B** |
+| Attack (tap combo, hold charged) | **X** |
+| Interact / talk / open / pick up | **Y** |
+| Skill wheel: hold, aim with the right stick, release to cast | Hold **LB** |
 | Raise the microphone (hold) | **RB** |
 | Hotbar slots 1-4 | Hold **RT** + **X / Y / B / A** |
 | Hotbar slots 5-8 | Hold **LT** + **X / Y / B / A** |
-| Switch weapon · hold: summon / dismiss mount | **D-pad up** |
+| Switch weapon | **D-pad up** |
 | Journal | **D-pad down** |
-| Quick Heart Potion / health pack | **D-pad left** |
+| Quick Heart Potion | **D-pad left** |
 | Headbutt (her: shove) | **D-pad right** |
-| Cards & Gear (inventory) · hold: world map / Pink Whale | **View** |
-| Pause (store, codes, settings in the pause menu) | **Menu** |
+| Cards & Gear (inventory) | **View** |
+| Pause | **Menu** |
 
 ### 9.3 PlayStation controller (DualShock 4 / DualSense)
 | Action | Button |
 |---|---|
 | Move (light push walks, full push runs) | **Left stick** |
-| Run (toggle, until the stick is released) | **L3** |
+| Sprint (toggle, until the stick is released) | **L3** |
 | Camera | **Right stick** |
-| Recenter camera · hold: cycle view mode | **R3** |
+| Lock-on (tap) · switch target: flick the right stick left/right while locked · hold: cycle view mode | **R3** |
 | Jump / double jump · confirm · advance cutscene | **✕ Cross** |
-| Dodge roll / dash · hold: crouch, crawl, dive · back / cancel · let go of a climb | **◯ Circle** |
-| Strike | **□ Square** |
-| Interact / talk / open / pick up / grab | **△ Triangle** |
-| Lock-on (tap) · cycle targets (flick the right stick while locked) | **L1** |
+| Dodge / dash · back / cancel | **◯ Circle** |
+| Attack (tap combo, hold charged) | **□ Square** |
+| Interact / talk / open / pick up | **△ Triangle** |
+| Skill wheel: hold, aim with the right stick, release to cast | Hold **L1** |
 | Raise the microphone (hold) | **R1** |
 | Hotbar slots 1-4 | Hold **R2** + **□ / △ / ◯ / ✕** |
 | Hotbar slots 5-8 | Hold **L2** + **□ / △ / ◯ / ✕** |
-| Switch weapon · hold: summon / dismiss mount | **D-pad up** |
+| Switch weapon | **D-pad up** |
 | Journal | **D-pad down** |
-| Quick Heart Potion / health pack | **D-pad left** |
+| Quick Heart Potion | **D-pad left** |
 | Headbutt (her: shove) | **D-pad right** |
-| Cards & Gear (inventory) · hold: world map / Pink Whale | **Touchpad press** |
-| Pause (store, codes, settings in the pause menu) | **Options** |
+| Cards & Gear (inventory) | **Share / Create** or **touchpad press** |
+| Pause | **Options** |
 
 **Menus on either controller:** D-pad or left stick moves the focus, A / ✕ chooses, B / ◯ goes back. On the main menu, **CODES** opens the secret code box with an on-screen keyboard.
 
 ### 9.4 Touch (phones and tablets)
-Left thumbstick (or tap the ground) to move, drag on the right half to look, two-finger pinch to zoom. Buttons: **JUMP**, **DASH/ROLL**, **RUN** (toggle), **🤕** headbutt, **MIC**, a context button (**CRAWL / DIVE / DROP / USE**), the hotbar slots, **👁 VIEW**, **📖** journal and **II** pause. Tap an enemy to lock on. Fills the screen in portrait or landscape, respects notches, and never scrolls or zooms the page.
+- **Floating joystick:** put your thumb anywhere on the left half of the screen; the stick appears under it and follows your thumb. Push it to the edge to sprint.
+- **Look:** swipe on the right half (the camera keeps a little momentum). **Zoom:** two-finger pinch.
+- **Lock-on:** tap an enemy, or press **LOCK**; swipe across LOCK to switch target.
+- **Buttons:** **⚔** attack (tap combo, hold charged), **JUMP**, **DASH**, four skill buttons (hotbar slots), a context button that appears only when needed (**USE / CRAWL / DIVE / DROP**), **LOCK**, **MIC**, **🤕** headbutt, **🧪** Heart Potion, **AUTO**-run, **👁** view mode and **⇄** switch weapon. **📖** journal and **II** pause sit top right.
+- **HUD editor** (Settings › Touch › Open HUD editor): move, resize and fade every touch button; the layout is saved.
+- Fills the screen in landscape or portrait, respects notches, never scrolls or zooms the page, and buzzes lightly on hits where the phone supports vibration.
 
 ### 9.5 Control settings
-Camera sensitivity, invert Y, auto-turn, FOV, remapping, vibration on/off, subtitles on/off and size, and the controls hint on the title screen always shows the current layout.
+Mouse, controller and touch sensitivity; invert X / Y; controller deadzone and response curve; sprint hold or toggle (keyboard); aim assist strength; auto-turn; FOV; remapping for keys and controller buttons; touch button size, HUD scale and the HUD editor; vibration on/off; subtitles on/off and size. The controls hint on the title screen always shows the current device's layout.
 
 ---
 

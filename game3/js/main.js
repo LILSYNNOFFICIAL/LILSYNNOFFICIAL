@@ -1,0 +1,192 @@
+// ROAD TO HER · Phase 1 bootstrap: engine, loading, title screen, area flow.
+import { G, createEngine, setupScene, setupShadows, setupPost, createSky, createEnvProbe, applyQuality, isMobile, glowMat, pbr, scopeAllLights, autoScopeNewLights } from './gfx.js';
+import { Input } from './input.js';
+import { Store, newGameState } from './save.js';
+import { Audio } from './audio.js';
+import { UI } from './ui.js';
+import { Game } from './game.js';
+import { preload } from './actors.js';
+import { buildMeadow, P as MP } from './meadow.js';
+import { buildRealm1, setupRealm1Entities, ShadowBoss, R1 } from './realm1.js';
+import { Story, Cutscene } from './story.js';
+import { Player, CameraRig } from './player.js';
+import { FX } from './entities.js';
+const B = window.BABYLON;
+const V3 = (x, y, z) => new B.Vector3(x, y, z);
+const $ = s => document.querySelector(s);
+const boot = (f, msg) => { $('#bootFill').style.width = (f * 100).toFixed(0) + '%'; if (msg) $('#bootMsg').textContent = msg; };
+
+window.addEventListener('error', e => console.error('[rth] error', e.message));
+const game = new Game(); window.RTH = game;
+
+async function main() {
+  const canvas = $('#c');
+  if (!B) { $('#bootMsg').textContent = 'Babylon.js failed to load.'; return; }
+  const engine = createEngine(canvas); const scene = setupScene(engine);
+  Input.init(canvas); UI.init(game);
+  boot(0.05, 'Painting the sky…');
+  createSky(scene); setupShadows(scene);
+  const camRig = new CameraRig(scene, canvas); camRig.game = game; game.cam = camRig;
+  setupPost(scene, camRig.cam); createEnvProbe(scene);
+  Audio.loadList();
+  boot(0.12, 'Growing the Enchanted Meadow…');
+  await new Promise(r => setTimeout(r, 30));
+  game.world = await buildMeadow();
+  boot(0.4, 'Waking everyone up…');
+  const actors = await preload(['LIL_SYNN', 'GIRL', 'CAT', 'SHADOW_MAN', 'DRAGON', 'WHALE'], (f, n) => boot(0.4 + f * 0.5, `Loading ${n.replace('_', ' ').toLowerCase()}…`));
+  game.actors = actors;
+  // the whale-shaped cloud: the Pink Whale model, far above, soft and pale (foreshadowing)
+  const wh = actors.WHALE; wh.pivot.scaling.setAll(2.2); wh.setPos(-60, 120, 220); wh.setYaw(Math.PI / 2);
+  const cloudM = new B.StandardMaterial('whaleCloud', scene); cloudM.disableLighting = true; cloudM.emissiveColor = new B.Color3(1, 0.86, 0.94); cloudM.alpha = 0.35; cloudM.fogEnabled = false;
+  wh.meshes.forEach(m => { m.material = cloudM; }); game.whaleCloud = wh;
+  actors.DRAGON.setEnabled(false);
+  game.player = new Player(actors.LIL_SYNN, game); game.attachWeapon();
+  game.story = new Story(game, actors);
+  G.actorMeshes = ['LIL_SYNN', 'GIRL', 'CAT', 'SHADOW_MAN'].flatMap(n => actors[n].meshes);
+  scopeAllLights(); autoScopeNewLights(scene);
+  boot(1, 'Ready.');
+  // render loop
+  let last = performance.now();
+  engine.runRenderLoop(() => {
+    const now = performance.now(); let dt = Math.min(0.05, (now - last) / 1000); last = now;
+    Input.update(dt); game.update(dt);
+    if (game.state === 'title') { G.time += 0; titleCam(dt); }
+    if (game.whaleCloud) { const w = game.whaleCloud.pivot; w.position.x += dt * 1.2; if (w.position.x > 160) w.position.x = -160; }
+    scene.render();
+  });
+  window.addEventListener('resize', () => engine.resize());
+  Input.on('tapAt', p => { if (game.state === 'play') game.tapAt(p.x, p.y); });
+  game.onSettings = (k) => { if (k === 'quality' || k === 'fpsTarget') applyQuality(scene); if (k === 'fov') camRig.cam.fov = Store.settings.fov * Math.PI / 180; };
+  showTitle();
+}
+
+// ---------------- title screen ----------------
+let titleT = 0;
+function titleCam(dt) { titleT += dt * 0.05; const c = game.cam; c.override = { pos: V3(Math.sin(titleT) * 30, 9, 40 + Math.cos(titleT) * 30), look: V3(0, 2, 60) }; c.update(dt, game.player, game.world); G.time += dt; game.world.update(dt, G.time); }
+function showTitle() {
+  game.state = 'title'; Input.uiOpen = true; UI.showScreen('boot', false); UI.showScreen('title', true); UI.showHud(false);
+  const saved = Store.loadGame(); const cont = $('#btnContinue'); cont.disabled = !saved; cont.textContent = saved ? 'Continue' : 'Continue (no save yet)';
+  const hint = () => { $('#titleHint').innerHTML = Input.device === 'kbm' ? `${Input.glyph('move')} move · Mouse look · ${Input.glyph('attack')} strike · ${Input.glyph('interact')} interact · Ctrl opens codes` : Input.device === 'touch' ? 'Left thumb moves · right side looks · buttons on the right' : `${Input.glyph('move')} move · ${Input.glyph('look')} look · ${Input.glyph('attack')} strike · ${Input.glyph('jump')} jump`; };
+  hint(); Input.on('device', () => { if (game.state === 'title') hint(); });
+  $('#titleMenu').onclick = e => { const b = e.target.closest('button'); if (!b) return; Audio.unlock(); Audio.sfx('uiOk'); const a = b.dataset.act;
+    if (a === 'continue') startGame(false); if (a === 'new') confirmNew(); if (a === 'settings') UI.openSettings(() => UI.closeModal());
+    if (a === 'codes') UI.openCodes(v => game.enterCode(v), () => UI.closeModal()); if (a === 'credits') credits(); };
+  Input.on('rawkey', e => { if (game.state === 'title' && (e.code === 'ControlLeft' || e.code === 'ControlRight') && !UI.modalOpen()) UI.openCodes(v => game.enterCode(v), () => UI.closeModal()); });
+  // long-press on the title opens codes on touch
+  let lp; $('.logo').addEventListener('touchstart', () => { lp = setTimeout(() => UI.openCodes(v => game.enterCode(v), () => UI.closeModal()), 700); }, { passive: true }); $('.logo').addEventListener('touchend', () => clearTimeout(lp));
+  document.addEventListener('pointerdown', () => Audio.unlock(), { once: true });
+}
+function confirmNew() {
+  if (!Store.loadGame()) return startGame(true);
+  UI.openModal(`<h2>NEW GAME</h2><p>Start again from breakfast? Your current save will be replaced.</p><div class="row"><button class="btn" id="nNo">Keep my save</button><button class="btn primary" id="nYes">Start new game</button></div>`, () => UI.closeModal());
+  $('#nNo').onclick = () => UI.closeModal(); $('#nYes').onclick = () => { UI.closeModal(); startGame(true); };
+}
+function credits() {
+  UI.openModal(`<h2>CREDITS</h2><p><b>LIL SYNN: ROAD TO HER</b><br>Created by Jarred Gainer aka LIL SYNN<br>SYNTIENT RECORDS / SYNOVA MEDIA</p><p>Characters and music by LIL SYNN. Engine: Babylon.js (Apache-2.0).</p><p style="color:#bba7e8">Phase 1 test build · single player</p><div class="row"><span></span><button class="btn sm primary" id="crB">Back</button></div>`, () => UI.closeModal());
+  $('#crB').onclick = () => UI.closeModal();
+}
+
+async function startGame(fresh) {
+  Audio.unlock(); UI.showScreen('title', false); UI.closeModal(); game.cam.override = null;
+  game.s = fresh ? newGameState() : (Store.loadGame() || newGameState()); if (fresh) Store.clearGame();
+  game.applyCodesToState(); game.attachWeapon(); game.state = 'play'; Input.uiOpen = false; UI.updateHud(); UI.updateMusic();
+  Audio.start(true);
+  const s = game.s;
+  if (s.area === 'realm1') { await enterRealm1(true); return; }
+  game.story.setupMeadow(); setTimeout(scopeAllLights, 50);
+  UI.showHud(true);
+  if (!s.flags.prologue) { UI.fade(true); await new Promise(r => setTimeout(r, 400)); await game.story.prologue(); }
+  else placeInMeadow();
+  if (Input.device === 'kbm') Input.requestLock();
+  const st = game.story;
+  if (s.flags.bowGiven) { st.tieBow(); st.girl.mode = 'follow'; st.cat.mode = 'follow'; st.tears.emitRate = 0; } else { st.girl.place(MP.girlGarden, Math.PI); st.cat.mode = 'follow'; }
+  if (!s.flags.portalBlack) { st.sm.a.setEnabled(true); if (!s.flags.prologue || s.lesson === 0) st.sm.place(V3(3, 0.43, -17.5)); else st.sm.place(game.player.pos.add(V3(2.5, 0, 2.5))); st.startTraining(s.lesson || 0); }
+  else { st.sm.a.setEnabled(false); st.smoke.stop(); st.girl.a.setEnabled(false); game.world.setPortal(s.flags.portalPurple ? 'purple' : 'black');
+    if (s.flags.portalPurple) { UI.objective('Step through the purple portal with the Cat.', 'THE PORTAL'); game.addInteract('enterPortal', MP.portal, 'Step through the portal', () => game.enterRealm1(), { verb: 'Enter', r: 4.5 }); game.world.portalParticles.emitRate = 120; }
+    else { UI.objective('The portal is black. Play the Pink Cello at the stones.', 'THE PORTAL'); game.addInteract('playCello', MP.portal, 'Play the Pink Cello', () => st.playCello(), { verb: 'Play', r: 7 }); }
+    game.setMarker(MP.portal); }
+  if (s.flags.skipTraining && !s.trainingDone) UI.toast('ROSIE is active: everything is unlocked. Training still teaches the controls.');
+  UI.applyTouchVisibility(); game.refreshContext();
+}
+function placeInMeadow() {
+  const s = game.s; const p = s.pos ? V3(s.pos.x, s.pos.y, s.pos.z) : (s.checkpoint ? V3(s.checkpoint.x, 0, s.checkpoint.z) : MP.start);
+  game.player.teleport(p, s.pos ? s.pos.yaw : 0); game.cam.recenter(game.player.yaw); UI.fade(false);
+}
+
+// ---------------- Realm 1 ----------------
+game.enterRealm1 = () => enterRealm1(false);
+async function enterRealm1(fromSave) {
+  const g = game, s = g.s; g.removeInteract('enterPortal');
+  if (!fromSave) {
+    const c = MP.portal; const pp = g.player.pos;
+    await new Cutscene(g, [
+      { cam: { pos: [c.x + 3, c.y + 2, c.z - 9], look: [c.x, c.y + 1.2, c.z], pos2: [c.x + 1, c.y + 1.6, c.z - 6] }, dur: 2.6, line: ['', 'He steps through with the Cat. Behind them, the broken hearts scatter through every level of every realm.'],
+        act: () => { g.player.teleport(V3(c.x, c.y, c.z - 2), 0); g.story.cat.place(V3(c.x - 0.8, c.y, c.z - 2.4), 0); }, tick: (dt, t) => { if (Math.random() < dt * 30) FX.burst(V3(c.x, c.y + 1.2, c.z), '#ff2d7a', 3, { p0: 6, p1: 14, g: -1, up: 0.6 }); } },
+    ]).run();
+  }
+  UI.fade(true); await new Promise(r => setTimeout(r, 650));
+  // tear down the meadow
+  g.enemies.forEach(e => e.root.dispose()); g.enemies = []; g.pickups.clear(); g.interactables = []; g.targets = []; FX.clear(); g.setMarker(null); g.setLock(null);
+  g.story.girl.a.setEnabled(false); g.story.sm.a.setEnabled(false); g.story.smoke.stop(); g.story.lesson = null;
+  if (g.world) g.world.dispose(); if (g.whaleCloud) g.whaleCloud.setEnabled(false);
+  s.area = 'realm1'; s.trainingDone = true; if (!fromSave) s.checkpoint = null;
+  g.world = await buildRealm1(g); setupRealm1Entities(g, g.story); setTimeout(scopeAllLights, 50);
+  const keeper = g.actors.KEEPER || (g.actors.KEEPER = await (await import('./actors.js')).loadActor('THE_KEEPER'));
+  keeper.setEnabled(true); keeper.setPos(R1.keeper.x, g.world.groundAt(R1.keeper.x, R1.keeper.z), R1.keeper.z); keeper.setYaw(Math.PI * 0.8);
+  const kl = new B.PointLight('keeperL', V3(0.5, 1.3, 0.5), G.scene); kl.parent = keeper.pivot; kl.diffuse = new B.Color3(1, 0.8, 0.35); kl.intensity = 1.2; kl.range = 6;
+  g.world.particles('keeperMotes', { emitter: keeper.pivot.position.add(V3(0.6, 1.2, 0.4)), box: [0.3, 0.3, 0.3], cap: 60, rate: 12, c1: '#ffd36aff', c2: '#fff0b0ff', minSize: 0.03, maxSize: 0.08, life: [1, 2.5], gravity: V3(0, -0.3, 0), d1: V3(-0.1, -0.1, -0.1), d2: V3(0.1, 0.1, 0.1) });
+  const sp = s.checkpoint && fromSave ? V3(s.checkpoint.x, 0, s.checkpoint.z) : (fromSave && s.pos ? V3(s.pos.x, s.pos.y, s.pos.z) : R1.start);
+  g.player.teleport(sp, fromSave && s.pos ? s.pos.yaw : 0); g.cam.recenter(g.player.yaw);
+  const cat = g.story.cat; cat.place(sp.add(V3(1.2, 0, -1))); cat.mode = 'follow';
+  // Shadow Man waits in the arena
+  const smA = g.actors.SHADOW_MAN; smA.setEnabled(true); smA.setPos(R1.arena.x, g.world.groundAt(R1.arena.x, R1.arena.z + 4), R1.arena.z + 4); smA.setYaw(Math.PI); g.story.sm.mode = 'idle'; g.story.smoke.start();
+  g.companions = [cat, g.story.sm];
+  UI.showHud(true); UI.fade(false); g.save();
+  if (!s.realm1.intro) {
+    await UI.card('<small>Realm 1 · Level 1</small><h2>WHISPERING WOODS</h2><p>"Patience starts with your own feet. One step, then the next."</p>', 3200);
+    const h = g.world.groundAt(0, 6);
+    await new Cutscene(g, [
+      { cam: { pos: [3, h + 2.2, -4], look: [0, h + 0.6, 12], pos2: [2, h + 1.8, -1] }, dur: 3, line: ['', 'Broken hearts glow on the forest path like breadcrumbs.'] },
+      { cam: { pos: [1.6, h + 1.7, 2.4], look: [g.player.pos.x, h + 1.5, g.player.pos.z] }, line: ['LIL SYNN', 'These are hers. Every one is something I said.'], dof: 2.6 },
+      { cam: { pos: [R1.keeper.x + 3, h + 2, R1.keeper.z - 3], look: [R1.keeper.x, h + 1.6, R1.keeper.z] }, dur: 3.2, line: ['', 'At the edge of the woods, a tall figure in a cloak stands at the threshold. His golden lantern glows. He says nothing.'], dof: 4 },
+    ]).run();
+    s.realm1.intro = 1; g.save();
+  }
+  realm1Objective();
+  g.addInteract('keeper', R1.keeper, 'Look at the cloaked figure', () => UI.say('???', '(One golden eye watches you from behind the mask. The lantern holds no light at all. Something inside it moves, like a memory.)'), { verb: 'Look', r: 3 });
+  g.story.r1BossReset = () => { realm1Objective(); };
+  if (Input.device === 'kbm') Input.requestLock();
+  UI.applyTouchVisibility();
+}
+function realm1Objective() {
+  const g = game, s = g.s; if (s.realm1.cleared) { UI.objective('Level 1 cleared. 368 more steps. (Phase 2 continues the road.)', 'WHISPERING WOODS'); g.setMarker(null); return; }
+  UI.objective('Follow the broken hearts through the woods. Find Shadow Man in the clearing.', 'WHISPERING WOODS · LEVEL 1'); g.setMarker(R1.arena);
+  g.removeInteract('boss');
+  g.addInteract('boss', R1.arena.add(V3(0, 0, 4)), 'Face Shadow Man', () => startBoss(), { verb: 'Face', r: 6 });
+}
+async function startBoss() {
+  const g = game, s = g.s; g.removeInteract('boss'); const smA = g.actors.SHADOW_MAN; const A = R1.arena; const y = g.world.groundAt(A.x, A.z);
+  g.player.teleport(V3(A.x, y, A.z - 6), 0); smA.setPos(A.x, y, A.z + 4); smA.setYaw(Math.PI);
+  await new Cutscene(g, [
+    { cam: { pos: [A.x - 4, y + 2.2, A.z - 9], look: [A.x, y + 1.6, A.z + 2], pos2: [A.x - 2, y + 2, A.z - 7] }, dur: 2.4, line: ['', 'SHADOW MAN · FIRST TEST'], act: () => g.world.barrier.setEnabled(true) },
+    { cam: { pos: [A.x + 1.4, y + 2, A.z + 0.5], look: [A.x, y + 2, A.z + 4] }, line: ['SHADOW MAN', 'You made it through the portal. Most people turn back the moment it goes dark.'], dof: 3.4 },
+    { cam: { pos: [A.x - 1, y + 1.8, A.z - 3], look: [A.x, y + 1.5, A.z - 6] }, line: ['LIL SYNN', 'Where is she?'] },
+    { cam: { pos: [A.x + 1.4, y + 2, A.z + 0.5], look: [A.x, y + 2, A.z + 4] }, line: ['SHADOW MAN', "Show me what you learned. Not how hard you hit: how you treat what's in front of you."] },
+  ]).run();
+  UI.toast('His LYRICS book blocks everything until he staggers. Dodge, wait, then strike.', 4200);
+  const boss = g.boss || (g.boss = new ShadowBoss(g, smA)); boss.onDefeated = () => bossWon(); boss.begin(); g.story.sm.mode = 'boss';
+  g.story.sm.custom = () => 0;
+}
+async function bossWon() {
+  const g = game, s = g.s; const smA = g.actors.SHADOW_MAN; const p = smA.pivot.position;
+  await new Cutscene(g, [
+    { cam: { pos: [p.x + 2.4, p.y + 1.8, p.z - 2.4], look: [p.x, p.y + 1.4, p.z] }, dur: 2.2, line: ['', 'He kneels. The smoke settles.'], act: () => { smA.body.position.y = -0.4; } },
+    { cam: { pos: [p.x + 1.6, p.y + 1.6, p.z - 1.8], look: [p.x, p.y + 1.2, p.z] }, line: ['SHADOW MAN', 'Not bad. But strength isn\'t the lesson. Kindness is. 368 more steps, LIL SYNN.'], dof: 2.4 },
+    { cam: { pos: [p.x - 3, p.y + 2.5, p.z - 4], look: [p.x, p.y + 1, p.z] }, dur: 2, line: ['', 'He dissolves into the dark between the trees.'], tick: (dt, t) => smA.pivot.scaling.setAll(Math.max(0.05, 1 - t / 2)), end: () => { smA.setEnabled(false); smA.pivot.scaling.setAll(1); smA.body.position.y = 0; g.story.smoke.stop(); } },
+  ]).run();
+  s.realm1.cleared = 1; s.syn += 5; g.addXP(25); g.save(); UI.updateHud();
+  await UI.card(`<small>Level complete</small><h2>WHISPERING WOODS · 1 / 41</h2><p>Broken hearts collected: ${s.brokenTotal}. "Every heart you pick up is one thing you can make right."</p><small>Phase 2 continues the road</small>`, 4200);
+  realm1Objective();
+}
+
+main().catch(e => { console.error(e); $('#bootMsg').textContent = 'Something went wrong while loading: ' + e.message; });

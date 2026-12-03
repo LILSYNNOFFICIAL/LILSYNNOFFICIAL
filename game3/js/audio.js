@@ -1,0 +1,127 @@
+// Music streams from LIL SYNN's public Drive folder (never stored in the repo). SFX are synthesized.
+import { Store } from './save.js';
+
+export const Audio = {
+  ctx: null, el: null, list: null, bag: [], current: null, playing: false, started: false, repeatId: null,
+  analyser: null, data: null, beat: { last: 0, interval: 0.5, onsets: [], energyAvg: 0, phaseT: 0 }, corsOK: true,
+  musicGain: null, sfxGain: null, master: null, duck: 1, onTrack: null, endingMode: false,
+
+  async loadList() {
+    try { this.list = await (await fetch('tracklist.json', { cache: 'no-cache' })).json(); }
+    catch (e) { console.warn('tracklist missing', e); this.list = { tracks: [] }; }
+  },
+  url(id) { return (this.list.streamUrlTemplate || 'https://drive.usercontent.google.com/download?id={id}&export=download').replace('{id}', id); },
+
+  unlock() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    this.ctx = new AC();
+    this.master = this.ctx.createGain(); this.master.connect(this.ctx.destination);
+    this.sfxGain = this.ctx.createGain(); this.sfxGain.connect(this.master);
+    this.musicGain = this.ctx.createGain(); this.musicGain.connect(this.master);
+    this.applyVolumes();
+    this.el = new window.Audio(); this.el.crossOrigin = 'anonymous'; this.el.preload = 'auto';
+    this.el.addEventListener('ended', () => { if (this.endingMode) return; this.repeatId ? this.playId(this.repeatId) : this.next(); });
+    this.el.addEventListener('error', () => { console.warn('music stream error; skipping'); this._errCount = (this._errCount || 0) + 1; if (this._errCount < 5) setTimeout(() => this.next(), 800); });
+    this.el.addEventListener('playing', () => { this._errCount = 0; });
+    try {
+      const src = this.ctx.createMediaElementSource(this.el);
+      this.analyser = this.ctx.createAnalyser(); this.analyser.fftSize = 1024; this.data = new Uint8Array(this.analyser.frequencyBinCount);
+      src.connect(this.analyser); this.analyser.connect(this.musicGain);
+    } catch (e) { this.corsOK = false; }
+  },
+  applyVolumes() {
+    const S = Store.settings; if (!this.ctx) return;
+    this.master.gain.value = S.master; this.sfxGain.gain.value = S.sfx; this.musicGain.gain.value = S.music * this.duck;
+  },
+  setDuck(v) { this.duck = v; if (this.musicGain) this.musicGain.gain.setTargetAtTime(Store.settings.music * v, this.ctx.currentTime, 0.4); },
+
+  start(openingFirst = true) {
+    if (!this.list || !this.list.tracks.length || this.started) return;
+    this.started = true;
+    const sel = Store.codes.toggles.songRepeat;
+    if (sel) { this.repeatId = sel; return this.playId(sel); }
+    if (openingFirst && this.list.openingTrackId) return this.playId(this.list.openingTrackId);
+    this.next();
+  },
+  pool() { return this.list.tracks.filter(t => t.id !== this.list.endingTrackId); },
+  next() {
+    if (this.endingMode) return;
+    if (this.repeatId) return this.playId(this.repeatId);
+    if (!this.bag.length) {
+      this.bag = this.pool().map(t => t.id);
+      for (let i = this.bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [this.bag[i], this.bag[j]] = [this.bag[j], this.bag[i]]; }
+      if (this.current && this.bag[this.bag.length - 1] === this.current.id) this.bag.unshift(this.bag.pop());
+    }
+    this.playId(this.bag.pop());
+  },
+  playId(id) {
+    if (!this.el) return;
+    const t = this.list.tracks.find(x => x.id === id); if (!t) return this.next();
+    this.current = t; this.el.src = this.url(id);
+    const p = this.el.play(); if (p && p.catch) p.catch(e => console.warn('music play blocked', e.message));
+    this.playing = true; this.beat.onsets = []; this.beat.interval = 0.5;
+    this.onTrack && this.onTrack(t);
+  },
+  playEnding() { this.endingMode = true; this.playId(this.list.endingTrackId); },
+  toggle() { if (!this.el) return; if (this.el.paused) { this.el.play().catch(() => {}); this.playing = true; } else { this.el.pause(); this.playing = false; } },
+  replay() { if (this.el) { this.el.currentTime = 0; this.el.play().catch(() => {}); } },
+
+  // simple onset-based beat tracker on the music's low band
+  update(dt) {
+    const b = this.beat; b.phaseT += dt;
+    if (!this.analyser || !this.playing) { if (b.phaseT > b.interval) { b.phaseT = 0; b.last = performance.now() / 1000; this.onBeat && this.onBeat(); } return; }
+    this.analyser.getByteFrequencyData(this.data);
+    let e = 0; for (let i = 1; i < 10; i++) e += this.data[i]; e /= 9;
+    const now = performance.now() / 1000;
+    if (e > b.energyAvg * 1.18 && e > 60 && now - b.last > 0.28) {
+      if (b.last) { const iv = now - b.last; if (iv > 0.3 && iv < 1.0) { b.onsets.push(iv); if (b.onsets.length > 16) b.onsets.shift(); const s = [...b.onsets].sort(); b.interval = s[s.length >> 1]; } }
+      b.last = now; b.phaseT = 0; this.onBeat && this.onBeat();
+    } else if (b.phaseT > b.interval * 1.02) { b.phaseT = 0; b.last = now; this.onBeat && this.onBeat(); }
+    b.energyAvg = b.energyAvg * 0.92 + e * 0.08;
+  },
+  onBeatNow() { const b = this.beat; const ph = (performance.now() / 1000 - b.last); return ph < 0.11 || (b.interval - ph) < 0.09; },
+
+  // ---------- SFX (synthesized, no files) ----------
+  tone({ f = 440, f2 = null, type = 'sine', t = 0.15, v = 0.3, a = 0.005, delay = 0, noise = false, q = 1, filt = null }) {
+    if (!this.ctx) return; const c = this.ctx, now = c.currentTime + delay;
+    const g = c.createGain(); g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(v, now + a); g.gain.exponentialRampToValueAtTime(0.0001, now + t);
+    let src;
+    if (noise) { const buf = c.createBuffer(1, c.sampleRate * t, c.sampleRate); const d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; src = c.createBufferSource(); src.buffer = buf; }
+    else { src = c.createOscillator(); src.type = type; src.frequency.setValueAtTime(f, now); if (f2) src.frequency.exponentialRampToValueAtTime(f2, now + t); }
+    let node = src;
+    if (filt) { const bq = c.createBiquadFilter(); bq.type = filt; bq.frequency.value = f; bq.Q.value = q; node.connect(bq); node = bq; }
+    node.connect(g); g.connect(this.sfxGain); src.start(now); src.stop(now + t + 0.05);
+  },
+  sfx(name) {
+    switch (name) {
+      case 'hit': this.tone({ f: 180, f2: 60, type: 'square', t: 0.12, v: 0.25 }); this.tone({ noise: true, f: 1800, filt: 'bandpass', t: 0.08, v: 0.25 }); break;
+      case 'hitBig': this.tone({ f: 120, f2: 40, type: 'sawtooth', t: 0.25, v: 0.35 }); this.tone({ noise: true, f: 900, filt: 'lowpass', t: 0.2, v: 0.35 }); break;
+      case 'swing': this.tone({ noise: true, f: 2500, filt: 'bandpass', q: 0.8, t: 0.12, v: 0.15 }); break;
+      case 'bonk': this.tone({ f: 520, f2: 180, type: 'triangle', t: 0.18, v: 0.35 }); break;
+      case 'pickup': [784, 1047, 1319].forEach((f, i) => this.tone({ f, type: 'triangle', t: 0.18, v: 0.18, delay: i * 0.05 })); break;
+      case 'heart': [659, 880, 1175].forEach((f, i) => this.tone({ f, type: 'sine', t: 0.3, v: 0.2, delay: i * 0.06 })); break;
+      case 'mana': [523, 659, 784, 1047].forEach((f, i) => this.tone({ f, type: 'sine', t: 0.35, v: 0.12, delay: i * 0.04 })); break;
+      case 'coin': this.tone({ f: 1568, type: 'square', t: 0.08, v: 0.1 }); this.tone({ f: 2093, type: 'square', t: 0.2, v: 0.1, delay: 0.07 }); break;
+      case 'dash': this.tone({ noise: true, f: 1200, filt: 'bandpass', q: 0.6, t: 0.22, v: 0.2 }); break;
+      case 'jump': this.tone({ f: 330, f2: 520, type: 'sine', t: 0.12, v: 0.12 }); break;
+      case 'land': this.tone({ noise: true, f: 400, filt: 'lowpass', t: 0.1, v: 0.18 }); break;
+      case 'drum': this.tone({ f: 150, f2: 50, type: 'sine', t: 0.3, v: 0.5 }); this.tone({ noise: true, f: 300, filt: 'lowpass', t: 0.1, v: 0.2 }); break;
+      case 'bell': [880, 1320, 1760].forEach((f, i) => this.tone({ f, type: 'sine', t: 1.4 - i * 0.3, v: 0.16 / (i + 1) })); break;
+      case 'shock': this.tone({ f: 90, f2: 40, type: 'sawtooth', t: 0.4, v: 0.3 }); [523, 784].forEach((f, i) => this.tone({ f, type: 'triangle', t: 0.4, v: 0.1, delay: i * .05 })); break;
+      case 'note': this.tone({ f: 880 + Math.random() * 400, type: 'triangle', t: 0.25, v: 0.14 }); break;
+      case 'hurt': this.tone({ f: 300, f2: 120, type: 'sawtooth', t: 0.25, v: 0.25 }); break;
+      case 'ui': this.tone({ f: 1046, type: 'sine', t: 0.06, v: 0.08 }); break;
+      case 'uiOk': this.tone({ f: 784, type: 'sine', t: 0.08, v: 0.1 }); this.tone({ f: 1175, type: 'sine', t: 0.12, v: 0.1, delay: .05 }); break;
+      case 'chest': [392, 523, 659, 784, 1047].forEach((f, i) => this.tone({ f, type: 'triangle', t: 0.4, v: 0.14, delay: i * 0.07 })); break;
+      case 'levelup': [523, 659, 784, 1047, 1319].forEach((f, i) => this.tone({ f, type: 'square', t: 0.3, v: 0.08, delay: i * 0.08 })); break;
+      case 'cello': [196, 247, 294, 392].forEach((f, i) => this.tone({ f, type: 'sawtooth', filt: 'lowpass', q: 2, t: 1.6, v: 0.12, delay: i * 0.25, a: 0.2 })); break;
+      case 'portal': this.tone({ f: 80, f2: 300, type: 'sawtooth', filt: 'lowpass', t: 2.5, v: 0.2, a: 0.6 }); break;
+      case 'boom': this.tone({ f: 70, f2: 30, type: 'sine', t: 0.8, v: 0.5 }); this.tone({ noise: true, f: 300, filt: 'lowpass', t: 0.6, v: 0.3 }); break;
+      case 'warn': this.tone({ f: 440, type: 'square', t: 0.08, v: 0.06 }); break;
+      case 'meow': this.tone({ f: 700, f2: 500, type: 'triangle', t: 0.35, v: 0.12 }); break;
+      case 'hiss': this.tone({ noise: true, f: 3000, filt: 'highpass', t: 0.5, v: 0.1 }); break;
+      case 'quack': this.tone({ f: 420, f2: 300, type: 'sawtooth', filt: 'bandpass', q: 3, t: 0.15, v: 0.2 }); break;
+    }
+  },
+};
