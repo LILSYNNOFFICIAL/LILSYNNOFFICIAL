@@ -534,7 +534,9 @@ What Hark tried (commit `58895c7`, cache `20261202o`), and it did NOT fix it:
 
 **Diagnostic-path defect found and corrected:** the first `?nopost=1` Play test threw `TypeError: Cannot set properties of null (setting 'strength')` at `applyTheme()` because the theme loader unconditionally updated `bloom.strength` after the composer had been disabled. `?nofog=1` had the analogous null-fog dereference. `main.js` now guards optional bloom and fog updates, including per-level fog adjustments. The main-module cache tag was advanced to `20261203b`. This repairs the diagnostic modes only; it does not establish the original device-specific rendering issue as fixed.
 
-**Next:** verify `?nopost=1` and `?nofog=1` after the updated build is served, then ask Jarred to test one switch at a time on the affected desktop and Moto G 2025 Android Chrome. Do not claim resolution until the user's devices confirm it.
+**Diagnostic-mode verification (2026-12-03, served `main.js?v=20261203b`):** `?nopost=1&dbg=1&q=low` reached the playable level 0 training world after PLAY/START with the world/player visible for 8 seconds, POST BYPASS, no errors, ~3.9 FPS, 777 draws, 87,954 triangles. Separately, `?nofog=1&dbg=1&q=medium` rendered the world/player/cat for 8 seconds, POST ON / FOG OFF, no errors, ~0.7 FPS, 770 draws, 99,447 triangles. These confirm the null guards and both diagnostic modes work in the Apple M5 Pro desktop browser.
+
+**Next:** ask Jarred to test one switch at a time on the affected desktop and Moto G 2025 Android Chrome. The original changing-colour failure has not been reproduced on the test M5 Pro, so do not claim resolution until the user's devices confirm it. The measured automation FPS remains extremely low and must be profiled separately.
 
 ### 13.1 What Hark shipped on 2026-12-02 (all on `main`, all pushed directly, in order)
 | Commit | Cache | What |
