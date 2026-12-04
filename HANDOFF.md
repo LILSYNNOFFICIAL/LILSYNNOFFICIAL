@@ -580,7 +580,7 @@ Not in repo: functions `stripe-webhook` and `shop-buy` exist on the Supabase pro
 ## 9. External state, sessions & integrations
 - **GitHub:** repo above; commits as `LILSYNNOFFICIAL <255895656+LILSYNNOFFICIAL@users.noreply.github.com>`. No GitHub Actions for the game (sync-music workflow removed). A deploy token used by the previous AI must be revoked by the owner (GitHub → Settings → Developer settings → tokens).
 - **Vercel:** auto-deploy from `main`; no manual steps pending.
-- **Supabase** lilsynn-games: migration applied; `syn-checkout`, `stripe-webhook`, `shop-buy` functions deployed; secrets listed in §3. Webhook: Stripe test-mode webhook → `https://hmhyfzwxvghagmkqlquh.supabase.co/functions/v1/stripe-webhook`.
+- **Supabase** lilsynn-games: migration applied; `syn-checkout`, `stripe-webhook`, `shop-buy` functions deployed; secrets listed in §3. Webhook: expected at `https://hmhyfzwxvghagmkqlquh.supabase.co/functions/v1/stripe-webhook` (standard Supabase path; NOT verified in the Stripe dashboard, check it). Original 8 source GLBs (unrigged) are in the owner's Google Drive: GAME > FINAL_GLBs.
 - **Stripe:** test mode only; live needs owner approval.
 - **Google Drive:** music folder above; needs a Drive API key (owner Google sign-in).
 - **Hark-side (previous AI only, not visible to you):** a watchdog scheduled task (expires 2026-12-05 11:00 AM PT) and a non-game Spotify-pitch reminder; nothing for you to maintain.
