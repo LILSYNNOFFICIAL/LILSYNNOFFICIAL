@@ -21,7 +21,8 @@ Check every box in order. Do not skip the reading. Do not claim anything is fixe
   - [ ] `game4/assets/models/next/` (new character models, committed but NOT wired)
   - [ ] `game4/tools/character-pipeline/` (Blender scripts used to make them)
 - [ ] Remaining js modules: actors, audio, entities, gfx (renderer/quality/post-FX, key for lag), input, main (render loop), meadow, online, player, realm1, save, story, world. One-line map in HANDOFF.md "Extra reference".
-- [ ] HANDOFF.md "Extra reference": where the lag lives, how to test in Firefox, screenshot and md5 live checks, rollback, secrets.
+- [ ] `tools/character-pipeline/README.md` (how the new models were made, what passed, what failed).
+- [ ] HANDOFF.md "Extra reference" (incl. quality preset values): where the lag lives, how to test in Firefox, screenshot and md5 live checks, rollback, secrets.
 - [ ] External docs: Babylon.js docs (https://doc.babylonjs.com/), Babylon performance guide (https://doc.babylonjs.com/features/featuresDeepDive/scene/optimize_your_scene), Supabase docs, Stripe test-mode docs. Links are in HANDOFF.md.
 
 ## Part B — Hard rules (never break)

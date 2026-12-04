@@ -198,3 +198,17 @@ Other folders: `assets/models/runtime` (models in use now), `assets/models/low` 
 
 ### Owner's working style (summary)
 Direct, impatient with repeats, wants everything documented so he never re-explains. Tell him plainly what is done and not done; never call something fixed without proof from a real GPU. Show screenshots of visual changes. He tests on a weak PC in Firefox.
+
+### Quality presets as coded (js/gfx.js `PRESETS`) — the lag work starts here
+- LOW: shadows off, no bloom/glow/post, grass 0, flowers 160, dpr 1, msaa 1, particles 0.25, far 220, texCap 1024, terrain 0.45, `lite: true`.
+- MEDIUM: shadows 1024, bloom+glow+post, grass 6000, flowers 900, dpr 1.25, far 340, texCap 2048, terrain 0.7.
+- HIGH: shadows 2048, grass 14000, flowers 2000, dpr 1.5, fx on, msaa 4 (1 on Firefox), far 520, terrain 1.
+- ULTRA: grass 24000, flowers 3200, dpr 2, msaa 4, far 800, texCap 4096.
+- `resolvePreset()`: Settings "AUTO" starts on LOW, a one-time GPU benchmark (`autoBenchmark`) may upgrade it and saves the result as `autoPreset`; software GL forces LOW. A manually chosen preset is saved in localStorage and wins.
+- Even LOW still lags on the owner's PC, so the remaining cost is NOT the toggles above: suspect terrain/mesh triangle counts, unmerged props (draw calls), character models, per-frame JS in actors/entities, materials (PBR + env probe), and any second render loop. Measure with F3 and Firefox's Performance profiler (F12 → Performance) before changing anything.
+
+### Character pipeline
+Every Blender script used to make the new models, what each stage does, the results and what failed: [tools/character-pipeline/README.md](tools/character-pipeline/README.md).
+
+### Monetization ($100 deal)
+The $100 deal and store pricing are specified in README.md (Design Bible, store/monetization sections). Its end date is an open owner decision. Store stays in Stripe TEST mode until the owner approves live.
