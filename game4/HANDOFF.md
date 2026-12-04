@@ -3,7 +3,7 @@
 You are taking over development of **ROAD TO HER**, a 3D single-player action-adventure browser game by the music artist **LIL SYNN** (owner: Jarred Gainer). Read this whole prompt, then `game4/README.md` (the design bible; it wins over any other doc), then `game4/BUILD_NOTES.md`.
 
 ## Where things are
-- Repo: GitHub `LILSYNNOFFICIAL/LILSYNNOFFICIAL`, branch `main`, served by GitHub Pages at https://lilsynn.com/
+- Repo: GitHub `LILSYNNOFFICIAL/LILSYNNOFFICIAL`, branch `main`, deployed automatically by Vercel from main to https://lilsynn.com/ (root .vercelignore; give it ~1-2 min after a push)
 - The game lives ONLY in `game4/` → https://lilsynn.com/game4/ . Do not touch other folders (`game3/` is a separate development; leave it alone). Always `git pull --rebase` before committing; stage `game4/` paths only.
 - Final deploy step (NOT yet approved): copy game4 to /game/, replace the old /game/, rename. Do only when the owner approves.
 
@@ -75,6 +75,7 @@ You are taking over development of **ROAD TO HER**, a 3D single-player action-ad
 - New character models are **committed but not wired in yet**: `game4/assets/models/next/` (see `README_characters.md` there). LIL SYNN (`LIL_SYNN.glb` 72k tris, LOD1 20k, Mixamo bone names, 2048 webp textures) **passed the quality gate**. Girl (`GIRL.glb`, 60k) is the current mesh with new arms-down Idle/Walk/Run/Attack clips; her full retopo and 4K bake are not finished (holes in the back of the dress, faceted hair). Do not use the old `LIL_SYNN_game.glb` from the crashed run. If needed, redo from the originals in the owner's Drive GAME > FINAL_GLBs.
 
 ## Next steps, in order
+0. Redesign the in-game menu buttons (see "Owner request" section below); owner says they suck.
 1. Measure and fix performance on a real integrated GPU in Firefox (F3 overlay); keep LOW genuinely light.
 2. Integrate the new LIL SYNN model: **game4 weapon code must map bone `handR` to `mixamorig:RightHand`** in `game.js attachWeapon()` and retune the weapon offset/rotation (bone axes differ). Optionally hook up `LIL_SYNN_LOD1.glb` as a distance LOD. Integrate the Girl's new clips (her bone names are unchanged, so `tieBow()` on `head` still works).
 3. Finish the Girl retopo + 4K bake and run the side-by-side quality gate.
@@ -98,3 +99,71 @@ You are taking over development of **ROAD TO HER**, a 3D single-player action-ad
 - New models in `assets/models/next/` are not loaded by the game yet; integrate per Next steps #2.
 - The music pill overlaps the top-right icon row below ~900 px wide.
 - Music is currently silent in browsers until the Drive API key exists.
+
+
+## Owner request: redesign the in-game menu buttons (HIGH PRIORITY, added 2026-12-04)
+- Owner's words: "the menu buttons suck." Redesign every menu button in game4 (title menu, pause menu, settings, account/store screens, dialogs) so they look premium and AAA, matching the game's dark-romantic LIL SYNN style. Not just recolors: real hierarchy (one clear primary action), consistent sizes, hover/focus/pressed states, controller focus ring, 44px+ touch targets, readable at 800x360 landscape on his phone and at 1920x1080.
+- Where: buttons are styled in `css/game.css` (design tokens + components) and built in `js/ui.js`; store/account buttons in `css/online.css` + `js/online-ui.js`. Icons from `js/icons.js`.
+- Done means: before/after screenshots of every menu at 1920x1080 and 800x360, critiqued honestly, then shown to the owner.
+
+## Who the owner is and how to work with him
+- Owner: Jarred Gainer, music artist LIL SYNN (dark electropop / rock-alternative), label Syntient Records / Synova Media, Fresno, CA (Pacific time). The game is a love story built around his music: LIL SYNN on the road to rescue/reach the Girl, with the Shadow Man as antagonist (full story, realms and lore are in README.md).
+- He calls the game "my baby" and wants "a work of art". He rejects builds that merely work: crude rigs, T-pose arms, low-detail models, primitive environments, cramped touch buttons, missing features the README promises. Screenshot and critique your own work before claiming anything is fixed. Never say something is live until the deployed file matches.
+- He tests on a Moto G 2025 Android phone (landscape ~800x360) and a weak Windows PC with integrated graphics in Firefox. Performance on that PC is the top complaint ("laggy as hell").
+- He does not want to re-explain himself. Read README.md, BUILD_NOTES.md and this file fully before asking anything; ask only what these docs truly don't answer.
+- Rules repeated because they matter: game4/ only (game3/ is someone else's development, never touch it); Babylon.js only, never three.js; music never in the repo; Stripe test mode until he approves live; ask before the final deploy swap into /game/.
+
+## The rest of the repo (do not touch)
+- The repo root is the LIL SYNN website (index.html, lore, gallery, SYNSOUND, Suno pages, api/, .github/workflows/ site jobs). /game/ shows a coming-soon page and /game/shop is kept. Old game versions (Broken Hearts "Classic", /game2/) were removed Dec 3, 2026 when they were merged into ROAD TO HER.
+
+## Appendix: everything the owner said in this work session, verbatim (Pacific time)
+Some lines are about his other music business (a collaborator Zoom, Firefox settings); they are kept so nothing is lost.
+
+[2026-12-03T19:14:43Z] SIGN ME INTO STRIPE AND SUPABASE - IT'LL BE A DIFFERENT LOGIN
+[2026-12-03T19:16:26Z] SEE
+[2026-12-03T19:17:16Z] SEE: https://docs.google.com/document/d/1rgr2J2Jik2QQk3meb4BQggjxjdO2hCvh/edit?usp=drive_link&ouid=102340917787227767200&rtpof=true&sd=true AND FOLLOW THE DIRECTIONS AND RULES.
+[2026-12-03T19:55:53Z] YES BUT ALL FILES WILL BE ON GITHUB
+[2026-12-03T19:56:06Z] Babylon.js IS APPROVED
+[2026-12-03T20:00:28Z] THE CONTROLS FOR MOBILE AND DESKTOP TOO...
+[2026-12-03T20:01:02Z] THINK BETTER THAN THAT]
+[2026-12-04T03:27:02Z] Yes but do not upload music to GitHub. Only the key.
+[2026-12-04T03:33:09Z] Where is its sign in so users can save their progress? Where is the store sinusers can buy extra stuff with real money? This was documented in the read me, no?  LIL SYNN is moving all freaking weird and the girl is stuck in an a-pose or T-pose ..  you rigged them incorrect and the graphics look like shit ... I told you high quality graphics and you give me this? It looks the same as when you used three.js there's zero improvement at all and the models look and move like crap in the game...
+[2026-12-04T03:34:20Z] The controls are crap and all too close together too
+[2026-12-04T03:34:44Z] What engine would be better than what you chose
+[2026-12-04T03:35:03Z] He needs a jump button
+[2026-12-04T03:35:53Z] You gotta design this with care dude it's my baby... Don't give me shit ... Give me a work of art
+[2026-12-04T03:36:18Z] Lil synns legs look like fucking get Forest Gump when he walks or runs
+[2026-12-04T03:36:24Z] All broken
+[2026-12-04T03:37:15Z] Also the menus need to look premium... Everything needs to look premium
+[2026-12-04T03:38:29Z] Why did you give me shit? I feel like the next build is gonna be shit as well ..  you better impress me
+[2026-12-04T03:38:55Z] You have SupaBase, you have stripe and GitHub... You have everything you need
+[2026-12-04T03:39:20Z] This needs be be artistic
+[2026-12-04T03:39:38Z] And I'd the models look like crap we need to evaluate that
+[2026-12-04T19:22:10Z] push to main and link me
+[2026-12-04T19:28:49Z] everything looks way better - but i need the ability to click and have the character move to that spot on desktop so im able to interact with pause and the bar at the bottom - also the characters are not loading and its super laggy even with low graphics - idk how we can keep quality and have the whole thing be smooth and not lag - maybe you know a trick - menu looks great, but center align it instead...
+[file: image.webp]
+[2026-12-04T19:30:08Z] also wasd will still make character move and you can still look around by clicking and dragging - same for mobile but instead of wasd player will use joystick
+[2026-12-04T19:30:52Z] we need high quality graphics and zero lag - make it happen - you got hacks
+[2026-12-04T19:32:58Z] we need high quality graphics and zero lag - make it happen - you got hacks  - do we have to use that - cant we have good quality and zero lag and have the game look legit? there has to be a framework or engine for this...
+[2026-12-04T19:34:05Z] wait so i need to re-model the characters?
+[2026-12-04T19:35:42Z] i dont want the characters to look bad in-game
+[2026-12-04T19:36:15Z] does unreal engine work on web?
+[2026-12-04T19:37:02Z] for web, what is the highest quality engine for game design and graphics
+[2026-12-04T19:38:30Z] so its almost better to have a file people download? buiult in unreal for desktop and mobile?
+[2026-12-04T19:39:42Z] yeah unread wont even load on my pc... so for web - nothing beats Babylon.js at all?
+[2026-12-04T19:41:27Z] theres the engine and then the framework and plugins right? cuz i want really great graphics for this its important  - im almost tempted to write a new engine for this with ai altogether tbh - what do you think of that?
+[2026-12-04T19:43:55Z] ok just do your thing - i think you know what i want - hard stop, update readme, push all to main and i need a handoff prompt at 90% daily for another ai
+[2026-12-04T21:28:06Z] why does the girl have her arms out? fix that - she look weird
+[2026-12-04T21:29:12Z] it needs to be https://lilsynn.com/game4 .. /game3 is another development you dont need to worry about ... work in game4 only
+[2026-12-04T21:30:21Z] game is still laggy as hell
+[2026-12-04T21:30:46Z] no both are laggy as hell
+[2026-12-04T21:33:22Z] nothing happens when i enter chrome://gpu
+[2026-12-04T21:35:17Z] oh im using firefox lol
+[2026-12-04T21:55:44Z] yes
+[2026-12-04T21:55:53Z] done
+[2026-12-04T22:07:19Z] ur at 82% use .. do you remember what to do at 90%?
+[2026-12-04T22:09:01Z] and push all to main now
+[2026-12-04T22:10:35Z] did you update the readme? if not do so and link it in the handoff - give links and documentation in handoff to everything an ai unfamiliar with this game would need
+[2026-12-04T22:11:06Z] add what? i never said that
+[2026-12-04T22:13:54Z] is anything at all missing from the handoff or readme whatsoever?
+[2026-12-04T22:16:10Z] include *everything* - do not omit a damn thing. also in game - the menu buttons suck . add that in to change them - add in everything cuz this llm aint gonna know anything about the game and im not gonna reexplain myself when u can document the right way

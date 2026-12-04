@@ -14,6 +14,8 @@
 
 **Live at https://lilsynn.com/game4/** (Babylon.js, WebGL2/WebGPU). Full handoff for the next developer: [HANDOFF.md](HANDOFF.md).
 
+**Top owner requests right now:** 1) redesign the in-game menu buttons (owner: "the menu buttons suck"); 2) fix lag on a weak integrated-GPU PC in Firefox; 3) wire in the new character models in assets/models/next/. Details and everything else in HANDOFF.md.
+
 **What works**
 - Prologue, Level 0 meadow, portal, Realm 1 Level 1 and Whispering Woods Level 2 (game4 base content).
 - Characters render on all quality presets (shadow-caster crash fixed); performance presets plus a frame governor; LOW uses ~14k-triangle models with 1024 px textures (`assets/models/low/`).
