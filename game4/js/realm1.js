@@ -11,8 +11,8 @@ const flat = v => V3(v.x, 0, v.z);
 function smooth(e0, e1, x) { const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); }
 function distPoly(x, z, poly) { let best = 1e9; for (let i = 0; i < poly.length - 1; i++) { const a = poly[i], b = poly[i + 1]; const abx = b[0] - a[0], abz = b[1] - a[1]; let t = ((x - a[0]) * abx + (z - a[1]) * abz) / (abx * abx + abz * abz); t = Math.max(0, Math.min(1, t)); const dx = x - (a[0] + abx * t), dz = z - (a[1] + abz * t); best = Math.min(best, dx * dx + dz * dz); } return Math.sqrt(best); }
 
-export const R1 = { start: V3(0, 0, 0), fork: V3(0, 0, 38), rest: V3(0, 0, 78), merchant: V3(5, 0, 74), checkpoint: V3(-3, 0, 77), shrine: V3(-5, 0, 77), obelisk: V3(-22, 0, 86), pocketChest: V3(-25, 0, 90), arena: V3(0, 0, 128), keeper: V3(-4, 0, 6) };
-const PATHS = [[[0, -6], [0, 20], [0, 38]], [[0, 38], [-14, 50], [-12, 64], [0, 78]], [[0, 38], [13, 52], [12, 66], [0, 78]], [[0, 78], [0, 100], [0, 116]], [[0, 80], [-14, 84], [-24, 88]]];
+export const R1 = { start: V3(0, 0, 0), fork: V3(0, 0, 38), rest: V3(0, 0, 78), merchant: V3(5, 0, 74), checkpoint: V3(-3, 0, 77), shrine: V3(-5, 0, 77), obelisk: V3(-22, 0, 86), pocketChest: V3(-25, 0, 90), arena: V3(0, 0, 128), level2Start: V3(0, 0, 145), grove: V3(0, 0, 198), keeper: V3(-4, 0, 6) };
+const PATHS = [[[0, -6], [0, 20], [0, 38]], [[0, 38], [-14, 50], [-12, 64], [0, 78]], [[0, 38], [13, 52], [12, 66], [0, 78]], [[0, 78], [0, 100], [0, 116], [0, 145], [0, 170], [0, 198]], [[0, 80], [-14, 84], [-24, 88]]];
 export function r1Height(x, z) {
   let h = fbm2(x * 0.03, z * 0.03, 21, 4) * 5 - 2 + fbm2(x * 0.1, z * 0.1, 22, 2) * 0.6;
   const dp = Math.min(...PATHS.map(p => distPoly(x, z, p))); h = h * smooth(2, 10, dp) + (1 - smooth(2, 10, dp)) * (fbm2(x * 0.03, z * 0.03, 21, 4) * 1.2);
@@ -24,8 +24,8 @@ export function r1Height(x, z) {
 }
 
 export async function buildRealm1(game) {
-  const w = new World('realm1'); const s = G.scene; w.heightFn = r1Height; w.bounds = { x: 0, z: 64, r: 100 };
-  w.terrain(260, G.preset === 'LOW' ? 100 : 170, (x, z, y) => {
+  const w = new World('realm1'); const s = G.scene; w.heightFn = r1Height; w.bounds = { x: 0, z: 100, r: 145 };
+  w.terrain(420, G.preset === 'LOW' ? 120 : 190, (x, z, y) => {
     const dp = Math.min(...PATHS.map(p => distPoly(x, z, p))); const n = fbm2(x * 0.12, z * 0.12, 23, 3);
     let c = [0.16 + n * 0.08, 0.34 + n * 0.14, 0.2 + n * 0.06]; const pw = 1 - smooth(1.0, 2.4 + n, dp); c = c.map((v, i) => v * (1 - pw) + [0.42, 0.36, 0.26][i] * pw);
     const da = Math.hypot(x - R1.arena.x, z - R1.arena.z); if (da < 16) { const k = 1 - smooth(13, 16, da); c = c.map((v, i) => v * (1 - k) + [0.3, 0.3, 0.34][i] * k); }
@@ -40,7 +40,7 @@ export async function buildRealm1(game) {
   const tA = w.treeTemplate('R1A', { h: 16, crown: 5.5, trunk: 1.0, leaf: '#3f9a5a', leafKey: 'R1A' }), tB = w.treeTemplate('R1B', { h: 12, crown: 4.2, trunk: 0.8, leaf: '#58b06a', leafKey: 'R1B' });
   tA.parent = tB.parent = w.root;
   let n = 0; const target = G.preset === 'LOW' ? 70 : 130; let seed = 3; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 1400 && n < target; i++) { const x = (rnd() - 0.5) * 220, z = -30 + rnd() * 200; const dp = Math.min(...PATHS.map(p => distPoly(x, z, p))); if (dp < 6.5 || Math.hypot(x - R1.arena.x, z - R1.arena.z) < 20 || Math.hypot(x, z - 78) < 12) continue; w.placeTree(rnd() < 0.55 ? tA : tB, x, z, 0.8 + rnd() * 0.6, 0.9); n++; }
+  for (let i = 0; i < 1800 && n < target; i++) { const x = (rnd() - 0.5) * 220, z = -30 + rnd() * 240; const dp = Math.min(...PATHS.map(p => distPoly(x, z, p))); if (dp < 6.5 || Math.hypot(x - R1.arena.x, z - R1.arena.z) < 20 || Math.hypot(x, z - 78) < 12 || Math.hypot(x - R1.grove.x, z - R1.grove.z) < 12) continue; w.placeTree(rnd() < 0.55 ? tA : tB, x, z, 0.8 + rnd() * 0.6, 0.9); n++; }
   for (let i = 0; i < 30; i++) { const x = (rnd() - 0.5) * 120, z = -10 + rnd() * 150; const dp = Math.min(...PATHS.map(p => distPoly(x, z, p))); if (dp < 4 || dp > 14) continue; w.rock(x, z, 0.6 + rnd() * 1.2, { mat: pbr('mossRock', { tex: Tex.moss(s), uv: 2, bump: Tex.normalNoise(s, 'tNrmR'), bumpLevel: 1, rough: 0.95 }) }); }
   // glowing plants + mushrooms
   const mush = glowMat('mushGlow', '#7affd0', 1.4), mush2 = glowMat('mushGlow2', '#ff7ad9', 1.3);
@@ -69,18 +69,33 @@ export async function buildRealm1(game) {
   const bar = B.MeshBuilder.CreateCylinder('barrier', { height: 6, diameter: 32, tessellation: 64, cap: B.Mesh.NO_CAP, sideOrientation: B.Mesh.DOUBLESIDE }, s); bar.position.set(A.x, 2.5, A.z); bar.parent = w.root;
   const bm = glowMat('barrierM', '#9a4dff', 0.8, 0.18); bm.backFaceCulling = false; bar.material = bm; bar.setEnabled(false); w.barrier = bar; bar.isPickable = false;
   w.particles('arenaP', { emitter: V3(A.x, 0.2, A.z), box: [14, 0.5, 14], cap: 120, rate: 20, c1: '#b06cffaa', c2: '#ff4fd8aa', minSize: 0.05, maxSize: 0.15, life: [2, 5], d1: V3(0, 0.3, 0), d2: V3(0, 0.8, 0) });
+  const grove = new B.TransformNode('quietGrove', s); grove.parent = w.root; grove.position.set(R1.grove.x, r1Height(R1.grove.x, R1.grove.z), R1.grove.z);
+  const groveStone = pbr('groveStone', { color: '#526b58', tex: Tex.moss(s), uv: 1, rough: 0.95 });
+  const groveRune = glowMat('groveRune', '#7affd0', 1.2);
+  for (let i = 0; i < 7; i++) {
+    const a = i / 7 * Math.PI * 2; const x = Math.cos(a) * 5, z = Math.sin(a) * 5;
+    const stone = B.MeshBuilder.CreateCylinder('groveStone', { height: 2.1 + (i % 3) * 0.3, diameterTop: 0.65, diameterBottom: 0.9, tessellation: 7 }, s);
+    stone.position.set(x, 1.05 + (i % 3) * 0.15, z); stone.rotation.y = -a; stone.parent = grove; stone.material = groveStone; addShadowCaster(stone, false);
+    const rune = B.MeshBuilder.CreatePlane('groveRune', { width: 0.16, height: 1.1 }, s); rune.position.set(x, 1.25, z + 0.46); rune.rotation.y = Math.PI; rune.parent = grove; rune.material = groveRune; rune.setEnabled(false);
+  }
+  const core = B.MeshBuilder.CreateSphere('groveCore', { diameter: 1.2, segments: 12 }, s); core.position.y = 1.3; core.parent = grove; core.material = glowMat('groveCoreM', '#a8ffd8', 2.2); core.setEnabled(false);
+  const groveLight = new B.PointLight('groveLight', V3(0, 1.5, 0), s); groveLight.parent = grove; groveLight.diffuse = new B.Color3(0.45, 1, 0.72); groveLight.intensity = 1.8; groveLight.range = 16; groveLight.setEnabled(false);
+  w.groveCore = core; w.groveLight = groveLight;
   return w;
 }
 
 export function setupRealm1Entities(game, story) {
   const g = game, s = g.s, w = g.world;
+  const level = Number(s.realm1.level) || 1;
   // breadcrumb hearts along the path ("These are hers. Every one is something I said.")
   const hearts = [[0, 6], [0.5, 12], [-0.5, 18], [0.5, 24], [0, 30], [-8, 46], [-13, 56], [-12, 64], [9, 47], [13, 58], [11, 68], [0, 90], [0.5, 98], [0, 106], [-20, 87], [-24, 92], [24, 30], [-30, 20], [3, 84], [-3, 112], [8, 120], [-8, 120], [-18, 70], [18, 76]];
   hearts.forEach(([x, z], i) => { const id = 'r1_' + i; if (!s.collected[id]) g.pickups.add('broken', V3(x, w.groundAt(x, z) + 0.6, z), { id }); });
+  [[0, 151], [-4, 162], [4, 174], [0, 186]].forEach(([x, z], i) => { const id = 'r1_2_' + i; if (!s.collected[id]) g.pickups.add('broken', V3(x, w.groundAt(x, z) + 0.6, z), { id }); });
   for (const [x, z] of [[-2, 34], [6, 60], [-6, 100]]) g.pickups.add('syn', V3(x, w.groundAt(x, z) + 0.5, z), { value: 1 });
   // mob camps: left lane (moss sprites), right lane (thorn foxes), pocket guard (blob)
   const spawn = (k, x, z, o = {}) => { const e = new Enemy(k, V3(x, w.groundAt(x, z), z), Object.assign({ aggro: 10, leash: 16 }, o)); g.enemies.push(e); };
-  if (!s.realm1.mobs) { spawn('moss', -12, 54); spawn('moss', -15, 58); spawn('moss', -10, 60); spawn('fox', 13, 54); spawn('fox', 11, 62); spawn('blob', -22, 90); spawn('blob', 2, 100); spawn('bat', -2, 104); spawn('bat', 3, 26, { aggro: 8 }); }
+  if (level === 1 && !s.realm1.mobs) { spawn('moss', -12, 54); spawn('moss', -15, 58); spawn('moss', -10, 60); spawn('fox', 13, 54); spawn('fox', 11, 62); spawn('blob', -22, 90); spawn('blob', 2, 100); spawn('bat', -2, 104); spawn('bat', 3, 26, { aggro: 8 }); }
+  if (level === 2 && !s.realm1.level2Cleared) { spawn('moss', -4, 167); spawn('moss', 4, 173); spawn('fox', 0, 181, { aggro: 8 }); }
   // the Merchant at the rest stop
   const mc = makeHooded('merchant', '#2a1f3a', { lantern: true }); mc.root.position.set(R1.merchant.x, w.groundAt(R1.merchant.x, R1.merchant.z), R1.merchant.z); mc.root.rotation.y = -Math.PI * 0.6; mc.root.parent = w.root; w.addCircle(R1.merchant.x, R1.merchant.z, 0.45);
   g.addInteract('merchant', R1.merchant, 'Trade with the Merchant', () => { g.paused = true; UI.openMerchant('trade'); }, { verb: 'Trade', r: 2.6 });
@@ -88,7 +103,17 @@ export function setupRealm1Entities(game, story) {
   g.addInteract('shrine', R1.shrine, 'Rest at the heart shrine', () => { if (w.shrine.used) { UI.toast('The shrine is resting. (Once per level)'); return; } w.shrine.used = true; g.heal(s.maxHearts); }, { verb: 'Rest' });
   g.addInteract('obelisk', R1.obelisk, 'Touch the landmark obelisk', () => { g.removeInteract('obelisk'); w.obRune.material = glowMat('obRuneOn', '#7affd0', 2); s.brokenBank += 3; s.brokenTotal += 3; Audio.sfx('bell'); UI.say('THE OBELISK', '"Patience starts with your own feet. One step, then the next."'); UI.toast('+3 💔 · the chest in this level is marked'); g.mmPoints.push({ pos: R1.pocketChest, col: '#ffcf5a' }); UI.updateHud(); }, { verb: 'Touch' });
   g.addInteract('chest', R1.pocketChest, 'Open the chest', () => { g.removeInteract('chest'); w.chest.open(); Audio.sfx('chest'); s.syn += 4; s.potions += 1; g.addXP(8); UI.toast('Chest: +4 SYN · +1 Heart Potion'); UI.updateHud(); }, { verb: 'Open' });
-  g.mmPoints = [{ pos: R1.merchant, col: '#ffcf5a' }, { pos: R1.arena, col: '#c04dff', r: 5 }];
+  if (level === 2 && !s.realm1.level2Cleared) g.addInteract('grove', R1.grove, 'Restore the Quiet Grove', () => restoreGrove(g), { verb: 'Listen', r: 4, enabled: () => g.enemies.length === 0 });
+  g.mmPoints = [{ pos: R1.merchant, col: '#ffcf5a' }, { pos: level === 1 ? R1.arena : R1.grove, col: '#c04dff', r: 5 }];
+}
+
+async function restoreGrove(game) {
+  const s = game.s;
+  if (s.realm1.level2Cleared || game.enemies.length) return;
+  game.removeInteract('grove'); s.realm1.level2Cleared = true; s.syn += 3; game.addXP(15);
+  game.world.groveCore.setEnabled(true); game.world.groveLight.setEnabled(true); Audio.sfx('bell'); UI.updateHud(); game.save();
+  await UI.card('<small>Level complete · Whispering Woods · 2 / 41</small><h2>THE QUIET GROVE</h2><p>Fear makes people sharp. Notice when it happens to you.</p><small>The trail continues in a future build.</small>', 4200);
+  game.realm1Objective();
 }
 
 // ---------------- Shadow Man's first test (boss telegraph prototype) ----------------

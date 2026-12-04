@@ -55,6 +55,6 @@ export function newGameState() {
     flags: {},               // story / lesson flags
     memories: [], chestsOpened: {},
     pos: null, checkpoint: null,
-    realm1: { cleared: false },
+    realm1: { cleared: false, level: 1, level2Intro: false, level2Cleared: false },
   };
 }

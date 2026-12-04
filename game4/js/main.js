@@ -114,9 +114,17 @@ function placeInMeadow() {
 }
 
 // ---------------- Realm 1 ----------------
-game.enterRealm1 = () => enterRealm1(false);
+game.enterRealm1 = (fromSave = false) => enterRealm1(fromSave);
 async function enterRealm1(fromSave) {
   const g = game, s = g.s; g.removeInteract('enterPortal');
+  if (!s.realm1) s.realm1 = { cleared: false };
+  if (!Number.isInteger(s.realm1.level)) {
+    s.realm1.level = s.realm1.cleared ? 2 : 1;
+    if (s.realm1.level === 2) { s.pos = null; s.checkpoint = null; }
+  }
+  if (s.realm1.level2Intro == null) s.realm1.level2Intro = false;
+  if (s.realm1.level2Cleared == null) s.realm1.level2Cleared = false;
+  const level = s.realm1.level;
   if (!fromSave) {
     const c = MP.portal; const pp = g.player.pos;
     await new Cutscene(g, [
@@ -135,14 +143,16 @@ async function enterRealm1(fromSave) {
   keeper.setEnabled(true); keeper.setPos(R1.keeper.x, g.world.groundAt(R1.keeper.x, R1.keeper.z), R1.keeper.z); keeper.setYaw(Math.PI * 0.8);
   const kl = new B.PointLight('keeperL', V3(0.5, 1.3, 0.5), G.scene); kl.parent = keeper.pivot; kl.diffuse = new B.Color3(1, 0.8, 0.35); kl.intensity = 1.2; kl.range = 6;
   g.world.particles('keeperMotes', { emitter: keeper.pivot.position.add(V3(0.6, 1.2, 0.4)), box: [0.3, 0.3, 0.3], cap: 60, rate: 12, c1: '#ffd36aff', c2: '#fff0b0ff', minSize: 0.03, maxSize: 0.08, life: [1, 2.5], gravity: V3(0, -0.3, 0), d1: V3(-0.1, -0.1, -0.1), d2: V3(0.1, 0.1, 0.1) });
-  const sp = s.checkpoint && fromSave ? V3(s.checkpoint.x, 0, s.checkpoint.z) : (fromSave && s.pos ? V3(s.pos.x, s.pos.y, s.pos.z) : R1.start);
+  const start = level === 1 ? R1.start : R1.level2Start;
+  const sp = s.checkpoint && fromSave ? V3(s.checkpoint.x, 0, s.checkpoint.z) : (fromSave && s.pos ? V3(s.pos.x, s.pos.y, s.pos.z) : start);
   g.player.teleport(sp, fromSave && s.pos ? s.pos.yaw : 0); g.cam.recenter(g.player.yaw);
   const cat = g.story.cat; cat.place(sp.add(V3(1.2, 0, -1))); cat.mode = 'follow';
   // Shadow Man waits in the arena
-  const smA = g.actors.SHADOW_MAN; smA.setEnabled(true); smA.setPos(R1.arena.x, g.world.groundAt(R1.arena.x, R1.arena.z + 4), R1.arena.z + 4); smA.setYaw(Math.PI); g.story.sm.mode = 'idle'; g.story.smoke.start();
+  const smA = g.actors.SHADOW_MAN; const smPos = level === 1 ? R1.arena.add(V3(0, 0, 4)) : R1.level2Start.add(V3(4, 0, 3));
+  smA.setEnabled(true); smA.setPos(smPos.x, g.world.groundAt(smPos.x, smPos.z), smPos.z); smA.setYaw(Math.PI); g.story.sm.mode = 'idle'; g.story.smoke.start();
   g.companions = [cat, g.story.sm];
   UI.showHud(true); UI.fade(false); g.save();
-  if (!s.realm1.intro) {
+  if (level === 1 && !s.realm1.intro) {
     await UI.card('<small>Realm 1 · Level 1</small><h2>WHISPERING WOODS</h2><p>"Patience starts with your own feet. One step, then the next."</p>', 3200);
     const h = g.world.groundAt(0, 6);
     await new Cutscene(g, [
@@ -151,6 +161,13 @@ async function enterRealm1(fromSave) {
       { cam: { pos: [R1.keeper.x + 3, h + 2, R1.keeper.z - 3], look: [R1.keeper.x, h + 1.6, R1.keeper.z] }, dur: 3.2, line: ['', 'At the edge of the woods, a tall figure in a cloak stands at the threshold. His golden lantern glows. He says nothing.'], dof: 4 },
     ]).run();
     s.realm1.intro = 1; g.save();
+  } else if (level === 2 && !s.realm1.level2Intro) {
+    await UI.card('<small>Whispering Woods · Level 2 / 41</small><h2>THE QUIET GROVE</h2><p>The creatures are frightened. Find the grove beyond the clearing.</p>', 2600);
+    await new Cutscene(g, [
+      { cam: { pos: [R1.level2Start.x + 3, 3, R1.level2Start.z - 2], look: [R1.level2Start.x, 1.4, R1.grove.z], pos2: [R1.level2Start.x + 1.5, 2.4, R1.level2Start.z] }, dur: 2.6, line: ['SHADOW MAN', 'Fear makes people sharp. Notice when it happens to you.'] },
+      { cam: { pos: [R1.level2Start.x - 1.5, 1.8, R1.level2Start.z - 4], look: [R1.grove.x, 1, R1.grove.z] }, line: ['LIL SYNN', 'Then I will listen before I answer.'] },
+    ]).run();
+    s.realm1.level2Intro = true; g.save();
   }
   realm1Objective();
   g.addInteract('keeper', R1.keeper, 'Look at the cloaked figure', () => UI.say('???', '(One golden eye watches you from behind the mask. The lantern holds no light at all. Something inside it moves, like a memory.)'), { verb: 'Look', r: 3 });
@@ -159,11 +176,21 @@ async function enterRealm1(fromSave) {
   UI.applyTouchVisibility();
 }
 function realm1Objective() {
-  const g = game, s = g.s; if (s.realm1.cleared) { UI.objective('Level 1 cleared. 368 more steps. (Phase 2 continues the road.)', 'WHISPERING WOODS'); g.setMarker(null); return; }
-  UI.objective('Follow the broken hearts through the woods. Find Shadow Man in the clearing.', 'WHISPERING WOODS · LEVEL 1'); g.setMarker(R1.arena);
+  const g = game, s = g.s;
+  if (!s.realm1.cleared) {
+    UI.objective('Follow the broken hearts through the woods. Find Shadow Man in the clearing.', 'WHISPERING WOODS · LEVEL 1'); g.setMarker(R1.arena);
+    g.removeInteract('boss');
+    g.addInteract('boss', R1.arena.add(V3(0, 0, 4)), 'Face Shadow Man', () => startBoss(), { verb: 'Face', r: 6 });
+    return;
+  }
   g.removeInteract('boss');
-  g.addInteract('boss', R1.arena.add(V3(0, 0, 4)), 'Face Shadow Man', () => startBoss(), { verb: 'Face', r: 6 });
+  if (!s.realm1.level2Cleared) {
+    UI.objective('Calm the frightened creatures, then restore the grove beyond the clearing.', 'WHISPERING WOODS · LEVEL 2'); g.setMarker(R1.grove);
+    return;
+  }
+  UI.objective('The Quiet Grove is restored. The trail continues in a future build.', 'WHISPERING WOODS · LEVEL 2 COMPLETE'); g.setMarker(null);
 }
+game.realm1Objective = realm1Objective;
 async function startBoss() {
   const g = game, s = g.s; g.removeInteract('boss'); const smA = g.actors.SHADOW_MAN; const A = R1.arena; const y = g.world.groundAt(A.x, A.z);
   g.player.teleport(V3(A.x, y, A.z - 6), 0); smA.setPos(A.x, y, A.z + 4); smA.setYaw(Math.PI);
@@ -184,9 +211,10 @@ async function bossWon() {
     { cam: { pos: [p.x + 1.6, p.y + 1.6, p.z - 1.8], look: [p.x, p.y + 1.2, p.z] }, line: ['SHADOW MAN', 'Not bad. But strength isn\'t the lesson. Kindness is. 368 more steps, LIL SYNN.'], dof: 2.4 },
     { cam: { pos: [p.x - 3, p.y + 2.5, p.z - 4], look: [p.x, p.y + 1, p.z] }, dur: 2, line: ['', 'He dissolves into the dark between the trees.'], tick: (dt, t) => smA.pivot.scaling.setAll(Math.max(0.05, 1 - t / 2)), end: () => { smA.setEnabled(false); smA.pivot.scaling.setAll(1); smA.body.position.y = 0; g.story.smoke.stop(); } },
   ]).run();
-  s.realm1.cleared = 1; s.syn += 5; g.addXP(25); g.save(); UI.updateHud();
+  s.realm1.cleared = true; s.realm1.level = 2; s.syn += 5; g.addXP(25);
+  const start = R1.level2Start; g.player.teleport(V3(start.x, g.world.groundAt(start.x, start.z), start.z), 0); s.checkpoint = null; g.save(); UI.updateHud();
   await UI.card(`<small>Level complete</small><h2>WHISPERING WOODS · 1 / 41</h2><p>Broken hearts collected: ${s.brokenTotal}. "Every heart you pick up is one thing you can make right."</p><small>Phase 2 continues the road</small>`, 4200);
-  realm1Objective();
+  await g.enterRealm1(true);
 }
 
 main().catch(e => { console.error(e); $('#bootMsg').textContent = 'Something went wrong while loading: ' + e.message; });

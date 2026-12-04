@@ -4,8 +4,10 @@
 
 This folder is a standalone browser prototype based on the existing Babylon.js
 Phase 1 implementation. It contains the home prologue, Enchanted Meadow
-training, the Pink Cello and portal sequence, and Whispering Woods Level 1 with
-the first Shadow Man test. It is not the finished 369-level game.
+training, the Pink Cello and portal sequence, and two playable Whispering Woods
+stages: Level 1 with Shadow Man's first test, then Level 2's Quiet Grove. Level
+2 is a prototype extension, not a confirmed canon title. It is not the finished
+369-level game.
 
 The full design authority is [README.md](README.md). Its nine realms, later
 levels, full store catalogue, mounts, Pink Whale hub, endings and other
@@ -54,8 +56,17 @@ for the current scope; Three.js is not used.
   `TransformNode` roots as casters is fixed; the helper now registers their
   descendant meshes. The retest had no JavaScript errors, but this is not
   hardware, controller, or performance certification.
+- Browser QA verified the Level 1 boss completion advances to Level 2 at the
+  forest path start, Level 2 loads its three-enemy encounter and Quiet Grove
+  objective, clearing the encounter enables grove restoration, and completion
+  persists across the save. Legacy saves with a cleared Level 1 migrate to
+  Level 2. Music streaming still logs the documented unavailable-source
+  warnings; no JavaScript runtime errors were observed during these checks.
 - Local save/settings, title screen, HUD, cutscene/dialogue, training,
-  exploration, combat, pickups, checkpoints and the first boss encounter.
+  exploration, combat, pickups, checkpoints, and the first boss encounter.
+- Level 2 forest path, encounter, completion objective, save flag, and grove
+  restoration scene. The second stage is intentionally small and does not
+  complete the rest of the 41-level Whispering Woods realm.
 - Merchant interactions for the prototype's local items, weapon upgrades and
   broken-heart-to-SYN trade.
 - Metadata-only shuffled soundtrack logic and synthesized sound effects.
@@ -103,7 +114,7 @@ animation requirement.
 
 ## Not implemented yet
 
-- Realms 2-9, the remaining 368 levels, the other eight realm bosses, the full
+- Realms 2-9, the remaining 367 levels, the other eight realm bosses, the full
   Pink Whale hub, secret worlds, full memory/side-quest content, and the final
   Dragon/Mirror/reunion/concert sequence.
 - Production character rigs and animation clips for all eight models.
