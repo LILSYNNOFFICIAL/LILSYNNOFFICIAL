@@ -1,5 +1,6 @@
 // Shared world utilities: terrain, colliders, props, particles.
 import { G, Tex, pbr, glowMat, spriteMat, grassMaterial, fbm2, addShadowCaster } from './gfx.js';
+import { Store } from './save.js';
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
 
@@ -41,7 +42,16 @@ export class World {
   addBox(x, z, hw, hd, rot = 0, top = null, walk = false) { const b = { x, z, hw, hd, rot, top, walk }; this.boxes.push(b); return b; }
   cam(m) { m.metadata = Object.assign(m.metadata || {}, { cam: true }); this.camMeshes.push(m); return m; }
   own(m) { m.parent = m.parent || this.root; return m; }
-  update(dt, t) { for (const u of this.updaters) u(dt, t); }
+  update(dt, t) { if (this._blobs && !this._blobMesh) this._buildBlobs(); for (const u of this.updaters) u(dt, t); }
+  // baked contact shadows under static scenery (trees, rocks): one thin-instanced quad, zero runtime shadow-map cost
+  blob(x, z, r) { (this._blobs = this._blobs || []).push([x, this.heightFn(x, z) + 0.04, z, r]); }
+  _buildBlobs() {
+    const s = G.scene; const q = B.MeshBuilder.CreateGround(this.name + '_blobs', { width: 2, height: 2 }, s);
+    const m = new B.StandardMaterial(this.name + '_blobM', s); m.diffuseColor = B.Color3.Black(); m.specularColor = B.Color3.Black(); m.disableLighting = true; m.opacityTexture = Tex.dot(s); m.alpha = 0.42; m.disableDepthWrite = true; m.zOffset = -2;
+    q.material = m; q.isPickable = false; const buf = new Float32Array(this._blobs.length * 16);
+    this._blobs.forEach(([x, y, z, r], i) => B.Matrix.Compose(V3(r, 1, r), B.Quaternion.Identity(), V3(x, y, z)).copyToArray(buf, i * 16));
+    q.thinInstanceSetBuffer('matrix', buf, 16, true); q.freezeWorldMatrix(); this.own(q); this._blobMesh = q;
+  }
   // merge static child meshes by material to cut draw calls (keeps camera-collision flags)
   mergeStatic(node) {
     const groups = new Map();
@@ -93,6 +103,7 @@ export class World {
       mats.push(m); n++; }
     const buf = new Float32Array(mats.length * 16); mats.forEach((m, i) => m.copyToArray(buf, i * 16));
     tuft.thinInstanceSetBuffer('matrix', buf, 16, true); tuft.isPickable = false; tuft.alwaysSelectAsActiveMesh = true;
+    tuft.metadata = { full: mats.length, frac: () => Math.min(1, G.P.grass / Math.max(1, this._grassBuilt || G.P.grass)) }; (G.densityMeshes = G.densityMeshes || []).push(tuft); this._grassBuilt = G.P.grass; tuft.freezeWorldMatrix();
     this.own(tuft); this.grassMesh = tuft;
     this.updaters.push(() => { const m = tuft.material; m.setFloat('time', G.time); if (G.playerPos) m.setVector3('playerPos', G.playerPos); const c = s.activeCamera; if (c) m.setVector3('camPos', c.globalPosition); m.setColor3('fogColor', s.fogColor); m.setFloat('fogDensity', s.fogDensity); });
     return tuft;
@@ -136,7 +147,7 @@ export class World {
   }
   placeTree(tpl, x, z, scale = 1, collR = 0.7) {
     const t = tpl.createInstance('t'); t.position.set(x, this.heightFn(x, z) - 0.2, z); t.scaling.setAll(scale); t.rotation.y = Math.random() * 6.28;
-    t.isPickable = false; this.own(t); addShadowCaster(t); t.freezeWorldMatrix();
+    t.isPickable = false; this.own(t); t.freezeWorldMatrix(); this.blob(x, z, 2.4 * scale);
     this.addCircle(x, z, collR * scale);
     const camC = B.MeshBuilder.CreateCylinder('tc', { height: 8 * scale, diameter: collR * 2 * scale, tessellation: 6 }, G.scene); camC.position.set(x, t.position.y + 4 * scale, z); camC.isVisible = false; camC.isPickable = true; this.own(camC); this.cam(camC);
     return t;
@@ -147,7 +158,7 @@ export class World {
     for (let j = 0; j < p.length; j += 3) { const n = fbm2(p[j] / size * 1.2 + seed, p[j + 1] / size * 1.2 + p[j + 2] / size, 4, 3); const k = 0.7 + n * 0.6; p[j] *= k * (opts.sx || 1); p[j + 1] *= k * (opts.sy || 0.75); p[j + 2] *= k * (opts.sz || 1); }
     r.setVerticesData('position', p); r.createNormals(true);
     r.material = opts.mat || pbr('rockMat', { tex: Tex.stone(s), uv: 2, bump: Tex.normalNoise(s, 'tNrmR', 30), bumpLevel: 1.2, rough: 0.9 });
-    const y = this.heightFn(x, z); r.position.set(x, y + (opts.lift ?? size * 0.25), z); r.rotation.y = Math.random() * 6; r.receiveShadows = true; this.own(r); addShadowCaster(r); this.cam(r);
+    const y = this.heightFn(x, z); r.position.set(x, y + (opts.lift ?? size * 0.25), z); r.rotation.y = Math.random() * 6; r.receiveShadows = true; this.own(r); this.cam(r); this.blob(x, z, size * 1.25 * (opts.sx || 1));
     const topY = opts.top !== undefined ? opts.top : (opts.standable ? r.position.y + size * (opts.sy || 0.75) * 0.9 : null);
     this.addCircle(x, z, size * 0.85 * (opts.sx || 1), topY);
     r.freezeWorldMatrix(); return r;

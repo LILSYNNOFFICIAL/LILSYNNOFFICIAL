@@ -11,6 +11,7 @@ export const DEFAULT_SETTINGS = {
   quality: 'AUTO',          // AUTO LOW MEDIUM HIGH ULTRA
   fpsTarget: 'AUTO',        // AUTO 30 60
   fov: 70,
+  mouseLook: 'drag',       // drag (free cursor: click to move, drag to look) | lock (pointer lock, mouse always looks)
   sensMouse: 1.0, sensPad: 1.0, sensTouch: 1.0,
   invertX: false, invertY: false,
   aimAssist: 0.6,           // 0..1

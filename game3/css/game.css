@@ -516,3 +516,43 @@ body.dev-touch .hud-tc .mtitle{max-width:clamp(60px,calc(100vw - var(--row-w,330
   .row{flex-wrap:wrap}
 }
 body.reduce-motion *,body.reduce-motion *:before,body.reduce-motion *:after{animation:none!important;transition:none!important}
+
+/* ---- v80: centred menus + icon row safe margins ---------------------------------------------------- */
+/* Title: logo, menu and hint centred on the screen (owner: "menu looks great, but center align it") */
+#title{justify-content:center}
+.title-grade{background:radial-gradient(ellipse 70% 80% at 50% 50%,rgba(7,2,15,.72) 0%,rgba(7,2,15,.45) 55%,rgba(7,2,15,.2) 100%),
+  linear-gradient(0deg,rgba(7,2,15,.7),transparent 40%),radial-gradient(ellipse at 50% 25%,rgba(255,79,216,.14),transparent 60%)}
+.title-wrap{align-items:center;text-align:center;padding:0 calc(4vw + var(--sal)) 0 calc(4vw + var(--sar));margin:0 auto}
+.title-brand{display:flex;flex-direction:column;align-items:center}
+.tagline{justify-content:center}
+.logo-pre{padding-left:.62em}
+.hint-line{text-align:center}
+/* menu items: centred label, the accent bar becomes an underline glow, hover lifts instead of sliding right */
+.title-menu .mitem,.pmenu .mitem{justify-content:center;padding:0 18px;text-align:center}
+.title-menu .mitem:before,.pmenu .mitem:before{left:50%;top:auto;bottom:6px;width:0;height:2px;transform:translateX(-50%);transition:width var(--t) var(--ease)}
+.title-menu .mitem:hover:before,.title-menu .mitem.focus:before,.pmenu .mitem:hover:before,.pmenu .mitem.focus:before,
+.title-menu .mitem.primary:before,.pmenu .mitem.primary:before{height:2px;width:38%}
+.title-menu .mitem:after,.pmenu .mitem:after{background:radial-gradient(ellipse at 50% 50%,rgba(255,0,143,.24),rgba(154,77,255,.08) 55%,transparent 80%)}
+.title-menu .mitem:hover,.title-menu .mitem.focus,.pmenu .mitem:hover,.pmenu .mitem.focus{transform:translateY(-1px)}
+.title-menu .mitem:active,.pmenu .mitem:active{transform:scale(.98)}
+/* modal headers: title centred between the icon and the close button (same 42/44 px on both sides) */
+.ph{justify-content:center}
+.ph-t{text-align:center}
+.panel.narrow .pf,.nowplaying{justify-content:center}
+.nowplaying .np{flex:0 1 auto;align-items:center;text-align:center}
+.panel>p,.panel .codemsg{text-align:center}
+/* short landscape phones keep their two-column title, centred as a block */
+@media (max-height:520px) and (orientation:landscape){
+  .title-wrap{justify-content:center;justify-items:center;text-align:center}
+  .title-brand{align-items:center}
+  .hint-line{justify-self:center}
+}
+/* top-right icon row: always inside the safe margin, shrinks its gap and discs instead of overflowing */
+.hud-tr{right:calc(12px + var(--sar,0px));max-width:calc(100vw - 24px - var(--sar,0px) - var(--sal,0px));flex-wrap:nowrap;box-sizing:border-box}
+.hud-tr .tbtn{flex:0 0 auto}
+@media (max-width:1180px) and (min-width:900px){ .hud-tr{gap:0} }
+/* free cursor on desktop: show a grab hand while dragging the camera */
+body.dev-kbm #c{cursor:default}
+body.cam-drag, body.cam-drag #c{cursor:grabbing}
+/* settings: segmented controls stay on one line on desktop; the label column gives way instead */
+@media (min-width:900px){ .sbody .seg{flex-wrap:nowrap;flex:none} .sbody .seg button{white-space:nowrap} .sbody .row .rl{flex:1 1 auto} }

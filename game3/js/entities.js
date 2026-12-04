@@ -1,5 +1,5 @@
 // Pickups, enemies, procedural NPCs and combat FX.
-import { G, Tex, pbr, glowMat, spriteMat, addShadowCaster } from './gfx.js';
+import { G, Tex, pbr, glowMat, spriteMat, addShadowCaster, blobShadow } from './gfx.js';
 import { heartMesh, makeLantern } from './world.js';
 import { Audio } from './audio.js';
 const B = window.BABYLON;
@@ -97,7 +97,7 @@ export function makeHooded(name, robe = '#3b2a4a', opts = {}) {
   const hood = B.MeshBuilder.CreateSphere('hood', { diameter: 0.55, segments: 12 }, s); hood.position.y = 1.62; hood.scaling.set(1, 1.15, 1.05); hood.parent = root; hood.material = cloth;
   const face = B.MeshBuilder.CreateSphere('face', { diameter: 0.36 }, s); face.position.set(0, 1.58, 0.12); face.parent = root; face.material = pbr('void', { color: '#050307', rough: 1 });
   const arm = B.MeshBuilder.CreateCylinder('arm', { height: 0.7, diameter: 0.16 }, s); arm.position.set(0.32, 1.1, 0.12); arm.rotation.x = -0.9; arm.parent = root; arm.material = cloth;
-  addShadowCaster(root); root.getChildMeshes().forEach(m => { m.isPickable = false; m.receiveShadows = true; });
+  addShadowCaster(root, true, true); blobShadow(root, 0.5); root.getChildMeshes().forEach(m => { m.isPickable = false; m.receiveShadows = true; });
   const out = { root, arm };
   if (opts.lantern) { const l = makeLantern(opts.lanternColor || '#ffb347'); l.root.parent = root; l.root.position.set(0.42, 0.95, 0.42); out.lantern = l; }
   if (opts.staff) { const st = B.MeshBuilder.CreateCylinder('staff', { height: 2, diameter: 0.06 }, s); st.position.set(-0.4, 1, 0.2); st.parent = root; st.material = pbr('houseWoodDark'); }
@@ -160,7 +160,7 @@ export class Enemy {
     const mat = pbr('enMat' + kind, { color: d.color, rough: 0.55, sheen: 1, clear: 0.4, unique: true }); mat.emissiveColor = B.Color3.Black(); this.mat = mat;
     const body = B.MeshBuilder.CreateIcoSphere('eb', { radius: d.size / 2, subdivisions: 3 }, s);
     if (d.spikes) { const p = body.getVerticesData('position'); for (let i = 0; i < p.length; i += 3) { const k = (i / 3) % 5 === 0 ? 1.35 : 1; p[i] *= k; p[i + 1] *= k; p[i + 2] *= k; } body.setVerticesData('position', p); body.createNormals(false); }
-    body.position.y = d.fly ? 0 : d.size / 2; body.parent = root; body.material = mat; this.body = body; addShadowCaster(body); body.isPickable = true; body.metadata = { enemy: this };
+    body.position.y = d.fly ? 0 : d.size / 2; body.parent = root; body.material = mat; this.body = body; addShadowCaster(body, true, true); if (!d.fly) blobShadow(root, d.size * 0.55); body.isPickable = true; body.metadata = { enemy: this };
     const em = glowMat('eye' + kind, d.eye, 2.4);
     for (const sx of [-1, 1]) { const e = B.MeshBuilder.CreateSphere('ee', { diameter: d.size * 0.16 }, s); e.position.set(sx * d.size * 0.17, d.size * 0.12, d.size * 0.42); e.parent = body; e.material = em; e.isPickable = false; }
     if (d.fly) { this.wings = [-1, 1].map(sg => { const w = B.MeshBuilder.CreatePlane('ew', { width: 0.5, height: 0.25, sideOrientation: B.Mesh.DOUBLESIDE }, s); w.bakeTransformIntoVertices(B.Matrix.Translation(sg * 0.25, 0, 0)); w.parent = body; w.material = glowMat('wingM', '#29e0ff', 0.9, 0.7); w.rotation.x = Math.PI / 2; return w; }); }

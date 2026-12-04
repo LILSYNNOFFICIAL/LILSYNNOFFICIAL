@@ -67,7 +67,7 @@ export class Game {
     this.updateProjectiles(dt);
     this.pickups.update(dt, this.player, this.world, this);
     this.world.update(dt, G.time); FX.update(dt);
-    this.updateInteract(); this.updateMarker(dt); this.drawMinimap();
+    this.updateInteract(); this.updateMarker(dt); this._updateClickMarker(dt); this.drawMinimap();
     this.story && this.story.update(dt);
     this.bossFight && this.bossFight.update(dt);
     if (this._hudT === undefined || (this._hudT -= dt) < 0) { this._hudT = 0.1; UI.renderHotbar(); }
@@ -103,8 +103,8 @@ export class Game {
     for (let i = 1; i <= 8; i++) if (I.pressed['skill' + i]) { const c = s.hotbar[i - 1]; if (c === 'strike') this.strike(); else if (c) this.useCard(c); }
     if (I.pressed.skillA) { const c = s.hotbar[1]; if (c) this.useCard(c); } if (I.pressed.skillB) { const c = s.hotbar[3]; if (c) this.useCard(c); }
   }
-  _chargeGlow(k) { const a = this.player.a; if (!this._cg) { this._cg = new B.PointLight('chargeL', V3(0, 1.2, 0.4), G.scene); this._cg.parent = a.pivot; this._cg.diffuse = new B.Color3(1, 0.3, 0.8); this._cg.range = 4; }
-    this._cg.setEnabled(k > 0);
+  // the charge light is created once, lights LIL SYNN only and is never toggled on/off (toggling a light recompiles shaders = a hitch)
+  _chargeGlow(k) { const a = this.player.a; if (!this._cg) { this._cg = new B.PointLight('chargeL', V3(0, 1.2, 0.4), G.scene); this._cg.metadata = { global: true }; this._cg.parent = a.pivot; this._cg.diffuse = new B.Color3(1, 0.3, 0.8); this._cg.range = 4; this._cg.includedOnlyMeshes = a.meshes.slice(); }
     this._cg.intensity = k * 3; if (k >= 1 && !this._cgFull) { this._cgFull = true; Audio.sfx('note'); Input.rumble(0.2, 0.3, 80); } if (k === 0) this._cgFull = false; }
 
   // ---------------- combat ----------------
@@ -254,10 +254,70 @@ export class Game {
     const list = this.allTargets().filter(e => B.Vector3.Distance(e.pos, p.pos) < 18).map(e => ({ e, a: B.Vector3.Dot(flat(e.pos.subtract(p.pos)).normalize(), r) })).sort((a, b) => a.a - b.a);
     const i = list.findIndex(x => x.e === cur); const n = list[(i + dir + list.length) % list.length]; if (n && n.e !== cur) { this.setLock(n.e); Audio.sfx('ui'); }
   }
-  tapAt(x, y) { // touch: tap an enemy to lock on
-    const sc = G.engine.getHardwareScalingLevel(); const pick = G.scene.pick(x / sc, y / sc, m => !!(m.metadata && m.metadata.enemy));
+  tapAt(x, y) { // touch: tap an enemy to lock on. scene.pick takes CSS pixels (Babylon applies the hardware scaling itself)
+    const pick = G.scene.pick(x, y, m => !!(m.metadata && m.metadata.enemy));
     if (pick && pick.hit) { this.setLock(pick.pickedMesh.metadata.enemy); Audio.sfx('ui'); }
   }
+  // ---------------- desktop click-to-move ----------------
+  _screenOf(p) { // world -> CSS pixels on the canvas (null when behind the camera)
+    const sc = G.scene, cam = sc.activeCamera, eng = G.engine; const w = eng.getRenderWidth(), h = eng.getRenderHeight(), k = eng.getHardwareScalingLevel();
+    const v = B.Vector3.Project(p, B.Matrix.IdentityReadOnly, sc.getTransformMatrix(), cam.viewport.toGlobal(w, h));
+    if (v.z < 0 || v.z > 1) return null; return { x: v.x * k, y: v.y * k };
+  }
+  _nearestOnScreen(list, x, y, posOf, lift, maxPx) {
+    let best = null, bd = maxPx; for (const it of list) { const p = posOf(it); if (!p) continue; if (B.Vector3.Distance(p, this.player.pos) > 45) continue;
+      for (const up of lift) { const s = this._screenOf(p.add(V3(0, up, 0))); if (!s) continue; const d = Math.hypot(s.x - x, s.y - y); if (d < bd) { bd = d; best = it; } } }
+    return best;
+  }
+  clickAt(x, y, dbl) {
+    if (this.state !== 'play' || this.cut || this.player.frozen || UI.modalOpen() || UI.dialogOpen()) return;
+    const sc = G.scene; const p = this.player;
+    // 1) enemy / practice target -> walk into range and strike
+    let tgt = null; const ep = sc.pick(x, y, m => !!(m.metadata && m.metadata.enemy) && m.isEnabled()); if (ep && ep.hit) tgt = ep.pickedMesh.metadata.enemy;
+    if (!tgt) tgt = this._nearestOnScreen(this.allTargets(), x, y, t => t.pos, [0.4, 1.0], 55);
+    if (tgt) {
+      const w = WEAPONS[this.s.weapon]; const reach = w.kind === 'ranged' ? Math.min(w.range || 8, 8) - 0.5 : 1.7;
+      this.showClickMarker(tgt.pos, true);
+      const hit = () => { if (!tgt.alive && tgt.alive !== undefined) return; const d = tgt.pos.subtract(p.pos); p.a.yawTarget = Math.atan2(d.x, d.z); Input.inject('attack'); };
+      if (B.Vector3.Distance(flat(tgt.pos), flat(p.pos)) <= reach) hit(); else p.setClickGoal({ pos: () => tgt.pos, stop: reach, run: dbl || B.Vector3.Distance(tgt.pos, p.pos) > 10, onArrive: hit });
+      return;
+    }
+    // 2) NPC / interactable -> walk there and use it
+    const its = this.interactables.filter(i => i.enabled());
+    let it = this._nearestOnScreen(its, x, y, i => (typeof i.pos === 'function' ? i.pos() : i.pos), [0.3, 1.1, 1.7], 70);
+    const gp = sc.pick(x, y, m => m.isPickable && m.isVisible && m.isEnabled() && !(m.metadata && m.metadata.enemy));
+    if (!it && gp && gp.hit) { const q = gp.pickedPoint; let bd = 1.6; for (const i of its) { const ip = typeof i.pos === 'function' ? i.pos() : i.pos; const d = B.Vector3.Distance(flat(ip), flat(q)); if (d < bd) { bd = d; it = i; } } }
+    if (it) {
+      const posOf = () => (typeof it.pos === 'function' ? it.pos() : it.pos); const ip = posOf(); this.showClickMarker(ip, true);
+      const use = () => { this.updateInteract(); if (this.near === it && !this.talking) { it.action(); this.emit('interact', it.id); } };
+      if (B.Vector3.Distance(flat(ip), flat(p.pos)) < it.r * 0.8) use(); else p.setClickGoal({ pos: posOf, stop: Math.min(1.4, it.r * 0.6), run: dbl, onArrive: use });
+      return;
+    }
+    // 3) ground -> walk (double-click or a far spot runs)
+    if (gp && gp.hit) {
+      const q = gp.pickedPoint.clone(); const far = B.Vector3.Distance(flat(q), flat(p.pos)) > 14;
+      this.showClickMarker(q, false); p.setClickGoal({ pos: q, stop: 0.25, run: dbl || far }); this.emit('clickMove');
+    }
+  }
+  showClickMarker(pos, target) {
+    if (!this._cm) {
+      const m = B.MeshBuilder.CreateDisc('clickMark', { radius: 0.55, tessellation: 40 }, G.scene); m.rotation.x = Math.PI / 2; m.isPickable = false;
+      m.material = spriteMat('clickMarkM', Tex.ring(G.scene), '#ff6ad5', 2.2); m.material.fogEnabled = false; m.material.zOffset = -2; this._cm = { m, t: 0, on: false };
+      const inner = B.MeshBuilder.CreateDisc('clickDot', { radius: 0.12, tessellation: 20 }, G.scene); inner.parent = m; inner.position.z = -0.002; inner.isPickable = false;
+      inner.material = spriteMat('clickDotM', Tex.dot(G.scene), '#ffd0f4', 2.4); inner.material.zOffset = -2;
+    }
+    const c = this._cm; c.target = target; c.pos = pos; c.t = 0; c.on = true; c.m.setEnabled(true); c.m.material.emissiveColor = B.Color3.FromHexString(target ? '#ffcf5a' : '#ff6ad5').scale(2.2);
+  }
+  _updateClickMarker(dt) {
+    const c = this._cm; if (!c || !c.on) return; c.t += dt;
+    const fading = !this.player.clickGoal; if (fading) c.fade = (c.fade || 0) + dt; else c.fade = 0;
+    const live = this.player.clickGoal && typeof this.player.clickGoal.pos === 'function' ? this.player.clickGoal.pos() : c.pos;
+    const y = this.world.groundAt(live.x, live.z, live.y + 0.5); c.m.position.set(live.x, y + 0.06, live.z);
+    const k = 1 + 0.18 * Math.sin(c.t * 9) - (c.t < 0.18 ? (0.18 - c.t) * 3 : 0); const a = Math.max(0, 1 - c.fade / 0.35);
+    c.m.scaling.setAll(k * (c.target ? 1.25 : 1) * (0.6 + 0.4 * a)); c.m.visibility = a; c.m.getChildMeshes()[0].visibility = a;
+    if (a <= 0) { c.on = false; c.m.setEnabled(false); }
+  }
+  onClickMoveEnd() { /* marker fades on its own once the goal clears */ }
   // ---------------- weapons ----------------
   equipWeapon(k) {
     const s = this.s; if (!s.weapons[k]) return; s.weapon = k; this.attachWeapon(); UI.updateHud(); UI.toast(`${WEAPONS[k].ic} ${WEAPONS[k].name} equipped`); this.emit('equip', k);
@@ -301,8 +361,8 @@ export class Game {
     this.marker.position.set(p.x + Math.sin(yaw) * 1.1, p.y + 0.12, p.z + Math.cos(yaw) * 1.1); this.marker.rotation.y = yaw;
   }
   drawMinimap() {
-    this._mmT = (this._mmT || 0) + 1; if (this._mmT % 4) return;
-    const c = document.getElementById('minimap'); const x = c.getContext('2d'); const W = c.width, R = W / 2, sc = 2.2; const p = this.player.pos; const yaw = this.cam.yaw;
+    const now = performance.now(); if (now - (this._mmT || 0) < 100) return; this._mmT = now; // 10 Hz
+    const c = this._mmC || (this._mmC = document.getElementById('minimap')); const x = this._mmX || (this._mmX = c.getContext('2d')); const W = c.width, R = W / 2, sc = 2.2; const p = this.player.pos; const yaw = this.cam.yaw;
     x.clearRect(0, 0, W, W); x.save(); x.beginPath(); x.arc(R, R, R - 2, 0, 6.283); x.clip(); x.fillStyle = 'rgba(30,14,50,.65)'; x.fillRect(0, 0, W, W);
     const to = (wx, wz) => { const dx = wx - p.x, dz = wz - p.z; const c2 = Math.cos(yaw), s2 = Math.sin(yaw); return [R + (dx * c2 - dz * s2) * sc, R - (dx * s2 + dz * c2) * sc]; };
     const dot = (wx, wz, col, r = 3) => { const [a, b] = to(wx, wz); if ((a - R) ** 2 + (b - R) ** 2 > R * R) return; x.fillStyle = col; x.beginPath(); x.arc(a, b, r, 0, 6.283); x.fill(); };

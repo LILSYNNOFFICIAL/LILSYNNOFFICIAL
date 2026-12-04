@@ -53,7 +53,7 @@ export async function buildMeadow(opts = {}) {
     return c;
   }, 90);
   setSky({ zenith: [0.25, 0.42, 0.85], horizon: [1.0, 0.8, 0.74], ground: [0.4, 0.38, 0.32], sunCol: [1.0, 0.86, 0.66], stars: 0.0, cloudCol: [1.0, 0.94, 0.97], clouds: 0.95, bright: 1.0 });
-  s.fogColor = new B.Color3(0.86, 0.78, 0.86); s.fogDensity = 0.0042;
+  s.fogColor = new B.Color3(0.86, 0.78, 0.86); s.fogDensity = 0.0042; G.worldFog = 0.0042; s.fogDensity = Math.max(0.0042, 1.6 / G.P.far);
   G.sun.direction = V3(-0.45, -0.62, 0.62).normalize(); G.sun.intensity = 2.6; G.sun.diffuse = new B.Color3(1, 0.87, 0.72);
   G.hemi.diffuse = new B.Color3(1, 0.93, 0.97); G.hemi.groundColor = new B.Color3(0.3, 0.36, 0.2); G.hemi.intensity = 0.6;
   grade({ exposure: 1.05, contrast: 1.1, sat: 10, hHue: 35, sHue: 285 });
@@ -357,8 +357,8 @@ function buildPortal(w) {
 function lampPost(w, p) {
   const s = G.scene; const y = meadowHeight(p.x, p.z); const n = new B.TransformNode('lamp', s); n.parent = w.root; n.position.set(p.x, y, p.z);
   const post = B.MeshBuilder.CreateCylinder('lp', { height: 2.6, diameterTop: 0.08, diameterBottom: 0.16 }, s); post.position.y = 1.3; post.parent = n; post.material = pbr('iron', { color: '#2b2433', metal: 0.8, rough: 0.4 });
-  const l = makeLantern('#7ad7ff'); l.root.parent = n; l.root.position.y = 2.7; l.light.intensity = 0; l.light.setEnabled(false); w.addCircle(p.x, p.z, 0.2);
-  return { node: n, lantern: l, lit: false, light() { this.lit = true; l.light.setEnabled(true); l.light.intensity = 1.6; l.root.getChildMeshes()[1].material = glowMat('cpOn', '#7ad7ff', 2.5); } };
+  const l = makeLantern('#7ad7ff'); l.root.parent = n; l.root.position.y = 2.7; l.light.intensity = 0; w.addCircle(p.x, p.z, 0.2);
+  return { node: n, lantern: l, lit: false, light() { this.lit = true; l.light.intensity = 1.6; l.root.getChildMeshes()[1].material = glowMat('cpOn', '#7ad7ff', 2.5); } };
 }
 function heartShrine(w, p) {
   const s = G.scene; const y = meadowHeight(p.x, p.z); const n = new B.TransformNode('shrine', s); n.parent = w.root; n.position.set(p.x, y, p.z);

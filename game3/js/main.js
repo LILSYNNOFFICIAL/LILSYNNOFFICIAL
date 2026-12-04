@@ -1,5 +1,5 @@
 // ROAD TO HER · Phase 1 bootstrap: engine, loading, title screen, area flow.
-import { G, createEngine, setupScene, setupShadows, setupPost, createSky, createEnvProbe, applyQuality, isMobile, glowMat, pbr, scopeAllLights, autoScopeNewLights } from './gfx.js';
+import { G, createEngine, setupScene, setupShadows, setupPost, createSky, createEnvProbe, applyQuality, isMobile, glowMat, pbr, scopeAllLights, autoScopeNewLights, autoBenchmark, resolvePreset, PRESETS } from './gfx.js';
 import { Input } from './input.js';
 import { Store, newGameState } from './save.js';
 import { Audio } from './audio.js';
@@ -25,6 +25,7 @@ async function main() {
   const engine = createEngine(canvas); const scene = setupScene(engine);
   Input.init(canvas); UI.init(game);
   boot(0.05, 'Painting the sky…');
+  G.preset = resolvePreset(); G.P = PRESETS[G.preset];
   createSky(scene); setupShadows(scene);
   const camRig = new CameraRig(scene, canvas); camRig.game = game; game.cam = camRig;
   setupPost(scene, camRig.cam); createEnvProbe(scene);
@@ -39,12 +40,17 @@ async function main() {
   const wh = actors.WHALE; wh.pivot.scaling.setAll(2.2); wh.setPos(-60, 120, 220); wh.setYaw(Math.PI / 2);
   const cloudM = new B.StandardMaterial('whaleCloud', scene); cloudM.disableLighting = true; cloudM.emissiveColor = new B.Color3(1, 0.86, 0.94); cloudM.alpha = 0.35; cloudM.fogEnabled = false;
   wh.meshes.forEach(m => { m.material = cloudM; }); game.whaleCloud = wh;
-  actors.DRAGON.setEnabled(false);
-  game.player = new Player(actors.LIL_SYNN, game); game.attachWeapon();
+  actors.DRAGON.setEnabled(false); wh.setEnabled(G.P.whale);
+  G.onPreset = () => { if (game.whaleCloud) game.whaleCloud.setEnabled(G.P.whale && game.s?.area !== 'realm1'); };
+  game.player = new Player(actors.LIL_SYNN, game); game.attachWeapon(); game._chargeGlow(0);
   game.story = new Story(game, actors);
   G.actorMeshes = ['LIL_SYNN', 'GIRL', 'CAT', 'SHADOW_MAN'].flatMap(n => actors[n].meshes);
   scopeAllLights(); autoScopeNewLights(scene);
+  // compile every shader behind the loading screen (no hitches the first time something comes into view)
+  boot(0.95, 'Warming up the shaders…');
+  try { await Promise.race([scene.whenReadyAsync(), new Promise(r => setTimeout(r, 20000))]); } catch (e) { console.warn('warm-up', e); }
   boot(1, 'Ready.');
+  window.RTH_G = G;
   // render loop
   let last = performance.now();
   engine.runRenderLoop(() => {
@@ -52,12 +58,25 @@ async function main() {
     Input.update(dt); game.update(dt);
     if (game.state === 'title') { G.time += 0; titleCam(dt); }
     if (game.whaleCloud) { const w = game.whaleCloud.pivot; w.position.x += dt * 1.2; if (w.position.x > 160) w.position.x = -160; }
-    scene.render();
+    cullActorAnimations(dt);
+    // a bad frame must never kill the loop (one error message per distinct failure)
+    try { scene.render(); } catch (e) { const k = String(e && e.message); if (!renderErrs.has(k)) { renderErrs.add(k); console.error('[rth] render error', e); } }
   });
+  if (Store.settings.quality === 'AUTO' && !Store.settings.autoPreset) autoBenchmark((p, ms) => console.info(`[rth] auto quality: ${p} (${ms.toFixed(1)} ms/frame at MEDIUM)`));
   window.addEventListener('resize', () => engine.resize());
   Input.on('tapAt', p => { if (game.state === 'play') game.tapAt(p.x, p.y); });
-  game.onSettings = (k) => { if (k === 'quality' || k === 'fpsTarget') applyQuality(scene); if (k === 'fov') camRig.cam.fov = Store.settings.fov * Math.PI / 180; };
+  Input.on('worldClick', p => { if (game.state === 'play' && !game.paused) { const r = canvas.getBoundingClientRect(); game.clickAt(p.x - r.left, p.y - r.top, p.dbl); } });
+  game.onSettings = (k) => { if (k === 'quality' || k === 'fpsTarget') applyQuality(scene); if (k === 'fov') camRig.cam.fov = Store.settings.fov * Math.PI / 180; if (k === 'mouseLook' && Store.settings.mouseLook !== 'lock') Input.releaseLock(); };
   showTitle();
+}
+
+// Off-screen characters: pause their animation groups (no bone evaluation for actors nobody can see), 4x per second.
+const renderErrs = new Set(); let cullT = 0;
+function cullActorAnimations(dt) {
+  if ((cullT -= dt) > 0 || !game.actors) return; cullT = 0.25; const sc = G.scene; const planes = sc.frustumPlanes; if (!planes) return;
+  for (const k in game.actors) { const a = game.actors[k]; if (!a || !a.groups || !a.meshes.length) continue;
+    const on = a.pivot.isEnabled() && a.meshes.some(m => m.isEnabled() && m.isInFrustum(planes));
+    if (on === a._animOn) continue; a._animOn = on; for (const g of Object.values(a.groups)) { if (on) g.play(true); else g.pause(); } }
 }
 
 // ---------------- title screen ----------------
@@ -66,7 +85,7 @@ function titleCam(dt) { titleT += dt * 0.05; const c = game.cam; c.override = { 
 function showTitle() {
   game.state = 'title'; Input.uiOpen = true; UI.showScreen('boot', false); UI.showScreen('title', true); UI.showHud(false);
   const saved = Store.loadGame(); const cont = $('#btnContinue'); cont.disabled = !saved; cont.textContent = saved ? 'Continue' : 'Continue (no save yet)';
-  const hint = () => { $('#titleHint').innerHTML = Input.device === 'kbm' ? `${Input.glyph('move')} move · Mouse look · ${Input.glyph('attack')} strike · ${Input.glyph('interact')} interact · Ctrl opens codes` : Input.device === 'touch' ? 'Left thumb moves · right side looks · buttons on the right' : `${Input.glyph('move')} move · ${Input.glyph('look')} look · ${Input.glyph('attack')} strike · ${Input.glyph('jump')} jump`; };
+  const hint = () => { $('#titleHint').innerHTML = Input.device === 'kbm' ? (Input.freeCursor() ? 'WASD or click to move · Drag to look · Click an enemy or J to strike' : `${Input.glyph('move')} move · Mouse look · ${Input.glyph('attack')} strike`) + ` · ${Input.glyph('interact')} interact · Ctrl opens codes` : Input.device === 'touch' ? 'Left thumb moves · right side looks · buttons on the right' : `${Input.glyph('move')} move · ${Input.glyph('look')} look · ${Input.glyph('attack')} strike · ${Input.glyph('jump')} jump`; };
   hint(); Input.on('device', () => { if (game.state === 'title') hint(); });
   $('#titleMenu').onclick = e => { const b = e.target.closest('button'); if (!b) return; Audio.unlock(); Audio.sfx('uiOk'); const a = b.dataset.act;
     if (a === 'continue') startGame(false); if (a === 'new') confirmNew(); if (a === 'settings') UI.openSettings(() => UI.closeModal());

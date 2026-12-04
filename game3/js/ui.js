@@ -283,7 +283,8 @@ export const UI = {
   // ---------- settings ----------
   openSettings(back, tab = 'graphics') {
     const S = Store.settings; const t = tab;
-    const LBL = { AUTO: 'Auto', LOW: 'Low', MEDIUM: 'Medium', HIGH: 'High', ULTRA: 'Ultra', off: 'Off', gentle: 'Gentle', strong: 'Strong', hold: 'Hold', toggle: 'Toggle', 30: '30', 60: '60' };
+    const LBL = { AUTO: 'Auto', LOW: 'Low', MEDIUM: 'Medium', HIGH: 'High', ULTRA: 'Ultra', off: 'Off', gentle: 'Gentle', strong: 'Strong', hold: 'Hold', toggle: 'Toggle', 30: '30', 60: '60', drag: 'Free cursor', lock: 'Pointer lock' };
+    if (S.autoPreset) LBL.AUTO = 'Auto · ' + LBL[S.autoPreset];
     const seg = (k, opts) => `<div class="seg" role="radiogroup">${opts.map(o => `<button class="${String(S[k]) === String(o) ? 'on' : ''}" data-seg="${k}" data-v="${o}">${LBL[o] || o}</button>`).join('')}</div>`;
     const fmt = (k, v) => ['master', 'music', 'sfx', 'aimAssist', 'touchInertia'].includes(k) ? Math.round(v * 100) + '%' : k === 'fov' ? v + '°' : (+v).toFixed(2).replace(/0$/, '') + '×';
     const rng = (k, a, b, st) => `<div class="slider" style="--p:${((S[k] - a) / (b - a) * 100).toFixed(1)}%"><input type="range" data-k="${k}" min="${a}" max="${b}" step="${st}" value="${S[k]}"><output>${fmt(k, S[k])}</output></div>`;
@@ -291,9 +292,9 @@ export const UI = {
     const row = (l, c, d) => `<div class="row"><span class="rl">${l}${d ? `<small>${d}</small>` : ''}</span>${c}</div>`;
     const grp = h => `<h3>${h}</h3>`;
     let body = '';
-    if (t === 'graphics') body = grp('Picture') + row('Graphics quality', seg('quality', ['AUTO', 'LOW', 'MEDIUM', 'HIGH', 'ULTRA']), 'Changes apply fully after a reload') + row('Frame-rate target', seg('fpsTarget', ['AUTO', '30', '60'])) + row('Field of view', rng('fov', 60, 90, 1)) + row('Brightness', rng('brightness', 0.7, 1.4, 0.05))
+    if (t === 'graphics') body = grp('Picture') + row('Graphics quality', seg('quality', ['AUTO', 'LOW', 'MEDIUM', 'HIGH', 'ULTRA']), 'Applies instantly and is saved. Auto benchmarks your device once and picks for you.') + row('Frame-rate target', seg('fpsTarget', ['AUTO', '30', '60'])) + row('Field of view', rng('fov', 60, 90, 1)) + row('Brightness', rng('brightness', 0.7, 1.4, 0.05))
       + grp('Comfort') + row('Camera shake', chk('shake')) + row('Reduce motion', chk('reduceMotion'), 'Turns menu and HUD animations off');
-    if (t === 'camera') body = grp('Sensitivity') + row('Mouse', rng('sensMouse', 0.2, 3, 0.05)) + row('Controller', rng('sensPad', 0.2, 3, 0.05)) + row('Touch swipe', rng('sensTouch', 0.2, 3, 0.05)) + row('Touch look momentum', rng('touchInertia', 0, 0.95, 0.05))
+    if (t === 'camera') body = grp('Mouse') + row('Mouse mode', seg('mouseLook', ['drag', 'lock']), 'Free cursor: click to move, drag to look. Pointer lock: the mouse always turns the camera (Esc frees it).') + grp('Sensitivity') + row('Mouse', rng('sensMouse', 0.2, 3, 0.05)) + row('Controller', rng('sensPad', 0.2, 3, 0.05)) + row('Touch swipe', rng('sensTouch', 0.2, 3, 0.05)) + row('Touch look momentum', rng('touchInertia', 0, 0.95, 0.05))
       + grp('Behaviour') + row('Invert X', chk('invertX')) + row('Invert Y', chk('invertY')) + row('Auto-follow camera', seg('autoTurn', ['off', 'gentle', 'strong']), 'Swings gently behind you while you move') + row('Aim assist', rng('aimAssist', 0, 1, 0.05));
     if (t === 'controls') {
       body = grp('Feel') + row('Sprint (keyboard)', seg('sprintMode', ['hold', 'toggle'])) + row('Stick dead zone', rng('padDeadzone', 0.05, 0.35, 0.01)) + row('Stick response curve', rng('padCurve', 1, 3, 0.1)) + row('Vibration', chk('vibration'), 'Phones buzz only on hits and dodges');

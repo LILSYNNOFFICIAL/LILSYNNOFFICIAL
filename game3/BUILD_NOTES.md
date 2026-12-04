@@ -51,17 +51,20 @@ The game detects the device in use (last input wins) and switches every prompt a
 ### Keyboard + mouse
 | Action | Input |
 |---|---|
-| Move | W A S D / arrow keys |
-| Look | Mouse (click the game to lock the pointer) |
+| Move | **W A S D** / arrow keys, or **left-click the ground** (walks there; double-click or a far spot runs; a pulsing ring marks the goal; any WASD key cancels it) |
+| Talk / use by mouse | **Left-click an NPC or object**: walks there and interacts |
+| Attack by mouse | **Left-click an enemy or practice target**: moves into range and strikes |
+| Look | **Left-drag** or **right-drag** on the world (orbit). A press that moves < 6 px and releases within 300 ms is a click; anything more is a camera drag and never issues a move |
 | Zoom | Mouse wheel |
+| Mouse mode | Settings → Camera → Mouse mode: **Free cursor** (default; cursor stays free for the pause button, icon row and hotbar) or **Pointer lock** (old behaviour: mouse always looks, LMB attacks, RMB locks on, Esc frees the cursor) |
 | Sprint | Hold **Shift** (Settings can make it a toggle) |
 | Walk toggle | Left **Alt** |
 | Auto-run | **U** |
 | Jump / double jump | **Space** |
 | Dodge / dash | **Ctrl**, **X** or **mouse button 4** |
 | Crouch | **C** |
-| Attack | **LMB** (or J): tap = combo, hold = charged attack |
-| Lock-on | **RMB** or **Tab**; flick the mouse left/right while locked to switch target |
+| Attack | **J** (hold = charged attack), clicking an enemy, or **LMB** in pointer-lock mode |
+| Lock-on | **Right-click** (no drag) or **Tab**; in pointer-lock mode flick the mouse left/right while locked to switch target |
 | Quick skills | **Q** (skill A = hotbar slot 2), **F** (skill B = hotbar slot 4) |
 | Interact / talk | **E** |
 | Hotbar | **1 – 8** |
@@ -75,6 +78,8 @@ The game detects the device in use (last input wins) and switches every prompt a
 | Next song | **N** |
 | Pause | **Esc** (or P) |
 | Secret codes (title screen) | **Ctrl** or the ✦ Codes button |
+
+Clicks on HUD elements (pause, top-right icons, hotbar, menus) never reach the world: only presses that start on the 3D canvas count. Touch and gamepad are unchanged (touch: joystick + drag on empty screen to look; no tap-to-move).
 
 ### Xbox controller
 | Action | Button |

@@ -32,7 +32,7 @@ export async function buildRealm1(game) {
     return c; }, 70);
   w.originX = 0; w.spawnPoint = R1.start.clone();
   setSky({ zenith: [0.06, 0.22, 0.2], horizon: [0.45, 0.72, 0.55], ground: [0.1, 0.16, 0.12], sunCol: [0.9, 1.0, 0.75], stars: 0.15, cloudCol: [0.6, 0.8, 0.7], clouds: 0.5, bright: 0.85 });
-  s.fogColor = new B.Color3(0.24, 0.42, 0.38); s.fogDensity = 0.0095;
+  s.fogColor = new B.Color3(0.24, 0.42, 0.38); s.fogDensity = 0.0095; G.worldFog = 0.0095;
   G.sun.direction = V3(0.3, -0.8, 0.5).normalize(); G.sun.intensity = 2.4; G.sun.diffuse = new B.Color3(0.92, 1, 0.78);
   G.hemi.diffuse = new B.Color3(0.6, 0.9, 0.75); G.hemi.groundColor = new B.Color3(0.1, 0.18, 0.12); G.hemi.intensity = 0.5;
   grade({ exposure: 1.0, contrast: 1.18, sat: 30, hHue: 120, sHue: 200 }); refreshEnv();
@@ -56,7 +56,7 @@ export async function buildRealm1(game) {
   // rest stop: checkpoint + shrine (+ merchant placed by game)
   const lamp = new B.TransformNode('r1lamp', s); lamp.parent = w.root; lamp.position.set(R1.checkpoint.x, r1Height(R1.checkpoint.x, R1.checkpoint.z), R1.checkpoint.z);
   const post = B.MeshBuilder.CreateCylinder('lp', { height: 2.6, diameterTop: 0.08, diameterBottom: 0.16 }, s); post.position.y = 1.3; post.parent = lamp; post.material = pbr('iron', { color: '#2b2433', metal: 0.8, rough: 0.4 });
-  const lan = makeLantern('#7ad7ff'); lan.root.parent = lamp; lan.root.position.y = 2.7; lan.light.intensity = 0; lan.light.setEnabled(false); w.lamp = { lan, lit: false }; w.addCircle(R1.checkpoint.x, R1.checkpoint.z, 0.2);
+  const lan = makeLantern('#7ad7ff'); lan.root.parent = lamp; lan.root.position.y = 2.7; lan.light.intensity = 0; w.lamp = { lan, lit: false }; w.addCircle(R1.checkpoint.x, R1.checkpoint.z, 0.2);
   const sh = new B.TransformNode('r1shrine', s); sh.parent = w.root; sh.position.set(R1.shrine.x, r1Height(R1.shrine.x, R1.shrine.z), R1.shrine.z);
   const base = B.MeshBuilder.CreateCylinder('sb', { height: 0.9, diameterTop: 0.7, diameterBottom: 1.0, tessellation: 8 }, s); base.position.y = 0.45; base.parent = sh; base.material = pbr('mossRock');
   const hs = B.MeshBuilder.CreateSphere('sh', { diameter: 0.4 }, s); hs.position.y = 1.25; hs.parent = sh; hs.material = glowMat('shrineGlow', '#ff4fa3', 1.8); w.addCircle(R1.shrine.x, R1.shrine.z, 0.5); w.shrine = { used: false };

@@ -62,6 +62,7 @@ export const Input = {
   _padPrev: [], _padIdx: -1, _r3T: 0, _wheel: { open: false, sel: -1 },
   _touch: { joyId: null, jx: 0, jy: 0, ox: 0, oy: 0, lookIds: new Map(), acc: { x: 0, y: 0 }, out: { x: 0, y: 0 }, fling: { x: 0, y: 0 }, pinch: null, buttons: new Map(), sprint: false, latch: false, lastTap: { t: 0, x: 0, y: 0 } },
   _virt: {},               // touch button held states
+  _inject: {}, _press: null, _lastClick: null,
   _rebind: null,
 
   on(ev, fn) { (this.listeners[ev] = this.listeners[ev] || []).push(fn); },
@@ -74,14 +75,24 @@ export const Input = {
     window.addEventListener('keydown', e => this._key(e, true), { passive: false });
     window.addEventListener('keyup', e => this._key(e, false));
     window.addEventListener('blur', () => { this.down.clear(); this._virt = {}; });
-    canvas.addEventListener('mousedown', e => this._mouseBtn(e, true));
-    window.addEventListener('mouseup', e => this._mouseBtn(e, false));
+    // Desktop mouse. Default ('drag'): the cursor stays free. A left press that moves < 6 px and lets go within 300 ms is a
+    // CLICK (click-to-move / interact / attack, emitted as 'worldClick'); anything longer or further is a camera DRAG.
+    // Right-drag also orbits; a right click (no drag) toggles lock-on. Settings → Camera can switch to pointer lock.
+    // Only presses that start on the canvas count, so clicks on HUD elements never reach the world.
+    // Pointer events, not mouse events: Babylon calls preventDefault() on pointerdown (scene.preventDefaultOnPointerDown),
+    // which suppresses the legacy mousedown/mouseup, so canvas mouse buttons never arrived before this change.
+    canvas.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') this._mouseBtn(e, true); });
+    window.addEventListener('pointerup', e => { if (e.pointerType === 'mouse') this._mouseBtn(e, false); });
     canvas.addEventListener('contextmenu', e => e.preventDefault());
-    window.addEventListener('mousemove', e => {
+    window.addEventListener('pointermove', e => {
+      if (e.pointerType !== 'mouse') return;
       if (this.device === 'touch' && e.movementX === 0 && e.movementY === 0) return;
-      if (this.pointerLocked || this.down.has('Mouse0') || this.down.has('Mouse2')) {
-        this._mouse.dx += e.movementX; this._mouse.dy += e.movementY;
-      }
+      const pr = this._press;
+      if (this.pointerLocked) { this._mouse.dx += e.movementX; this._mouse.dy += e.movementY; }
+      else if (pr) {
+        if (!pr.drag && (Math.hypot(e.clientX - pr.x, e.clientY - pr.y) >= 6)) { pr.drag = true; document.body.classList.add('cam-drag'); }
+        if (pr.drag) { this._mouse.dx += e.movementX; this._mouse.dy += e.movementY; }
+      } else if (this.down.has('Mouse0') || this.down.has('Mouse2')) { this._mouse.dx += e.movementX; this._mouse.dy += e.movementY; }
       if (Math.abs(e.movementX) + Math.abs(e.movementY) > 2 && this.device !== 'kbm' && !this._fromTouch) this.setDevice('kbm');
     });
     canvas.addEventListener('wheel', e => { this.zoom += Math.sign(e.deltaY); e.preventDefault(); }, { passive: false });
@@ -105,7 +116,7 @@ export const Input = {
   },
   _isPS(gp) { const id = gp.id || ''; if (/xbox|045e|xinput/i.test(id)) return false; return /054c|dualsense|dualshock|playstation|ps4|ps5|^wireless controller/i.test(id); },
 
-  requestLock() { if (this.device === 'kbm' && !this.uiOpen && this.canvas.requestPointerLock) { try { const p = this.canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) {} } },
+  requestLock() { if (Store.settings.mouseLook === 'lock' && this.device === 'kbm' && !this.uiOpen && this.canvas.requestPointerLock) { try { const p = this.canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) {} } },
   releaseLock() { if (document.pointerLockElement) document.exitPointerLock(); },
 
   _key(e, isDown) {
@@ -123,9 +134,26 @@ export const Input = {
   _mouseBtn(e, isDown) {
     const code = 'Mouse' + e.button;
     if (this._rebind && isDown && this._rebind.kind === 'key') { const r = this._rebind; this._rebind = null; this.keys[r.action] = [code]; this.saveBinds(); r.cb && r.cb(); return; }
-    if (isDown) { this._fromTouch = false; this.setDevice('kbm'); if (!this.pointerLocked && !this.uiOpen && e.button === 0) this.requestLock(); }
+    const lockMode = Store.settings.mouseLook === 'lock';
+    if (isDown) { this._fromTouch = false; this.setDevice('kbm'); if (lockMode && !this.pointerLocked && !this.uiOpen && e.button === 0) this.requestLock(); }
+    // free-cursor mode: LMB / RMB on the world are click-or-drag, never raw 'attack' / 'lock' holds
+    if (!lockMode && !this.pointerLocked && (e.button === 0 || e.button === 2)) {
+      if (isDown) { this._press = { btn: e.button, x: e.clientX, y: e.clientY, t: e.timeStamp || performance.now(), drag: false }; return; }
+      const pr = this._press; if (!pr || pr.btn !== e.button) return;
+      this._press = null; document.body.classList.remove('cam-drag');
+      // event timestamps, not handler time: a slow frame between press and release must not turn a click into a hold
+      const now = e.timeStamp || performance.now();
+      if (!pr.drag && now - pr.t <= 300 && !this.uiOpen) {
+        if (e.button === 0) { const lc = this._lastClick; const dbl = !!(lc && now - lc.t < 380 && Math.hypot(lc.x - pr.x, lc.y - pr.y) < 24);
+          this._lastClick = { t: now, x: pr.x, y: pr.y }; this.emit('worldClick', { x: pr.x, y: pr.y, dbl }); }
+        else this._inject.lock = true;
+      }
+      return;
+    }
     if (isDown) this.down.add(code); else this.down.delete(code);
   },
+  inject(action) { this._inject[action] = true; },
+  freeCursor() { return this.device === 'kbm' && Store.settings.mouseLook !== 'lock'; },
 
   _kbHeld(action) { const k = this.keys[action]; return !!(k && k.some(c => this.down.has(c))); },
 
@@ -151,7 +179,6 @@ export const Input = {
     if (this._flick.t > 0.15) { this._flick.t = 0; this._flick.acc = 0; }
     if (Math.abs(this._flick.acc) > 140 && this.lockActive) { this.pressed[this._flick.acc > 0 ? 'lockNext' : 'lockPrev'] = true; this._flick.acc = 0; this._flickSwitched = 0.25; }
     m.dx = 0; m.dy = 0;
-    if (this.down.has('Mouse0') && !this.pointerLocked && this.device === 'kbm') { /* drag look handled above */ }
 
     // gamepad
     const pr = this._pollPad(dt, S);
@@ -176,6 +203,7 @@ export const Input = {
     // edges
     for (const a in this.held) if (!prevHeld[a]) this.pressed[a] = true;
     for (const a in prevHeld) if (!this.held[a]) this.released[a] = true;
+    for (const a in this._inject) { this.pressed[a] = true; delete this._inject[a]; }
     // toggles
     if (this.pressed.autorun) { this.autorun = !this.autorun; this.emit('toast', this.autorun ? 'Auto-run on' : 'Auto-run off'); this.emit('autorun', this.autorun); }
     if (this.pressed.walk) this.walkToggle = !this.walkToggle;
@@ -421,7 +449,8 @@ export const Input = {
     }
     if (d === 'kbm') {
       if (action === 'move') return `<span class="glyph">W</span><span class="glyph">A</span><span class="glyph">S</span><span class="glyph">D</span>`;
-      if (action === 'look') return `<span class="glyph">Mouse</span>`;
+      if (action === 'look') return this.freeCursor() ? `<span class="glyph">Drag</span>` : `<span class="glyph">Mouse</span>`;
+      if (action === 'attack' && this.freeCursor()) return `<span class="glyph">Click enemy</span><span class="glyph">J</span>`;
       const k = (this.keys[action] || [])[0]; return `<span class="glyph">${keyName(k)}</span>`;
     }
     const ps = d === 'ps'; const names = ps ? PS : XB; const cls = ps ? PS_CLS : XB_CLS;
