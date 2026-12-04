@@ -55,7 +55,7 @@ async function main() {
   let last = performance.now();
   engine.runRenderLoop(() => {
     const now = performance.now(); let dt = Math.min(0.05, (now - last) / 1000); last = now;
-    Input.update(dt); game.update(dt);
+    const tl = perf.on ? performance.now() : 0; Input.update(dt); game.update(dt); if (perf.on) perf.logic += performance.now() - tl;
     if (game.state === 'title') { G.time += 0; titleCam(dt); }
     if (game.whaleCloud) { const w = game.whaleCloud.pivot; w.position.x += dt * 1.2; if (w.position.x > 160) w.position.x = -160; }
     cullActorAnimations(dt);
@@ -75,18 +75,23 @@ async function main() {
 // ---------------- performance readout (F3 / Settings → Graphics) ----------------
 // fps + frame ms (smoothed), GPU ms when the browser exposes timer queries, draw calls (all passes), triangles on screen
 // (instances and thin instances counted), active meshes, texture memory, preset + render scale, GPU renderer string.
-const perf = { on: false, el: null, si: null, ei: null, t: 0, n: 0, acc: 0, last: 0 };
+const perf = { on: false, el: null, si: null, ei: null, t: 0, n: 0, acc: 0, last: 0, logic: 0, anim: 0, rend: 0 };
 function perfInit(scene) {
   perf.scene = scene; perfShow(!!Store.settings.showFps);
-  window.addEventListener('keydown', e => { if (e.code === 'F3') { e.preventDefault(); Store.settings.showFps = !perf.on; Store.saveSettings(); perfShow(Store.settings.showFps); } });
+  window.addEventListener('keydown', e => { if (e.code === 'F3') { e.preventDefault(); Store.settings.showFps = !perf.on; Store.saveSettings(); perfShow(Store.settings.showFps); }
+    // F4 (overlay open): render-scale test 100% -> 75% -> 50% -> auto. If fps rises a lot at 50%, the GPU is fill-rate bound
+    // (pixels); if it barely moves, the cost is CPU / draw calls. Diagnosis only, not saved.
+    if (e.code === 'F4' && perf.on) { e.preventDefault(); const seq = [1, 0.75, 0.5, null]; const i = (seq.indexOf(G.testScale === undefined ? null : G.testScale) + 1) % seq.length; G.testScale = seq[i];
+      if (G.testScale == null) { G.lockScale = false; G.renderScale = 1; } else { G.lockScale = true; G.renderScale = G.testScale; }
+      G.engine.setHardwareScalingLevel(1 / (G.P.scale * Math.min(window.devicePixelRatio || 1, G.P.dpr)) / G.renderScale); } });
 }
 function perfShow(v) {
   perf.on = v;
   if (!perf.el) { perf.el = document.createElement('div'); perf.el.id = 'perfHud'; document.body.appendChild(perf.el); }
   perf.el.style.display = v ? 'block' : 'none';
-  if (v && !perf.si) { perf.si = new B.SceneInstrumentation(perf.scene); try { perf.ei = new B.EngineInstrumentation(perf.scene.getEngine()); perf.ei.captureGPUFrameTime = true; } catch (e) { perf.ei = null; } }
+  if (v && !perf.si) { perf.si = new B.SceneInstrumentation(perf.scene); perf.si.captureAnimationsTime = true; perf.si.captureRenderTime = true; try { perf.ei = new B.EngineInstrumentation(perf.scene.getEngine()); perf.ei.captureGPUFrameTime = true; } catch (e) { perf.ei = null; } }
   if (!v && perf.si) { perf.si.dispose(); perf.si = null; if (perf.ei) { perf.ei.dispose(); perf.ei = null; } }
-  perf.last = performance.now(); perf.n = 0; perf.acc = 0; perf.dc = 0;
+  perf.last = performance.now(); perf.n = 0; perf.acc = 0; perf.dc = 0; perf.logic = 0; perf.anim = 0; perf.rend = 0;
 }
 export function perfStats(scene = perf.scene) {
   const act = scene.getActiveMeshes(); let tris = 0;
@@ -95,11 +100,11 @@ export function perfStats(scene = perf.scene) {
   return { tris: Math.round(tris), meshes: act.length, texMB: tex / 1048576 };
 }
 function perfTick(now) {
-  const dt = now - perf.last; perf.last = now; perf.n++; perf.acc += dt; perf.dc += perf.si ? perf.si.drawCallsCounter.current : 0;
+  const dt = now - perf.last; perf.last = now; perf.n++; perf.acc += dt; perf.dc += perf.si ? perf.si.drawCallsCounter.current : 0; if (perf.si) { perf.anim += perf.si.animationsTimeCounter.current; perf.rend += perf.si.renderTimeCounter.current; }
   if (perf.acc < 500) return;
-  const fps = 1000 * perf.n / perf.acc, ms = perf.acc / perf.n, dc = Math.round(perf.dc / perf.n); perf.n = 0; perf.acc = 0; perf.dc = 0;
+  const fps = 1000 * perf.n / perf.acc, ms = perf.acc / perf.n, dc = Math.round(perf.dc / perf.n); const cpu = `CPU logic ${(perf.logic / perf.n).toFixed(1)} · anim ${(perf.anim / perf.n).toFixed(1)} · draw ${(perf.rend / perf.n).toFixed(1)} ms · ${perf.scene.animatables.length} anims`; perf.n = 0; perf.acc = 0; perf.dc = 0; perf.logic = 0; perf.anim = 0; perf.rend = 0;
   const st = perfStats(); const gpu = perf.ei && perf.ei.gpuFrameTimeCounter && perf.ei.gpuFrameTimeCounter.lastSecAverage > 0 ? ` · GPU ${(perf.ei.gpuFrameTimeCounter.lastSecAverage * 1e-6).toFixed(1)} ms` : '';
-  const txt = `${fps.toFixed(0)} fps · ${ms.toFixed(1)} ms${gpu}\n${dc} draws · ${(st.tris / 1000).toFixed(0)}k tris · ${st.meshes} meshes\ntex ${st.texMB.toFixed(0)} MB · ${G.preset} ${Math.round((G.renderScale || 1) * 100)}%${G.fxLevel ? ' fx-' + G.fxLevel : ''} · ${G.engine.getRenderWidth()}×${G.engine.getRenderHeight()}\n${(G.renderer || '').slice(0, 64)}`;
+  const txt = `${fps.toFixed(0)} fps · ${ms.toFixed(1)} ms${gpu}\n${cpu}\n${dc} draws · ${(st.tris / 1000).toFixed(0)}k tris · ${st.meshes} meshes\ntex ${st.texMB.toFixed(0)} MB · ${G.preset} ${Math.round((G.renderScale || 1) * 100)}%${G.testScale != null ? ' (F4 test)' : ''}${G.fxLevel ? ' fx-' + G.fxLevel : ''} · ${G.engine.getRenderWidth()}×${G.engine.getRenderHeight()}\n${(G.renderer || '').slice(0, 64)}`;
   if (perf.el._t !== txt) { perf.el.textContent = txt; perf.el._t = txt; }
 }
 window.RTH_perfStats = () => perfStats();
@@ -117,7 +122,7 @@ function cullActorAnimations(dt) {
   if ((cullT -= dt) > 0 || !game.actors) return; cullT = 0.25; const sc = G.scene; const planes = sc.frustumPlanes; if (!planes) return;
   for (const k in game.actors) { const a = game.actors[k]; if (!a || !a.groups || !a.meshes.length) continue;
     const on = a.pivot.isEnabled() && a.meshes.some(m => m.isEnabled() && m.isInFrustum(planes));
-    if (on === a._animOn) continue; a._animOn = on; for (const g of Object.values(a.groups)) { if (on) g.play(true); else g.pause(); } }
+    if (on === a._animOn) continue; a._animOn = on; a._culled = !on; if (a._syncGroups) a._syncGroups(); }
 }
 
 // ---------------- title screen ----------------

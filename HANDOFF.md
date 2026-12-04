@@ -563,7 +563,7 @@ Not in repo: functions `stripe-webhook` and `shop-buy` exist on the Supabase pro
 ## 7. Current implementation status
 - **Done & verified:** Phase 1 content (prologue, Level 0 house + meadow, training, portal, Realm 1 L1 and L2); shadow-caster crash fix; quality presets; frame governor; click-to-move; centered menus; touch HUD + design system; Supabase schema + `syn-checkout`; all 17 modules pass `node --check`.
 - **Partial:** new models in `game4/assets/models/next/` (LIL_SYNN.glb passes quality gate, GIRL.glb 60k with arms-down clips; both NOT wired); store UI (`online-ui.js`) not wired end to end; character pipeline.
-- **Broken / unsolved:** **LAG** on the owner's PC (integrated AMD Radeon, Firefox, HW accel on) on every preset including LOW. No fix exists; an attempted perf worker was cancelled. Girl shows arms-out pose in game (old model). Menu buttons look bad (owner: "the menu buttons suck"). Music silent. Music pill overlaps icons below ~900 px width.
+- **Broken / unsolved:** **LAG** on the owner's PC (integrated AMD Radeon, Firefox, HW accel on) on every preset including LOW. No fix exists yet. 2026-12-04: diagnostic tools landed (F3 CPU split, F4 render-scale test), weight-0 animation groups pause (minor CPU win), and LOW baseline counts were measured: Meadow 124 draws / 115k tris, Realm 1 107 draws / 88k tris (see game4/HANDOFF.md "Lag baseline"). Waiting on owner F3/F4 readings. Girl shows arms-out pose in game (old model). Menu buttons look bad (owner: "the menu buttons suck"). Music silent. Music pill overlaps icons below ~900 px width.
 - **Unverified:** 1366×768, touch 844×390, icon-row width sweep, click-marker fix, settings-wrap CSS, Firefox end to end.
 - **Mocked/stubbed:** payments are Stripe test mode only.
 

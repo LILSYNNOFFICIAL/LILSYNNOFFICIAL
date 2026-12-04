@@ -172,6 +172,10 @@ Some lines are about his other music business (a collaborator Zoom, Firefox sett
 
 ## Extra reference (added 2026-12-04 2:20 PM PT)
 
+### Lag baseline (2026-12-04 3:40 PM PT)
+Baseline measured 2026-12-04 3:30 PM PT in a sandbox (headless Chromium + SwiftShader, 1366×768, LOW). Triangle and draw-call counts don't depend on the GPU; fps and ms from that sandbox are NOT valid and weren't used. Meadow: 124 draw calls, 115k tris on screen, 211 active meshes, 12 lights (8 point lights), 301 PBR meshes, no shadow map, no post-FX, env probe rendered once. Realm 1 L1: 107 draw calls, 88k tris, 125 active meshes. Largest triangle source on screen: character models (~50k in the meadow). Tris are under the 150k budget; draw calls are over the 80 budget. CPU per frame in the sandbox: logic ~2.5 ms; animation evaluation ~0.2 ms (not the problem). Conclusion so far: no single CPU hotspot found, and the GPU side can't be measured without the owner's machine. Next: owner's F3 + F4 readings.
+New tools: F3 line 2 = `CPU logic · anim · draw ms · N anims`; F4 (F3 open) = render-scale test 100/75/50/auto. Measurement scripts (Playwright, Chromium+SwiftShader, sandbox-only, not in repo): load with a LOW setting + save in localStorage, click Continue, read `scene.getActiveMeshes()` per category.
+
 ### Where the lag most likely lives (start profiling here)
 - `js/gfx.js`: engine creation, quality presets (`applyQuality`), post-processing (`setupPost`), shadows (`setupShadows`, `addShadowCaster`, `updateShadowFrustum`), `dynamicResolution`, env probe/reflections (`createEnvProbe`, `refreshEnv`), `grassMaterial`.
 - `js/meadow.js`, `js/realm1.js`, `js/world.js`: terrain subdivision (`terrSubdiv`), grass, props, particles, lanterns. Big triangle and draw-call counts come from here.

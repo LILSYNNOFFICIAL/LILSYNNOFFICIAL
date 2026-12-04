@@ -16,6 +16,8 @@
 
 **Top owner requests right now:** 1) redesign the in-game menu buttons (owner: "the menu buttons suck"); 2) fix lag on a weak integrated-GPU PC in Firefox (owner confirmed Dec 4, 2:17 PM PT: the game still lags even with hardware acceleration on, so the game itself is the cause; his GPU is an integrated AMD Radeon(TM) Graphics, 4 GB dedicated, see HANDOFF.md); 3) wire in the new character models in assets/models/next/. Details and everything else in HANDOFF.md.
 
+**Lag work (2026-12-04 3:40 PM PT):** F3 now shows a CPU split, and F4 runs a render-scale test that tells GPU fill-rate from CPU cost. Weight-0 animation groups pause. Lag NOT fixed yet; waiting on the owner's F3/F4 readings from his AMD iGPU in Firefox. Sandbox counts on LOW: Meadow 124 draws / 115k tris, Realm 1 107 draws / 88k tris.
+
 **What works**
 - Prologue, Level 0 meadow, portal, Realm 1 Level 1 and Whispering Woods Level 2 (game4 base content).
 - Characters render on all quality presets (shadow-caster crash fixed); performance presets plus a frame governor; LOW uses ~14k-triangle models with 1024 px textures (`assets/models/low/`).

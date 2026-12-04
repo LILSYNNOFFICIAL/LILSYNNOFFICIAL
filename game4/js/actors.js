@@ -37,6 +37,7 @@ export class Actor {
     this.groups = {}; (res.animationGroups || []).forEach(g => { this.groups[g.name.split('_')[0]] = g; g.stop(); });
     this.w = { Idle: 1, Walk: 0, Run: 0, Attack: 0 };
     for (const k of ['Idle', 'Walk', 'Run', 'Attack']) { const g = this.groups[k]; if (g) { g.start(true, 1); g.setWeightForAllAnimatables(this.w[k]); } }
+    this._culled = false; this._syncGroups();
     this.yaw = 0; this.yawTarget = 0; this.lean = 0; this.bob = 0; this.squash = 0; this.attackT = 0; this.t = Math.random() * 10;
     this.visible = 1; this.speedN = 0;
   }
@@ -45,7 +46,14 @@ export class Actor {
   setYaw(y) { this.yaw = this.yawTarget = y; this.pivot.rotation.y = y; }
   faceTowards(p, rate = 10, dt = 0.016) { const d = p.subtract(this.pivot.position); if (d.x * d.x + d.z * d.z < 1e-4) return; this.yawTarget = Math.atan2(d.x, d.z); this._turn(rate, dt); }
   _turn(rate, dt) { const prev = this.yaw; this.yaw = lerpAngle(this.yaw, this.yawTarget, Math.min(1, rate * dt)); this.pivot.rotation.y = this.yaw; this._turnRate = (this.yaw - prev) / Math.max(dt, 1e-3); }
-  attack(speed = 1.6) { const g = this.groups.Attack; this.attackT = 0.55 / speed; if (g) { g.goToFrame(0); g.speedRatio = speed; } }
+  attack(speed = 1.6) { const g = this.groups.Attack; this.attackT = 0.55 / speed; if (g) { if (!g.isPlaying && !this._culled) g.play(true); g.goToFrame(0); g.speedRatio = speed; } }
+  // CPU: only animation groups that contribute to the pose are evaluated. Every rigged actor plays Idle/Walk/Run/Attack
+  // blended by weight; a weight-0 group used to be evaluated every frame anyway (4 groups x 51 channels per actor).
+  // A group pauses when its weight is ~0 or the actor is off screen (see cullActorAnimations in main.js).
+  _syncGroups() {
+    for (const k in this.groups) { const g = this.groups[k]; const a = g.animatables[0]; const w = a ? a.weight : (this.w[k] || 0);
+      const want = !this._culled && w > 0.002; if (want && !g.isPlaying) g.play(true); else if (!want && g.isPlaying) g.pause(); }
+  }
   land(power = 1) { this.squash = Math.min(0.25, 0.08 * power); }
   setAlpha(a) { if (Math.abs(a - this.visible) < 0.01) return; this.visible = a; this.meshes.forEach(m => { m.visibility = a; }); }
   setEnabled(v) { this.pivot.setEnabled(v); }
@@ -62,6 +70,7 @@ export class Actor {
     const k = 1 - wa; const tot = (wi + ww + wr) || 1;
     const set = (n, v) => { const g = this.groups[n]; if (g) g.setWeightForAllAnimatables(v); };
     set('Idle', wi / tot * k); set('Walk', ww / tot * k); set('Run', wr / tot * k); set('Attack', wa);
+    this._syncGroups();
     if (this.groups.Walk) this.groups.Walk.speedRatio = 0.7 + s * 0.9;
     if (this.groups.Run) this.groups.Run.speedRatio = 0.75 + s * 0.45;
     // procedural motion (also gives unrigged models life)
