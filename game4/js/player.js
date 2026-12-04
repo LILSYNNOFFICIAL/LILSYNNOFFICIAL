@@ -1,0 +1,155 @@
+// Player controller (LIL SYNN) and the third-person camera rig.
+import { G, updateShadowFrustum } from './gfx.js';
+import { Input } from './input.js';
+import { Store } from './save.js';
+import { Audio } from './audio.js';
+import { FX } from './entities.js';
+import { lerpAngle } from './actors.js';
+const B = window.BABYLON;
+const V3 = (x, y, z) => new B.Vector3(x, y, z);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+export class Player {
+  constructor(actor, game) {
+    this.a = actor; this.game = game; this.pos = actor.pivot.position; this.vel = V3(0, 0, 0); this.vy = 0;
+    this.onGround = true; this.coyote = 0; this.jumpBuf = 0; this.jumps = 0; this.airDash = true;
+    this.dashT = 0; this.dashCd = 0; this.dashDir = V3(0, 0, 1); this.inv = 0; this.radius = 0.35; this.speedN = 0; this.frozen = false; this.lastGroundY = 0;
+    this.trail = null; this.landV = 0; this.dashCount = 0; this.jumpCount = 0; this.distRun = 0; this.lockTarget = null;
+  }
+  get yaw() { return this.a.yaw; }
+  teleport(p, yaw) { this.pos.copyFrom(p); this.pos.y = this.game.world.groundAt(p.x, p.z, p.y + 5); this.vel.setAll(0); this.vy = 0; if (yaw != null) this.a.setYaw(yaw); }
+  update(dt, cam) {
+    const w = this.game.world; const I = Input; const S = Store.settings;
+    this.inv = Math.max(0, this.inv - dt); this.dashCd = Math.max(0, this.dashCd - dt);
+    let move = V3(0, 0, 0), mag = 0;
+    if (!this.frozen && I.enabled) {
+      const fy = cam.yaw; const f = V3(Math.sin(fy), 0, Math.cos(fy)), r = V3(Math.cos(fy), 0, -Math.sin(fy));
+      move = f.scale(I.move.y).add(r.scale(I.move.x)); mag = I.move.mag;
+      if (cam.mode === 'fp') { move = f.scale(I.move.y).add(r.scale(I.move.x)); }
+    }
+    // speeds: walk / run / sprint
+    const sprint = I.isSprinting() && mag > 0.2; const walking = I.isWalking();
+    let speed = sprint ? 7.6 : walking ? 2.1 : 5.0; if (I.device !== 'kbm' && !sprint && !walking) speed = 2.1 + (mag - 0.55) / 0.45 * 2.9;
+    if (I.device === 'kbm' && walking) speed = 2.1;
+    speed *= this.game.speedMul();
+    if (w.water && w.water(this.pos.x, this.pos.z) && this.pos.y < 0.3) speed *= 0.6;
+    if (this.game.attacking > 0 && this.onGround) speed *= 0.35;
+    const want = mag > 0.05 ? move.normalize().scale(speed * Math.min(1, mag * 1.4)) : V3(0, 0, 0);
+    // dash
+    if (I.pressed.dodge && !this.frozen && this.dashCd <= 0 && (this.onGround || this.airDash)) {
+      this.dashT = 0.24; this.dashCd = 0.5; this.inv = Math.max(this.inv, 0.32); if (!this.onGround) this.airDash = false;
+      this.dashDir = mag > 0.1 ? move.normalize() : V3(Math.sin(this.a.yaw), 0, Math.cos(this.a.yaw)); this.dashCount++;
+      Audio.sfx('dash'); this.game.onDash && this.game.onDash(); this._dashTrail();
+    }
+    if (this.dashT > 0) { this.dashT -= dt; this.vel.copyFrom(this.dashDir.scale(13.5)); }
+    else { const k = this.onGround ? 12 : 3.5; this.vel.x += (want.x - this.vel.x) * Math.min(1, k * dt); this.vel.z += (want.z - this.vel.z) * Math.min(1, k * dt); }
+    // jump (coyote + buffer), double jump
+    this.jumpBuf = I.pressed.jump && !this.frozen ? 0.13 : Math.max(0, this.jumpBuf - dt);
+    if (this.jumpBuf > 0) {
+      if (this.onGround || this.coyote > 0) { this.vy = 6.6; this.onGround = false; this.coyote = 0; this.jumps = 1; this.jumpBuf = 0; Audio.sfx('jump'); this.jumpCount++; this.a.land(0.6); }
+      else if (this.jumps < 2) { this.vy = 6.0; this.jumps = 2; this.jumpBuf = 0; Audio.sfx('jump'); FX.burst(this.pos.add(V3(0, 0.2, 0)), '#ff9ae6', 14, { up: -0.2, g: 0 }); this.jumpCount++; }
+    }
+    // integrate
+    const nx = this.pos.x + this.vel.x * dt, nz = this.pos.z + this.vel.z * dt;
+    const np = V3(nx, this.pos.y, nz); w.collide(np, this.radius, this.pos.y);
+    // step limit: refuse walking up walls taller than a step unless airborne above them
+    const g = w.groundAt(np.x, np.z, this.pos.y);
+    if (this.onGround && g > this.pos.y + 0.55) { np.x = this.pos.x; np.z = this.pos.z; }
+    this.pos.x = np.x; this.pos.z = np.z;
+    this.vy -= 19 * dt; if (this.dashT > 0 && !this.onGround) this.vy = Math.max(this.vy, -1);
+    this.pos.y += this.vy * dt;
+    const gy = w.groundAt(this.pos.x, this.pos.z, this.pos.y);
+    if (this.pos.y <= gy + 0.02) {
+      if (!this.onGround) { const impact = -this.vy; if (impact > 4) { this.a.land(impact / 6); Audio.sfx('land'); this.game.cam.shake(Math.min(0.15, impact * 0.012)); } }
+      // snap down slopes while grounded, but allow stepping down
+      this.pos.y = gy; this.vy = 0; this.onGround = true; this.jumps = 0; this.airDash = true; this.coyote = 0.12; this.lastGroundY = gy;
+    } else {
+      if (this.onGround && this.pos.y - gy < 0.35 && this.vy <= 0) { this.pos.y = gy; this.vy = 0; }
+      else { if (this.onGround) this.coyote = 0.12; this.onGround = false; this.coyote = Math.max(0, this.coyote - dt); }
+    }
+    // facing
+    const hs = Math.hypot(this.vel.x, this.vel.z);
+    const lt = this.lockTarget && this.lockTarget.alive !== false ? this.lockTarget : null;
+    if (cam.mode === 'fp') this.a.yawTarget = cam.yaw;
+    else if (lt && !sprint && this.dashT <= 0) { const d = lt.pos.subtract(this.pos); this.a.yawTarget = Math.atan2(d.x, d.z); }
+    else if (hs > 0.3) this.a.yawTarget = Math.atan2(this.vel.x, this.vel.z);
+    if (this.game.faceYaw != null) { this.a.yawTarget = this.game.faceYaw; }
+    this.speedN = this.onGround ? clamp(hs / 6.0, 0, 1) : 0.3;
+    this.a.update(dt, this.dashT > 0 ? 1 : this.speedN, { turnRate: this.dashT > 0 ? 20 : 13, pitch: this.dashT > 0 ? 0.25 : 0, yOff: 0 });
+    this.distRun += hs * dt;
+    G.playerPos = this.pos; updateShadowFrustum(this.pos);
+    if (this.game.micUp) this.a.body.rotation.x = -0.12;
+  }
+  _dashTrail() {
+    const col = this.game.dashColor ? this.game.dashColor() : '#ff4fd8';
+    const ps = new B.ParticleSystem('trail', 60, G.scene); ps.particleTexture = FX._dot || (FX._dot = new B.Texture(null, G.scene));
+    ps.particleTexture = G.scene.getTextureByName('tDot') || ps.particleTexture;
+    ps.emitter = this.a.pivot; ps.minEmitBox = V3(-0.2, 0.3, -0.2); ps.maxEmitBox = V3(0.2, 1.6, 0.2);
+    const c = B.Color4.FromHexString(col + 'ff'); ps.color1 = c; ps.color2 = new B.Color4(1, 1, 1, 0.8); ps.colorDead = new B.Color4(c.r, c.g, c.b, 0);
+    ps.minSize = 0.12; ps.maxSize = 0.3; ps.minLifeTime = 0.2; ps.maxLifeTime = 0.45; ps.emitRate = 260; ps.blendMode = B.ParticleSystem.BLENDMODE_ADD;
+    ps.direction1 = V3(-0.2, 0, -0.2); ps.direction2 = V3(0.2, 0.2, 0.2); ps.minEmitPower = 0; ps.maxEmitPower = 0.3; ps.targetStopDuration = 0.25; ps.disposeOnStop = true; ps.start();
+  }
+}
+
+export class CameraRig {
+  constructor(scene, canvas) {
+    const cam = new B.UniversalCamera('cam', V3(0, 3, -6), scene); cam.inputs.clear(); cam.minZ = 0.08; cam.maxZ = 2500;
+    cam.fov = (Store.settings.fov || 70) * Math.PI / 180;
+    this.cam = cam; scene.activeCamera = cam;
+    this.yaw = 0; this.pitch = 0.32; this.dist = 4.6; this.zoom = 4.6; this.curDist = 4.6; this.mode = 'normal'; this.idleLook = 0; this.shakeT = 0; this.shakeA = 0;
+    this.target = V3(0, 1.5, 0); this.cut = false; this.override = null; this._pos = V3(0, 3, -6);
+  }
+  shake(a) { if (!Store.settings.shake || Store.settings.reduceMotion) return; this.shakeA = Math.max(this.shakeA, a); this.shakeT = 0.3; }
+  cycleView() { this.mode = this.mode === 'normal' ? 'fp' : this.mode === 'fp' ? 'over' : 'normal'; return this.mode; }
+  recenter(yaw) { this.yaw = yaw; this.pitch = 0.3; }
+  update(dt, player, world, lockT) {
+    const I = Input, S = Store.settings, cam = this.cam;
+    cam.fov += ((S.fov || 70) * Math.PI / 180 * (player.speedN > 0.95 && player.onGround ? 1.06 : 1) - cam.fov) * Math.min(1, dt * 4);
+    if (this.override) { const o = this.override; cam.position.copyFrom(o.pos); cam.setTarget(o.look); this._pos.copyFrom(o.pos); return; }
+    // look input
+    const lx = I.look.x, ly = I.look.y; const looking = Math.abs(lx) + Math.abs(ly) > 0.0005;
+    this.yaw += lx; this.pitch = clamp(this.pitch + ly, this.mode === 'fp' ? -1.2 : -0.45, this.mode === 'fp' ? 1.2 : 1.25);
+    if (I.zoom) { this.zoom = clamp(this.zoom + I.zoom * 0.45, 2.2, 10); I.zoom = 0; }
+    this.idleLook = looking ? 0 : this.idleLook + dt;
+    if (I.pressed.recenter) this.recenter(player.yaw);
+    // auto-recenter behind the player when moving (only after a real change of direction)
+    const moving = Math.hypot(player.vel.x, player.vel.z) > 1.0;
+    if (this.mode === 'normal' && !lockT && S.autoTurn !== 'off' && moving && this.idleLook > 0.6 && I.move.y > -0.3) {
+      const diff = Math.atan2(Math.sin(player.yaw - this.yaw), Math.cos(player.yaw - this.yaw));
+      const str = S.autoTurn === 'strong' ? 2.4 : 1.1; const k = Math.abs(diff) > 0.35 ? str : str * 0.25;
+      this.yaw = lerpAngle(this.yaw, player.yaw, Math.min(1, k * dt * Math.min(1, Math.abs(diff) * 1.2)));
+      this.pitch += (0.3 - this.pitch) * Math.min(1, dt * 0.8);
+    }
+    if (lockT && this.mode === 'normal') { const d = lockT.pos.subtract(player.pos); const ty = Math.atan2(d.x, d.z); this.yaw = lerpAngle(this.yaw, ty, Math.min(1, dt * 5)); this.pitch += (0.38 - this.pitch) * Math.min(1, dt * 3); }
+    const sp = Math.hypot(player.vel.x, player.vel.z);
+    let want = this.zoom + (sp > 5.5 ? 0.9 : 0) - (sp < 0.2 ? 0.3 : 0); if (this.game && this.game.talking) want = Math.min(want, 3.6);
+    if (this.game && this.game.bossFight) want = Math.max(want, 6.5);
+    this.dist += (want - this.dist) * Math.min(1, dt * 2.5);
+    const head = player.pos.add(V3(0, 1.55, 0));
+    let pos, look;
+    if (this.mode === 'fp') {
+      pos = player.pos.add(V3(Math.sin(this.yaw) * 0.12, 1.66, Math.cos(this.yaw) * 0.12));
+      look = pos.add(V3(Math.sin(this.yaw) * Math.cos(this.pitch), -Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch)));
+      player.a.setAlpha(0); this.curDist = 0;
+    } else {
+      const pitch = this.mode === 'over' ? 1.05 : this.pitch; const dist = this.mode === 'over' ? 15 : this.dist;
+      const right = V3(Math.cos(this.yaw), 0, -Math.sin(this.yaw)); const sh = this.mode === 'over' ? 0 : 0.42;
+      this.target.copyFrom(head.add(right.scale(sh)));
+      const back = V3(-Math.sin(this.yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(this.yaw) * Math.cos(pitch));
+      // collision: ray from target to desired camera position
+      let d = dist; const ray = new B.Ray(this.target, back, dist + 0.3);
+      const hit = G.scene.pickWithRay(ray, m => m.metadata && (m.metadata.cam || m.metadata.ground) && m.isEnabled(), true);
+      if (hit && hit.hit) d = Math.max(0.5, hit.distance - 0.3);
+      // ease out (slow) but snap in (fast) so the camera never clips walls
+      this.curDist = d < this.curDist ? d : this.curDist + (d - this.curDist) * Math.min(1, dt * 3);
+      pos = this.target.add(back.scale(this.curDist));
+      const gy = world.groundAt(pos.x, pos.z, pos.y) + 0.35; if (pos.y < gy) pos.y = gy;
+      look = this.target.add(V3(0, -0.15, 0));
+      if (lockT && this.mode === 'normal') look = B.Vector3.Lerp(look, lockT.pos.add(V3(0, 1.0, 0)), 0.25);
+      player.a.setAlpha(this.curDist < 1.1 ? clamp((this.curDist - 0.5) / 0.6, 0.15, 1) : 1);
+    }
+    if (this.shakeT > 0) { this.shakeT -= dt; const a = this.shakeA * (this.shakeT / 0.3); pos = pos.add(V3((Math.random() - .5) * a, (Math.random() - .5) * a, (Math.random() - .5) * a)); if (this.shakeT <= 0) this.shakeA = 0; }
+    cam.position.copyFrom(pos); cam.setTarget(look); this._pos.copyFrom(pos);
+  }
+  forward() { return V3(Math.sin(this.yaw), 0, Math.cos(this.yaw)); }
+}
