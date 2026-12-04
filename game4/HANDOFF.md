@@ -61,6 +61,7 @@ You are taking over development of **ROAD TO HER**, a 3D single-player action-ad
 # STATUS (2026-12-04, regenerated at the hard stop)
 
 - **Base commit before the hard stop:** `ec22346`. The commit that adds this file ("ROAD TO HER: hard stop at 90% daily, README status + HANDOFF.md") is the branch tip on `main`: run `git log -1 -- game4/HANDOFF.md`.
+- **Owner confirmed 2026-12-04 2:17 PM PT: "the game still lags"**, on game4 after hardware acceleration was turned on in Firefox. So the lag is the game, not his browser settings. Treat it as unsolved: profile with F3 and the Babylon Inspector, cut draw calls/triangles/shadows/post-FX/grass on LOW, and have LOW default on weak GPUs.
 - **Priority one: performance.** The owner plays on **Firefox on a weak PC with an integrated GPU**. Earlier fps numbers came from a software renderer and were misleading; the game was reported "laggy as hell". Budget for LOW: ≤150k triangles, ≤80 draw calls, textures 1024 (LOW) / 2048 (HIGH), no grass/post-FX/reflections on LOW, no per-frame allocations, one render loop. F3 shows FPS/draw calls/triangles/GPU and detects software rendering. Verify on a real integrated GPU (Firefox with hardware acceleration enabled, which the owner turned on).
 
 ## Done
