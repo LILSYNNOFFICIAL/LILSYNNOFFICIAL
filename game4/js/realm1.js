@@ -1,6 +1,6 @@
 // Realm 1 · Whispering Woods · Level 1 (hand-made prologue clearing) + Shadow Man's first test.
 import { World, makeLantern } from './world.js';
-import { G, Tex, pbr, glowMat, spriteMat, fbm2, addShadowCaster, setSky, refreshEnv, grade } from './gfx.js';
+import { G, Tex, pbr, glowMat, spriteMat, fbm2, addShadowCaster, blobShadow, setSky, refreshEnv, grade, terrSubdiv } from './gfx.js';
 import { FX, Enemy, makeChest, makeHooded } from './entities.js';
 import { Audio } from './audio.js';
 import { UI } from './ui.js';
@@ -25,14 +25,15 @@ export function r1Height(x, z) {
 
 export async function buildRealm1(game) {
   const w = new World('realm1'); const s = G.scene; w.heightFn = r1Height; w.bounds = { x: 0, z: 100, r: 145 };
-  w.terrain(420, G.preset === 'LOW' ? 120 : 190, (x, z, y) => {
+  w.terrain(420, terrSubdiv(190), // LOW 86 (15k tris) · MEDIUM 133 · HIGH 190 (72k)
+    (x, z, y) => {
     const dp = Math.min(...PATHS.map(p => distPoly(x, z, p))); const n = fbm2(x * 0.12, z * 0.12, 23, 3);
     let c = [0.16 + n * 0.08, 0.34 + n * 0.14, 0.2 + n * 0.06]; const pw = 1 - smooth(1.0, 2.4 + n, dp); c = c.map((v, i) => v * (1 - pw) + [0.42, 0.36, 0.26][i] * pw);
     const da = Math.hypot(x - R1.arena.x, z - R1.arena.z); if (da < 16) { const k = 1 - smooth(13, 16, da); c = c.map((v, i) => v * (1 - k) + [0.3, 0.3, 0.34][i] * k); }
     return c; }, 70);
   w.originX = 0; w.spawnPoint = R1.start.clone();
   setSky({ zenith: [0.06, 0.22, 0.2], horizon: [0.45, 0.72, 0.55], ground: [0.1, 0.16, 0.12], sunCol: [0.9, 1.0, 0.75], stars: 0.15, cloudCol: [0.6, 0.8, 0.7], clouds: 0.5, bright: 0.85 });
-  s.fogColor = new B.Color3(0.24, 0.42, 0.38); s.fogDensity = 0.0095;
+  s.fogColor = new B.Color3(0.24, 0.42, 0.38); s.fogDensity = 0.0095; G.worldFog = 0.0095;
   G.sun.direction = V3(0.3, -0.8, 0.5).normalize(); G.sun.intensity = 2.4; G.sun.diffuse = new B.Color3(0.92, 1, 0.78);
   G.hemi.diffuse = new B.Color3(0.6, 0.9, 0.75); G.hemi.groundColor = new B.Color3(0.1, 0.18, 0.12); G.hemi.intensity = 0.5;
   grade({ exposure: 1.0, contrast: 1.18, sat: 30, hHue: 120, sHue: 200 }); refreshEnv();
@@ -44,28 +45,35 @@ export async function buildRealm1(game) {
   for (let i = 0; i < 30; i++) { const x = (rnd() - 0.5) * 120, z = -10 + rnd() * 150; const dp = Math.min(...PATHS.map(p => distPoly(x, z, p))); if (dp < 4 || dp > 14) continue; w.rock(x, z, 0.6 + rnd() * 1.2, { mat: pbr('mossRock', { tex: Tex.moss(s), uv: 2, bump: Tex.normalNoise(s, 'tNrmR'), bumpLevel: 1, rough: 0.95 }) }); }
   // glowing plants + mushrooms
   const mush = glowMat('mushGlow', '#7affd0', 1.4), mush2 = glowMat('mushGlow2', '#ff7ad9', 1.3);
-  for (let i = 0; i < 90; i++) { const x = (rnd() - 0.5) * 90, z = -6 + rnd() * 140; const dp = Math.min(...PATHS.map(p => distPoly(x, z, p))); if (dp < 2 || dp > 9) continue;
-    const cap = B.MeshBuilder.CreateSphere('mc', { diameter: 0.4 + rnd() * 0.4, slice: 0.5 }, s); const y = r1Height(x, z); cap.position.set(x, y + 0.25, z); cap.parent = w.root; cap.material = rnd() < 0.7 ? mush : mush2; cap.isPickable = false;
-    const st = B.MeshBuilder.CreateCylinder('ms', { height: 0.3, diameter: 0.08 }, s); st.position.set(x, y + 0.12, z); st.parent = w.root; st.material = pbr('stemM', { color: '#e8f0e0', rough: 0.8 }); }
+  // (game4 perf) mushrooms are 3 thin-instanced meshes (2 cap colours + stems) instead of ~120 separate low-segment-count
+  // spheres/cylinders: 3 draw calls total and ~60 triangles per cap instead of ~1000.
+  { const capA = [], capB = [], stems = [];
+    for (let i = 0; i < 90; i++) { const x = (rnd() - 0.5) * 90, z = -6 + rnd() * 140; const dp = Math.min(...PATHS.map(p => distPoly(x, z, p))); if (dp < 2 || dp > 9) continue;
+      const d = 0.4 + rnd() * 0.4; const y = r1Height(x, z); (rnd() < 0.7 ? capA : capB).push(B.Matrix.Compose(V3(d, d, d), B.Quaternion.Identity(), V3(x, y + 0.25, z))); stems.push(B.Matrix.Translation(x, y + 0.12, z)); }
+    const thin = (name, mesh, mat, list) => { mesh.material = mat; mesh.isPickable = false; mesh.parent = w.root; const buf = new Float32Array(Math.max(1, list.length) * 16); list.forEach((m, i) => m.copyToArray(buf, i * 16)); mesh.thinInstanceSetBuffer('matrix', buf, 16, true); mesh.thinInstanceCount = list.length; mesh.thinInstanceRefreshBoundingInfo(false); mesh.freezeWorldMatrix(); return mesh; };
+    thin('mcA', B.MeshBuilder.CreateSphere('mcA', { diameter: 1, slice: 0.5, segments: 6 }, s), mush, capA);
+    thin('mcB', B.MeshBuilder.CreateSphere('mcB', { diameter: 1, slice: 0.5, segments: 6 }, s), mush2, capB);
+    thin('ms', B.MeshBuilder.CreateCylinder('ms', { height: 0.3, diameter: 0.08, tessellation: 6 }, s), pbr('stemM', { color: '#e8f0e0', rough: 0.8 }), stems); }
   // god rays through the canopy
   const rayMat = spriteMat('rayM', Tex.ray(s), '#d8ffd0', 0.35); rayMat.alpha = 0.5;
-  for (let i = 0; i < 16; i++) { const x = (rnd() - 0.5) * 50, z = rnd() * 130; const r = B.MeshBuilder.CreatePlane('ray', { width: 4 + rnd() * 4, height: 30 }, s); r.position.set(x, r1Height(x, z) + 14, z); r.rotation.z = 0.35; r.rotation.y = rnd() * 3; r.billboardMode = 2; r.material = rayMat; r.parent = w.root; r.isPickable = false; }
+  const nRays = G.P.lite ? 0 : G.preset === 'MEDIUM' ? 8 : 16; // overdraw-heavy transparent quads: none on LOW
+  for (let i = 0; i < nRays; i++) { const x = (rnd() - 0.5) * 50, z = rnd() * 130; const r = B.MeshBuilder.CreatePlane('ray', { width: 4 + rnd() * 4, height: 30 }, s); r.position.set(x, r1Height(x, z) + 14, z); r.rotation.z = 0.35; r.rotation.y = rnd() * 3; r.billboardMode = 2; r.material = rayMat; r.parent = w.root; r.isPickable = false; }
   w.grass(G.P.grass * 0.6, () => { const x = (Math.random() - 0.5) * 100, z = -8 + Math.random() * 150; const dp = Math.min(...PATHS.map(p => distPoly(x, z, p))); if (dp < 1.4 || dp > 16 || Math.hypot(x - R1.arena.x, z - R1.arena.z) < 14) return null; return { x, z }; }, [0.55, 0.85, 0.7]);
   w.particles('wisps', { emitter: V3(0, 1, 60), box: [40, 4, 70], cap: 300, rate: 50, c1: '#a8ffd8ff', c2: '#7ad7ffff', minSize: 0.05, maxSize: 0.14, life: [3, 7], noise: 1.5 });
   w.particles('mist', { emitter: V3(0, 0.2, 60), box: [40, 0.5, 70], cap: 120, rate: 14, c1: '#c8ffe822', c2: '#9ad0c022', minSize: 3, maxSize: 7, life: [6, 10], d1: V3(-0.1, 0, -0.1), d2: V3(0.1, 0.05, 0.1) }).blendMode = B.ParticleSystem.BLENDMODE_STANDARD;
   // rest stop: checkpoint + shrine (+ merchant placed by game)
   const lamp = new B.TransformNode('r1lamp', s); lamp.parent = w.root; lamp.position.set(R1.checkpoint.x, r1Height(R1.checkpoint.x, R1.checkpoint.z), R1.checkpoint.z);
   const post = B.MeshBuilder.CreateCylinder('lp', { height: 2.6, diameterTop: 0.08, diameterBottom: 0.16 }, s); post.position.y = 1.3; post.parent = lamp; post.material = pbr('iron', { color: '#2b2433', metal: 0.8, rough: 0.4 });
-  const lan = makeLantern('#7ad7ff'); lan.root.parent = lamp; lan.root.position.y = 2.7; lan.light.intensity = 0; lan.light.setEnabled(false); w.lamp = { lan, lit: false }; w.addCircle(R1.checkpoint.x, R1.checkpoint.z, 0.2);
+  const lan = makeLantern('#7ad7ff'); lan.root.parent = lamp; lan.root.position.y = 2.7; lan.light.intensity = 0; w.lamp = { lan, lit: false }; w.addCircle(R1.checkpoint.x, R1.checkpoint.z, 0.2);
   const sh = new B.TransformNode('r1shrine', s); sh.parent = w.root; sh.position.set(R1.shrine.x, r1Height(R1.shrine.x, R1.shrine.z), R1.shrine.z);
   const base = B.MeshBuilder.CreateCylinder('sb', { height: 0.9, diameterTop: 0.7, diameterBottom: 1.0, tessellation: 8 }, s); base.position.y = 0.45; base.parent = sh; base.material = pbr('mossRock');
   const hs = B.MeshBuilder.CreateSphere('sh', { diameter: 0.4 }, s); hs.position.y = 1.25; hs.parent = sh; hs.material = glowMat('shrineGlow', '#ff4fa3', 1.8); w.addCircle(R1.shrine.x, R1.shrine.z, 0.5); w.shrine = { used: false };
   // side pocket: landmark obelisk + chest
-  const ob = B.MeshBuilder.CreateBox('obelisk', { width: 0.9, height: 4.2, depth: 0.9 }, s); ob.position.set(R1.obelisk.x, r1Height(R1.obelisk.x, R1.obelisk.z) + 2.1, R1.obelisk.z); ob.parent = w.root; ob.material = pbr('obMat', { tex: Tex.stone(s), uv: 1, color: '#8fa39a', rough: 0.85 }); addShadowCaster(ob); w.addCircle(R1.obelisk.x, R1.obelisk.z, 0.7); w.cam(ob);
+  const ob = B.MeshBuilder.CreateBox('obelisk', { width: 0.9, height: 4.2, depth: 0.9 }, s); ob.position.set(R1.obelisk.x, r1Height(R1.obelisk.x, R1.obelisk.z) + 2.1, R1.obelisk.z); ob.parent = w.root; ob.material = pbr('obMat', { tex: Tex.stone(s), uv: 1, color: '#8fa39a', rough: 0.85 }); w.blob(R1.obelisk.x, R1.obelisk.z, 1.0); w.addCircle(R1.obelisk.x, R1.obelisk.z, 0.7); w.cam(ob);
   const obRune = B.MeshBuilder.CreatePlane('obr', { width: 0.5, height: 2.6 }, s); obRune.parent = ob; obRune.position.z = 0.46; obRune.rotation.y = Math.PI; obRune.material = glowMat('obRune', '#7affd0', 0.6); w.obRune = obRune;
   w.chest = makeChest(V3(R1.pocketChest.x, r1Height(R1.pocketChest.x, R1.pocketChest.z), R1.pocketChest.z), 0.8); w.chest.root.parent = w.root; w.addCircle(R1.pocketChest.x, R1.pocketChest.z, 0.55);
   // the boss arena: ring of stones + a barrier that rises when the fight starts
-  const A = R1.arena; for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; if (Math.abs(a - Math.PI * 1.5) < 0.3) continue; const x = A.x + Math.cos(a) * 15, z = A.z + Math.sin(a) * 15; const st = B.MeshBuilder.CreateBox('as', { width: 1.2, height: 3 + (i % 3), depth: 0.8 }, s); st.position.set(x, r1Height(x, z) + 1.5, z); st.rotation.y = -a; st.material = pbr('mossRock'); st.parent = w.root; addShadowCaster(st); w.addCircle(x, z, 0.7); w.cam(st); }
+  const A = R1.arena; for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; if (Math.abs(a - Math.PI * 1.5) < 0.3) continue; const x = A.x + Math.cos(a) * 15, z = A.z + Math.sin(a) * 15; const st = B.MeshBuilder.CreateBox('as', { width: 1.2, height: 3 + (i % 3), depth: 0.8 }, s); st.position.set(x, r1Height(x, z) + 1.5, z); st.rotation.y = -a; st.material = pbr('mossRock'); st.parent = w.root; w.blob(x, z, 1.1); w.addCircle(x, z, 0.7); w.cam(st); w.staticProps.push(st); }
   const bar = B.MeshBuilder.CreateCylinder('barrier', { height: 6, diameter: 32, tessellation: 64, cap: B.Mesh.NO_CAP, sideOrientation: B.Mesh.DOUBLESIDE }, s); bar.position.set(A.x, 2.5, A.z); bar.parent = w.root;
   const bm = glowMat('barrierM', '#9a4dff', 0.8, 0.18); bm.backFaceCulling = false; bar.material = bm; bar.setEnabled(false); w.barrier = bar; bar.isPickable = false;
   w.particles('arenaP', { emitter: V3(A.x, 0.2, A.z), box: [14, 0.5, 14], cap: 120, rate: 20, c1: '#b06cffaa', c2: '#ff4fd8aa', minSize: 0.05, maxSize: 0.15, life: [2, 5], d1: V3(0, 0.3, 0), d2: V3(0, 0.8, 0) });
@@ -75,12 +83,14 @@ export async function buildRealm1(game) {
   for (let i = 0; i < 7; i++) {
     const a = i / 7 * Math.PI * 2; const x = Math.cos(a) * 5, z = Math.sin(a) * 5;
     const stone = B.MeshBuilder.CreateCylinder('groveStone', { height: 2.1 + (i % 3) * 0.3, diameterTop: 0.65, diameterBottom: 0.9, tessellation: 7 }, s);
-    stone.position.set(x, 1.05 + (i % 3) * 0.15, z); stone.rotation.y = -a; stone.parent = grove; stone.material = groveStone; addShadowCaster(stone, false);
+    stone.position.set(x, 1.05 + (i % 3) * 0.15, z); stone.rotation.y = -a; stone.parent = grove; stone.material = groveStone; w.staticProps.push(stone); w.blob(R1.grove.x + x, R1.grove.z + z, 0.8);
     const rune = B.MeshBuilder.CreatePlane('groveRune', { width: 0.16, height: 1.1 }, s); rune.position.set(x, 1.25, z + 0.46); rune.rotation.y = Math.PI; rune.parent = grove; rune.material = groveRune; rune.setEnabled(false);
   }
   const core = B.MeshBuilder.CreateSphere('groveCore', { diameter: 1.2, segments: 12 }, s); core.position.y = 1.3; core.parent = grove; core.material = glowMat('groveCoreM', '#a8ffd8', 2.2); core.setEnabled(false);
-  const groveLight = new B.PointLight('groveLight', V3(0, 1.5, 0), s); groveLight.parent = grove; groveLight.diffuse = new B.Color3(0.45, 1, 0.72); groveLight.intensity = 1.8; groveLight.range = 16; groveLight.setEnabled(false);
+  const groveLight = new B.PointLight('groveLight', V3(0, 1.5, 0), s); groveLight.parent = grove; groveLight.diffuse = new B.Color3(0.45, 1, 0.72); groveLight.intensity = 0; groveLight.range = 16; // lit by intensity, never toggled (a toggle recompiles every lit material)
   w.groveCore = core; w.groveLight = groveLight;
+  // merge static rocks / standing stones by material (one draw call per material instead of ~50)
+  w.mergeList(w.staticProps);
   return w;
 }
 
@@ -111,7 +121,7 @@ async function restoreGrove(game) {
   const s = game.s;
   if (s.realm1.level2Cleared || game.enemies.length) return;
   game.removeInteract('grove'); s.realm1.level2Cleared = true; s.syn += 3; game.addXP(15);
-  game.world.groveCore.setEnabled(true); game.world.groveLight.setEnabled(true); Audio.sfx('bell'); UI.updateHud(); game.save();
+  game.world.groveCore.setEnabled(true); game.world.groveLight.intensity = 1.8; Audio.sfx('bell'); UI.updateHud(); game.save();
   await UI.card('<small>Level complete · Whispering Woods · 2 / 41</small><h2>THE QUIET GROVE</h2><p>Fear makes people sharp. Notice when it happens to you.</p><small>The trail continues in a future build.</small>', 4200);
   game.realm1Objective();
 }

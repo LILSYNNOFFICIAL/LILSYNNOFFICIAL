@@ -17,6 +17,9 @@ export class Player {
     this.trail = null; this.landV = 0; this.dashCount = 0; this.jumpCount = 0; this.distRun = 0; this.lockTarget = null;
   }
   get yaw() { return this.a.yaw; }
+  // goal: { pos: Vector3 | () => Vector3, stop: metres, run: bool, onArrive: fn }
+  setClickGoal(goal) { this.clickGoal = Object.assign({ stop: 0.3 }, goal); }
+  cancelClick() { if (!this.clickGoal) return; this.clickGoal = null; this.game.onClickMoveEnd && this.game.onClickMoveEnd(false); }
   teleport(p, yaw) { this.pos.copyFrom(p); this.pos.y = this.game.world.groundAt(p.x, p.z, p.y + 5); this.vel.setAll(0); this.vy = 0; if (yaw != null) this.a.setYaw(yaw); }
   update(dt, cam) {
     const w = this.game.world; const I = Input; const S = Store.settings;
@@ -27,8 +30,28 @@ export class Player {
       move = f.scale(I.move.y).add(r.scale(I.move.x)); mag = I.move.mag;
       if (cam.mode === 'fp') { move = f.scale(I.move.y).add(r.scale(I.move.x)); }
     }
+    // click-to-move (desktop): steer straight at the goal; WASD / stick / any freeze cancels it
+    const cg = this.clickGoal; let clickRun = false;
+    if (cg) {
+      if (mag > 0.05 || this.frozen || !I.enabled) this.cancelClick();
+      else {
+        const tp = typeof cg.pos === 'function' ? cg.pos() : cg.pos; const dx = tp.x - this.pos.x, dz = tp.z - this.pos.z; const d = Math.hypot(dx, dz);
+        if (d <= cg.stop) { this.clickGoal = null; this.game.onClickMoveEnd && this.game.onClickMoveEnd(true); cg.onArrive && cg.onArrive(); }
+        else {
+          // stuck detection + simple obstacle sliding: if we stop closing in, swing the heading sideways for a moment
+          cg.t = (cg.t || 0) + dt; if (d < (cg.best ?? 1e9) - 0.15) { cg.best = d; cg.t = 0; }
+          if (cg.t > 0.35 && !cg.slide) { cg.slide = 0.6; cg.side = cg.side ? -cg.side : 1; cg.slides = (cg.slides || 0) + 1; }
+          if (cg.slides > 4 || cg.t > 2.5) { this.cancelClick(); }
+          else {
+            let hx = dx / d, hz = dz / d;
+            if (cg.slide > 0) { cg.slide -= dt; const a = cg.side * 1.05; const c = Math.cos(a), sn = Math.sin(a); const nx = hx * c - hz * sn; hz = hx * sn + hz * c; hx = nx; if (cg.slide <= 0) cg.slide = 0; }
+            move = V3(hx, 0, hz); mag = Math.max(0.35, Math.min(1, d / 0.9)); clickRun = !!cg.run;
+          }
+        }
+      }
+    }
     // speeds: walk / run / sprint
-    const sprint = I.isSprinting() && mag > 0.2; const walking = I.isWalking();
+    const sprint = (I.isSprinting() && mag > 0.2) || clickRun; const walking = !clickRun && I.isWalking();
     let speed = sprint ? 7.6 : walking ? 2.1 : 5.0; if (I.device !== 'kbm' && !sprint && !walking) speed = 2.1 + (mag - 0.55) / 0.45 * 2.9;
     if (I.device === 'kbm' && walking) speed = 2.1;
     speed *= this.game.speedMul();
@@ -114,7 +137,7 @@ export class CameraRig {
     if (I.pressed.recenter) this.recenter(player.yaw);
     // auto-recenter behind the player when moving (only after a real change of direction)
     const moving = Math.hypot(player.vel.x, player.vel.z) > 1.0;
-    if (this.mode === 'normal' && !lockT && S.autoTurn !== 'off' && moving && this.idleLook > 0.6 && I.move.y > -0.3) {
+    if (this.mode === 'normal' && !lockT && S.autoTurn !== 'off' && moving && !player.clickGoal && this.idleLook > 0.6 && I.move.y > -0.3) {
       const diff = Math.atan2(Math.sin(player.yaw - this.yaw), Math.cos(player.yaw - this.yaw));
       const str = S.autoTurn === 'strong' ? 2.4 : 1.1; const k = Math.abs(diff) > 0.35 ? str : str * 0.25;
       this.yaw = lerpAngle(this.yaw, player.yaw, Math.min(1, k * dt * Math.min(1, Math.abs(diff) * 1.2)));
@@ -138,8 +161,11 @@ export class CameraRig {
       const back = V3(-Math.sin(this.yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(this.yaw) * Math.cos(pitch));
       // collision: ray from target to desired camera position
       let d = dist; const ray = new B.Ray(this.target, back, dist + 0.3);
-      const hit = G.scene.pickWithRay(ray, m => m.metadata && (m.metadata.cam || m.metadata.ground) && m.isEnabled(), true);
-      if (hit && hit.hit) d = Math.max(0.5, hit.distance - 0.3);
+      // only the world's camera blockers are tested (not every scene mesh, and not the 80k-triangle terrain: the
+      // height clamp below handles the ground), which keeps this per-frame ray cheap
+      let best = 1e9; const cm = world.camMeshes || [];
+      for (let i = 0; i < cm.length; i++) { const m = cm[i]; if (!m.isEnabled() || m.isDisposed()) continue; const pi = ray.intersectsMesh(m, true); if (pi.hit && pi.distance < best) best = pi.distance; }
+      if (best < 1e9) d = Math.max(0.5, best - 0.3);
       // ease out (slow) but snap in (fast) so the camera never clips walls
       this.curDist = d < this.curDist ? d : this.curDist + (d - this.curDist) * Math.min(1, dt * 3);
       pos = this.target.add(back.scale(this.curDist));

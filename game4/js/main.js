@@ -1,5 +1,5 @@
 // ROAD TO HER · Phase 1 bootstrap: engine, loading, title screen, area flow.
-import { G, createEngine, setupScene, setupShadows, setupPost, createSky, createEnvProbe, applyQuality, isMobile, glowMat, pbr, scopeAllLights, autoScopeNewLights } from './gfx.js';
+import { G, createEngine, setupScene, setupShadows, setupPost, createSky, createEnvProbe, applyQuality, isMobile, glowMat, pbr, scopeAllLights, autoScopeNewLights, autoBenchmark, resolvePreset, PRESETS, freezeStaticMaterials } from './gfx.js';
 import { Input } from './input.js';
 import { Store, newGameState } from './save.js';
 import { Audio } from './audio.js';
@@ -25,13 +25,14 @@ async function main() {
   const engine = createEngine(canvas); const scene = setupScene(engine);
   Input.init(canvas); UI.init(game);
   boot(0.05, 'Painting the sky…');
+  G.preset = resolvePreset(); G.P = PRESETS[G.preset];
   createSky(scene); setupShadows(scene);
   const camRig = new CameraRig(scene, canvas); camRig.game = game; game.cam = camRig;
   setupPost(scene, camRig.cam); createEnvProbe(scene);
   Audio.loadList();
   boot(0.12, 'Growing the Enchanted Meadow…');
   await new Promise(r => setTimeout(r, 30));
-  game.world = await buildMeadow();
+  game.world = await buildMeadow(); freezeStaticMaterials();
   boot(0.4, 'Waking everyone up…');
   const actors = await preload(['LIL_SYNN', 'GIRL', 'CAT', 'SHADOW_MAN', 'DRAGON', 'WHALE'], (f, n) => boot(0.4 + f * 0.5, `Loading ${n.replace('_', ' ').toLowerCase()}…`));
   game.actors = actors;
@@ -39,12 +40,17 @@ async function main() {
   const wh = actors.WHALE; wh.pivot.scaling.setAll(2.2); wh.setPos(-60, 120, 220); wh.setYaw(Math.PI / 2);
   const cloudM = new B.StandardMaterial('whaleCloud', scene); cloudM.disableLighting = true; cloudM.emissiveColor = new B.Color3(1, 0.86, 0.94); cloudM.alpha = 0.35; cloudM.fogEnabled = false;
   wh.meshes.forEach(m => { m.material = cloudM; }); game.whaleCloud = wh;
-  actors.DRAGON.setEnabled(false);
-  game.player = new Player(actors.LIL_SYNN, game); game.attachWeapon();
+  actors.DRAGON.setEnabled(false); wh.setEnabled(G.P.whale);
+  G.onPreset = () => { if (game.whaleCloud) game.whaleCloud.setEnabled(G.P.whale && game.s?.area !== 'realm1'); };
+  game.player = new Player(actors.LIL_SYNN, game); game.attachWeapon(); game._chargeGlow(0);
   game.story = new Story(game, actors);
   G.actorMeshes = ['LIL_SYNN', 'GIRL', 'CAT', 'SHADOW_MAN'].flatMap(n => actors[n].meshes);
   scopeAllLights(); autoScopeNewLights(scene);
+  // compile every shader behind the loading screen (no hitches the first time something comes into view)
+  boot(0.95, 'Warming up the shaders…');
+  try { await Promise.race([scene.whenReadyAsync(), new Promise(r => setTimeout(r, 20000))]); } catch (e) { console.warn('warm-up', e); }
   boot(1, 'Ready.');
+  window.RTH_G = G;
   // render loop
   let last = performance.now();
   engine.runRenderLoop(() => {
@@ -52,12 +58,66 @@ async function main() {
     Input.update(dt); game.update(dt);
     if (game.state === 'title') { G.time += 0; titleCam(dt); }
     if (game.whaleCloud) { const w = game.whaleCloud.pivot; w.position.x += dt * 1.2; if (w.position.x > 160) w.position.x = -160; }
-    scene.render();
+    cullActorAnimations(dt);
+    // a bad frame must never kill the loop (one error message per distinct failure)
+    try { scene.render(); } catch (e) { const k = String(e && e.message); if (!renderErrs.has(k)) { renderErrs.add(k); console.error('[rth] render error', e); } }
+    if (perf.on) perfTick(now);
   });
+  perfInit(scene); softwareNotice();
+  if (Store.settings.quality === 'AUTO' && !Store.settings.autoPreset && !G.softwareGL) autoBenchmark((p, ms, fps) => console.info(`[rth] auto quality: ${p} (${fps} fps, ${ms.toFixed(1)} ms render work on LOW)`));
   window.addEventListener('resize', () => engine.resize());
   Input.on('tapAt', p => { if (game.state === 'play') game.tapAt(p.x, p.y); });
-  game.onSettings = (k) => { if (k === 'quality' || k === 'fpsTarget') applyQuality(scene); if (k === 'fov') camRig.cam.fov = Store.settings.fov * Math.PI / 180; };
+  Input.on('worldClick', p => { if (game.state === 'play' && !game.paused) { const r = canvas.getBoundingClientRect(); game.clickAt(p.x - r.left, p.y - r.top, p.dbl); } });
+  game.onSettings = (k) => { if (k === 'showFps') perfShow(!!Store.settings.showFps); if (k === 'quality' || k === 'fpsTarget') applyQuality(scene); if (k === 'fov') camRig.cam.fov = Store.settings.fov * Math.PI / 180; if (k === 'mouseLook' && Store.settings.mouseLook !== 'lock') Input.releaseLock(); };
   showTitle();
+}
+
+// ---------------- performance readout (F3 / Settings → Graphics) ----------------
+// fps + frame ms (smoothed), GPU ms when the browser exposes timer queries, draw calls (all passes), triangles on screen
+// (instances and thin instances counted), active meshes, texture memory, preset + render scale, GPU renderer string.
+const perf = { on: false, el: null, si: null, ei: null, t: 0, n: 0, acc: 0, last: 0 };
+function perfInit(scene) {
+  perf.scene = scene; perfShow(!!Store.settings.showFps);
+  window.addEventListener('keydown', e => { if (e.code === 'F3') { e.preventDefault(); Store.settings.showFps = !perf.on; Store.saveSettings(); perfShow(Store.settings.showFps); } });
+}
+function perfShow(v) {
+  perf.on = v;
+  if (!perf.el) { perf.el = document.createElement('div'); perf.el.id = 'perfHud'; document.body.appendChild(perf.el); }
+  perf.el.style.display = v ? 'block' : 'none';
+  if (v && !perf.si) { perf.si = new B.SceneInstrumentation(perf.scene); try { perf.ei = new B.EngineInstrumentation(perf.scene.getEngine()); perf.ei.captureGPUFrameTime = true; } catch (e) { perf.ei = null; } }
+  if (!v && perf.si) { perf.si.dispose(); perf.si = null; if (perf.ei) { perf.ei.dispose(); perf.ei = null; } }
+  perf.last = performance.now(); perf.n = 0; perf.acc = 0; perf.dc = 0;
+}
+export function perfStats(scene = perf.scene) {
+  const act = scene.getActiveMeshes(); let tris = 0;
+  for (let i = 0; i < act.length; i++) { const m = act.data[i]; const src = m.sourceMesh || m; const ix = src.getTotalIndices ? src.getTotalIndices() : 0; tris += ix / 3 * (m.hasThinInstances ? m.thinInstanceCount : 1); }
+  let tex = 0; for (const t of scene.textures) { if (t.isRenderTarget || !t.getSize) continue; const s = t.getSize(); if (s && s.width) tex += s.width * s.height * 4 * (t.noMipmap ? 1 : 1.33) * (t.isCube ? 6 : 1); }
+  return { tris: Math.round(tris), meshes: act.length, texMB: tex / 1048576 };
+}
+function perfTick(now) {
+  const dt = now - perf.last; perf.last = now; perf.n++; perf.acc += dt; perf.dc += perf.si ? perf.si.drawCallsCounter.current : 0;
+  if (perf.acc < 500) return;
+  const fps = 1000 * perf.n / perf.acc, ms = perf.acc / perf.n, dc = Math.round(perf.dc / perf.n); perf.n = 0; perf.acc = 0; perf.dc = 0;
+  const st = perfStats(); const gpu = perf.ei && perf.ei.gpuFrameTimeCounter && perf.ei.gpuFrameTimeCounter.lastSecAverage > 0 ? ` · GPU ${(perf.ei.gpuFrameTimeCounter.lastSecAverage * 1e-6).toFixed(1)} ms` : '';
+  const txt = `${fps.toFixed(0)} fps · ${ms.toFixed(1)} ms${gpu}\n${dc} draws · ${(st.tris / 1000).toFixed(0)}k tris · ${st.meshes} meshes\ntex ${st.texMB.toFixed(0)} MB · ${G.preset} ${Math.round((G.renderScale || 1) * 100)}%${G.fxLevel ? ' fx-' + G.fxLevel : ''} · ${G.engine.getRenderWidth()}×${G.engine.getRenderHeight()}\n${(G.renderer || '').slice(0, 64)}`;
+  if (perf.el._t !== txt) { perf.el.textContent = txt; perf.el._t = txt; }
+}
+window.RTH_perfStats = () => perfStats();
+// one-line notice when the browser is rendering WebGL in software (hardware acceleration off / GPU blocklisted)
+function softwareNotice() {
+  if (!G.softwareGL) return; const d = document.createElement('div'); d.id = 'swNotice';
+  d.textContent = 'Hardware acceleration is off in this browser (software WebGL). Turn it on in browser settings for smooth play · running on LOW'; d.title = G.renderer || '';
+  const x = document.createElement('button'); x.textContent = '×'; x.setAttribute('aria-label', 'Dismiss'); x.onclick = () => d.remove(); d.appendChild(x); document.body.appendChild(d);
+  console.warn('[rth] software WebGL renderer:', G.renderer);
+}
+
+// Off-screen characters: pause their animation groups (no bone evaluation for actors nobody can see), 4x per second.
+const renderErrs = new Set(); let cullT = 0;
+function cullActorAnimations(dt) {
+  if ((cullT -= dt) > 0 || !game.actors) return; cullT = 0.25; const sc = G.scene; const planes = sc.frustumPlanes; if (!planes) return;
+  for (const k in game.actors) { const a = game.actors[k]; if (!a || !a.groups || !a.meshes.length) continue;
+    const on = a.pivot.isEnabled() && a.meshes.some(m => m.isEnabled() && m.isInFrustum(planes));
+    if (on === a._animOn) continue; a._animOn = on; for (const g of Object.values(a.groups)) { if (on) g.play(true); else g.pause(); } }
 }
 
 // ---------------- title screen ----------------
@@ -66,7 +126,7 @@ function titleCam(dt) { titleT += dt * 0.05; const c = game.cam; c.override = { 
 function showTitle() {
   game.state = 'title'; Input.uiOpen = true; UI.showScreen('boot', false); UI.showScreen('title', true); UI.showHud(false);
   const saved = Store.loadGame(); const cont = $('#btnContinue'); cont.disabled = !saved; cont.textContent = saved ? 'Continue' : 'Continue (no save yet)';
-  const hint = () => { $('#titleHint').innerHTML = Input.device === 'kbm' ? `${Input.glyph('move')} move · Mouse look · ${Input.glyph('attack')} strike · ${Input.glyph('interact')} interact · Ctrl opens codes` : Input.device === 'touch' ? 'Left thumb moves · right side looks · buttons on the right' : `${Input.glyph('move')} move · ${Input.glyph('look')} look · ${Input.glyph('attack')} strike · ${Input.glyph('jump')} jump`; };
+  const hint = () => { $('#titleHint').innerHTML = Input.device === 'kbm' ? (Input.freeCursor() ? 'WASD or click to move · Drag to look · Click an enemy or J to strike' : `${Input.glyph('move')} move · Mouse look · ${Input.glyph('attack')} strike`) + ` · ${Input.glyph('interact')} interact · Ctrl opens codes` : Input.device === 'touch' ? 'Left thumb moves · right side looks · buttons on the right' : `${Input.glyph('move')} move · ${Input.glyph('look')} look · ${Input.glyph('attack')} strike · ${Input.glyph('jump')} jump`; };
   hint(); Input.on('device', () => { if (game.state === 'title') hint(); });
   $('#titleMenu').onclick = e => { const b = e.target.closest('button'); if (!b) return; Audio.unlock(); Audio.sfx('uiOk'); const a = b.dataset.act;
     if (a === 'continue') startGame(false); if (a === 'new') confirmNew(); if (a === 'settings') UI.openSettings(() => UI.closeModal());
@@ -138,7 +198,7 @@ async function enterRealm1(fromSave) {
   g.story.girl.a.setEnabled(false); g.story.sm.a.setEnabled(false); g.story.smoke.stop(); g.story.lesson = null;
   if (g.world) g.world.dispose(); if (g.whaleCloud) g.whaleCloud.setEnabled(false);
   s.area = 'realm1'; s.trainingDone = true; if (!fromSave) s.checkpoint = null;
-  g.world = await buildRealm1(g); setupRealm1Entities(g, g.story); setTimeout(scopeAllLights, 50);
+  g.world = await buildRealm1(g); setupRealm1Entities(g, g.story); setTimeout(scopeAllLights, 50); freezeStaticMaterials();
   const keeper = g.actors.KEEPER || (g.actors.KEEPER = await (await import('./actors.js')).loadActor('THE_KEEPER'));
   keeper.setEnabled(true); keeper.setPos(R1.keeper.x, g.world.groundAt(R1.keeper.x, R1.keeper.z), R1.keeper.z); keeper.setYaw(Math.PI * 0.8);
   const kl = new B.PointLight('keeperL', V3(0.5, 1.3, 0.5), G.scene); kl.parent = keeper.pivot; kl.diffuse = new B.Color3(1, 0.8, 0.35); kl.intensity = 1.2; kl.range = 6;

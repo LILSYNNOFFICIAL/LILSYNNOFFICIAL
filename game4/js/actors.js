@@ -1,5 +1,5 @@
 // Character models: load, normalise to canon size, animation blending, procedural secondary motion.
-import { G, addShadowCaster } from './gfx.js';
+import { G, addShadowCaster, blobShadow } from './gfx.js';
 const B = window.BABYLON;
 
 export const MODEL_SPECS = {
@@ -29,7 +29,10 @@ export class Actor {
     this.size = { w: (max.x - min.x) * s, d: (max.z - min.z) * s, h: spec.h };
     this.meshes.forEach(m => { m.isPickable = false; m.receiveShadows = true; m.alwaysSelectAsActiveMesh = false;
       if (m.material) { const mt = m.material; if (mt.environmentIntensity != null) mt.environmentIntensity = 0.7; mt.backFaceCulling = true; } });
-    addShadowCaster(this.root);
+    addShadowCaster(this.root, true, true);
+    // LOD: people-sized actors are culled beyond 90 m (fog has swallowed them by then)
+    if (spec.h < 3) this.meshes.forEach(m => { if (m.addLODLevel) m.addLODLevel(90, null); });
+    if (spec.h < 3) blobShadow(this.pivot, Math.max(0.3, Math.min(0.6, Math.max(this.size.w, this.size.d) * 0.42)));
     // animation groups
     this.groups = {}; (res.animationGroups || []).forEach(g => { this.groups[g.name.split('_')[0]] = g; g.stop(); });
     this.w = { Idle: 1, Walk: 0, Run: 0, Attack: 0 };
@@ -76,9 +79,13 @@ export class Actor {
 }
 
 const cache = {};
+const LOW_MODELS = new Set(['LIL_SYNN', 'GIRL', 'SHADOW_MAN', 'CAT', 'THE_KEEPER']);
 export async function loadActor(name) {
   const spec = MODEL_SPECS[name];
-  const res = await B.SceneLoader.ImportMeshAsync('', 'assets/models/runtime/', name + '.glb', G.scene);
+  // LOW: ~14k-triangle variants (8k for the cat) with 1024 px textures (assets/models/low, built by rth/mklow82.mjs);
+  // the full 60k models would alone blow the LOW budget of 150k triangles on screen
+  const dir = G.P && G.P.lite && LOW_MODELS.has(name) ? 'assets/models/low/' : 'assets/models/runtime/';
+  const res = await B.SceneLoader.ImportMeshAsync('', dir, name + '.glb', G.scene);
   return new Actor(name, res, spec);
 }
 export async function preload(names, onProgress) {

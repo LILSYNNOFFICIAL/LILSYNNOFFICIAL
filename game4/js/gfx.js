@@ -1,56 +1,131 @@
 // Rendering: engine, quality presets, post-processing, sky, procedural textures & materials.
 import { Store } from './save.js';
 const B = window.BABYLON;
+// Props built from MeshBuilder spheres never pass a segment count; Babylon's default (32) is ~2k triangles for a
+// 7 cm eye. Default to 12 segments; callers that pass segments keep theirs.
+if (B && B.MeshBuilder && !B.MeshBuilder._rthSeg) { const cs = B.MeshBuilder.CreateSphere; B.MeshBuilder.CreateSphere = (n, o = {}, s) => cs(n, Object.assign({ segments: 12 }, o), s); B.MeshBuilder._rthSeg = true; }
 
 export const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
 
+// Quality presets. scale = base render scale (1 = native CSS pixels x dpr cap). The frame-time governor may lower
+// the render scale down to minScale (desktop never below 0.75) and only then trims effects. LOW really is lighter:
+// no shadow map (blob shadows), no bloom / glow, MSAA off, fewer grass blades, shorter view distance.
+// Budget (game4, Dec 2026): LOW targets an integrated GPU (Intel UHD / Iris) at 1080p: <=150k triangles and <=80 draw
+// calls on screen, textures capped at 1024 px, no post-process pipeline at all (disposed, not just disabled), no glow
+// layer, no shadow map, no grass, coarse terrain (terr = terrain subdivision factor) and low-poly trees / rocks.
+const isFirefox = /Firefox\//.test(navigator.userAgent);
 export const PRESETS = {
-  LOW: { scale: 1.6, shadows: 0, bloom: false, glow: false, grass: 2500, flowers: 400, dpr: 1, fx: false, particles: 0.4 },
-  MEDIUM: { scale: 1.0, shadows: 1024, bloom: true, glow: true, grass: 9000, flowers: 1200, dpr: 1, fx: false, particles: 0.7 },
-  HIGH: { scale: 1.0, shadows: 2048, bloom: true, glow: true, grass: 18000, flowers: 2200, dpr: 1.5, fx: true, particles: 1 },
-  ULTRA: { scale: 1.0, shadows: 4096, bloom: true, glow: true, grass: 30000, flowers: 3500, dpr: 2, fx: true, particles: 1.3 },
+  LOW: { scale: 1.0, minScale: 0.75, shadows: 0, bloom: false, glow: false, post: false, grass: 0, flowers: 160, dpr: 1, fx: false, sharpen: false, msaa: 1, particles: 0.25, far: 220, glowRatio: 0, whale: false, texCap: 1024, terr: 0.45, treeSub: 1, rockSub: 1, lite: true },
+  MEDIUM: { scale: 1.0, minScale: 0.75, shadows: 1024, bloom: true, glow: true, post: true, grass: 6000, flowers: 900, dpr: 1.25, fx: false, sharpen: true, msaa: 1, particles: 0.6, far: 340, glowRatio: 0.25, whale: true, texCap: 2048, terr: 0.7, treeSub: 2, rockSub: 2, lite: false },
+  HIGH: { scale: 1.0, minScale: 0.75, shadows: 2048, bloom: true, glow: true, post: true, grass: 14000, flowers: 2000, dpr: 1.5, fx: true, sharpen: true, msaa: isFirefox ? 1 : 4, particles: 1, far: 520, glowRatio: 0.35, whale: true, texCap: 2048, terr: 1, treeSub: 3, rockSub: 3, lite: false },
+  ULTRA: { scale: 1.0, minScale: 0.8, shadows: 2048, bloom: true, glow: true, post: true, grass: 24000, flowers: 3200, dpr: 2, fx: true, sharpen: true, msaa: 4, particles: 1.3, far: 800, glowRatio: 0.45, whale: true, texCap: 4096, terr: 1, treeSub: 3, rockSub: 3, lite: false },
 };
+// terrain subdivisions for a level, scaled by preset (HIGH = the level's full value)
+export const terrSubdiv = (full) => Math.max(48, Math.round(full * G.P.terr));
 export function resolvePreset() {
   const q = Store.settings.quality;
   if (q !== 'AUTO') return q;
-  if (isMobile) return 'LOW';
-  return 'HIGH';
+  // AUTO: the result of the one-time GPU benchmark (see autoBenchmark), else a safe start
+  if (G.softwareGL) return 'LOW';
+  if (Store.settings.autoPreset && PRESETS[Store.settings.autoPreset]) return Store.settings.autoPreset;
+  // first launch: start on LOW (the benchmark upgrades if the GPU is clearly fast enough)
+  return 'LOW';
 }
 
-export const G = { engine: null, scene: null, pipeline: null, glow: null, shadow: null, sun: null, hemi: null, preset: 'HIGH', P: PRESETS.HIGH, sky: null, probe: null, time: 0 };
+export const G = { engine: null, scene: null, pipeline: null, glow: null, shadow: null, sun: null, hemi: null, preset: 'HIGH', P: PRESETS.HIGH, sky: null, probe: null, time: 0, casters: new Set(), blobs: [] };
 
 export function createEngine(canvas) {
-  const engine = new B.Engine(canvas, true, { preserveDrawingBuffer: false, stencil: true, antialias: true, powerPreference: 'high-performance', adaptToDeviceRatio: false }, false);
+  const engine = new B.Engine(canvas, true, { preserveDrawingBuffer: false, stencil: true, antialias: false, powerPreference: 'high-performance', adaptToDeviceRatio: false, doNotHandleContextLost: false }, false);
   G.engine = engine;
-  // Draco decoder is vendored (no CDN)
+  detectRenderer(engine);
+  // texture size cap by preset: Babylon rescales any texture larger than caps.maxTextureSize at upload time
+  try { const P0 = PRESETS[resolvePreset()]; const caps = engine.getCaps(); G.hwMaxTex = caps.maxTextureSize; caps.maxTextureSize = Math.min(caps.maxTextureSize, P0.texCap); } catch (e) {}
+  // Draco decoder is vendored (no CDN) and decodes in Web Workers, off the main thread
   const draco = { wasmUrl: 'vendor/draco/draco_wasm_wrapper_gltf.js', wasmBinaryUrl: 'vendor/draco/draco_decoder_gltf.wasm', fallbackUrl: 'vendor/draco/draco_decoder_gltf.js' };
   if (B.DracoDecoder && B.DracoDecoder.DefaultConfiguration) Object.assign(B.DracoDecoder.DefaultConfiguration, draco);
   if (B.DracoCompression && B.DracoCompression.Configuration) B.DracoCompression.Configuration.decoder = Object.assign(B.DracoCompression.Configuration.decoder || {}, draco);
+  if (B.DracoCompression) B.DracoCompression.DefaultNumWorkers = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 4) - 1));
   return engine;
 }
 
+// Software WebGL (SwiftShader / llvmpipe / Microsoft Basic Render Driver / Firefox software WebRender): hardware
+// acceleration is off, so the game forces LOW and shows a one-line notice.
+function detectRenderer(engine) {
+  let r = '', v = '';
+  try { const gl = engine._gl; const ext = gl.getExtension('WEBGL_debug_renderer_info'); r = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER); v = ext ? gl.getParameter(ext.UNMASKED_VENDOR_WEBGL) : gl.getParameter(gl.VENDOR); } catch (e) {}
+  G.renderer = String(r || ''); G.glVendor = String(v || ''); G.webgl = engine.webGLVersion; G.isFirefox = isFirefox;
+  let soft = /swiftshader|llvmpipe|softpipe|basic render|software|mesa offscreen|microsoft basic/i.test(G.renderer + ' ' + G.glVendor);
+  if (!soft) { try { const c = document.createElement('canvas'); const t = c.getContext('webgl2', { failIfMajorPerformanceCaveat: true }) || c.getContext('webgl', { failIfMajorPerformanceCaveat: true }); if (!t) soft = true; else { const lx = t.getExtension('WEBGL_lose_context'); lx && lx.loseContext(); } } catch (e) {} }
+  G.softwareGL = soft;
+}
+function baseScale() { const dpr = Math.min(window.devicePixelRatio || 1, G.P.dpr); return 1 / (G.P.scale * dpr); }
 export function applyQuality(scene) {
+  const prev = G.preset;
   G.preset = resolvePreset(); G.P = PRESETS[G.preset];
-  const dpr = Math.min(window.devicePixelRatio || 1, G.P.dpr);
-  G.baseScale = G.P.scale / dpr; G.engine.setHardwareScalingLevel(G.baseScale); G.dynScale = 1;
-  if (G.pipeline) {
-    const p = G.pipeline; p.bloomEnabled = G.P.bloom; p.grainEnabled = G.P.fx; p.chromaticAberrationEnabled = G.P.fx; p.sharpenEnabled = G.P.fx;
+  G.renderScale = 1; G.fxLevel = 0; G.engine.setHardwareScalingLevel(baseScale());
+  ensurePost(scene);
+  const p = G.pipeline;
+  if (p) {
+    p.samples = isMobile ? 1 : G.P.msaa; p.fxaaEnabled = G.P.msaa < 2;
+    p.bloomEnabled = G.P.bloom; p.bloomScale = 0.5; p.bloomKernel = G.preset === 'MEDIUM' ? 48 : 64;
+    p.grainEnabled = false; p.chromaticAberrationEnabled = G.P.fx; p.sharpenEnabled = G.P.sharpen;
   }
-  if (G.shadow) { G.shadow.getShadowMap().refreshRate = G.P.shadows ? 1 : 0; }
-  if (G.glow) G.glow.isEnabled = G.P.glow;
+  setupShadows(scene);
+  if (G.glow) { G.glow.isEnabled = G.P.glow; }
+  freezeStaticMaterials(scene);
+  // view distance: far-clip + fog hide the cut
+  if (scene && scene.activeCamera) scene.activeCamera.maxZ = G.P.far;
+  fogFloor(scene);
+  // grass / flower density applies live through thinInstanceCount
+  for (const m of (G.densityMeshes || [])) if (!m.isDisposed()) m.thinInstanceCount = Math.min(m.metadata.full, Math.round(m.metadata.full * m.metadata.frac()));
+  for (const b of G.blobs) if (!b.isDisposed()) b.setEnabled(!G.shadow || b.metadata?.static);
+  if (prev !== G.preset && G.onPreset) G.onPreset(G.preset);
 }
 
-// dynamic resolution: keeps 60 (desktop) / 30 (phones) by scaling render resolution
+// fog always swallows the far clip so there is never a hard edge (exp2: ~8% visibility left at the far plane)
+export function fogFloor(scene = G.scene) { if (!scene) return; if (G.worldFog == null) G.worldFog = scene.fogDensity; scene.fogDensity = Math.max(G.worldFog, 1.6 / G.P.far); }
+export function setWorldFog(d) { G.worldFog = d; fogFloor(); }
+
+// Frame-time governor: targets 60 fps (30 if chosen). Lowers render scale first (never below the preset floor),
+// then sheds effects (bloom -> glow -> shadow refresh every 2nd frame). Recovers in the reverse order.
 export function dynamicResolution(dt) {
-  const target = Store.settings.fpsTarget === '30' ? 30 : Store.settings.fpsTarget === '60' ? 60 : (isMobile ? 30 : 60);
-  G._fpsAcc = (G._fpsAcc || 0) + dt; G._frames = (G._frames || 0) + 1;
-  if (G._fpsAcc < 1.0) return;
-  const fps = G._frames / G._fpsAcc; G._fpsAcc = 0; G._frames = 0; G.fps = fps;
-  if (fps < target * 0.88 && G.dynScale < 2.2) G.dynScale *= 1.12;
-  else if (fps > target * 0.98 && G.dynScale > 1.0) G.dynScale = Math.max(1, G.dynScale / 1.06);
-  G.engine.setHardwareScalingLevel(G.baseScale * G.dynScale);
+  const target = Store.settings.fpsTarget === '30' ? 30 : 60; const budget = 1000 / target;
+  const ms = G.engine.getDeltaTime(); if (!(ms > 0) || ms > 250) return;
+  G._ft = G._ft == null ? ms : G._ft + (ms - G._ft) * 0.08; G._acc = (G._acc || 0) + dt;
+  if (G._acc < 0.5) return; G._acc = 0; G.fps = 1000 / G._ft;
+  const minS = isMobile ? 0.6 : G.P.minScale; const p = G.pipeline;
+  if (G._ft > budget * 1.1) {
+    if (G.renderScale > minS + 1e-3 && !G.lockScale) G.renderScale = Math.max(minS, G.renderScale * 0.92);
+    else if (G.fxLevel < 3) { G.fxLevel++; if (G.fxLevel === 1 && p) p.bloomEnabled = false; if (G.fxLevel === 2 && G.glow) G.glow.isEnabled = false; if (G.fxLevel === 3 && G.shadow) G.shadow.getShadowMap().refreshRate = 2; }
+  } else if (G._ft < budget * 0.82) {
+    if (G.fxLevel > 0) { if (G.fxLevel === 3 && G.shadow) G.shadow.getShadowMap().refreshRate = 1; if (G.fxLevel === 2 && G.glow) G.glow.isEnabled = G.P.glow; if (G.fxLevel === 1 && p) p.bloomEnabled = G.P.bloom; G.fxLevel--; }
+    else if (G.renderScale < 1) G.renderScale = Math.min(1, G.renderScale / 0.95);
+  } else return;
+  G.engine.setHardwareScalingLevel(baseScale() / G.renderScale);
+  // a cheap sharpen pass keeps a downscaled frame crisp
+  if (p) { p.sharpenEnabled = G.P.sharpen || G.renderScale < 0.99; p.sharpen.edgeAmount = G.renderScale < 0.99 ? 0.3 : 0.18; }
 }
 
+// One-time GPU benchmark for AUTO (first launch). The game always starts on LOW; during the title fly-over it times
+// 90 frames two ways: the real frame interval (vsync-bound fps) and the cost of scene.render() + gl.finish() (actual
+// CPU + GPU work, independent of vsync). Below 50 fps -> stays LOW. Only a GPU with lots of headroom is upgraded.
+export function autoBenchmark(onDone) {
+  const S = Store.settings; if (S.quality !== 'AUTO' || S.autoPreset) return;
+  const eng = G.engine, gl = eng._gl, sc = G.scene; let n = 0, sumDt = 0, sumWork = 0, skip = 40, t0 = 0;
+  G.benchmarking = true; G.lockScale = true; eng.setHardwareScalingLevel(baseScale());
+  const ob = sc.onBeforeRenderObservable.add(() => { t0 = performance.now(); });
+  const oa = sc.onAfterRenderObservable.add(() => {
+    if (skip-- > 0) return; try { gl.finish(); } catch (e) {} const work = performance.now() - t0; const dt = eng.getDeltaTime();
+    if (dt > 0 && dt < 500) { sumDt += dt; sumWork += work; n++; }
+    if (n < 90) return;
+    sc.onBeforeRenderObservable.remove(ob); sc.onAfterRenderObservable.remove(oa); G.benchmarking = false; G.lockScale = false;
+    const fps = 1000 / (sumDt / n), wavg = sumWork / n; // measured on LOW at native resolution
+    let pick = 'LOW';
+    if (!G.softwareGL && fps >= 50) pick = isMobile ? (wavg < 5 ? "MEDIUM" : "LOW") : (wavg < 3.5 ? "HIGH" : wavg < 6.5 ? "MEDIUM" : "LOW");
+    S.autoPreset = pick; S.autoBenchMs = +wavg.toFixed(1); S.autoBenchFps = Math.round(fps); Store.saveSettings();
+    applyQuality(sc); onDone && onDone(pick, wavg, fps);
+  });
+}
 export function setupScene(engine) {
   const scene = new B.Scene(engine);
   G.scene = scene;
@@ -68,49 +143,88 @@ export function setupScene(engine) {
   return scene;
 }
 
+// One shadow-casting light (the sun). The shadow map only holds characters / NPCs / enemies (512-2048 by preset);
+// static scenery gets baked contact shadows instead (blob decals, see bakeBlobShadows). LOW: no shadow map, blob shadows for characters.
 export function setupShadows(scene) {
-  G.preset = resolvePreset(); G.P = PRESETS[G.preset];
-  if (!G.P.shadows) return null;
-  const sg = new B.ShadowGenerator(G.P.shadows, G.sun);
-  sg.usePercentageCloserFiltering = true; sg.filteringQuality = G.preset === 'ULTRA' ? B.ShadowGenerator.QUALITY_HIGH : B.ShadowGenerator.QUALITY_MEDIUM;
+  const size = G.P.shadows;
+  if (G.shadow && (!size || G.shadow.getShadowMap().getSize().width !== size)) { G.shadow.dispose(); G.shadow = null; }
+  if (!size || G.shadow) return G.shadow;
+  const sg = new B.ShadowGenerator(size, G.sun);
+  sg.usePercentageCloserFiltering = true; sg.filteringQuality = G.preset === 'HIGH' || G.preset === 'ULTRA' ? B.ShadowGenerator.QUALITY_MEDIUM : B.ShadowGenerator.QUALITY_LOW;
   sg.bias = 0.0008; sg.normalBias = 0.02; sg.darkness = 0.25;
-  G.sun.autoUpdateExtends = false;
-  G.shadow = sg; return sg;
+  G.sun.autoUpdateExtends = false; G.sun.autoCalcShadowZBounds = false;
+  G.shadow = sg; for (const m of G.casters) if (!m.isDisposed()) sg.addShadowCaster(m, false);
+  return sg;
 }
 // keep the shadow frustum tight around the player
 export function updateShadowFrustum(center) {
-  if (!G.shadow) return; const s = G.sun; const r = 40;
+  if (!G.shadow) return; const s = G.sun; const r = 28;
   s.position.copyFrom(center.add(s.direction.scale(-120)));
   s.orthoLeft = -r; s.orthoRight = r; s.orthoTop = r; s.orthoBottom = -r;
 }
-export function addShadowCaster(m, children = true) {
-  if (!G.shadow) return;
-  if (m instanceof B.AbstractMesh) { G.shadow.addShadowCaster(m, children); return; }
-  if (children && m.getChildMeshes) m.getChildMeshes().forEach(child => G.shadow.addShadowCaster(child, false));
+// Shadow casters. Only meshes flagged as characters (actors, NPCs, enemies, held props) go into the real-time shadow
+// map; static scenery is skipped (it gets a baked blob instead). A TransformNode root is expanded to its child meshes
+// (pushing the node itself made the shadow RTT throw every frame on MEDIUM/HIGH and froze the render loop).
+export function addShadowCaster(m, children = true, character = false) {
+  if (!m || !character) return;
+  const list = m instanceof B.AbstractMesh ? (children ? [m, ...m.getChildMeshes(false)] : [m]) : (m.getChildMeshes ? m.getChildMeshes(false) : []);
+  for (const c of list) { if (!(c instanceof B.AbstractMesh) || !c.getTotalVertices || !c.getTotalVertices()) continue; G.casters.add(c); if (G.shadow) G.shadow.addShadowCaster(c, false);
+    c.onDisposeObservable.addOnce(() => G.casters.delete(c)); }
 }
-
+export const addCharacterCaster = (m) => addShadowCaster(m, true, true);
+// soft round contact shadow under a character (LOW) or baked under static scenery (all presets); one draw call each
+export function blobShadow(parent, radius = 0.45, isStatic = false) {
+  const s = G.scene; if (G._blobMat && G._blobMat._rthDead) G._blobMat = null; if (!G._blobMat) { const m = new B.StandardMaterial('blobM', s); m.diffuseColor = B.Color3.Black(); m.specularColor = B.Color3.Black(); m.emissiveColor = B.Color3.Black();
+    m.opacityTexture = Tex.dot(s); m.alpha = 0.55; m.disableLighting = true; m.backFaceCulling = false; m.disableDepthWrite = true; m.zOffset = -2; G._blobMat = m; }
+  const d = B.MeshBuilder.CreateGround('blob', { width: radius * 2, height: radius * 2 }, s); d.material = G._blobMat; d.isPickable = false; d.parent = parent; d.position.y = 0.03;
+  d.metadata = { static: isStatic }; d.setEnabled(isStatic || !G.shadow); G.blobs.push(d); return d;
+}
+// Post-processing exists only on MEDIUM and up. On LOW the pipeline and glow layer are disposed (their render
+// targets and passes cost an integrated GPU several ms at 1080p); tone mapping / contrast / vignette / colour curves
+// then run inside the materials through the scene's image-processing configuration, so the grade survives.
 export function setupPost(scene, camera) {
-  const p = new B.DefaultRenderingPipeline('post', true, scene, [camera]);
-  p.samples = (isMobile || G.preset === 'LOW') ? 1 : 4; p.fxaaEnabled = true;
-  p.imageProcessingEnabled = true;
-  const ip = p.imageProcessing; ip.toneMappingEnabled = true; ip.toneMappingType = B.ImageProcessingConfiguration.TONEMAPPING_ACES;
+  G.postCam = camera;
+  const ip = scene.imageProcessingConfiguration; ip.toneMappingEnabled = true; ip.toneMappingType = B.ImageProcessingConfiguration.TONEMAPPING_ACES;
   ip.exposure = 1.05; ip.contrast = 1.12; ip.vignetteEnabled = true; ip.vignetteWeight = 2.2; ip.vignetteColor = new B.Color4(0.12, 0.0, 0.16, 0);
   ip.colorCurvesEnabled = true; const cc = new B.ColorCurves(); cc.globalSaturation = 8; cc.highlightsHue = 35; cc.highlightsDensity = 12; cc.highlightsSaturation = 20;
   cc.shadowsHue = 280; cc.shadowsDensity = 35; cc.shadowsSaturation = 40; ip.colorCurves = cc;
-  p.bloomEnabled = true; p.bloomThreshold = 0.82; p.bloomWeight = 0.35; p.bloomKernel = 64; p.bloomScale = 0.5;
-  p.grainEnabled = true; p.grain.intensity = 6; p.grain.animated = true;
-  p.chromaticAberrationEnabled = true; p.chromaticAberration.aberrationAmount = 6; p.chromaticAberration.radialIntensity = 0.6;
-  p.sharpenEnabled = true; p.sharpen.edgeAmount = 0.18;
-  p.depthOfFieldEnabled = false; p.depthOfFieldBlurLevel = B.DepthOfFieldEffectBlurLevel.Low;
-  G.pipeline = p;
-  const glow = new B.GlowLayer('glow', scene, { mainTextureSamples: 1, blurKernelSize: 48, mainTextureRatio: 0.4 }); glow.intensity = 0.75; G.glow = glow;
   // only genuinely bright magic glows (bible 2.2): glow renders just the meshes registered through glowMat/spriteMat
-  scene.onNewMeshAddedObservable.add(m => { setTimeout(() => { const mt = m.material; if (mt && mt.metadata && mt.metadata.glow) glow.addIncludedOnlyMesh(m); }, 0); });
+  scene.onNewMeshAddedObservable.add(m => { setTimeout(() => { const mt = m.material; if (G.glow && mt && mt.metadata && mt.metadata.glow && !m.isDisposed()) G.glow.addIncludedOnlyMesh(m); }, 0); });
   applyQuality(scene);
-  return p;
+  return G.pipeline;
+}
+function ensurePost(scene) {
+  if (!scene || !G.postCam) return;
+  if (!G.P.post) {
+    if (G.pipeline) { G.pipeline.dispose(); G.pipeline = null; }
+    if (G.glow) { G.glow.dispose(); G.glow = null; }
+    scene.imageProcessingConfiguration.applyByPostProcess = false; scene.imageProcessingConfiguration.isEnabled = true;
+    return;
+  }
+  if (!G.pipeline) {
+    const p = new B.DefaultRenderingPipeline('post', true, scene, [G.postCam]);
+    p.samples = 1; p.fxaaEnabled = true; p.imageProcessingEnabled = true;
+    p.bloomEnabled = true; p.bloomThreshold = 0.82; p.bloomWeight = 0.35; p.bloomKernel = 64; p.bloomScale = 0.5;
+    p.grainEnabled = false; p.chromaticAberrationEnabled = true; p.chromaticAberration.aberrationAmount = 6; p.chromaticAberration.radialIntensity = 0.6;
+    p.sharpenEnabled = true; p.sharpen.edgeAmount = 0.18; p.depthOfFieldEnabled = false; p.depthOfFieldBlurLevel = B.DepthOfFieldEffectBlurLevel.Low;
+    G.pipeline = p;
+  }
+  if (!G.glow && G.P.glow) {
+    const glow = new B.GlowLayer('glow', scene, { mainTextureSamples: 1, blurKernelSize: 32, mainTextureRatio: isMobile ? 0.2 : 0.3 }); glow.intensity = 0.8; G.glow = glow;
+    for (const m of scene.meshes) { const mt = m.material; if (mt && mt.metadata && mt.metadata.glow) glow.addIncludedOnlyMesh(m); }
+  }
+}
+// Static scenery materials are frozen (no per-frame uniform / define re-evaluation). Re-frozen after every preset change
+// and level build, because adding/removing the shadow map changes their defines.
+// Only big static scenery materials that no point light touches (terrain, tree bark / leaves) are frozen.
+const FREEZE_MAT = /(_groundMat|^barkMat|^leafMat)/;
+export function freezeStaticMaterials(scene = G.scene) {
+  if (!scene) return; clearTimeout(G._frzT);
+  for (const m of scene.materials) if (m.isFrozen) m.unfreeze();
+  G._frzT = setTimeout(() => { for (const m of scene.materials) if (FREEZE_MAT.test(m.name)) m.freeze(); }, 1500);
 }
 export function grade(opts) {
-  const p = G.pipeline; if (!p) return; const ip = p.imageProcessing; const cc = ip.colorCurves;
+  const ip = G.scene.imageProcessingConfiguration; const cc = ip.colorCurves; if (!cc) return;
   if (opts.exposure != null) ip.exposure = opts.exposure; if (opts.contrast != null) ip.contrast = opts.contrast;
   if (opts.sat != null) cc.globalSaturation = opts.sat; if (opts.hHue != null) cc.highlightsHue = opts.hHue; if (opts.sHue != null) cc.shadowsHue = opts.sHue;
   if (opts.vignette) ip.vignetteColor = opts.vignette;
@@ -168,10 +282,11 @@ export function fbm2(x, y, s = 0, oct = 4) { let v = 0, a = 0.5; for (let i = 0;
 
 const texCache = {};
 function canvasTex(name, size, draw, scene, opts = {}) {
-  if (texCache[name]) return texCache[name];
+  if (texCache[name] && !texCache[name]._rthDead) return texCache[name];
   const t = new B.DynamicTexture(name, { width: size, height: size }, scene, true);
   const ctx = t.getContext(); draw(ctx, size); t.update(opts.invertY !== false); t.hasAlpha = !!opts.alpha;
   t.wrapU = t.wrapV = B.Texture.WRAP_ADDRESSMODE; t.anisotropicFilteringLevel = 8;
+  t.onDisposeObservable.addOnce(() => { t._rthDead = true; if (texCache[name] === t) delete texCache[name]; }); // a level teardown disposes shared textures: rebuild on next use
   texCache[name] = t; return t;
 }
 function pixelTex(name, size, fn, scene, alpha = false) {
@@ -206,20 +321,22 @@ export const Tex = {
 // ---------------- Materials ----------------
 const matCache = {};
 export function pbr(name, o = {}) {
-  const key = name; if (matCache[key] && !o.unique) return matCache[key];
+  const key = name; if (matCache[key] && !o.unique && !matCache[key]._rthDead) return matCache[key];
   const s = G.scene; const m = new B.PBRMaterial(name, s);
   m.albedoColor = o.color ? B.Color3.FromHexString(o.color) : new B.Color3(1, 1, 1);
   if (o.tex) { m.albedoTexture = o.tex; if (o.uv) { m.albedoTexture.uScale = o.uv; m.albedoTexture.vScale = o.uv; } }
-  if (o.bump) { m.bumpTexture = o.bump; m.bumpTexture.level = o.bumpLevel || 0.6; if (o.uv) { m.bumpTexture.uScale = o.uv; m.bumpTexture.vScale = o.uv; } }
+  const lite = G.P && G.P.lite; // LOW: no normal maps, sub-surface, sheen or clear-coat (per-pixel cost on integrated GPUs)
+  if (o.bump && (!lite || o.keepBump)) { m.bumpTexture = o.bump; m.bumpTexture.level = o.bumpLevel || 0.6; if (o.uv) { m.bumpTexture.uScale = o.uv; m.bumpTexture.vScale = o.uv; } }
   m.metallic = o.metal ?? 0; m.roughness = o.rough ?? 0.85;
   if (o.emissive) { m.emissiveColor = B.Color3.FromHexString(o.emissive); m.emissiveIntensity = o.ei ?? 1; }
   if (o.alpha != null) { m.alpha = o.alpha; m.transparencyMode = B.PBRMaterial.PBRMATERIAL_ALPHABLEND; }
   if (o.unlit) m.unlit = true;
-  if (o.sss) { m.subSurface.isTranslucencyEnabled = true; m.subSurface.translucencyIntensity = o.sss; m.subSurface.tintColor = m.albedoColor; }
-  if (o.sheen) { m.sheen.isEnabled = true; m.sheen.intensity = o.sheen; }
-  if (o.clear) { m.clearCoat.isEnabled = true; m.clearCoat.intensity = o.clear; }
-  m.environmentIntensity = o.env ?? 1;
+  if (o.sss && !lite) { m.subSurface.isTranslucencyEnabled = true; m.subSurface.translucencyIntensity = o.sss; m.subSurface.tintColor = m.albedoColor; }
+  if (o.sheen && !lite) { m.sheen.isEnabled = true; m.sheen.intensity = o.sheen; }
+  if (o.clear && !lite) { m.clearCoat.isEnabled = true; m.clearCoat.intensity = o.clear; }
+  m.environmentIntensity = o.env ?? 1; m.maxSimultaneousLights = 4;
   if (o.backface === false) m.backFaceCulling = false;
+  m.onDisposeObservable.addOnce(() => { m._rthDead = true; if (matCache[key] === m) delete matCache[key]; });
   matCache[key] = m; return m;
 }
 export function glowMat(name, hex, intensity = 1.5, alpha = 1) {

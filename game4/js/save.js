@@ -11,6 +11,7 @@ export const DEFAULT_SETTINGS = {
   quality: 'AUTO',          // AUTO LOW MEDIUM HIGH ULTRA
   fpsTarget: 'AUTO',        // AUTO 30 60
   fov: 70,
+  mouseLook: 'drag',       // drag (free cursor: click to move, drag to look) | lock (pointer lock, mouse always looks)
   sensMouse: 1.0, sensPad: 1.0, sensTouch: 1.0,
   invertX: false, invertY: false,
   aimAssist: 0.6,           // 0..1
@@ -18,6 +19,7 @@ export const DEFAULT_SETTINGS = {
   sprintMode: 'hold',       // hold | toggle (keyboard); pad L3 is always toggle per bible
   padDeadzone: 0.15, padCurve: 1.6,
   buttonSize: 1.0, uiScale: 1.0, subScale: 1.0, subtitles: true,
+  showFps: false,          // F3 performance readout (fps, frame ms, draw calls, triangles)
   shake: true, reduceMotion: false, vibration: true, touchInertia: 0.85,
   master: 0.9, music: 0.6, sfx: 0.8, brightness: 1.0,
 };

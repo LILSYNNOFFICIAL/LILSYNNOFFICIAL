@@ -1,6 +1,6 @@
 // Level 0: the big wooden house and the Enchanted Meadow.
 import { World, makeLantern } from './world.js';
-import { G, Tex, pbr, glowMat, spriteMat, fbm2, addShadowCaster, setSky, refreshEnv, grade } from './gfx.js';
+import { G, Tex, pbr, glowMat, spriteMat, fbm2, addShadowCaster, setSky, refreshEnv, grade, terrSubdiv } from './gfx.js';
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
 
@@ -41,7 +41,7 @@ export function meadowHeight(x, z) {
 export async function buildMeadow(opts = {}) {
   const w = new World('meadow'); const s = G.scene;
   w.heightFn = meadowHeight; w.bounds = { x: 0, z: 30, r: 140 };
-  const subdiv = G.preset === 'LOW' ? 110 : 200;
+  const subdiv = terrSubdiv(200); // LOW 90 (16k tris) · MEDIUM 140 · HIGH 200 (80k)
   w.terrain(420, subdiv, (x, z, y) => {
     const dp = Math.min(...PATHS.map(p => distPoly(x, z, p)));
     const n = fbm2(x * 0.1, z * 0.1, 5, 3);
@@ -53,14 +53,14 @@ export async function buildMeadow(opts = {}) {
     return c;
   }, 90);
   setSky({ zenith: [0.25, 0.42, 0.85], horizon: [1.0, 0.8, 0.74], ground: [0.4, 0.38, 0.32], sunCol: [1.0, 0.86, 0.66], stars: 0.0, cloudCol: [1.0, 0.94, 0.97], clouds: 0.95, bright: 1.0 });
-  s.fogColor = new B.Color3(0.86, 0.78, 0.86); s.fogDensity = 0.0042;
+  s.fogColor = new B.Color3(0.86, 0.78, 0.86); s.fogDensity = 0.0042; G.worldFog = 0.0042; s.fogDensity = Math.max(0.0042, 1.6 / G.P.far);
   G.sun.direction = V3(-0.45, -0.62, 0.62).normalize(); G.sun.intensity = 2.6; G.sun.diffuse = new B.Color3(1, 0.87, 0.72);
   G.hemi.diffuse = new B.Color3(1, 0.93, 0.97); G.hemi.groundColor = new B.Color3(0.3, 0.36, 0.2); G.hemi.intensity = 0.6;
   grade({ exposure: 1.05, contrast: 1.1, sat: 10, hHue: 35, sHue: 285 });
   refreshEnv();
 
   // ---- water: the stream ----
-  const waterMat = pbr('waterMat', { color: '#2b6f8f', metal: 0.1, rough: 0.04, alpha: 0.78, bump: Tex.normalNoise(s, 'tNrmW', 20), bumpLevel: 0.35, env: 1.4, unique: true });
+  const waterMat = pbr('waterMat', { color: '#2b6f8f', metal: 0.1, rough: 0.04, alpha: 0.78, keepBump: true, bump: Tex.normalNoise(s, 'tNrmW', 20), bumpLevel: 0.35, env: 1.4, unique: true });
   waterMat.bumpTexture.uScale = 8; waterMat.bumpTexture.vScale = 2;
   const ribbon = []; const pathA = [], pathB = [];
   for (let x = -46; x <= 140; x += 2) { const z = streamX(x); pathA.push(V3(x, -0.35, z - 2.6)); pathB.push(V3(x, -0.35, z + 2.6)); }
@@ -333,7 +333,9 @@ function buildPortal(w) {
     const p = st.getVerticesData('position'); for (let j = 0; j < p.length; j += 3) { const n = fbm2(p[j] * 2 + i, p[j + 1] + p[j + 2] * 2, 2, 2); p[j] *= 0.85 + n * 0.3; p[j + 2] *= 0.85 + n * 0.3; } st.setVerticesData('position', p); st.createNormals(true);
     st.position.set(x, y + 1.6, z); st.rotation.y = -a + Math.PI / 2; st.rotation.z = (Math.random() - 0.5) * 0.08; st.material = stoneMat; st.parent = w.root; addShadowCaster(st); w.cam(st);
     const rune = B.MeshBuilder.CreatePlane('rune', { width: 0.3, height: 1.6 }, s); rune.parent = st; rune.position.z = -0.36; rune.material = runeMat;
-    w.addCircle(x, z, 0.6); w.portalStones.push(st); }
+    w.addCircle(x, z, 0.6); w.portalStones.push(st); w._runes = (w._runes || []).concat(rune); }
+  // unparent the runes (world transform kept) so stones and runes each merge into one mesh (2 draw calls, not 18)
+  for (const r of w._runes) r.setParent(w.root);
   // the portal surface: swirling disc (black <-> purple)
   B.Effect.ShadersStore.rthPortalVertexShader = `precision highp float; attribute vec3 position; attribute vec2 uv; uniform mat4 worldViewProjection; varying vec2 vUV; void main(){ vUV=uv; gl_Position=worldViewProjection*vec4(position,1.); }`;
   B.Effect.ShadersStore.rthPortalFragmentShader = `precision highp float; varying vec2 vUV; uniform float time; uniform vec3 colA; uniform vec3 colB; uniform float power;
@@ -357,8 +359,8 @@ function buildPortal(w) {
 function lampPost(w, p) {
   const s = G.scene; const y = meadowHeight(p.x, p.z); const n = new B.TransformNode('lamp', s); n.parent = w.root; n.position.set(p.x, y, p.z);
   const post = B.MeshBuilder.CreateCylinder('lp', { height: 2.6, diameterTop: 0.08, diameterBottom: 0.16 }, s); post.position.y = 1.3; post.parent = n; post.material = pbr('iron', { color: '#2b2433', metal: 0.8, rough: 0.4 });
-  const l = makeLantern('#7ad7ff'); l.root.parent = n; l.root.position.y = 2.7; l.light.intensity = 0; l.light.setEnabled(false); w.addCircle(p.x, p.z, 0.2);
-  return { node: n, lantern: l, lit: false, light() { this.lit = true; l.light.setEnabled(true); l.light.intensity = 1.6; l.root.getChildMeshes()[1].material = glowMat('cpOn', '#7ad7ff', 2.5); } };
+  const l = makeLantern('#7ad7ff'); l.root.parent = n; l.root.position.y = 2.7; l.light.intensity = 0; w.addCircle(p.x, p.z, 0.2);
+  return { node: n, lantern: l, lit: false, light() { this.lit = true; l.light.intensity = 1.6; l.root.getChildMeshes()[1].material = glowMat('cpOn', '#7ad7ff', 2.5); } };
 }
 function heartShrine(w, p) {
   const s = G.scene; const y = meadowHeight(p.x, p.z); const n = new B.TransformNode('shrine', s); n.parent = w.root; n.position.set(p.x, y, p.z);
@@ -370,8 +372,12 @@ function heartShrine(w, p) {
 
 function butterflies(w, n) {
   const s = G.scene; const cols = ['#ff7ad9', '#ffd84d', '#9ad7ff', '#c58bff']; const list = [];
-  for (let i = 0; i < n; i++) { const b = new B.TransformNode('bf', s); b.parent = w.root; const m = glowMat('bfm' + (i % 4), cols[i % 4], 0.9);
-    const wings = [-1, 1].map(sg => { const p = B.MeshBuilder.CreatePlane('wing', { width: 0.14, height: 0.11, sideOrientation: B.Mesh.DOUBLESIDE }, s); p.bakeTransformIntoVertices(B.Matrix.Translation(sg * 0.07, 0, 0)); p.parent = b; p.material = m; p.rotation.x = Math.PI / 2; p.metadata = { dynamic: true }; return p; });
+  // wings are instances of one plane per colour and side: hardware-instanced, 8 draw calls for the whole swarm
+  if (G.P.lite) n = Math.min(n, 6);
+  const tpl = {}; const wingTpl = (ci, sg) => { const k = ci + ':' + sg; if (tpl[k]) return tpl[k];
+    const p = B.MeshBuilder.CreatePlane('wingT', { width: 0.14, height: 0.11, sideOrientation: B.Mesh.DOUBLESIDE }, s); p.bakeTransformIntoVertices(B.Matrix.Translation(sg * 0.07, 0, 0)); p.material = glowMat('bfm' + ci, cols[ci], 0.9); p.parent = w.root; p.isVisible = false; p.isPickable = false; p.metadata = { dynamic: true, instancedTemplate: true }; return (tpl[k] = p); };
+  for (let i = 0; i < n; i++) { const b = new B.TransformNode('bf', s); b.parent = w.root;
+    const wings = [-1, 1].map(sg => { const p = wingTpl(i % 4, sg).createInstance('wing'); p.parent = b; p.rotation.x = Math.PI / 2; p.isPickable = false; return p; });
     const home = V3((Math.random() - 0.5) * 60, 0, 10 + Math.random() * 50); list.push({ b, wings, home, ph: Math.random() * 10 }); }
   w.updaters.push((dt, t) => { for (const f of list) { const k = t * 0.4 + f.ph; const x = f.home.x + Math.sin(k) * 3, z = f.home.z + Math.cos(k * 0.7) * 3; f.b.position.set(x, meadowHeight(x, z) + 0.8 + Math.sin(k * 3) * 0.3, z); f.b.rotation.y = k;
     const fl = Math.sin(t * 22 + f.ph) * 1.1; f.wings[0].rotation.z = fl; f.wings[1].rotation.z = -fl; } });

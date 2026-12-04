@@ -1,5 +1,6 @@
 // Shared world utilities: terrain, colliders, props, particles.
 import { G, Tex, pbr, glowMat, spriteMat, grassMaterial, fbm2, addShadowCaster } from './gfx.js';
+import { Store } from './save.js';
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
 
@@ -7,7 +8,7 @@ export class World {
   constructor(name) {
     this.name = name; this.root = new B.TransformNode(name, G.scene);
     this.circles = []; this.boxes = []; this.camMeshes = []; this.updaters = []; this.interactables = []; this.hazards = [];
-    this.heightFn = () => 0; this.groundOverrides = [];
+    this.heightFn = () => 0; this.groundOverrides = []; this.staticProps = [];
   }
   height(x, z) { return this.heightFn(x, z); }
   // highest standable surface at (x,z) not above y+step
@@ -41,7 +42,16 @@ export class World {
   addBox(x, z, hw, hd, rot = 0, top = null, walk = false) { const b = { x, z, hw, hd, rot, top, walk }; this.boxes.push(b); return b; }
   cam(m) { m.metadata = Object.assign(m.metadata || {}, { cam: true }); this.camMeshes.push(m); return m; }
   own(m) { m.parent = m.parent || this.root; return m; }
-  update(dt, t) { for (const u of this.updaters) u(dt, t); }
+  update(dt, t) { if (this._blobs && !this._blobMesh) this._buildBlobs(); for (const u of this.updaters) u(dt, t); }
+  // baked contact shadows under static scenery (trees, rocks): one thin-instanced quad, zero runtime shadow-map cost
+  blob(x, z, r) { (this._blobs = this._blobs || []).push([x, this.heightFn(x, z) + 0.04, z, r]); }
+  _buildBlobs() {
+    const s = G.scene; const q = B.MeshBuilder.CreateGround(this.name + '_blobs', { width: 2, height: 2 }, s);
+    const m = new B.StandardMaterial(this.name + '_blobM', s); m.diffuseColor = B.Color3.Black(); m.specularColor = B.Color3.Black(); m.disableLighting = true; m.opacityTexture = Tex.dot(s); m.alpha = 0.42; m.disableDepthWrite = true; m.zOffset = -2;
+    q.material = m; q.isPickable = false; const buf = new Float32Array(this._blobs.length * 16);
+    this._blobs.forEach(([x, y, z, r], i) => B.Matrix.Compose(V3(r, 1, r), B.Quaternion.Identity(), V3(x, y, z)).copyToArray(buf, i * 16));
+    q.thinInstanceSetBuffer('matrix', buf, 16, true); q.thinInstanceRefreshBoundingInfo(false); q.freezeWorldMatrix(); this.own(q); this._blobMesh = q;
+  }
   // merge static child meshes by material to cut draw calls (keeps camera-collision flags)
   mergeStatic(node) {
     const groups = new Map();
@@ -56,7 +66,23 @@ export class World {
     this.camMeshes = this.camMeshes.filter(m => !m.isDisposed());
     return n;
   }
-  dispose() { this.root.dispose(false, true); this.updaters = []; }
+  // merge an explicit list of static meshes by material (rocks, standing stones); keeps camera-collision picking
+  mergeList(list) {
+    const groups = new Map();
+    for (const m of list) { if (!m || m.isDisposed() || !m.material || m.getChildren().length) continue; const k = m.material.uniqueId; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(m); }
+    for (const [, l] of groups) { if (l.length < 2) continue; const cam = l.some(m => m.metadata && m.metadata.cam); const merged = B.Mesh.MergeMeshes(l, true, true); if (!merged) continue;
+      merged.setParent(this.root); merged.metadata = { merged: true }; merged.receiveShadows = true; merged.isPickable = cam; if (cam) this.cam(merged); merged.freezeWorldMatrix(); }
+    this.camMeshes = this.camMeshes.filter(m => !m.isDisposed()); this.staticProps = [];
+  }
+  // Level teardown. Materials are disposed only when no mesh outside this world still uses them (the blob-shadow,
+  // glow and cached pbr materials are shared with characters and the next level); procedural textures are kept
+  // (cached, small) so nothing outside the world ends up sampling a disposed texture.
+  dispose() {
+    const own = new Set(this.root.getChildMeshes(false)); const mats = new Set(); for (const m of own) if (m.material) mats.add(m.material);
+    this.root.dispose(false, false);
+    for (const mt of mats) { const users = mt.getBindedMeshes ? mt.getBindedMeshes().filter(m => !m.isDisposed()) : []; if (!users.length) mt.dispose(false, false); }
+    this.updaters = []; if (G.densityMeshes) G.densityMeshes = G.densityMeshes.filter(m => !m.isDisposed()); G.blobs = G.blobs.filter(b => !b.isDisposed());
+  }
 
   // ---------- builders ----------
   terrain(size, subdiv, colorFn, uv = 60) {
@@ -93,6 +119,7 @@ export class World {
       mats.push(m); n++; }
     const buf = new Float32Array(mats.length * 16); mats.forEach((m, i) => m.copyToArray(buf, i * 16));
     tuft.thinInstanceSetBuffer('matrix', buf, 16, true); tuft.isPickable = false; tuft.alwaysSelectAsActiveMesh = true;
+    tuft.metadata = { full: mats.length, frac: () => Math.min(1, G.P.grass / Math.max(1, this._grassBuilt || G.P.grass)) }; (G.densityMeshes = G.densityMeshes || []).push(tuft); this._grassBuilt = G.P.grass; tuft.freezeWorldMatrix();
     this.own(tuft); this.grassMesh = tuft;
     this.updaters.push(() => { const m = tuft.material; m.setFloat('time', G.time); if (G.playerPos) m.setVector3('playerPos', G.playerPos); const c = s.activeCamera; if (c) m.setVector3('camPos', c.globalPosition); m.setColor3('fogColor', s.fogColor); m.setFloat('fogDensity', s.fogDensity); });
     return tuft;
@@ -109,7 +136,7 @@ export class World {
       const per = Math.floor(count / colors.length); const buf = new Float32Array(per * 16); let n = 0;
       for (let i = 0; i < per * 3 && n < per; i++) { const p = areaFn(); if (!p) continue; const sc = 0.6 + Math.random() * 0.7;
         B.Matrix.Compose(V3(sc, sc, sc), B.Quaternion.FromEulerAngles(0, Math.random() * 6.28, 0), V3(p.x, this.heightFn(p.x, p.z), p.z)).copyToArray(buf, n * 16); n++; }
-      f.thinInstanceSetBuffer('matrix', buf.subarray(0, n * 16), 16, true); f.isPickable = false; this.own(f);
+      f.thinInstanceSetBuffer('matrix', buf.subarray(0, n * 16), 16, true); f.thinInstanceRefreshBoundingInfo(false); f.isPickable = false; f.freezeWorldMatrix(); this.own(f);
     });
   }
   // stylised but solid tree: tapered trunk + clustered displaced canopy blobs
@@ -123,7 +150,7 @@ export class World {
     const parts = [trunk];
     const blobs = opts.blobs || 7; const cr = opts.crown || 4.2;
     for (let i = 0; i < blobs; i++) {
-      const b = B.MeshBuilder.CreateIcoSphere('leaf', { radius: cr * (0.55 + Math.random() * 0.4), subdivisions: G.preset === 'LOW' ? 2 : 3 }, s);
+      const b = B.MeshBuilder.CreateIcoSphere('leaf', { radius: cr * (0.55 + Math.random() * 0.4), subdivisions: G.P.treeSub }, s); // LOW 1 (80 tris per canopy blob) · MEDIUM 2 · HIGH 3
       const p = b.getVerticesData('position'); for (let j = 0; j < p.length; j += 3) { const n = fbm2(p[j] * 0.7 + i * 3, p[j + 1] * 0.7 + p[j + 2] * 0.5, 9, 3); const k = 0.78 + n * 0.45; p[j] *= k; p[j + 1] *= k * 0.8; p[j + 2] *= k; }
       b.setVerticesData('position', p); b.createNormals(true);
       const a = i / blobs * Math.PI * 2; const rr = i === 0 ? 0 : cr * 0.7;
@@ -136,18 +163,18 @@ export class World {
   }
   placeTree(tpl, x, z, scale = 1, collR = 0.7) {
     const t = tpl.createInstance('t'); t.position.set(x, this.heightFn(x, z) - 0.2, z); t.scaling.setAll(scale); t.rotation.y = Math.random() * 6.28;
-    t.isPickable = false; this.own(t); addShadowCaster(t); t.freezeWorldMatrix();
+    t.isPickable = false; this.own(t); t.freezeWorldMatrix(); this.blob(x, z, 2.4 * scale);
     this.addCircle(x, z, collR * scale);
     const camC = B.MeshBuilder.CreateCylinder('tc', { height: 8 * scale, diameter: collR * 2 * scale, tessellation: 6 }, G.scene); camC.position.set(x, t.position.y + 4 * scale, z); camC.isVisible = false; camC.isPickable = true; this.own(camC); this.cam(camC);
     return t;
   }
   rock(x, z, size = 1.5, opts = {}) {
-    const s = G.scene; const r = B.MeshBuilder.CreateIcoSphere('rock', { radius: size, subdivisions: 3 }, s);
+    const s = G.scene; const r = B.MeshBuilder.CreateIcoSphere('rock', { radius: size, subdivisions: G.P.rockSub + (size > 2.5 ? 1 : 0) }, s);
     const p = r.getVerticesData('position'); const seed = Math.random() * 100;
     for (let j = 0; j < p.length; j += 3) { const n = fbm2(p[j] / size * 1.2 + seed, p[j + 1] / size * 1.2 + p[j + 2] / size, 4, 3); const k = 0.7 + n * 0.6; p[j] *= k * (opts.sx || 1); p[j + 1] *= k * (opts.sy || 0.75); p[j + 2] *= k * (opts.sz || 1); }
     r.setVerticesData('position', p); r.createNormals(true);
     r.material = opts.mat || pbr('rockMat', { tex: Tex.stone(s), uv: 2, bump: Tex.normalNoise(s, 'tNrmR', 30), bumpLevel: 1.2, rough: 0.9 });
-    const y = this.heightFn(x, z); r.position.set(x, y + (opts.lift ?? size * 0.25), z); r.rotation.y = Math.random() * 6; r.receiveShadows = true; this.own(r); addShadowCaster(r); this.cam(r);
+    const y = this.heightFn(x, z); r.position.set(x, y + (opts.lift ?? size * 0.25), z); r.rotation.y = Math.random() * 6; r.receiveShadows = true; this.own(r); this.cam(r); if (!opts.keep) this.staticProps.push(r); this.blob(x, z, size * 1.25 * (opts.sx || 1));
     const topY = opts.top !== undefined ? opts.top : (opts.standable ? r.position.y + size * (opts.sy || 0.75) * 0.9 : null);
     this.addCircle(x, z, size * 0.85 * (opts.sx || 1), topY);
     r.freezeWorldMatrix(); return r;
@@ -161,8 +188,9 @@ export class World {
     ps.emitRate = (opts.rate || 30) * (G.P.particles || 1); ps.blendMode = B.ParticleSystem.BLENDMODE_ADD;
     ps.gravity = opts.gravity || V3(0, 0, 0); ps.direction1 = opts.d1 || V3(-0.2, 0.2, -0.2); ps.direction2 = opts.d2 || V3(0.2, 0.5, 0.2);
     ps.minEmitPower = opts.power?.[0] ?? 0.1; ps.maxEmitPower = opts.power?.[1] ?? 0.4; ps.updateSpeed = 0.016;
-    if (opts.noise) { const n = new B.NoiseProceduralTexture('pn' + name, 64, s); n.animationSpeedFactor = 2; n.brightness = 0.5; ps.noiseTexture = n; ps.noiseStrength = V3(opts.noise, opts.noise * 0.5, opts.noise); }
-    ps.start(); this.root.onDisposeObservable.add(() => ps.dispose()); return ps;
+    // noise = a procedural texture re-rendered every frame (an extra pass): skipped on LOW
+    let nt = null; if (opts.noise && !G.P.lite) { nt = new B.NoiseProceduralTexture('pn' + name, 64, s); nt.animationSpeedFactor = 2; nt.brightness = 0.5; nt.refreshRate = 2; ps.noiseTexture = nt; ps.noiseStrength = V3(opts.noise, opts.noise * 0.5, opts.noise); }
+    ps.start(); this.root.onDisposeObservable.add(() => { ps.dispose(false); nt && nt.dispose(); }); return ps;
   }
 }
 

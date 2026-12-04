@@ -1,6 +1,7 @@
 // ROAD TO HER — one shared input layer for keyboard+mouse, Xbox, PlayStation and touch.
 // Every device writes into the same action state; gameplay only ever reads `Input`.
 import { Store } from './save.js';
+import { icon, verbIcon } from './icons.js';
 
 export const ACTIONS = [
   'moveF', 'moveB', 'moveL', 'moveR', 'sprint', 'walk', 'jump', 'dodge', 'crouch', 'attack', 'lock', 'interact',
@@ -59,8 +60,9 @@ export const Input = {
   pointerLocked: false, listeners: {}, enabled: true, uiOpen: false,
   _mouse: { dx: 0, dy: 0, sx: 0, sy: 0 }, _flick: { acc: 0, t: 0 },
   _padPrev: [], _padIdx: -1, _r3T: 0, _wheel: { open: false, sel: -1 },
-  _touch: { joyId: null, jx: 0, jy: 0, ox: 0, oy: 0, lookIds: new Map(), vel: { x: 0, y: 0 }, pinch: null, buttons: new Map() },
+  _touch: { joyId: null, jx: 0, jy: 0, ox: 0, oy: 0, lookIds: new Map(), acc: { x: 0, y: 0 }, out: { x: 0, y: 0 }, fling: { x: 0, y: 0 }, pinch: null, buttons: new Map(), sprint: false, latch: false, lastTap: { t: 0, x: 0, y: 0 } },
   _virt: {},               // touch button held states
+  _inject: {}, _press: null, _lastClick: null,
   _rebind: null,
 
   on(ev, fn) { (this.listeners[ev] = this.listeners[ev] || []).push(fn); },
@@ -73,14 +75,24 @@ export const Input = {
     window.addEventListener('keydown', e => this._key(e, true), { passive: false });
     window.addEventListener('keyup', e => this._key(e, false));
     window.addEventListener('blur', () => { this.down.clear(); this._virt = {}; });
-    canvas.addEventListener('mousedown', e => this._mouseBtn(e, true));
-    window.addEventListener('mouseup', e => this._mouseBtn(e, false));
+    // Desktop mouse. Default ('drag'): the cursor stays free. A left press that moves < 6 px and lets go within 300 ms is a
+    // CLICK (click-to-move / interact / attack, emitted as 'worldClick'); anything longer or further is a camera DRAG.
+    // Right-drag also orbits; a right click (no drag) toggles lock-on. Settings → Camera can switch to pointer lock.
+    // Only presses that start on the canvas count, so clicks on HUD elements never reach the world.
+    // Pointer events, not mouse events: Babylon calls preventDefault() on pointerdown (scene.preventDefaultOnPointerDown),
+    // which suppresses the legacy mousedown/mouseup, so canvas mouse buttons never arrived before this change.
+    canvas.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') this._mouseBtn(e, true); });
+    window.addEventListener('pointerup', e => { if (e.pointerType === 'mouse') this._mouseBtn(e, false); });
     canvas.addEventListener('contextmenu', e => e.preventDefault());
-    window.addEventListener('mousemove', e => {
+    window.addEventListener('pointermove', e => {
+      if (e.pointerType !== 'mouse') return;
       if (this.device === 'touch' && e.movementX === 0 && e.movementY === 0) return;
-      if (this.pointerLocked || this.down.has('Mouse0') || this.down.has('Mouse2')) {
-        this._mouse.dx += e.movementX; this._mouse.dy += e.movementY;
-      }
+      const pr = this._press;
+      if (this.pointerLocked) { this._mouse.dx += e.movementX; this._mouse.dy += e.movementY; }
+      else if (pr) {
+        if (!pr.drag && (Math.hypot(e.clientX - pr.x, e.clientY - pr.y) >= 6)) { pr.drag = true; document.body.classList.add('cam-drag'); }
+        if (pr.drag) { this._mouse.dx += e.movementX; this._mouse.dy += e.movementY; }
+      } else if (this.down.has('Mouse0') || this.down.has('Mouse2')) { this._mouse.dx += e.movementX; this._mouse.dy += e.movementY; }
       if (Math.abs(e.movementX) + Math.abs(e.movementY) > 2 && this.device !== 'kbm' && !this._fromTouch) this.setDevice('kbm');
     });
     canvas.addEventListener('wheel', e => { this.zoom += Math.sign(e.deltaY); e.preventDefault(); }, { passive: false });
@@ -104,7 +116,7 @@ export const Input = {
   },
   _isPS(gp) { const id = gp.id || ''; if (/xbox|045e|xinput/i.test(id)) return false; return /054c|dualsense|dualshock|playstation|ps4|ps5|^wireless controller/i.test(id); },
 
-  requestLock() { if (this.device === 'kbm' && !this.uiOpen && this.canvas.requestPointerLock) { try { const p = this.canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) {} } },
+  requestLock() { if (Store.settings.mouseLook === 'lock' && this.device === 'kbm' && !this.uiOpen && this.canvas.requestPointerLock) { try { const p = this.canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) {} } },
   releaseLock() { if (document.pointerLockElement) document.exitPointerLock(); },
 
   _key(e, isDown) {
@@ -122,9 +134,26 @@ export const Input = {
   _mouseBtn(e, isDown) {
     const code = 'Mouse' + e.button;
     if (this._rebind && isDown && this._rebind.kind === 'key') { const r = this._rebind; this._rebind = null; this.keys[r.action] = [code]; this.saveBinds(); r.cb && r.cb(); return; }
-    if (isDown) { this._fromTouch = false; this.setDevice('kbm'); if (!this.pointerLocked && !this.uiOpen && e.button === 0) this.requestLock(); }
+    const lockMode = Store.settings.mouseLook === 'lock';
+    if (isDown) { this._fromTouch = false; this.setDevice('kbm'); if (lockMode && !this.pointerLocked && !this.uiOpen && e.button === 0) this.requestLock(); }
+    // free-cursor mode: LMB / RMB on the world are click-or-drag, never raw 'attack' / 'lock' holds
+    if (!lockMode && !this.pointerLocked && (e.button === 0 || e.button === 2)) {
+      if (isDown) { this._press = { btn: e.button, x: e.clientX, y: e.clientY, t: e.timeStamp || performance.now(), drag: false }; return; }
+      const pr = this._press; if (!pr || pr.btn !== e.button) return;
+      this._press = null; document.body.classList.remove('cam-drag');
+      // event timestamps, not handler time: a slow frame between press and release must not turn a click into a hold
+      const now = e.timeStamp || performance.now();
+      if (!pr.drag && now - pr.t <= 300 && !this.uiOpen) {
+        if (e.button === 0) { const lc = this._lastClick; const dbl = !!(lc && now - lc.t < 380 && Math.hypot(lc.x - pr.x, lc.y - pr.y) < 24);
+          this._lastClick = { t: now, x: pr.x, y: pr.y }; this.emit('worldClick', { x: pr.x, y: pr.y, dbl }); }
+        else this._inject.lock = true;
+      }
+      return;
+    }
     if (isDown) this.down.add(code); else this.down.delete(code);
   },
+  inject(action) { this._inject[action] = true; },
+  freeCursor() { return this.device === 'kbm' && Store.settings.mouseLook !== 'lock'; },
 
   _kbHeld(action) { const k = this.keys[action]; return !!(k && k.some(c => this.down.has(c))); },
 
@@ -139,30 +168,26 @@ export const Input = {
     if (this._kbHeld('moveF')) my += 1; if (this._kbHeld('moveB')) my -= 1;
     if (this._kbHeld('moveR')) mx += 1; if (this._kbHeld('moveL')) mx -= 1;
     for (const a of ACTIONS) if (!a.startsWith('move') && this._kbHeld(a)) this.held[a] = true;
-    // smoothed mouse look
-    const m = this._mouse, sm = 0.5;
-    m.sx = m.sx * (1 - sm) + m.dx * sm; m.sy = m.sy * (1 - sm) + m.dy * sm;
-    const mouseSens = 0.0026 * S.sensMouse;
+    // mouse look: raw deltas with a very light, frame-rate independent blend (no perceptible lag)
+    const m = this._mouse, sm = 1 - Math.exp(-dt * 90);
+    m.sx += (m.dx - m.sx) * sm; m.sy += (m.dy - m.sy) * sm;
+    if (!m.dx && !m.dy && Math.abs(m.sx) + Math.abs(m.sy) < 0.5) { m.sx = 0; m.sy = 0; }
+    const mouseSens = 0.0024 * S.sensMouse;
     lx += m.sx * mouseSens; ly += m.sy * mouseSens;
     // mouse flick to switch lock target
     this._flick.t += dt; this._flick.acc += m.dx;
     if (this._flick.t > 0.15) { this._flick.t = 0; this._flick.acc = 0; }
     if (Math.abs(this._flick.acc) > 140 && this.lockActive) { this.pressed[this._flick.acc > 0 ? 'lockNext' : 'lockPrev'] = true; this._flick.acc = 0; this._flickSwitched = 0.25; }
     m.dx = 0; m.dy = 0;
-    if (this.down.has('Mouse0') && !this.pointerLocked && this.device === 'kbm') { /* drag look handled above */ }
 
     // gamepad
     const pr = this._pollPad(dt, S);
     if (pr) { mx += pr.mx; my += pr.my; lx += pr.lx; ly += pr.ly; Object.assign(this.held, pr.held); Object.assign(this.pressed, pr.pressed); }
 
-    // touch
+    // touch: joystick + swipe-look. Look is sized to the screen's short side so a swipe feels the same on every phone.
     const t = this._touch;
     if (t.joyId !== null) { mx += t.jx; my += t.jy; }
-    const ts = 0.0055 * S.sensTouch;
-    lx += t.vel.x * ts; ly += t.vel.y * ts;
-    if (!t.lookIds.size) { t.vel.x *= S.touchInertia; t.vel.y *= S.touchInertia; if (Math.abs(t.vel.x) < .05) t.vel.x = 0; if (Math.abs(t.vel.y) < .05) t.vel.y = 0; }
-    else { t.vel.x = 0; t.vel.y = 0; }
-    lx += t.lookAcc ? t.lookAcc.x * ts : 0; ly += t.lookAcc ? t.lookAcc.y * ts : 0; t.lookAcc = { x: 0, y: 0 };
+    const tl = this._touchLook(dt, S); lx += tl.x; ly += tl.y;
     for (const k in this._virt) if (this._virt[k]) this.held[k] = true;
 
     // invert
@@ -178,12 +203,13 @@ export const Input = {
     // edges
     for (const a in this.held) if (!prevHeld[a]) this.pressed[a] = true;
     for (const a in prevHeld) if (!this.held[a]) this.released[a] = true;
+    for (const a in this._inject) { this.pressed[a] = true; delete this._inject[a]; }
     // toggles
-    if (this.pressed.autorun) { this.autorun = !this.autorun; this.emit('toast', this.autorun ? 'Auto-run on' : 'Auto-run off'); }
+    if (this.pressed.autorun) { this.autorun = !this.autorun; this.emit('toast', this.autorun ? 'Auto-run on' : 'Auto-run off'); this.emit('autorun', this.autorun); }
     if (this.pressed.walk) this.walkToggle = !this.walkToggle;
     if (S.sprintMode === 'toggle' && this.device === 'kbm' && this.pressed.sprint) this.sprintToggle = !this.sprintToggle;
     if (mag < 0.1 && this.device !== 'kbm') this.sprintToggle = false;
-    if (this.autorun && (this.pressed.moveB || (this.device === 'kbm' && this._kbHeld('moveB')))) this.autorun = false;
+    if (this.autorun && (this.pressed.moveB || (this.device === 'kbm' && this._kbHeld('moveB')) || (t.joyId !== null && t.jy < -0.4))) { this.autorun = false; this.emit('autorun', false); }
 
     // attack: tap fires immediately, hold charges, release after charge = charged attack
     this.chargeReleased = 0;
@@ -195,11 +221,12 @@ export const Input = {
       this.attackHeldT = 0; this.charging = 0;
     }
     if (this._flickSwitched > 0) this._flickSwitched -= dt;
+    if (this._chargeEl && Math.abs(this.charging - this._chargeShown) > 0.01) { this._chargeShown = this.charging; this._chargeEl.style.setProperty('--c', (this.charging * 100).toFixed(1)); this._attackEl.classList.toggle('charging', this.charging > 0); this._attackEl.classList.toggle('full', this.charging >= 1); }
     if (!this.enabled) { this.move.x = this.move.y = this.move.mag = 0; }
   },
 
   isSprinting() {
-    if (this.device === 'touch') return this._touch.sprint;
+    if (this.device === 'touch') return (this._touch.sprint || this._touch.latch) && this.move.mag > 0.2;
     if (this.device === 'kbm') return Store.settings.sprintMode === 'toggle' ? this.sprintToggle : !!this.held.sprint;
     return this.sprintToggle;
   },
@@ -273,112 +300,157 @@ export const Input = {
       if (this._rebind && b.pressed && !(this._padPrev[i])) { const r = this._rebind; this._rebind = null; if (i !== 9) { this.pad[r.action] = i; this.saveBinds(); } r.cb && r.cb(); }
     });
   },
-  rumble(strong = 0.6, weak = 0.4, ms = 120) {
+  rumble(strong = 0.6, weak = 0.4, ms = 120, kind = 'hit') {
     const S = Store.settings; if (!S.vibration) return;
-    if (this.device === 'touch' && navigator.vibrate) { try { navigator.vibrate(Math.min(60, ms * 0.4)); } catch (e) {} return; }
+    if (this.device === 'touch') { if (ms >= 90 || kind === 'dodge') this._buzz(kind === 'dodge' ? 12 : Math.min(38, Math.round(ms * 0.22))); return; }
     const gp = this.gp; const va = gp && gp.vibrationActuator;
     if (va && va.playEffect) { try { va.playEffect('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak }).catch(() => {}); } catch (e) {} }
   },
 
+  _buzz(ms) { if (!navigator.vibrate) return; const now = performance.now(); if (now - (this._buzzT || 0) < 70) return; this._buzzT = now; try { navigator.vibrate(ms); } catch (e) {} },
   // --- touch ---
+  // Touch layer. Left 40%: floating joystick. Right 60%: swipe-look, pinch-zoom, tap an enemy to lock on.
+  // Buttons swallow their own touches (stopPropagation), so a finger on a button can never also turn the camera.
   _initTouch() {
     const L = document.getElementById('tzLeft'), R = document.getElementById('tzRight');
     const joy = document.getElementById('joy'), knob = document.getElementById('joyKnob');
-    const t = this._touch; const RAD = 60;
+    this._joyEl = joy; this._knobEl = knob;
+    this._attackEl = document.querySelector('#touch .tctl[data-id=attack]'); this._chargeEl = this._attackEl; this._chargeShown = 0;
+    const t = this._touch; const editing = () => document.body.classList.contains('editing');
+    const place = (x, y) => { joy.style.transform = `translate3d(${x}px,${y}px,0)`; };
+    const knobAt = (x, y) => { knob.style.transform = `translate3d(${x}px,${y}px,0)`; };
+    this._joyRest = () => { const r = this.joyRest || { x: 150, y: innerHeight - 120 }; t.ox = r.x; t.oy = r.y; joy.classList.add('idle'); joy.classList.remove('sprint', 'latched'); place(r.x, r.y); knobAt(0, 0); };
     const startJoy = (e) => {
-      if (document.body.classList.contains('editing')) return;
+      if (editing()) return; e.preventDefault();
       for (const tc of e.changedTouches) {
         if (t.joyId !== null) break;
-        t.joyId = tc.identifier; t.ox = tc.clientX; t.oy = tc.clientY; t.jx = t.jy = 0; t.sprint = false;
-        joy.style.left = t.ox + 'px'; joy.style.top = t.oy + 'px'; joy.classList.remove('hidden'); knob.style.transform = '';
+        const RAD = this.joyRadius || 56, now = performance.now(), lt = t.lastTap;
+        // double-tap the stick zone (two quick touches close together) = sprint until you let go
+        t.latch = now - lt.t < 300 && Math.hypot(tc.clientX - lt.x, tc.clientY - lt.y) < RAD * 1.2;
+        lt.t = now; lt.x = tc.clientX; lt.y = tc.clientY;
+        t.joyId = tc.identifier; t.jx = t.jy = 0; t.sprint = false;
+        // keep the whole base on screen
+        t.ox = Math.max(RAD + 8, Math.min(innerWidth * 0.4 - 8, tc.clientX)); t.oy = Math.max(RAD + 8, Math.min(innerHeight - RAD - 8, tc.clientY));
+        joy.classList.remove('idle'); joy.classList.toggle('latched', t.latch); place(t.ox, t.oy); moveJoyTo(tc.clientX, tc.clientY);
       }
-      e.preventDefault();
     };
-    const moveJoy = (e) => {
-      for (const tc of e.changedTouches) if (tc.identifier === t.joyId) {
-        let dx = tc.clientX - t.ox, dy = tc.clientY - t.oy; const d = Math.hypot(dx, dy);
-        const k = Math.min(1, d / RAD);
-        if (d > RAD * 1.6) { t.ox += dx / d * (d - RAD * 1.6); t.oy += dy / d * (d - RAD * 1.6); joy.style.left = t.ox + 'px'; joy.style.top = t.oy + 'px'; dx = tc.clientX - t.ox; dy = tc.clientY - t.oy; }
-        const dd = Math.max(1, Math.hypot(dx, dy));
-        const dz = 0.12, n = k < dz ? 0 : (k - dz) / (1 - dz);
-        t.jx = dx / dd * n; t.jy = -dy / dd * n;
-        t.sprint = d > RAD * 1.15; joy.classList.toggle('sprint', t.sprint);
-        knob.style.transform = `translate(${dx / dd * Math.min(d, RAD)}px,${dy / dd * Math.min(d, RAD)}px)`;
-      }
-      e.preventDefault();
+    const moveJoyTo = (cx, cy) => {
+      const RAD = this.joyRadius || 56;
+      let dx = cx - t.ox, dy = cy - t.oy; let d = Math.hypot(dx, dy);
+      // base follows the thumb once it is dragged well past the rim
+      const FOLLOW = RAD * 1.35;
+      if (d > FOLLOW) { const k = (d - FOLLOW) / d; t.ox += dx * k; t.oy += dy * k; place(t.ox, t.oy); dx = cx - t.ox; dy = cy - t.oy; d = FOLLOW; }
+      const k = Math.min(1, d / RAD), dz = 0.12;
+      const n = k <= dz ? 0 : (k - dz) / (1 - dz);
+      const c = n * n * (3 - 2 * n) * 0.45 + n * 0.55;   // smooth ease: gentle creep near the centre, full speed at the rim
+      const ux = d > 0.001 ? dx / d : 0, uy = d > 0.001 ? dy / d : 0;
+      t.jx = ux * c; t.jy = -uy * c;
+      const sprint = d > RAD * 1.06; if (sprint !== t.sprint) { t.sprint = sprint; joy.classList.toggle('sprint', sprint); }
+      const kd = Math.min(d, RAD); knobAt(ux * kd, uy * kd);
     };
-    const endJoy = (e) => { for (const tc of e.changedTouches) if (tc.identifier === t.joyId) { t.joyId = null; t.jx = t.jy = 0; t.sprint = false; joy.classList.add('hidden'); } };
+    const moveJoy = (e) => { e.preventDefault(); for (const tc of e.changedTouches) if (tc.identifier === t.joyId) moveJoyTo(tc.clientX, tc.clientY); };
+    const endJoy = (e) => { for (const tc of e.changedTouches) if (tc.identifier === t.joyId) { t.joyId = null; t.jx = t.jy = 0; t.sprint = false; t.latch = false; this._joyRest(); } };
     L.addEventListener('touchstart', startJoy, { passive: false }); L.addEventListener('touchmove', moveJoy, { passive: false });
     L.addEventListener('touchend', endJoy); L.addEventListener('touchcancel', endJoy);
-    // right: swipe-look with inertia, pinch zoom, tap = target pick
+    // right side: swipe-look (raw deltas are summed here and consumed once per frame in _touchLook)
     R.addEventListener('touchstart', e => {
-      if (document.body.classList.contains('editing')) return;
+      if (editing()) return; e.preventDefault();
       for (const tc of e.changedTouches) t.lookIds.set(tc.identifier, { x: tc.clientX, y: tc.clientY, sx: tc.clientX, sy: tc.clientY, t0: performance.now() });
+      t.fling.x = t.fling.y = 0;
       if (t.lookIds.size === 2) { const [a, b] = [...t.lookIds.values()]; t.pinch = Math.hypot(a.x - b.x, a.y - b.y); }
-      e.preventDefault();
     }, { passive: false });
     R.addEventListener('touchmove', e => {
+      e.preventDefault();
       for (const tc of e.changedTouches) {
         const p = t.lookIds.get(tc.identifier); if (!p) continue;
         const dx = tc.clientX - p.x, dy = tc.clientY - p.y; p.x = tc.clientX; p.y = tc.clientY;
-        if (t.lookIds.size === 1) { t.lookAcc = t.lookAcc || { x: 0, y: 0 }; t.lookAcc.x += dx; t.lookAcc.y += dy; t.vel.x = dx * 0.9 + t.vel.x * 0.1; t.vel.y = dy * 0.9 + t.vel.y * 0.1; t._lastVel = { x: dx, y: dy }; }
+        if (t.lookIds.size === 1) { t.acc.x += dx; t.acc.y += dy; }
       }
       if (t.lookIds.size === 2 && t.pinch) { const [a, b] = [...t.lookIds.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); this.zoom += (t.pinch - d) * 0.02; t.pinch = d; }
-      e.preventDefault();
     }, { passive: false });
     const endLook = e => {
       for (const tc of e.changedTouches) {
         const p = t.lookIds.get(tc.identifier); if (!p) continue;
         if (performance.now() - p.t0 < 250 && Math.hypot(tc.clientX - p.sx, tc.clientY - p.sy) < 12) this.emit('tapAt', { x: tc.clientX, y: tc.clientY });
-        else if (t._lastVel && t.lookIds.size === 1) { t.vel.x = t._lastVel.x; t.vel.y = t._lastVel.y; }
+        else if (t.lookIds.size === 1) { const cap = 1600; t.fling.x = clamp(t.out.vx || 0, -cap, cap) * 0.6; t.fling.y = clamp(t.out.vy || 0, -cap, cap) * 0.3; }
         t.lookIds.delete(tc.identifier);
       }
       if (t.lookIds.size < 2) t.pinch = null;
     };
     R.addEventListener('touchend', endLook); R.addEventListener('touchcancel', endLook);
     // buttons
+    const map = { attack: 'attack', jump: 'jump', dodge: 'dodge', interact: 'interact', mic: 'mic', headbutt: 'headbutt', skill1: 'skillT1', skill2: 'skillT2', skill3: 'skillT3' };
     document.querySelectorAll('#touch .tctl').forEach(el => {
       const id = el.dataset.id;
-      const map = { attack: 'attack', jump: 'jump', dodge: 'dodge', interact: 'interact', mic: 'mic', headbutt: 'headbutt', potion: 'potion', view: 'view', weapon: 'weapon', skill1: 'skillT1', skill2: 'skillT2', skill3: 'skillT3', skill4: 'skillT4' };
       el.addEventListener('touchstart', e => {
-        if (document.body.classList.contains('editing')) return;
+        if (editing()) return;
         e.preventDefault(); e.stopPropagation(); el.classList.add('pressed');
-        const tc = e.changedTouches[0]; t.buttons.set(id, { x: tc.clientX, sw: 0 });
-        if (id === 'lock') { this._virtPress('lock'); }
-        else if (id === 'autorun') { this.autorun = !this.autorun; el.classList.toggle('on', this.autorun); }
+        const tc = e.changedTouches[0]; t.buttons.set(id, { x: tc.clientX });
+        if (id === 'lock') this._virtPress('lock');
         else if (map[id]) this._virt[this._touchAction(map[id])] = true;
-        this.rumble(0.2, 0.2, 20);
+        if (id === 'dodge') this._buzz(12);
       }, { passive: false });
       el.addEventListener('touchmove', e => {
-        e.preventDefault(); const b = t.buttons.get(id); if (!b) return;
-        if (id === 'lock') { const dx = e.changedTouches[0].clientX - b.x; if (Math.abs(dx) > 40) { this._virtPress(dx > 0 ? 'lockNext' : 'lockPrev'); b.x = e.changedTouches[0].clientX; } }
+        if (editing()) return; e.preventDefault(); e.stopPropagation(); const b = t.buttons.get(id); if (!b) return;
+        if (id === 'lock') { const dx = e.changedTouches[0].clientX - b.x; if (Math.abs(dx) > 34) { this._virtPress(dx > 0 ? 'lockNext' : 'lockPrev'); b.x = e.changedTouches[0].clientX; } }
       }, { passive: false });
-      const up = e => { el.classList.remove('pressed'); t.buttons.delete(id); if (map[id]) this._virt[this._touchAction(map[id])] = false; };
+      const up = e => { if (editing()) return; e.stopPropagation(); el.classList.remove('pressed'); t.buttons.delete(id); if (map[id]) this._virt[this._touchAction(map[id])] = false; };
       el.addEventListener('touchend', up); el.addEventListener('touchcancel', up);
     });
+    this._joyRest();
+  },
+  // per-frame camera from touch: summed raw swipe, light exponential smoothing (~25 ms), short eased fling on release
+  _touchLook(dt, S) {
+    const t = this._touch; const u = Math.max(240, Math.min(innerWidth, innerHeight));
+    const k = 2.35 / u * S.sensTouch;            // radians per CSS px: a swipe across the short side turns ~135°
+    const o = t.out;
+    o.px = (o.px || 0) + t.acc.x; o.py = (o.py || 0) + t.acc.y; t.acc.x = t.acc.y = 0;
+    if (t.lookIds.size || Math.abs(o.px) + Math.abs(o.py) > 0.05) {
+      // light smoothing without losing distance: release ~55% of the pending swipe per 60 Hz frame
+      const a = 1 - Math.exp(-dt * 48); const x = o.px * a, y = o.py * a; o.px -= x; o.py -= y;
+      const iv = dt > 0 ? 1 / dt : 60; o.vx = (o.vx || 0) * 0.6 + x * iv * 0.4; o.vy = (o.vy || 0) * 0.6 + y * iv * 0.4;
+      if (t.lookIds.size) return { x: x * k, y: y * k * 0.85 };
+      const f = t.fling; return { x: (x + f.x * dt) * k, y: (y + f.y * dt) * k * 0.85 };
+    }
+    o.px = o.py = 0; o.vx = o.vy = 0;
+    const f = t.fling; if (!f.x && !f.y) return { x: 0, y: 0 };
+    const decay = Math.pow(clamp(S.touchInertia, 0, 0.95) * 0.94, dt * 60);
+    f.x *= decay; f.y *= decay; if (Math.abs(f.x) < 30 && Math.abs(f.y) < 30) { f.x = f.y = 0; }
+    return { x: f.x * dt * k, y: f.y * dt * k * 0.85 };
   },
   _touchAction(a) {
-    // touch skill buttons map to the hotbar slots shown on them (2,3,4,5 by default; set by UI)
+    // touch skill buttons map to the hotbar slots shown on them (2,3,4 by default; set by UI)
     if (a.startsWith('skillT')) return 'skill' + (this.touchSkillSlots ? this.touchSkillSlots[+a.slice(6) - 1] : (+a.slice(6) + 1));
     return a;
   },
   _virtPress(a) { this._virt[a] = true; setTimeout(() => { this._virt[a] = false; }, 60); },
-  setContext(label) {
-    const el = document.querySelector('#touch .tctl[data-id=interact]'); if (!el) return;
-    if (label) { el.classList.remove('hidden'); document.getElementById('tCtxLabel').textContent = label.toUpperCase(); }
-    else el.classList.add('hidden');
+  // contextual buttons fade in/out; writes only when the state changes (no per-frame DOM work)
+  _vis: {},
+  setTouchVisible(id, on) {
+    if (this._vis[id] === on) return; this._vis[id] = on;
+    const el = document.querySelector(`#touch .tctl[data-id=${id}]`); if (!el) return;
+    el.classList.toggle('off', !on);
+    if (!on && el.classList.contains('pressed')) { el.classList.remove('pressed'); this._touch.buttons.delete(id); const a = { interact: 'interact', mic: 'mic', headbutt: 'headbutt' }[id]; if (a) this._virt[a] = false; }
+  },
+  setContext(label, ic) {
+    if (label) { const l = document.getElementById('tCtxLabel'); const L = label.toUpperCase(); if (l.textContent !== L) l.textContent = L; const u = document.querySelector('#tCtxIcon use'); if (u) u.setAttribute('href', '#i-' + (ic || verbIcon(label))); }
+    this.setTouchVisible('interact', !!label);
   },
 
   // --- glyphs for prompts ---
   glyph(action) {
     const d = this.device;
     if (d === 'touch') {
-      const t = { attack: '⚔', jump: 'JUMP', dodge: 'DASH', interact: 'USE', lock: 'LOCK', mic: 'MIC', headbutt: '🤕', potion: '🧪', view: '👁', weapon: '⇄', move: 'stick', look: 'swipe right side', pause: 'II', journal: '📖', inventory: 'II › Cards', sprint: 'push stick to edge' }[action] || action;
-      return `<span class="glyph">${t}</span>`;
+      const T = { attack: ['sword', ''], jump: ['jump', 'JUMP'], dodge: ['dash', 'DASH'], interact: ['hand', 'USE'], lock: ['target', 'LOCK'], mic: ['mic', 'MIC'], headbutt: ['impact', 'HEADBUTT'],
+        potion: ['potion', 'POTION'], view: ['eye', 'VIEW'], weapon: ['swap', 'SWITCH'], pause: ['pause', ''], journal: ['book', 'JOURNAL'], inventory: ['cards', 'CARDS'], map: ['map', 'MAP'],
+        store: ['bag', 'STORE'], autorun: ['autorun', 'AUTO'], move: ['move', 'LEFT THUMB'], look: ['eye', 'SWIPE RIGHT SIDE'], sprint: ['autorun', 'STICK TO THE EDGE'] }[action];
+      if (!T) return `<span class="glyph">${action}</span>`;
+      return `<span class="glyph tg">${icon(T[0])}${T[1] ? `<b>${T[1]}</b>` : ''}</span>`;
     }
     if (d === 'kbm') {
       if (action === 'move') return `<span class="glyph">W</span><span class="glyph">A</span><span class="glyph">S</span><span class="glyph">D</span>`;
-      if (action === 'look') return `<span class="glyph">Mouse</span>`;
+      if (action === 'look') return this.freeCursor() ? `<span class="glyph">Drag</span>` : `<span class="glyph">Mouse</span>`;
+      if (action === 'attack' && this.freeCursor()) return `<span class="glyph">Click enemy</span><span class="glyph">J</span>`;
       const k = (this.keys[action] || [])[0]; return `<span class="glyph">${keyName(k)}</span>`;
     }
     const ps = d === 'ps'; const names = ps ? PS : XB; const cls = ps ? PS_CLS : XB_CLS;

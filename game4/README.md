@@ -10,6 +10,30 @@
 
 ---
 
+## Current build status (2026-12-04, hard stop at 90% daily usage)
+
+**Live at https://lilsynn.com/game4/** (Babylon.js, WebGL2/WebGPU). Full handoff for the next developer: [HANDOFF.md](HANDOFF.md).
+
+**What works**
+- Prologue, Level 0 meadow, portal, Realm 1 Level 1 and Whispering Woods Level 2 (game4 base content).
+- Characters render on all quality presets (shadow-caster crash fixed); performance presets plus a frame governor; LOW uses ~14k-triangle models with 1024 px textures (`assets/models/low/`).
+- Desktop: WASD, click-to-move, click-drag look, centered menus. Mobile: joystick, drag-to-look, dedicated Jump, Genshin-style button cluster, design system and SVG icons.
+- Supabase accounts, wallet, store and inventory backend (test mode) with client code (`online.js`, `online-ui.js`) and 20 store art images.
+
+**In progress**
+- Port of the game3 fixes onto game4 and a game4-only performance pass for integrated GPUs (F3 FPS/draw-call/triangle/GPU diagnostics, software-renderer detection, Firefox WebGL2). Landed in this commit unverified on a real GPU.
+- New character models are finished outside the repo: LIL SYNN passed the quality gate, the Girl is the current mesh with new arms-down clips (full retopo not done). Not yet integrated.
+- Store UI is built but not fully wired and not verified end to end.
+
+**Next**
+1. Verify real-GPU frame rate on the owner's Firefox on a weak PC; fix what the F3 overlay shows.
+2. Integrate the new LIL SYNN (map weapon bone `handR` to `mixamorig:RightHand`, retune the weapon offset) and the Girl's new clips.
+3. Wire the store UI to the backend and test checkout in Stripe test mode.
+4. Music source (Drive API key, needs Google sign-in), opening track choice.
+5. Realms 2-9 and the remaining content.
+
+---
+
 ## Table of contents
 
 1. [The game at a glance](#1-the-game-at-a-glance)
