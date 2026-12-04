@@ -39,7 +39,7 @@ Check every box in order. Do not skip the reading. Do not claim anything is fixe
 ## Part C — Do, in order
 
 1. [ ] **Fix the lag (top priority).** Owner, Dec 4 2:17 PM PT: "the game still lags", even with Firefox hardware acceleration on. The earlier fix was cancelled before it landed. Nothing is fixed yet.
-   - [ ] Ask the owner his PC/CPU/GPU model if still unknown.
+   - [ ] Owner's GPU is known: AMD Radeon(TM) Graphics integrated, 4 GB dedicated, DX12 FL 12.1, Firefox (see HANDOFF "Owner's machine"). Optimize for that. CPU model still unknown; ask if needed.
    - [ ] Add/confirm an F3 readout: fps, draw calls, active triangles, renderer string (catches software rendering).
    - [ ] Measure baseline in Firefox first. Earlier fps numbers came from a software renderer and are NOT real.
    - [ ] LOW preset budget: ≤150k tris, ≤80 draw calls, 1024 textures (2048 on HIGH), no grass, no post-FX, no reflections, cheap or no shadows, one render loop, no per-frame allocations.
@@ -55,7 +55,7 @@ Check every box in order. Do not skip the reading. Do not claim anything is fixe
 
 ## Part D — Waiting on the owner (ask once, don't act)
 
-- [ ] PC/GPU model (for the lag work).
+- [ ] CPU model (GPU already given: AMD Radeon integrated).
 - [ ] Google Drive API key (music), Adobe ID for Mixamo, Stripe live approval, opening track choice, $100 deal end date, final deploy into `/game/`.
 
 ## Part E — Definition of done for any task

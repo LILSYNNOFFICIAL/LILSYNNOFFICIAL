@@ -14,7 +14,7 @@
 
 **Live at https://lilsynn.com/game4/** (Babylon.js, WebGL2/WebGPU). Full handoff for the next developer: [HANDOFF.md](HANDOFF.md).
 
-**Top owner requests right now:** 1) redesign the in-game menu buttons (owner: "the menu buttons suck"); 2) fix lag on a weak integrated-GPU PC in Firefox (owner confirmed Dec 4, 2:17 PM PT: the game still lags even with hardware acceleration on, so the game itself is the cause); 3) wire in the new character models in assets/models/next/. Details and everything else in HANDOFF.md.
+**Top owner requests right now:** 1) redesign the in-game menu buttons (owner: "the menu buttons suck"); 2) fix lag on a weak integrated-GPU PC in Firefox (owner confirmed Dec 4, 2:17 PM PT: the game still lags even with hardware acceleration on, so the game itself is the cause; his GPU is an integrated AMD Radeon(TM) Graphics, 4 GB dedicated, see HANDOFF.md); 3) wire in the new character models in assets/models/next/. Details and everything else in HANDOFF.md.
 
 **What works**
 - Prologue, Level 0 meadow, portal, Realm 1 Level 1 and Whispering Woods Level 2 (game4 base content).

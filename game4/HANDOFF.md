@@ -212,3 +212,11 @@ Every Blender script used to make the new models, what each stage does, the resu
 
 ### Monetization ($100 deal)
 The $100 deal and store pricing are specified in README.md (Design Bible, store/monetization sections). Its end date is an open owner decision. Store stays in Stripe TEST mode until the owner approves live.
+
+### Owner's machine (given by the owner 2026-12-04 2:23 PM PT) — the target the game MUST run smoothly on
+- GPU: **AMD Radeon(TM) Graphics** — integrated GPU on an AMD Ryzen APU (not a discrete card). Windows Task Manager reports it as "GPU 0".
+- Driver 31.0.21927.4000 (dated 11/24/2026, current). DirectX 12, feature level 12.1.
+- Memory: 4.0 GB dedicated (carved from system RAM; 2.0 GB already in use with the game not the focus), 13.9 GB shared. GPU utilization was 4% at the time (idle reading, not under game load).
+- Browser: Firefox, hardware acceleration ON. On Windows, Firefox runs WebGL through ANGLE on Direct3D 11, so shader compiles and draw calls cost more than in Chrome; keep draw calls low and avoid shader variants created at runtime.
+- What this means: integrated graphics shares memory bandwidth with the CPU. Fill rate (resolution × overdraw, transparent grass/flowers, post-FX) and draw calls are the bottlenecks, not raw triangle count alone. Target a steady 60 fps on LOW and 30+ on MEDIUM on this class of GPU (Radeon Vega / 610M / 680M-class iGPU). Ask the owner for the CPU model (Task Manager → Performance → CPU) if you need the exact APU.
+- Check F3 on his machine shows an AMD renderer string, not "Microsoft Basic Render Driver", llvmpipe or SwiftShader. If it shows software rendering, the problem is Firefox/driver config, not the game.
