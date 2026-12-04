@@ -1,0 +1,62 @@
+# ROAD TO HER — Worklist for the next AI
+
+Status as of 2026-12-04 2:18 PM PT. Live game: https://lilsynn.com/game4/ . Work in `game4/` ONLY.
+Check every box in order. Do not skip the reading. Do not claim anything is fixed without proof (screenshots you critiqued, measured numbers, deployed file md5 matching your commit).
+
+## Part A — Read first (in this order)
+
+- [ ] `game4/HANDOFF.md` — the full handoff: links, code map, hard rules, backend, gotchas, owner profile, and the verbatim appendix of everything the owner said. Read the appendix fully; the owner will not re-explain.
+- [ ] `game4/README.md` — status and the owner's top requests.
+- [ ] `game4/BUILD_NOTES.md` — build history and decisions.
+- [ ] This file (`game4/WORKLIST.md`).
+- [ ] Code, skim all of it before editing:
+  - [ ] `game4/index.html` (entry; plain ES modules, no build step; serve with `npx serve game4`)
+  - [ ] `game4/js/game.js` (scene, render loop, player, NPCs, `attachWeapon()`, shadows)
+  - [ ] `game4/js/ui.js` (menus and buttons are built here)
+  - [ ] `game4/js/icons.js` (button/HUD icons)
+  - [ ] `game4/js/online-ui.js` and `game4/css/online.css` (store/account UI, not wired yet)
+  - [ ] `game4/css/game.css` (design tokens and components)
+  - [ ] `game4/supabase/` (Supabase functions/migrations present in repo)
+  - [ ] `game4/tracklist.json` (music list; audio itself is NOT in the repo)
+  - [ ] `game4/assets/models/next/` (new character models, committed but NOT wired)
+  - [ ] `game4/tools/character-pipeline/` (Blender scripts used to make them)
+- [ ] External docs: Babylon.js docs (https://doc.babylonjs.com/), Babylon performance guide (https://doc.babylonjs.com/features/featuresDeepDive/scene/optimize_your_scene), Supabase docs, Stripe test-mode docs. Links are in HANDOFF.md.
+
+## Part B — Hard rules (never break)
+
+- [ ] Only `game4/`. Never modify or stage `game3/` ("another development"). Never touch the LIL SYNN website at the repo root.
+- [ ] Babylon.js only. Never three.js.
+- [ ] Never commit audio or secrets. Music lives in Google Drive folder "LIL SYNN".
+- [ ] Stripe TEST MODE ONLY (test card 4242 4242 4242 4242).
+- [ ] Git: stage only `game4/`, `git pull --rebase`, `git push origin HEAD:main`. Never force-push.
+- [ ] Deploy is Vercel from `main`; wait 1–2 minutes after a push, then verify the live file.
+- [ ] Moving the game into `/game/` needs the owner's approval first.
+- [ ] Owner uses **Firefox** on a weak PC. Test in Firefox.
+
+## Part C — Do, in order
+
+1. [ ] **Fix the lag (top priority).** Owner, Dec 4 2:17 PM PT: "the game still lags", even with Firefox hardware acceleration on. The earlier fix was cancelled before it landed. Nothing is fixed yet.
+   - [ ] Ask the owner his PC/CPU/GPU model if still unknown.
+   - [ ] Add/confirm an F3 readout: fps, draw calls, active triangles, renderer string (catches software rendering).
+   - [ ] Measure baseline in Firefox first. Earlier fps numbers came from a software renderer and are NOT real.
+   - [ ] LOW preset budget: ≤150k tris, ≤80 draw calls, 1024 textures (2048 on HIGH), no grass, no post-FX, no reflections, cheap or no shadows, one render loop, no per-frame allocations.
+   - [ ] Default to LOW on weak/integrated GPUs; freeze static meshes, merge/instance repeated props, cap hardware scaling on LOW.
+   - [ ] Re-measure, record before/after numbers in README, push, verify live, ask owner to confirm on his machine.
+2. [ ] **Redesign the menu buttons.** Owner: "the menu buttons suck." Files: `css/game.css`, `js/ui.js`, `css/online.css`, `js/online-ui.js`, `js/icons.js`. Done = before/after screenshots of every menu at 1920×1080 and 800×360, critiqued honestly, then shown to the owner.
+3. [ ] **Fix the girl's arms-out pose.** Owner: "why does the girl have her arms out? fix that". `assets/models/next/GIRL.glb` has re-authored arms-down Idle/Walk/Run/Attack. Wire it in and confirm in screenshots. (Full retopo/4K bake not done; the 275k attempt was broken.)
+4. [ ] **Wire the new LIL SYNN model** `assets/models/next/LIL_SYNN.glb` (72k tris, Mixamo bones; `LIL_SYNN_LOD1.glb` 20k for LOW). Map `attachWeapon()` bone `handR` → `mixamorig:RightHand` and retune offset/rotation, or the mic floats at the hip. Do NOT use `LIL_SYNN_game.glb`.
+5. [ ] **Verify unverified UI:** 1366×768, touch 844×390, icon-row width sweep, click-marker fix, settings-wrap CSS, music pill overlapping icons below ~900 px.
+6. [ ] **Wire the store UI** (Stripe test mode + Supabase project `lilsynn-games`). The `stripe-webhook` and `shop-buy` function source is not in the repo; download it as HANDOFF.md explains.
+7. [ ] **Music in browser:** silent until a Google Drive API key exists (owner decision).
+8. [ ] Keep README.md, HANDOFF.md, BUILD_NOTES.md and this file current with every commit.
+
+## Part D — Waiting on the owner (ask once, don't act)
+
+- [ ] PC/GPU model (for the lag work).
+- [ ] Google Drive API key (music), Adobe ID for Mixamo, Stripe live approval, opening track choice, $100 deal end date, final deploy into `/game/`.
+
+## Part E — Definition of done for any task
+
+- [ ] Screenshot or measurement proves it, and you looked at it critically.
+- [ ] Committed to `game4/` only, pushed to `main`, live file md5 matches.
+- [ ] Docs updated. Owner told plainly what was done and what wasn't.

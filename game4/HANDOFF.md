@@ -8,6 +8,7 @@ You are taking over development of **ROAD TO HER**, a 3D single-player action-ad
 - Final deploy step (NOT yet approved): copy game4 to /game/, replace the old /game/, rename. Do only when the owner approves.
 
 ## Links & documentation (read in this order)
+• **[WORKLIST.md](WORKLIST.md)** (https://github.com/LILSYNNOFFICIAL/LILSYNNOFFICIAL/blob/main/game4/WORKLIST.md) — the checklist of everything to read and do, in order. Start here.
 • Play the live build: https://lilsynn.com/game4/ (press F3 in game for FPS / draw calls / triangles / GPU readout)
 • Repo: https://github.com/LILSYNNOFFICIAL/LILSYNNOFFICIAL · game folder: https://github.com/LILSYNNOFFICIAL/LILSYNNOFFICIAL/tree/main/game4
 • Commit history for the game: https://github.com/LILSYNNOFFICIAL/LILSYNNOFFICIAL/commits/main/game4

@@ -1062,3 +1062,5 @@ These are the places where Broken Hearts and Road To Her disagreed, and how this
 11. **The Girl's unarmed move:** shove (current) or a hair flip.
 12. Whether the final GLB models differ from the written looks in any detail (for example Shadow Man's feather or the necklace); the models show the look, so tell us which wins.
 13. Music rights confirmation before commercial release.
+
+**Next AI: start with [WORKLIST.md](WORKLIST.md), then [HANDOFF.md](HANDOFF.md).**
