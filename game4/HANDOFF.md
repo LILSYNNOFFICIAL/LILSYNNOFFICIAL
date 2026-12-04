@@ -88,3 +88,13 @@ You are taking over development of **ROAD TO HER**, a 3D single-player action-ad
 - Stripe live-mode approval (stay in test mode until given).
 - Opening music track choice.
 - Final deploy swap into /game/ is not approved.
+
+## Gotchas & known gaps (read before changing code)
+- Git: commit as `LILSYNNOFFICIAL <255895656+LILSYNNOFFICIAL@users.noreply.github.com>`, `git pull --rebase` first, push to `main`, never force-push, stage `game4/` only. Never commit audio files or secrets.
+- Shadows: only pass real meshes to `addShadowCaster()`. Passing a TransformNode (an NPC root) crashed the render loop on MED/HIGH/AUTO and made characters invisible (fixed in ec22346; don't reintroduce).
+- Earlier FPS numbers were measured in a software renderer (no GPU) and are NOT real. Re-measure on real hardware with F3.
+- Supabase edge functions `stripe-webhook` and `shop-buy` are deployed on the project but their source is NOT in the repo (only `syn-checkout` is). Pull them with `supabase functions download <name>` before editing.
+- Character pipeline Blender scripts (retopo, bake, rig, export; Blender 4.2+) are in `game4/tools/character-pipeline/`. `export2.py` is the fixed exporter (the earlier one shifted bones). Not used at runtime.
+- New models in `assets/models/next/` are not loaded by the game yet; integrate per Next steps #2.
+- The music pill overlaps the top-right icon row below ~900 px wide.
+- Music is currently silent in browsers until the Drive API key exists.
