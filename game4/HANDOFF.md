@@ -169,3 +169,32 @@ Some lines are about his other music business (a collaborator Zoom, Firefox sett
 [2026-12-04T22:11:06Z] add what? i never said that
 [2026-12-04T22:13:54Z] is anything at all missing from the handoff or readme whatsoever?
 [2026-12-04T22:16:10Z] include *everything* - do not omit a damn thing. also in game - the menu buttons suck . add that in to change them - add in everything cuz this llm aint gonna know anything about the game and im not gonna reexplain myself when u can document the right way
+
+## Extra reference (added 2026-12-04 2:20 PM PT)
+
+### Where the lag most likely lives (start profiling here)
+- `js/gfx.js`: engine creation, quality presets (`applyQuality`), post-processing (`setupPost`), shadows (`setupShadows`, `addShadowCaster`, `updateShadowFrustum`), `dynamicResolution`, env probe/reflections (`createEnvProbe`, `refreshEnv`), `grassMaterial`.
+- `js/meadow.js`, `js/realm1.js`, `js/world.js`: terrain subdivision (`terrSubdiv`), grass, props, particles, lanterns. Big triangle and draw-call counts come from here.
+- `js/entities.js`, `js/actors.js`: NPC/enemy meshes, procedural secondary motion every frame, blob shadows.
+- `js/main.js`: bootstrap and render loop. Make sure there is only ONE `runRenderLoop`.
+- Settings persist in localStorage (`js/save.js`, keys `rth3_settings_v1` etc.). A saved HIGH preset survives reloads; reset it when testing LOW.
+
+### Module map (all 17 files in js/)
+actors (models, anim blending) · audio (Drive music stream, synth SFX) · entities (pickups, enemies, NPCs, combat FX) · game (state, combat, cards, codes, saving, attachWeapon) · gfx (renderer, presets, post-FX, sky, textures) · icons (SVG icon sprite) · input (keyboard/mouse, Xbox, PlayStation, touch) · main (bootstrap, title, area flow) · meadow (Level 0 house + Enchanted Meadow) · online (Supabase auth, cloud save, SYN wallet, store data) · online-ui (account screens, store UI, hooks into menus at runtime) · player (LIL SYNN controller, camera) · realm1 (Whispering Woods L1/L2, Shadow Man) · save (localStorage) · story (companions, cutscenes, prologue, portal) · ui (menus, HUD, dialogue, settings, rebinding, touch HUD editor) · world (terrain, colliders, props, particles).
+Other folders: `assets/models/runtime` (models in use now), `assets/models/low` (low-poly fallbacks), `assets/models/next` (new, not wired), `assets/store` (store art), `assets/fonts`, `vendor/` (Babylon.js, loaders, Draco; do not swap for CDN or three.js), `supabase/` (functions + SQL).
+
+### How to test and verify
+- Local: `npx serve game4`, open in **Firefox**. Press F3 for fps / draw calls / triangles / renderer string. If the renderer string says llvmpipe, SwiftShader or "software", the numbers are meaningless.
+- Screenshots: headless Playwright with Firefox (`npx playwright install firefox`) at 1920×1080, 1366×768, 800×360 and touch 844×390. Look at every screenshot yourself and critique it before claiming a fix.
+- Live check after a push: wait 1–2 min for Vercel, then `curl -s https://lilsynn.com/game4/js/<file>.js | md5sum` and compare with `md5sum game4/js/<file>.js`. Not live until they match. Hard-refresh Firefox (Ctrl+Shift+R) to beat cache.
+- Rollback: `git revert <sha>` and push. Never force-push, never reset main.
+
+### Secrets and access
+- No keys are in the repo and none may be added. Supabase project `lilsynn-games` (ref hmhyfzwxvghagmkqlquh) and Stripe (TEST mode) keys must come from the owner; the client only uses the public anon/publishable keys already wired in `js/online.js`.
+- Music: public Drive folder "LIL SYNN" (id 1eV-ACs7fMOgQIkWJkmkyBkEZQ1zviBH0). Streams only once the owner provides a Drive API key.
+
+### Commit history of this handoff session (newest first)
+28b811d worklist · a2b7a08 README lag note · bd42346 handoff lag note · 70d72ad full handoff · 4481373 gotchas + character pipeline · 670820e / 93ef735 models pointer · 6ae912a new models (not wired) · b5b8539 links + code map · 3bfc7b6 hard-stop status. Earlier: ec22346 (ports from game3: shadow-caster crash fix, quality presets, frame governor, click-to-move, centered menus), f3e52b4 (touch HUD + design system), e3dd430 asset path fix, a8a7370 Whispering Woods L2, 44314fd game4 prototype.
+
+### Owner's working style (summary)
+Direct, impatient with repeats, wants everything documented so he never re-explains. Tell him plainly what is done and not done; never call something fixed without proof from a real GPU. Show screenshots of visual changes. He tests on a weak PC in Firefox.
