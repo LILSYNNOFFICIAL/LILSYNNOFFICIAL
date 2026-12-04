@@ -7,6 +7,40 @@ You are taking over development of **ROAD TO HER**, a 3D single-player action-ad
 - The game lives ONLY in `game4/` → https://lilsynn.com/game4/ . Do not touch other folders (`game3/` is a separate development; leave it alone). Always `git pull --rebase` before committing; stage `game4/` paths only.
 - Final deploy step (NOT yet approved): copy game4 to /game/, replace the old /game/, rename. Do only when the owner approves.
 
+## Links & documentation (read in this order)
+• Play the live build: https://lilsynn.com/game4/ (press F3 in game for FPS / draw calls / triangles / GPU readout)
+• Repo: https://github.com/LILSYNNOFFICIAL/LILSYNNOFFICIAL · game folder: https://github.com/LILSYNNOFFICIAL/LILSYNNOFFICIAL/tree/main/game4
+• Commit history for the game: https://github.com/LILSYNNOFFICIAL/LILSYNNOFFICIAL/commits/main/game4
+• 1. Design bible (story, realms, characters, controls, economy, store, quality bar; wins over every other doc): https://github.com/LILSYNNOFFICIAL/LILSYNNOFFICIAL/blob/main/game4/README.md — its top section "Current build status" is the latest snapshot.
+• 2. Build notes (architecture, quality presets, UI design system, input layer, online/Supabase setup in §7): https://github.com/LILSYNNOFFICIAL/LILSYNNOFFICIAL/blob/main/game4/BUILD_NOTES.md
+• 3. This handoff: https://github.com/LILSYNNOFFICIAL/LILSYNNOFFICIAL/blob/main/game4/HANDOFF.md
+• Music playlist metadata (Drive file ids, order rules): https://github.com/LILSYNNOFFICIAL/LILSYNNOFFICIAL/blob/main/game4/tracklist.json
+
+### Code map (game4/, plain ES modules, no build step; open index.html via any static server, e.g. `npx serve game4`)
+• index.html — entry page, loads vendor/babylon and js/main.js
+• js/main.js — bootstrap: engine, loading, title screen, area flow
+• js/gfx.js — rendering: engine creation, quality presets LOW/MED/HIGH/ULTRA, frame governor, AUTO benchmark, shadows, post-FX, sky, procedural textures/materials (PERFORMANCE WORK STARTS HERE)
+• js/world.js — shared world building (terrain, lanterns, props)
+• js/meadow.js — Level 0 house + Enchanted Meadow · js/realm1.js — Realm 1 Whispering Woods (Level 1 clearing, Level 2, Shadow Man's first test)
+• js/player.js — LIL SYNN controller + third-person camera · js/actors.js — character model loading, size normalisation, animation blending
+• js/game.js — core state and systems: combat, cards, pickups, enemies, NPC companions, interactables, codes, saving; attachWeapon() is where the bone map goes
+• js/entities.js — pickups, enemies, NPCs, combat FX · js/story.js — companions, cutscenes, prologue, Level 0 lessons, portal
+• js/input.js — one input layer for keyboard/mouse, Xbox, PlayStation, touch (click-to-move, drag-look) · js/ui.js — menus, HUD, dialogue, touch HUD + editor, settings, rebinding · js/icons.js — SVG icon set · css/game.css — design tokens/components
+• js/save.js — localStorage saves/settings · js/audio.js — Drive music streaming + synthesized SFX
+• js/online.js + js/online-ui.js + css/online.css — accounts, cloud save, SYN wallet, premium store (not wired end to end yet)
+• assets/models/runtime/ — in-game character GLBs · assets/models/low/ — LOW-quality characters (~14k tris) · assets/store/ — store art · assets/fonts/
+• vendor/babylon, vendor/draco, vendor/supabase — pinned libraries (no CDN)
+• supabase/migrations/20261203190000_rth_accounts_wallet.sql — DB schema, RLS, RPCs · supabase/functions/syn-checkout/index.ts — Stripe Checkout edge function
+
+### External docs and dashboards
+• Babylon.js docs: https://doc.babylonjs.com/ · API: https://doc.babylonjs.com/typedoc/ · performance guide: https://doc.babylonjs.com/features/featuresDeepDive/scene/optimize_your_scene · Inspector: call scene.debugLayer.show() in the console
+• glTF/GLB validator: https://github.khronos.org/glTF-Validator/ · Mixamo (rigging/animations, needs owner's Adobe ID): https://www.mixamo.com/
+• Supabase dashboard (project lilsynn-games, ref hmhyfzwxvghagmkqlquh): https://supabase.com/dashboard/project/hmhyfzwxvghagmkqlquh · docs: https://supabase.com/docs
+• Stripe dashboard, TEST MODE only: https://dashboard.stripe.com/test · test cards: https://docs.stripe.com/testing
+• Google Drive API v3 files.get (music streaming): https://developers.google.com/drive/api/reference/rest/v3/files/get · Drive music folder "LIL SYNN": https://drive.google.com/drive/folders/1eV-ACs7fMOgQIkWJkmkyBkEZQ1zviBH0
+• Firefox WebGL check (owner's browser): about:support → Graphics section; hardware acceleration in Settings → Performance.
+• Secrets (Stripe keys, Supabase service key, deploy tokens) are NOT in the repo; ask the owner for access. Never commit them.
+
 ## Hard rules from the owner
 - Engine: **Babylon.js** (WebGPU when available, WebGL2 fallback). **Never three.js.**
 - 3D adventure (not a platformer), single-player, no multiplayer.
