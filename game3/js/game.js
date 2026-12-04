@@ -317,10 +317,12 @@ export class Game {
   // ---------------- menus ----------------
   pause() {
     if (this.paused || this.cut) return; this.paused = true; this.state = 'play'; Input.releaseLock(); this.emit('pause');
-    const songs = Store.codes.unlocked.includes('JUNE23') ? '<button class="btn wide" id="pSongs">🎵 Songs</button>' : '';
-    UI.openModal(`<h2>PAUSED</h2><div class="menu"><button class="btn primary wide" id="pRes">Resume</button><button class="btn wide" id="pJ">Journal</button><button class="btn wide" id="pC">Cards &amp; Gear</button>
-      <button class="btn wide" id="pSet">Settings</button><button class="btn wide" id="pHud">Edit touch HUD</button>${songs}<button class="btn wide" id="pCode">✦ Codes (MESS)</button><button class="btn wide" id="pSave">Save</button><button class="btn wide" id="pRestart">Restart from checkpoint</button><button class="btn wide" id="pMain">Main menu</button></div>
-      <div class="row"><span>Now playing</span><span>${Audio.current ? Audio.current.title : '—'} <button class="btn sm" id="pNext">Next ⏭</button></span></div>`, () => this.resume());
+    const I = (n) => `<svg class="ic"><use href="#i-${n}"/></svg>`;
+    const mi = (id, ic, l, cls = '') => `<button class="mitem ${cls}" id="${id}">${I(ic)}<span>${l}</span></button>`;
+    const songs = Store.codes.unlocked.includes('JUNE23') ? mi('pSongs', 'note', 'Songs') : '';
+    UI.openModal(`${UI.head('Paused', 'pause', this.s ? `Level ${this.s.level} · ${this.s.syn} SYN` : '')}<div class="pause-grid"><nav class="menu pmenu">${mi('pRes', 'play', 'Resume', 'primary')}${mi('pJ', 'book', 'Journal')}${mi('pC', 'cards', 'Cards &amp; Gear')}
+      ${mi('pSet', 'gear', 'Settings')}${mi('pHud', 'grid', 'Edit touch HUD')}${songs}${mi('pCode', 'sparkle', 'Codes (MESS)')}${mi('pSave', 'save', 'Save')}${mi('pRestart', 'replay', 'Restart from checkpoint')}${mi('pMain', 'home', 'Main menu', 'quiet')}</nav></div>
+      <footer class="pf nowplaying">${I('note')}<span class="np"><small>Now playing</small><b>${Audio.current ? Audio.current.title : '—'}</b></span><button class="btn sm ghost" id="pNext">${I('next')}Next</button></footer>`, () => this.resume(), 'narrow');
     const q = s => document.querySelector(s);
     q('#pRes').onclick = () => this.resume(); q('#pJ').onclick = () => this.openJournal(); q('#pC').onclick = () => this.openCards();
     q('#pSet').onclick = () => UI.openSettings(() => { this.paused = false; this.pause(); }); q('#pHud').onclick = () => { this.paused = false; UI.openHudEditor(); };
