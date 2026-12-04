@@ -72,7 +72,7 @@ You are taking over development of **ROAD TO HER**, a 3D single-player action-ad
 - game4-only performance pass (diagnostics, integrated-GPU budgets): committed but never measured on real hardware.
 - Store UI exists but is not wired/verified end to end.
 - Known unverified: 1366 px / touch / width sweep, click-marker and settings-wrap fixes; the music pill overlaps icons below 900 px.
-- New character models are **not in the repo**: `/workspace/work/rth-retopo/final/` (sandbox only; see `README_characters.md` there). LIL SYNN (`LIL_SYNN.glb` 72k tris, LOD1 20k, Mixamo bone names, 2048 webp textures) **passed the quality gate**. Girl (`GIRL.glb`, 60k) is the current mesh with new arms-down Idle/Walk/Run/Attack clips; her full retopo and 4K bake are not finished (holes in the back of the dress, faceted hair). Do not use the old `LIL_SYNN_game.glb` from the crashed run. If needed, redo from the originals in the owner's Drive GAME > FINAL_GLBs.
+- New character models are **committed but not wired in yet**: `game4/assets/models/next/` (see `README_characters.md` there). LIL SYNN (`LIL_SYNN.glb` 72k tris, LOD1 20k, Mixamo bone names, 2048 webp textures) **passed the quality gate**. Girl (`GIRL.glb`, 60k) is the current mesh with new arms-down Idle/Walk/Run/Attack clips; her full retopo and 4K bake are not finished (holes in the back of the dress, faceted hair). Do not use the old `LIL_SYNN_game.glb` from the crashed run. If needed, redo from the originals in the owner's Drive GAME > FINAL_GLBs.
 
 ## Next steps, in order
 1. Measure and fix performance on a real integrated GPU in Firefox (F3 overlay); keep LOW genuinely light.
