@@ -163,6 +163,7 @@ Nothing below is in code yet. Everything is still open:
 - [x] Supabase Auth redirect URLs for /game and /game/dev added.
 - [x] Test harnesses copied to tools/tests/.
 - [ ] Owner decides conflicts D1–D9 (README START HERE section D).
-- [ ] Root README game link points to non-existent game/README.md; should be game/dev/README.md (site root: owner OK needed).
+- [x] Root README game links now point to game/dev/README.md (owner OK 2026-12-05 3:34 AM).
+- [x] Title-art originals uploaded to owner's Drive: https://drive.google.com/drive/folders/1dLzMJj6GILNl5aPauz3ZqrbUKaO3dsHQ
 - [ ] Queued: materials fix, training song, vortex spin, /game/admin (see HANDOFF).
 - [ ] Owner: redeploy edge functions drive-audio and syn-checkout.

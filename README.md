@@ -4,7 +4,7 @@
 
 [Open the GitHub Pages preview →](https://lilsynnofficial.github.io/LILSYNNOFFICIAL/)
 
-🎮 **Game: LIL SYNN - ROAD TO HER** — play at [lilsynn.com/game](https://lilsynn.com/game/) · [game README, controls and work list →](game/README.md)
+🎮 **Game: LIL SYNN - ROAD TO HER** — play at [lilsynn.com/game](https://lilsynn.com/game/) · [game README, controls and work list →](game/dev/README.md)
 
 ## 🎵 Sync music now
 
@@ -17,7 +17,7 @@ Pulls new or changed songs from the Google Drive music folder (ACOUSTIC / SINGLE
 3. Enter the **passcode**.
 4. Click **Run**. A wrong passcode stops the run immediately; if nothing changed on Drive, nothing is committed.
 
-Setup and schema: [game/README.md → Music sync](game/README.md#music-sync-google-drive--game).
+Setup and schema: [game/README.md → Music sync](game/dev/README.md#music-sync-google-drive--game).
 
 ---
 
