@@ -1,0 +1,34 @@
+# Design decisions — made by Hark, delegated by owner 2026-12-05 4:09 AM PT
+Owner said: "figure out the logic yourself - have it make sense." Each item below is labeled PROPOSED→ADOPTED (Hark, delegated). Owner can overrule any line.
+
+1. Opening: breakfast scene removed; she gives the golden-cross necklace in the studio (follows CREATIVE_DIRECTION, top authority).
+2. Shadow Man and the Dragon follow through the portal (they are the pursuers; keeps stakes).
+3. The Pink Cello still opens the portal (existing canon kept).
+4. Bow: the duck steals the yellow bow; LIL SYNN recovers it from the duck in the final realm, just before the reunion, so he arrives with her gift in hand.
+5. Microphone removed from combat entirely. Thunder Mic and Mic Mace are renamed to non-mic music weapons (no story change).
+6. Mana: refills slowly over time and in bursts from defeated enemies and collected broken hearts.
+7. Starting area attack = existing Shockwave.
+8. Class choice at level 10. Names approved: Bladesinger, Starbow Ranger, Maestro, Echo Guardian.
+9. Cat: when knocked out he stays down 12 minutes (within 10–15), then returns on his own; no manual instant revive.
+10. Realms: keep the existing nine named realms from the README bible; the four suggested names are not canon (CREATIVE_DIRECTION says suggestions are not canon).
+11. Fewer mobs, every fight escapable. Yes.
+12. Shadow Man first boss fight at player level 5 (short, escapable); full fight later.
+13. Attic paper: press-and-HOLD to slowly unfold the paper; releasing early folds it back. Reading completes only on a full hold.
+14. "Reverie-like" = the soft, matte, clay look the owner dislikes. Fixed by the materials pass (step 1).
+15. Dialogue may be polished; every story event preserved.
+16. Training song: "I Did It Again" plays once ever (saved in save data), then random tracks.
+17. Health stays hearts; cat heal = half a heart.
+18. Remove collecting many bows → mana. The yellow bow stays a single meaningful gift.
+19. Home: autumn colors, studio upstairs.
+20. Attic explorable early; the emotional letter reading unlocks near the end.
+21. ROSIE: keep as built (separate playthrough as Her); also reachable from the pause menu.
+22. Shadow Man rises from the studio floor right after the fight. Kept.
+23. Admin lives at game/admin/ (only exception to game/dev).
+24. Hark deploys admin edge functions + migration in Supabase; Stripe stays TEST.
+
+Owner confirmations 2026-12-05 4:11 AM PT:
+- Duck takes her bow, Shadow Man wakes portal, she trips on a rock and falls in (CD, confirmed).
+- Ending order (owner, 4:12 AM PT, replaces his 4:11 version): he defeats HIMSELF first, then the Purple Dragon at her tower as the last fight, then reunion (bow returned), then the Rescue You (Acoustic) concert. NOTE: this overrides CD Part 9 'the dragon is not the final boss'; update CD/README section D when docs are next edited.
+- Owner 4:13 AM PT: both final fights are real, playable boss fights (him vs himself, then him vs the Purple Dragon), NOT cut-scenes. Cut-scenes and dialogue happen around and throughout them and the whole game.
+- Owner 4:16 AM PT ("thats genius"): ADOPTED — every broken heart collected unlocks a few bars of Rescue You (Acoustic); at the concert the full song is the one the player rebuilt. Owner wants more ideas like this added; but README work comes first.
+- PROPOSED (Hark, 4:14 AM PT, not yet canon): self-fight phases test Shadow Man's lessons; final "stupid" line → choose sorry vs strike; she helps in the Dragon fight from the tower via the bow; the duck took the bow so he'd earn it and returns it after the self-fight.

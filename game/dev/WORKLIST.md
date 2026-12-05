@@ -81,6 +81,14 @@ Check every box in order. Do not skip the reading. Do not claim anything is fixe
 - [ ] Committed `game/` paths only (dev, and release if published), pushed to `main`, live file md5 matches.
 - [ ] Docs updated. Owner told plainly what was done and what wasn't.
 
+## Session 2026-12-05 3:49–4:18 AM PT (Hark; newest, wins over older items)
+- [x] Takeover: read all five docs; report and questions sent.
+- [x] Design questions D1–D9 + 15 more resolved → docs/DECISIONS_2026-12-05.md.
+- [~] Queue #1 character materials: PARTIALLY IMPLEMENTED (js/materials.js, rim light). Needs owner check on Firefox/AMD + Moto G. Detail normal: not started.
+- [ ] Queue #2 training music once ever (save data). [ ] #3 vortex 60–120 s seamless. [ ] #4 /game/admin.
+- [ ] Implement canon from DECISIONS: ending order (himself → Dragon, both playable), heart-song unlocks, studio necklace opening, mic out of combat, etc.
+- Rule: hard stop at 90% daily usage; update docs and push first.
+
 ## Owner session 2026-12-04 10 PM PT (newest; wins over older items)
 - [x] `/game` = the game behind COMING SOON + code gate (GOLD MICROPHONE, SYNITH), title song plays on the gate. `/game4` = dev copy (now `/game/dev`). Publish: `bash game/dev/tools/publish.sh`, then commit `game/dev/` + `game/`.
 - [x] Phone HUD: song pill centred, icons 2×4 top-right, dialogue centred rectangle. (Owner to confirm on Moto G.)

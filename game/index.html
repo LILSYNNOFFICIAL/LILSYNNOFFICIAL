@@ -31,7 +31,7 @@ window.__rthMusic = fetch('tracklist.json', { cache: 'no-cache' }).then(function
 // Every page load now asks for one consistent set: the CSS link and every game module get the same ?v=<load id>, the
 // import map below rewrites the modules' relative imports to it, and main.js / icons.js are loaded through it.
 window.RTH_V = String(Date.now());
-(function () { var v = window.RTH_V, mods = ['actors','audio','auth-gate','cat','credits','entities','game','gfx','icons','input','main','meadow','online','online-ui','player','realm1','save','story','ui','world'], im = {};
+(function () { var v = window.RTH_V, mods = ['actors','audio','auth-gate','cat','credits','entities','game','gfx','icons','input','main','materials','meadow','online','online-ui','player','realm1','save','story','ui','world'], im = {};
   mods.forEach(function (m) { im['/game/js/' + m + '.js'] = '/game/js/' + m + '.js?v=' + v; });
   document.write('<link rel="stylesheet" href="css/game.css?v=' + v + '"><link rel="stylesheet" href="css/online.css?v=' + v + '">');
   document.write('<script type="importmap">' + JSON.stringify({ imports: im }) + '<\/script>'); })();

@@ -1,5 +1,6 @@
 // Character models: load, normalise to canon size, animation blending, procedural secondary motion.
 import { G, addShadowCaster, blobShadow } from './gfx.js';
+import { tuneCharacterMaterials, installRimLight } from './materials.js';
 const B = window.BABYLON;
 
 export const MODEL_SPECS = {
@@ -33,6 +34,8 @@ export class Actor {
     this.size = { w: (max.x - min.x) * s, d: (max.z - min.z) * s, h: spec.h };
     this.meshes.forEach(m => { m.isPickable = false; m.receiveShadows = true; m.alwaysSelectAsActiveMesh = false;
       if (m.material) { const mt = m.material; if (mt.environmentIntensity != null) mt.environmentIntensity = 0.7; mt.backFaceCulling = true; } });
+    // 2026-12-05 material pass (js/materials.js): per-character roughness/specular/env + rim light, no more clay look
+    tuneCharacterMaterials(name, this.meshes); installRimLight(scene, () => scene.activeCamera, this.meshes);
     addShadowCaster(this.root, true, true);
     // LOD: people-sized actors are culled beyond 90 m (fog has swallowed them by then)
     if (spec.h < 3) this.meshes.forEach(m => { if (m.addLODLevel) m.addLODLevel(90, null); });
