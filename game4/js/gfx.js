@@ -15,7 +15,7 @@ export const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAg
 // layer, no shadow map, no grass, coarse terrain (terr = terrain subdivision factor) and low-poly trees / rocks.
 const isFirefox = /Firefox\//.test(navigator.userAgent);
 export const PRESETS = {
-  LOW: { scale: 1.0, minScale: 0.75, shadows: 0, bloom: false, glow: false, post: false, grass: 0, flowers: 160, dpr: 1, fx: false, sharpen: false, msaa: 1, particles: 0.25, far: 220, glowRatio: 0, whale: false, texCap: 2048, terr: 0.45, treeSub: 1, rockSub: 1, lite: true },
+  LOW: { scale: 1.0, minScale: 0.75, shadows: 0, bloom: false, glow: false, post: false, grass: 2500, flowers: 400, dpr: 1, fx: false, sharpen: false, msaa: 1, particles: 0.25, far: 220, glowRatio: 0, whale: false, texCap: 2048, terr: 0.45, treeSub: 1, rockSub: 1, lite: true },
   MEDIUM: { scale: 1.0, minScale: 0.75, shadows: 1024, bloom: true, glow: true, post: true, grass: 6000, flowers: 900, dpr: 1.25, fx: false, sharpen: true, msaa: 1, particles: 0.6, far: 340, glowRatio: 0.25, whale: true, texCap: 2048, terr: 0.7, treeSub: 2, rockSub: 2, lite: false },
   HIGH: { scale: 1.0, minScale: 0.75, shadows: 2048, bloom: true, glow: true, post: true, grass: 14000, flowers: 2000, dpr: 1.5, fx: true, sharpen: true, msaa: isFirefox ? 1 : 4, particles: 1, far: 520, glowRatio: 0.35, whale: true, texCap: 2048, terr: 1, treeSub: 3, rockSub: 3, lite: false },
   ULTRA: { scale: 1.0, minScale: 0.8, shadows: 2048, bloom: true, glow: true, post: true, grass: 24000, flowers: 3200, dpr: 2, fx: true, sharpen: true, msaa: 4, particles: 1.3, far: 800, glowRatio: 0.45, whale: true, texCap: 4096, terr: 1, treeSub: 3, rockSub: 3, lite: false },
@@ -296,14 +296,22 @@ function pixelTex(name, size, fn, scene, alpha = false) {
     ctx.putImageData(img, 0, 0);
   }, scene, { alpha });
 }
+// real CC0 photo textures (assets/textures, ambientCG) for the surfaces the owner asked to look textured (2026-12-04)
+function fileTex(name, file, scene) {
+  const c = texCache[name]; if (c && !c._rthDead) return c;
+  const t = new B.Texture('assets/textures/' + file, scene, false, true, B.Texture.TRILINEAR_SAMPLINGMODE);
+  t.wrapU = t.wrapV = B.Texture.WRAP_ADDRESSMODE; t.anisotropicFilteringLevel = 8;
+  t.onDisposeObservable.addOnce(() => { t._rthDead = true; if (texCache[name] === t) delete texCache[name]; });
+  texCache[name] = t; return t;
+}
 // tileable noise: sample on a torus
 function tnoise(u, v, f, s, oct = 4) { const a = u * Math.PI * 2, b = v * Math.PI * 2; return fbm2(Math.cos(a) * f / 6.28 + Math.sin(b) * 0.37 * f / 6.28 + 50, Math.sin(a) * f / 6.28 + Math.cos(b) * f / 6.28 + 50, s, oct); }
 export const Tex = {
   ground(scene) { return pixelTex('tGround', 256, (u, v) => { const n = tnoise(u, v, 40, 1), m = tnoise(u, v, 12, 2); const g = 0.75 + n * 0.5; return [90 * g * (0.8 + m * .3), 140 * g, 60 * g * (0.9 + m * .2)]; }, scene); },
-  dirt(scene) { return pixelTex('tDirt', 256, (u, v) => { const n = tnoise(u, v, 30, 3) * 0.6 + tnoise(u, v, 90, 4, 2) * 0.4; const g = 0.7 + n * 0.6; return [150 * g, 118 * g, 82 * g]; }, scene); },
-  planks(scene) { return pixelTex('tPlanks', 256, (u, v) => { const row = Math.floor(v * 6); const off = hash(row, 0, 7); const grain = tnoise((u + off) % 1, v, 8, 5 + row, 3); const seam = (v * 6 % 1) < 0.04 || ((u + off * 3) % 0.5) < 0.008 ? 0.45 : 1; const t = (0.72 + grain * 0.5) * seam * (0.85 + hash(row, 1, 3) * 0.3); return [150 * t, 112 * t, 84 * t]; }, scene); },
-  bark(scene) { return pixelTex('tBark', 256, (u, v) => { const n = tnoise(u, v * 0.25, 30, 8); const r = Math.abs(Math.sin(u * 40 + n * 6)); const t = 0.45 + 0.55 * (n * 0.6 + r * 0.4); return [96 * t, 70 * t, 52 * t]; }, scene); },
-  stone(scene) { return pixelTex('tStone', 256, (u, v) => { const n = tnoise(u, v, 18, 9), m = tnoise(u, v, 60, 10, 2); const t = 0.55 + n * 0.5 + m * 0.15; return [138 * t, 132 * t, 142 * t]; }, scene); },
+  dirt(scene) { return fileTex('tf_dirt', 'dirt.webp', scene); },
+  planks(scene) { return fileTex('tf_planks', 'planks.webp', scene); },
+  bark(scene) { return fileTex('tf_bark', 'bark.webp', scene); },
+  stone(scene) { return fileTex('tf_stone', 'stone.webp', scene); },
   moss(scene) { return pixelTex('tMoss', 256, (u, v) => { const n = tnoise(u, v, 26, 11), m = tnoise(u, v, 80, 12, 2); const t = 0.6 + n * 0.5 + m * .2; return [60 * t, 110 * t, 70 * t]; }, scene); },
   leaves(scene) { return pixelTex('tLeaves', 256, (u, v) => { const n = tnoise(u, v, 34, 13), m = tnoise(u, v, 120, 14, 2); const t = 0.55 + n * 0.6 + m * 0.25; return [70 * t, 135 * t, 62 * t]; }, scene); },
   normalNoise(scene, name = 'tNrm', f = 30) { return pixelTex(name, 256, (u, v) => { const e = 1 / 256; const h0 = tnoise(u, v, f, 21), hx = tnoise((u + e) % 1, v, f, 21), hy = tnoise(u, (v + e) % 1, f, 21); const dx = (h0 - hx) * 6, dy = (h0 - hy) * 6; const l = Math.hypot(dx, dy, 1); return [(dx / l * .5 + .5) * 255, (dy / l * .5 + .5) * 255, (1 / l * .5 + .5) * 255]; }, scene); },

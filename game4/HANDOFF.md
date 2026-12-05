@@ -229,3 +229,10 @@ The $100 deal and store pricing are specified in README.md (Design Bible, store/
 Owner, verbatim gist: characters looked horrible on phone AND desktop (Girl all yellow, Shadow Man black, LIL SYNN's clothes rip on attack); wants daytime nearly always; on-screen only melee, jump, dash with all other skills on a Grand Fantasia-style bottom bar (arrange, unlock, level, forge), same on desktop without the joystick; sign-in for shop and cloud save via Supabase + Stripe test; Drive music random; controllers later.
 Root cause of the looks: `assets/models/low/*.glb` (14k decimations with broken UVs) loaded whenever LOW/lite, and the owner's machines auto-select LOW. Now always `runtime/`. Originals (1M tris, unrigged) are in `game3/assets/models/*.glb`; read-only reference, never modify.
 Done in this commit: models path, LOW texCap 2048, Realm 1 daytime, touch HUD trimmed, bottom bar tappable, `supabase/functions/drive-audio` source. See WORKLIST "Owner session 2026-12-04 5 PM PT".
+
+
+## Status 2026-12-04 5:25 PM PT (commit after 7d15d26)
+- Real CC0 photo textures (ambientCG; game4/assets/textures, CREDITS.md): terrain grass detail, dirt, planks, bark, stone replace the 256 px procedural noise. LOW now draws 2500 grass blades + 400 flowers (was 0/160).
+- Meadow footbridge: walkable deck now blends into both banks (old deck started 0.6 m above the bank, over the 0.5 m step, so the player walked under it). Sandbox walk test: feet rise 0.66 -> 1.30 -> 0.24 across.
+- House stairs walkable (per-tread ground heights; blocking box removed). Climb reaches 3.54 m; there is no upstairs floor yet (open: build upstairs room or cap the stairs).
+- Tested in sandbox SwiftShader (render + ground probes only). Not FPS-verified on owner hardware; owner check pending.

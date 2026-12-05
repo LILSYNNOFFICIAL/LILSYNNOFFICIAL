@@ -76,7 +76,11 @@ export async function buildMeadow(opts = {}) {
   for (const sx of [-1.6, 1.6]) for (let i = -5; i <= 5; i += 2) { const z = bz + i * 0.75; const y = 0.55 + Math.cos(i / 5 * Math.PI / 2) * 0.7;
     const post = B.MeshBuilder.CreateBox('bp', { width: 0.14, height: 1.1, depth: 0.14 }, s); post.position.set(sx, y + 0.5, z); post.material = bridgeMat; post.parent = bridge; }
   for (const sx of [-1.6, 1.6]) { const rail = B.MeshBuilder.CreateTube('rail', { path: Array.from({ length: 11 }, (_, k) => { const i = k - 5; return V3(sx, 0.55 + Math.cos(i / 5 * Math.PI / 2) * 0.7 + 1.0, bz + i * 0.75); }), radius: 0.05 }, s); rail.material = bridgeMat; rail.parent = bridge; }
-  w.groundOverrides.push((x, z) => (Math.abs(x) < 1.6 && Math.abs(z - bz) < 4.0) ? 0.61 + Math.cos(Math.min(1, Math.abs(z - bz) / 3.75) * Math.PI / 2) * 0.7 : null);
+  // walkable deck: the arch blends into the banks over the last 1.2 m so you always step onto it from the path (the old
+  // override started 0.6 m above the bank, more than the 0.5 m step, so LIL SYNN walked under / through the bridge)
+  w.groundOverrides.push((x, z) => { const dz = Math.abs(z - bz); if (Math.abs(x) >= 1.6 || dz >= 5.2) return null;
+    const deck = 0.61 + Math.cos(Math.min(1, dz / 3.75) * Math.PI / 2) * 0.7; const bank = w.heightFn(x, z) + 0.02;
+    if (dz <= 4.0) return Math.max(deck, bank); const k = (dz - 4.0) / 1.2; return Math.max(bank, deck * (1 - k) + bank * k); });
   w.addBox(1.75, bz, 0.08, 4, 0, null); w.addBox(-1.75, bz, 0.08, 4, 0, null);
 
   // ---- the house ----
@@ -228,7 +232,8 @@ function buildHouse(w) {
   const inL = new B.PointLight('inL', V3(-2, 3.2, 0), s); inL.parent = H; inL.diffuse = new B.Color3(1, 0.9, 0.8); inL.intensity = 0.9; inL.range = 12; w.interiorLight = inL;
   // stairs (decorative) and bookshelf with the red book
   for (let i = 0; i < 8; i++) box('stair', 1.6, 0.2, 0.4, woodDark, W / 2 - 1.1, 0.5 + i * 0.42, D / 2 - 1.2 - i * 0.4, H);
-  w.addBox(hx + W / 2 - 1.1, hz + D / 2 - 2.6, 0.8, 1.7);
+  // the stairs are walkable (owner 2026-12-04): each tread is a ground height, no blocking box
+  w.groundOverrides.push((x, z) => { if (Math.abs(x - (hx + W / 2 - 1.1)) >= 0.8) return null; const t = (D / 2 - 1.0 - (z - hz)) / 0.4; if (t < 0 || t >= 8) return null; return 0.6 + Math.floor(t) * 0.42; });
   box('shelf', 2.4, 2.4, 0.4, woodDark, -1, 1.55, -D / 2 + 0.35, H); w.addBox(hx - 1, hz - D / 2 + 0.35, 1.2, 0.3);
   const bookCols = ['#c0392b', '#2e4a7a', '#6b8e23', '#8e44ad', '#d4a017'];
   for (let r = 0; r < 3; r++) for (let i = 0; i < 9; i++) box('book', 0.18, 0.5, 0.3, pbr('book' + ((r * 9 + i) % 5), { color: bookCols[(r * 9 + i) % 5], rough: 0.7 }), -1.95 + i * 0.24, 0.95 + r * 0.75, -D / 2 + 0.45, H, { shadow: false });

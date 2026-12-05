@@ -1,0 +1,1 @@
+Textures: CC0 (public domain) from ambientCG.com: Grass004 (grass_detail, greyscale detail), Ground054 (dirt), Planks037B (planks), Bark012 (bark), Rock030 (stone). 1K colour maps, resized and brightness-matched, webp.

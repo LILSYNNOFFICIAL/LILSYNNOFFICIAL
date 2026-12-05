@@ -1072,3 +1072,10 @@ These are the places where Broken Hearts and Road To Her disagreed, and how this
 13. Music rights confirmation before commercial release.
 
 **Next AI: start with [WORKLIST.md](WORKLIST.md), then [HANDOFF.md](HANDOFF.md).**
+
+
+## Status 2026-12-04 5:25 PM PT (commit after 7d15d26)
+- Real CC0 photo textures (ambientCG; game4/assets/textures, CREDITS.md): terrain grass detail, dirt, planks, bark, stone replace the 256 px procedural noise. LOW now draws 2500 grass blades + 400 flowers (was 0/160).
+- Meadow footbridge: walkable deck now blends into both banks (old deck started 0.6 m above the bank, over the 0.5 m step, so the player walked under it). Sandbox walk test: feet rise 0.66 -> 1.30 -> 0.24 across.
+- House stairs walkable (per-tread ground heights; blocking box removed). Climb reaches 3.54 m; there is no upstairs floor yet (open: build upstairs room or cap the stairs).
+- Tested in sandbox SwiftShader (render + ground probes only). Not FPS-verified on owner hardware; owner check pending.

@@ -98,12 +98,10 @@ export class World {
     g.material = m; g.receiveShadows = true; g.isPickable = true; g.metadata = { ground: true };
     g.freezeWorldMatrix(); this.own(g); this.ground = g; return g;
   }
-  _detailTex() { const s = G.scene; if (this._dt) return this._dt;
-    const t = new B.DynamicTexture('tDetail', { width: 256, height: 256 }, s, true); const c = t.getContext(); const img = c.createImageData(256, 256);
-    for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) { const u = x / 256, v = y / 256; const a = u * 6.283, b = v * 6.283;
-      const n = fbm2(Math.cos(a) * 6 + 30, Math.sin(a) * 6 + Math.cos(b) * 2.3, 3) * 0.6 + fbm2(Math.cos(a) * 20 + Math.sin(b) * 7 + 9, Math.sin(b) * 20, 7, 2) * 0.4;
-      const val = 160 + n * 120; const i = (y * 256 + x) * 4; img.data[i] = img.data[i + 1] = img.data[i + 2] = Math.min(255, val); img.data[i + 3] = 255; }
-    c.putImageData(img, 0, 0); t.update(); t.wrapU = t.wrapV = 1; this._dt = t; return t; }
+  // terrain detail: greyscale of a real CC0 grass photo (assets/textures/grass_detail.webp) multiplied by the level's vertex colours
+  _detailTex() { const s = G.scene; if (this._dt && !this._dt._rthDead) return this._dt;
+    const t = new B.Texture('assets/textures/grass_detail.webp', s, false, true, B.Texture.TRILINEAR_SAMPLINGMODE); t.wrapU = t.wrapV = 1; t.anisotropicFilteringLevel = 8;
+    t.onDisposeObservable.addOnce(() => { t._rthDead = true; }); this._dt = t; return t; }
 
   grass(count, areaFn, tint = [1, 1, 1]) {
     const s = G.scene; if (!count) return;
