@@ -609,3 +609,7 @@ Work in `game4/` only; never touch `game3/` or the website root (exception: this
 
 ## 12. First-prompt onboarding instructions for the next agent
 > Read HANDOFF.md and inspect the referenced config/schema files in the repo completely. Before writing any code or making changes, summarize your understanding of the current architecture and state, list any assumptions, and ask 3 clarifying questions about edge cases.
+
+
+## Update 2026-12-04 5 PM PT
+Characters now load the 60k runtime models on every preset (the 14k low copies broke UVs: gold Girl, black Shadow Man). Realm 1 is daytime (owner: daytime almost always). Touch HUD is joystick + melee + jump + dash with the 8-slot attack bar along the bottom (desktop same bar, no joystick). Music relay edge function `drive-audio` added (deploy + tracklist switch pending). Next: sign-in/cloud save wiring, Grand Fantasia bar depth, attack sleeve re-skin. Details: game4/WORKLIST.md and game4/HANDOFF.md.

@@ -45,14 +45,12 @@ export function touchDefaults(W, H, ins = { t: 0, r: 0, b: 0, l: 0 }, bs = 1) {
   const at = (deg, r) => ({ x: ax + Math.cos(deg * D) * r, y: ay - Math.sin(deg * D) * r });
   const out = {
     attack: { ...at(0, 0), d: A }, jump: { x: jx, y: jy, d: J },
-    dodge: { ...at(42, R), d: S }, skill1: { ...at(42 + step, R), d: S }, skill2: { ...at(42 + step * 2, R), d: S }, skill3: { ...at(42 + step * 3, R), d: S },
+    dodge: { ...at(42, R), d: S },
   };
   // outer ring: small utility buttons + the interact button, which only appears when something is in range
   const R2 = R + S / 2 + G + M / 2, Ri = R + S / 2 + G + 30;
-  out.lock = { ...at(70, R2), d: M };
   out.interact = { ...at(112, Ri + 2), d: 60 * Math.max(1, bs * 0.92), ctx: true };
   out.mic = { ...at(150, R2 + 4), d: M };
-  out.headbutt = { ...at(181, R2 + 6), d: M };
   // keep everything inside the safe area
   for (const k in out) { const o = out[k]; o.x = clampN(o.x, ins.l + m + o.d / 2, W - ins.r - m - o.d / 2); o.y = clampN(o.y, ins.t + m + o.d / 2, H - ins.b - m - o.d / 2); }
   const RAD = clampN(u * 0.15, 48, 66);
@@ -75,6 +73,10 @@ export const UI = {
     this.hudLayout = saved && saved.v === HUD_VERSION && saved.items ? saved : { v: HUD_VERSION, items: {} };
     if (saved && saved.v !== HUD_VERSION) Store.saveHud(this.hudLayout);
     this.applyTouchLayout(); this.applySettingsCss();
+    // the attack bar along the bottom is tappable (touch and mouse): a filled slot fires its card, an empty slot opens Cards & Gear to arrange the bar
+    const hbEl = $('#hotbar'); const hbTap = e => { const el = e.target.closest('.slot'); if (!el || !this.game || this.game.state !== 'play') return; e.preventDefault(); e.stopPropagation();
+      const i = +el.dataset.slot; const s = this.game.s; if (s && s.hotbar[i]) Input._virtPress('skill' + (i + 1)); else Input._virtPress('inventory'); };
+    hbEl.addEventListener('touchstart', hbTap, { passive: false }); hbEl.addEventListener('mousedown', e => { if (e.button === 0) hbTap(e); });
     let rz; const onResize = () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { this.applyTouchLayout(); this.checkOrientation(); }); };
     window.addEventListener('resize', onResize); window.addEventListener('orientationchange', onResize);
     document.querySelectorAll('#iconRow .tbtn').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); Audio.sfx('ui'); Input._virtPress(b.dataset.a); }));
@@ -142,10 +144,8 @@ export const UI = {
     const lesson = g.story && g.story.lesson ? g.story.lesson.id : '';
     const p = g.player.pos; const near = (list, r) => list.some(e => { const q = e.pos || e.base; return q && Math.hypot(q.x - p.x, q.z - p.z) < r; });
     const targets = g.allTargets ? g.allTargets() : [];
-    Input.setTouchVisible('lock', !!g.player.lockTarget || lesson === 'lockdodge' || near(targets, 18));
     const pinks = g.pickups && g.pickups.items ? g.pickups.items.filter(i => i.kind === 'pink') : [];
     Input.setTouchVisible('mic', g.micUp || lesson === 'mic' || near(pinks, 12));
-    Input.setTouchVisible('headbutt', lesson === 'headbutt' || near(targets, 2.6));
     const multi = Object.keys(s.weapons || {}).length > 1;
     if (this._multiW !== multi) { this._multiW = multi; $('#btnWeapon').classList.toggle('off', !multi); this._rowW(); }
     const lk = !!g.player.lockTarget; if (this._lk !== lk) { this._lk = lk; const el = document.querySelector('#touch .tctl[data-id=lock]'); el && el.classList.toggle('on', lk); }
@@ -205,15 +205,8 @@ export const UI = {
     const s = this.game.s; if (!s) return; const hb = $('#hotbar'); let html = '';
     for (let i = 0; i < 8; i++) { const c = s.hotbar[i]; const cd = c ? this.game.cdFrac(c) : 0; const ic = c ? (c === 'strike' ? wepIc(s.weapon) : cardIc(c)) : '';
       const extra = c === 'potion' ? `<small class="cnt">${s.potions}</small>` : '';
-      html += `<div class="slot ${c ? (cd <= 0 ? 'ready' : 'cool') : 'empty'}" title="${c ? CARDS[c].name : 'empty'}"><span class="k">${i + 1}</span>${ic}${extra}<i class="cdm" style="--p:${(cd * 100).toFixed(0)}%"></i></div>`; }
+      html += `<div class="slot ${c ? (cd <= 0 ? 'ready' : 'cool') : 'empty'}" data-slot="${i}" title="${c ? CARDS[c].name : 'empty'}"><span class="k">${i + 1}</span>${ic}${extra}<i class="cdm" style="--p:${(cd * 100).toFixed(0)}%"></i></div>`; }
     if (hb._last !== html) { hb.innerHTML = html; hb._last = html; }
-    // touch skill buttons show hotbar slots 2,3,4 (slot 1 Strike is the big attack button); DOM is written only on change
-    const slots = [2, 3, 4]; Input.touchSkillSlots = slots; this._sk = this._sk || {};
-    slots.forEach((n, i) => { const id = 'skill' + (i + 1); const el = document.querySelector(`#touch .tctl[data-id=${id}]`); if (!el) return; const c = s.hotbar[n - 1];
-      const cd = c ? this.game.cdFrac(c) : 0; const key = `${c}|${(cd * 40).toFixed(0)}|${c === 'potion' ? s.potions : ''}`; if (this._sk[id] === key) return; this._sk[id] = key;
-      if (c) el.querySelector('use').setAttribute('href', '#i-' + (CARD_ICON[c] || 'sparkle'));
-      Input.setTouchVisible(id, !!c); el.classList.toggle('cool', cd > 0); el.querySelector('.cd').style.setProperty('--p', (cd * 100).toFixed(0) + '%');
-      const tot = c ? (c === 'strike' ? 0 : CARDS[c].cd) : 0; el.querySelector('.cdt').textContent = c === 'potion' ? s.potions : (cd > 0 && tot >= 2 ? Math.ceil(cd * tot) : ''); });
     this.updateTouchContext();
   },
   updateMusic() { const t = Audio.current; $('#mTitle').textContent = t ? t.title : 'Music'; const u = $('#mToggle use'); if (u) u.setAttribute('href', Audio.playing ? '#i-pause' : '#i-play'); },

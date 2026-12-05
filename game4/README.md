@@ -18,9 +18,15 @@
 
 **Lag work (2026-12-04 3:40 PM PT):** F3 now shows a CPU split, and F4 runs a render-scale test that tells GPU fill-rate from CPU cost. Weight-0 animation groups pause. Lag NOT fixed yet; waiting on the owner's F3/F4 readings from his AMD iGPU in Firefox. Sandbox counts on LOW: Meadow 124 draws / 115k tris, Realm 1 107 draws / 88k tris.
 
+**Owner fixes (2026-12-04 5 PM PT, commit after 6409da7):**
+- Characters: runtime 60k models on every device (see below). Known left: LIL SYNN's hoodie sleeve stretches during the Attack clip (17-bone auto-rig weights in the runtime GLB); the Girl's arms-out idle. Both need a Blender re-skin (not in this sandbox).
+- Daytime: Realm 1 changed from a night-teal sky with stars to bright emerald day. Rule: daytime almost always, night rare.
+- HUD: touch shows only joystick, ⚔ melee, JUMP, DASH, plus USE and MIC when needed. Skill/LOCK/headbutt buttons removed; the 8-slot attack bar sits along the bottom on touch and desktop, tap/click a slot to use it, an empty slot opens Cards & Gear. Headbutt lesson: the attack button headbutts on touch; lock-on lesson needs only the dodges on touch.
+- Music: `supabase/functions/drive-audio` relay (no key; serves only ids in the live tracklist.json) so Drive songs can play; client switches to it once deployed and verified.
+
 **What works**
 - Prologue, Level 0 meadow, portal, Realm 1 Level 1 and Whispering Woods Level 2 (game4 base content).
-- Characters render on all quality presets (shadow-caster crash fixed); performance presets plus a frame governor; LOW uses ~14k-triangle models with 1024 px textures (`assets/models/low/`).
+- Characters render on all quality presets (shadow-caster crash fixed); performance presets plus a frame governor. **Since 2026-12-04 5 PM every preset loads the 60k `assets/models/runtime/` leads** (side-by-side they match the owner's ~1M-triangle originals in `game3/assets/models/`). The 14k `assets/models/low/` copies destroyed the UVs (Girl solid gold, Shadow Man a black blob) and are no longer loaded; LOW texture cap raised 1024 → 2048.
 - Desktop: WASD, click-to-move, click-drag look, centered menus. Mobile: joystick, drag-to-look, dedicated Jump, Genshin-style button cluster, design system and SVG icons.
 - Supabase accounts, wallet, store and inventory backend (test mode) with client code (`online.js`, `online-ui.js`) and 20 store art images.
 
@@ -424,7 +430,7 @@ In-game sizes: LIL SYNN **1.80 m**, the Girl **1.68 m**, Shadow Man **2.00 m** w
 - **Hazards** are ground zones (stream, shadow pool, toxic paint, tar, lava, corrupted light): stepping in costs half a heart and puts you back on safe ground.
 - On high or floating realms the floors are solid crystal or stone with **glowing rails** at the edges. There are no gaps to fall through.
 - **Broken hearts are optional per level.** A level is passed without collecting every heart.
-- Every level is different: layout, time of day, weather, and objectives (rescue, race, puzzle, arena, stealth, chase, music rhythm).
+- Every level is different: layout, weather, and objectives (rescue, race, puzzle, arena, stealth, chase, music rhythm). **Owner rule (2026-12-04): daytime almost always; night is rare and only where a level truly needs it.**
 
 ### 5.3 The nine realms
 
@@ -920,8 +926,8 @@ Full support for **keyboard and mouse**, **Xbox controllers**, **PlayStation con
 ### 9.4 Touch (phones and tablets)
 - **Floating joystick:** put your thumb anywhere on the left half of the screen; the stick appears under it and follows your thumb. Push it to the edge to sprint.
 - **Look:** swipe on the right half (the camera keeps a little momentum). **Zoom:** two-finger pinch.
-- **Lock-on:** tap an enemy, or press **LOCK**; swipe across LOCK to switch target.
-- **Buttons:** **⚔** attack (tap combo, hold charged), **JUMP**, **DASH**, four skill buttons (hotbar slots), a context button that appears only when needed (**USE / CRAWL / DIVE / DROP**), **LOCK**, **MIC**, **🤕** headbutt, **🧪** Heart Potion, **AUTO**-run, **👁** view mode and **⇄** switch weapon. **📖** journal and **II** pause sit top right.
+- **Lock-on:** tap an enemy (attacks auto-face the nearest target).
+- **Owner rule (2026-12-04): the only fixed on-screen action buttons are ⚔ melee (tap combo, hold charged), JUMP and DASH.** Every other ability lives on the **attack bar along the bottom** (section 6, Grand Fantasia style): tap a slot to use its card, tap an empty slot to open Cards & Gear and arrange, unlock, level and forge. Two context buttons appear only when they do something right now and vanish otherwise: **USE / CRAWL / DIVE / DROP** and **MIC** (near pink hearts). Desktop shows the same bottom bar (click or keys 1-8) with no joystick. Controller support is wired later. **AUTO**-run, **👁** view, **⇄** weapon, **📖** journal and **II** pause sit top right.
 - **HUD editor** (Settings › Touch › Open HUD editor): move, resize and fade every touch button; the layout is saved.
 - Fills the screen in landscape or portrait, respects notches, never scrolls or zooms the page, and buzzes lightly on hits where the phone supports vibration.
 

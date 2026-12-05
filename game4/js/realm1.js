@@ -32,10 +32,11 @@ export async function buildRealm1(game) {
     const da = Math.hypot(x - R1.arena.x, z - R1.arena.z); if (da < 16) { const k = 1 - smooth(13, 16, da); c = c.map((v, i) => v * (1 - k) + [0.3, 0.3, 0.34][i] * k); }
     return c; }, 70);
   w.originX = 0; w.spawnPoint = R1.start.clone();
-  setSky({ zenith: [0.06, 0.22, 0.2], horizon: [0.45, 0.72, 0.55], ground: [0.1, 0.16, 0.12], sunCol: [0.9, 1.0, 0.75], stars: 0.15, cloudCol: [0.6, 0.8, 0.7], clouds: 0.5, bright: 0.85 });
-  s.fogColor = new B.Color3(0.24, 0.42, 0.38); s.fogDensity = 0.0095; G.worldFog = 0.0095;
-  G.sun.direction = V3(0.3, -0.8, 0.5).normalize(); G.sun.intensity = 2.4; G.sun.diffuse = new B.Color3(0.92, 1, 0.78);
-  G.hemi.diffuse = new B.Color3(0.6, 0.9, 0.75); G.hemi.groundColor = new B.Color3(0.1, 0.18, 0.12); G.hemi.intensity = 0.5;
+  // owner 2026-12-04: daytime almost always (night only rarely, by design choice per level). Bright emerald-forest day.
+  setSky({ zenith: [0.24, 0.46, 0.86], horizon: [0.86, 0.92, 0.8], ground: [0.3, 0.36, 0.26], sunCol: [1.0, 0.95, 0.8], stars: 0.0, cloudCol: [1.0, 0.98, 0.95], clouds: 0.85, bright: 1.0 });
+  s.fogColor = new B.Color3(0.7, 0.82, 0.74); s.fogDensity = 0.006; G.worldFog = 0.006;
+  G.sun.direction = V3(0.3, -0.8, 0.5).normalize(); G.sun.intensity = 2.7; G.sun.diffuse = new B.Color3(1, 0.97, 0.86);
+  G.hemi.diffuse = new B.Color3(0.92, 1, 0.94); G.hemi.groundColor = new B.Color3(0.26, 0.34, 0.22); G.hemi.intensity = 0.7;
   grade({ exposure: 1.0, contrast: 1.18, sat: 30, hHue: 120, sHue: 200 }); refreshEnv();
   // dense emerald forest
   const tA = w.treeTemplate('R1A', { h: 16, crown: 5.5, trunk: 1.0, leaf: '#3f9a5a', leafKey: 'R1A' }), tB = w.treeTemplate('R1B', { h: 12, crown: 4.2, trunk: 0.8, leaf: '#58b06a', leafKey: 'R1B' });

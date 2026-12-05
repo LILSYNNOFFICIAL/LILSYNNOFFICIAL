@@ -124,6 +124,8 @@ export class Game {
     const s = this.s; const w = WEAPONS[s.weapon]; if ((this.cool.strike || 0) > 0) return;
     this.cool.strike = w.cd; const t = this.autoFace(w.kind === 'ranged' ? w.range : w.range + 1.5);
     if (w.kind === 'ranged' && t && B.Vector3.Distance(t.pos, this.player.pos) < 1.4) return this.headbutt();
+    // touch has no headbutt button (owner 2026-12-04: on-screen = melee, jump, dash only): the attack button headbutts in the headbutt lesson
+    if (Input.device === 'touch' && this.story && this.story.lesson && this.story.lesson.id === 'headbutt') { this.cool.strike = 0; return this.headbutt(); }
     this.combo.n = this.combo.t > 0 ? this.combo.n + 1 : 1; this.combo.t = 3;
     this.player.a.attack(w.kind === 'ranged' ? 2.2 : 1.9); this.attacking = 0.22; Audio.sfx('swing');
     const mult = this.dmgMul() * Math.pow(1.16, (s.weapons[s.weapon] || 1) - 1);

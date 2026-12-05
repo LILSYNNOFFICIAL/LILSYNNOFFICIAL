@@ -473,7 +473,9 @@ body.editing .tctl.sel{outline:2px solid var(--gold);box-shadow:0 0 20px rgba(25
 body.editing .joy{opacity:.25}
 
 /* ---------- device-dependent ---------- */
-body.dev-touch .hotbar{display:none}
+body.dev-touch .hotbar{bottom:calc(6px + var(--sab));gap:4px;padding:4px;z-index:20;pointer-events:auto}
+body.dev-touch .hotbar .slot{width:40px;height:40px;cursor:pointer;touch-action:manipulation}
+body.dev-touch .hotbar .slot .k{display:none}
 body.dev-touch .prompt{bottom:auto;top:calc(54px + var(--sat));font-size:14px}
 body.dev-touch .dialog{left:calc(var(--sal) + 14px);transform:none;width:auto;right:calc(var(--cluster-w) + 6px);max-width:640px;bottom:calc(14px + var(--sab));padding:18px 18px 16px}
 body.dev-touch .dialog.in{animation:dlgt .32s var(--ease)}

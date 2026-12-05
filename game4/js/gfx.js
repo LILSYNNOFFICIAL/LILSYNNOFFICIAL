@@ -15,7 +15,7 @@ export const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAg
 // layer, no shadow map, no grass, coarse terrain (terr = terrain subdivision factor) and low-poly trees / rocks.
 const isFirefox = /Firefox\//.test(navigator.userAgent);
 export const PRESETS = {
-  LOW: { scale: 1.0, minScale: 0.75, shadows: 0, bloom: false, glow: false, post: false, grass: 0, flowers: 160, dpr: 1, fx: false, sharpen: false, msaa: 1, particles: 0.25, far: 220, glowRatio: 0, whale: false, texCap: 1024, terr: 0.45, treeSub: 1, rockSub: 1, lite: true },
+  LOW: { scale: 1.0, minScale: 0.75, shadows: 0, bloom: false, glow: false, post: false, grass: 0, flowers: 160, dpr: 1, fx: false, sharpen: false, msaa: 1, particles: 0.25, far: 220, glowRatio: 0, whale: false, texCap: 2048, terr: 0.45, treeSub: 1, rockSub: 1, lite: true },
   MEDIUM: { scale: 1.0, minScale: 0.75, shadows: 1024, bloom: true, glow: true, post: true, grass: 6000, flowers: 900, dpr: 1.25, fx: false, sharpen: true, msaa: 1, particles: 0.6, far: 340, glowRatio: 0.25, whale: true, texCap: 2048, terr: 0.7, treeSub: 2, rockSub: 2, lite: false },
   HIGH: { scale: 1.0, minScale: 0.75, shadows: 2048, bloom: true, glow: true, post: true, grass: 14000, flowers: 2000, dpr: 1.5, fx: true, sharpen: true, msaa: isFirefox ? 1 : 4, particles: 1, far: 520, glowRatio: 0.35, whale: true, texCap: 2048, terr: 1, treeSub: 3, rockSub: 3, lite: false },
   ULTRA: { scale: 1.0, minScale: 0.8, shadows: 2048, bloom: true, glow: true, post: true, grass: 24000, flowers: 3200, dpr: 2, fx: true, sharpen: true, msaa: 4, particles: 1.3, far: 800, glowRatio: 0.45, whale: true, texCap: 4096, terr: 1, treeSub: 3, rockSub: 3, lite: false },

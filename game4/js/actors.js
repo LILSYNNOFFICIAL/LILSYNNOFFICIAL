@@ -91,9 +91,10 @@ const cache = {};
 const LOW_MODELS = new Set(['LIL_SYNN', 'GIRL', 'SHADOW_MAN', 'CAT', 'THE_KEEPER']);
 export async function loadActor(name) {
   const spec = MODEL_SPECS[name];
-  // LOW: ~14k-triangle variants (8k for the cat) with 1024 px textures (assets/models/low, built by rth/mklow82.mjs);
-  // the full 60k models would alone blow the LOW budget of 150k triangles on screen
-  const dir = G.P && G.P.lite && LOW_MODELS.has(name) ? 'assets/models/low/' : 'assets/models/runtime/';
+  // Owner 2026-12-04: the leads must look like his originals on every device and preset. The assets/models/low
+  // copies (14k tris) destroyed the UVs (Girl rendered solid gold, Shadow Man a black blob) and are no longer loaded.
+  // assets/models/runtime (60k, Draco, webp) matches the originals side by side; performance is won elsewhere.
+  const dir = 'assets/models/runtime/'; void LOW_MODELS;
   const res = await B.SceneLoader.ImportMeshAsync('', dir, name + '.glb', G.scene);
   return new Actor(name, res, spec);
 }

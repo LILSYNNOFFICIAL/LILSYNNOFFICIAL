@@ -65,3 +65,13 @@ Check every box in order. Do not skip the reading. Do not claim anything is fixe
 - [ ] Screenshot or measurement proves it, and you looked at it critically.
 - [ ] Committed to `game4/` only, pushed to `main`, live file md5 matches.
 - [ ] Docs updated. Owner told plainly what was done and what wasn't.
+
+## Owner session 2026-12-04 5 PM PT (latest; wins over older items)
+- [x] Leads load `assets/models/runtime/` on every preset (low copies broke UVs). Verified by in-game SwiftShader screenshots: Girl brown hair, pink flats, yellow dress; Shadow Man pen, LYRICS book, feather.
+- [ ] LIL SYNN hoodie sleeve stretches in Attack (re-skin needed, Blender). Girl arms-out idle (use `next/GIRL.glb` clips or re-skin).
+- [x] Realm 1 daytime. Rule: daytime almost always.
+- [x] Touch HUD = joystick + melee + jump + dash (+ contextual USE/MIC). Bottom 8-slot attack bar on touch and desktop, tappable.
+- [ ] Grand Fantasia bar depth: unlock, level, forge cards from the bar (README 6.x, 5.4 Forge). Not built yet.
+- [ ] Music relay `drive-audio`: deploy (verify_jwt off), then set `streamUrlTemplate` in tracklist.json.
+- [ ] Sign-in for the shop and cloud save: wire `online.js` / `online-ui.js`, add `css/online.css`, load `vendor/supabase`. Stripe test mode only.
+- [ ] Controllers (PS/Xbox): later, per owner.
