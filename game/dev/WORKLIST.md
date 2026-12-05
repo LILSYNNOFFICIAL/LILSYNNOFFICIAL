@@ -2,16 +2,16 @@
 
 **Where to work (2026-12-05):** `game/dev/` (https://lilsynn.com/game/dev/). Publish to the release `/game/` with `bash game/dev/tools/publish.sh`, commit `game/`. `game3/`/`game4/` removed (last commit `0b6c74e`). Full open list: HANDOFF.md → "OWNER WANTS, NOT DONE".
 
-- [x] 2026-12-05 ~2:30 AM: /game = release, /game/dev = dev copy (game4 moved with history), `tools/publish.sh`, game3/game4 deleted, /game3 + /game4 redirects, owner originals GLBs kept in `assets/models/originals/`.
+- [x] ✅ ~~2026-12-05 ~2:30 AM: /game = release, /game/dev = dev copy (game4 moved with history), `tools/publish.sh`, game3/game4 deleted, /game3 + /game4 redirects, owner originals GLBs kept in `assets/models/originals/`.~~
 - [ ] **QUEUED 2026-12-05 ~2:20–2:43 AM, in order:** (1) character material overrides at load (metallic ~0, roughness 0.45–0.8, emissive glasses/eyes, rim light, brighter env; no remodel) — BEFORE the vortex; (2) Training area: "I Did It Again" once, then random songs; (3) vortex real spin + 60–120 s seamless loop; (4) new `/game/admin` (contact@lilsynn.com only, Supabase Auth, server-side admin check, RLS, noindex, TOTP; players/online/give items+SYN/orders+webhooks/mass message/ban + extras). Details: HANDOFF "QUEUED OWNER REQUESTS".
 - [ ] **NEXT (owner 2:14 AM: "loves" the opening):** menu background vortex must really, continuously spin around the eye; loop 60–120 s, perfect seamless, no ~2 s reset softening; lengthen the overall loop.
 - [ ] Owner: Supabase Auth Redirect URLs → `/game/`, `/game/index.html`, `/game/dev/`, `/game/dev/index.html`. Redeploy `drive-audio` + `syn-checkout` (sources now point at /game/).
 
-- [x] 2026-12-04 8:50 PM: access-code gate, store wired + `.rx-*` styles, /game/store redirect, hotbar pointer-events (headless-tested only)
+- [x] ✅ ~~2026-12-04 8:50 PM: access-code gate, store wired + `.rx-*` styles, /game/store redirect, hotbar pointer-events (headless-tested only)~~
 - [ ] Stripe TEST checkout end to end with signed-in test account · owner hardware check of gate/store/hotbar · ~~/game swap~~ (done 2026-12-04 10:07 PM)
-- [x] 2026-12-04 ~11 PM: Firefox-only lag pass (engine options, DPR cap, calmer governor, bone uniforms, no backdrop blur / title CSS animation under `ff`) + LOW draw calls Meadow 76 / Realm 1 53; published to /game (headless-tested only; see HANDOFF CURRENT STATE)
+- [x] ✅ ~~2026-12-04 ~11 PM: Firefox-only lag pass (engine options, DPR cap, calmer governor, bone uniforms, no backdrop blur / title CSS animation under `ff`) + LOW draw calls Meadow 76 / Realm 1 53; published to /game (headless-tested only; see HANDOFF CURRENT STATE)~~
 - [ ] Owner check in Firefox: Ctrl+Shift+R, play Meadow + Realm 1, send F3 overlay (and F4 50% test); if still slow, about:support → Graphics "Compositing" line. Triangles (~233k Meadow) are still over the 150k LOW budget: next lever if F4 shows fill/vertex bound.
-- [x] 2026-12-05 ~2:10 AM: **owner's start sequence** (PLAY NOW → intro video with sound, Supabase-hosted → animated 16 s perfect-loop menu background + header + code box → menu over the same art); published to /game (headless Chromium/Firefox only). See HANDOFF CURRENT STATE.
+- [x] ✅ ~~2026-12-05 ~2:10 AM: **owner's start sequence** (PLAY NOW → intro video with sound, Supabase-hosted → animated 16 s perfect-loop menu background + header + code box → menu over the same art); published to /game (headless Chromium/Firefox only). See HANDOFF CURRENT STATE.~~
 - [ ] Owner check on Firefox PC + Moto G: PLAY NOW gives sound, intro → art → code → menu, loop smoothness, header/menu placement, head-turn look. If the head turn is wanted bigger, it needs a second still from the owner (head turned) to crossfade/morph, not a stronger warp.
 - [~] ~~Title-screen art loop (2026-12-04 plan)~~ superseded by the item above.
 
@@ -48,16 +48,16 @@ Check every box in order. Do not skip the reading. Do not claim anything is fixe
 - [ ] Stripe TEST MODE ONLY (test card 4242 4242 4242 4242).
 - [ ] Git: stage only `game/` paths (dev + release), `git pull --rebase`, `git push origin HEAD:main`. Never force-push.
 - [ ] Deploy is Vercel from `main`; wait 1–2 minutes after a push, then verify the live file.
-- [x] Moving the game into `/game/`: approved + done 2026-12-04 10:07 PM; since 2026-12-05 the dev copy is `/game/dev/`.
+- [x] ✅ ~~Moving the game into `/game/`: approved + done 2026-12-04 10:07 PM; since 2026-12-05 the dev copy is `/game/dev/`.~~
 - [ ] Owner uses **Firefox** on a weak PC. Test in Firefox.
 
 ## Part C — Do, in order
 
 1. [ ] **Fix the lag (top priority).** Owner, Dec 4 2:17 PM PT: "the game still lags", even with Firefox hardware acceleration on. The earlier fix was cancelled before it landed. Nothing is fixed yet.
    - [ ] Owner's GPU is known: AMD Radeon(TM) Graphics integrated, 4 GB dedicated, DX12 FL 12.1, Firefox (see HANDOFF "Owner's machine"). Optimize for that. CPU model still unknown; ask if needed.
-   - [x] F3 readout: fps, frame ms, GPU ms (if the browser exposes it), **CPU split (logic / anim / draw submit ms, animatable count; added 2026-12-04)**, draw calls, triangles, meshes, texture MB, preset + render scale, renderer string.
-   - [x] **F4 render-scale test (added 2026-12-04):** with F3 open, F4 cycles render scale 100% → 75% → 50% → auto. If fps jumps at 50%, the GPU is fill-rate bound (pixels/shaders); if not, the cost is CPU/draw calls. Diagnosis only, not saved.
-   - [x] Animation groups with ~0 weight or off-screen actors are now paused (`Actor._syncGroups`). Microbench: `scene.animate()` 0.235 → 0.210 ms. Small win, NOT the lag fix.
+   - [x] ✅ ~~F3 readout: fps, frame ms, GPU ms (if the browser exposes it), **CPU split (logic / anim / draw submit ms, animatable count; added 2026-12-04)**, draw calls, triangles, meshes, texture MB, preset + render scale, renderer string.~~
+   - [x] ✅ ~~**F4 render-scale test (added 2026-12-04):** with F3 open, F4 cycles render scale 100% → 75% → 50% → auto. If fps jumps at 50%, the GPU is fill-rate bound (pixels/shaders); if not, the cost is CPU/draw calls. Diagnosis only, not saved.~~
+   - [x] ✅ ~~Animation groups with ~0 weight or off-screen actors are now paused (`Actor._syncGroups`). Microbench: `scene.animate()` 0.235 → 0.210 ms. Small win, NOT the lag fix.~~
    - [ ] Measure baseline in Firefox on the owner's PC: F3 on LOW in Meadow and Realm 1, then press F4 to 50% and read fps again. Baseline measured 2026-12-04 3:30 PM PT in a sandbox (headless Chromium + SwiftShader, 1366×768, LOW). Triangle and draw-call counts don't depend on the GPU; fps and ms from that sandbox are NOT valid and weren't used. Meadow: 124 draw calls, 115k tris on screen, 211 active meshes, 12 lights (8 point lights), 301 PBR meshes, no shadow map, no post-FX, env probe rendered once. Realm 1 L1: 107 draw calls, 88k tris, 125 active meshes. Largest triangle source on screen: character models (~50k in the meadow). Tris are under the 150k budget; draw calls are over the 80 budget. CPU per frame in the sandbox: logic ~2.5 ms; animation evaluation ~0.2 ms (not the problem). Conclusion so far: no single CPU hotspot found, and the GPU side can't be measured without the owner's machine. Next: owner's F3 + F4 readings.
    - [ ] LOW preset budget: ≤150k tris, ≤80 draw calls, 1024 textures (2048 on HIGH), no grass, no post-FX, no reflections, cheap or no shadows, one render loop, no per-frame allocations.
    - [ ] Default to LOW on weak/integrated GPUs; freeze static meshes, merge/instance repeated props, cap hardware scaling on LOW.
@@ -82,8 +82,8 @@ Check every box in order. Do not skip the reading. Do not claim anything is fixe
 - [ ] Docs updated. Owner told plainly what was done and what wasn't.
 
 ## Session 2026-12-05 3:49–4:18 AM PT (Hark; newest, wins over older items)
-- [x] Takeover: read all five docs; report and questions sent.
-- [x] Design questions D1–D9 + 15 more resolved → docs/DECISIONS_2026-12-05.md.
+- [x] ✅ ~~Takeover: read all five docs; report and questions sent.~~
+- [x] ✅ ~~Design questions D1–D9 + 15 more resolved → docs/DECISIONS_2026-12-05.md.~~
 - [~] **Phone fixes 2026-12-05 7:20 AM PT (owner 7:07 AM) — on /game/dev only, not published.** (1) Cutscenes hide all touch controls and the HUD (`body.cine`, UI.letterbox) — IMPLEMENTED, measured: #touch and #hud display:none during letterbox. (2) Phone top HUD moved down 4-10 px, lesson text starts below the sign-in pill (was touching) — IMPLEMENTED. (3) Bottom controls raised ~27 px and spread (gap 18-26 px), card bar raised 20 px; HUD_VERSION 4 resets saved touch layouts once — IMPLEMENTED. Shot: docs/shots/hud_phone_before_after.png (headless 800x360, not the Moto G). (4) Phone crash above LOW: NEEDS INVESTIGATION (need the exact error text). Guards added: phones never load the rigged hi models; HIGH/ULTRA hidden on phones and clamped to MEDIUM. (5) Improve LOW look: PROPOSED, not started.
 - [~] **Rigged originals 2026-12-05 6:40 AM PT (owner 6:28 AM: "use the original glbs", "rig them") — PARTIALLY IMPLEMENTED, on /game/dev ONLY, not published to /game.** LIL SYNN, Girl, Shadow Man originals (~1M tris, 4K) welded, simplified with meshopt, skinned by nearest-vertex weight transfer from the runtime 17-bone rig (same bones + Idle/Walk/Run/Attack clips), smooth normals recomputed, 4K original textures. Tiers: `assets/models/ultra/` ~250k tris (2.5-5.7 MB) on ULTRA, `assets/models/high/` ~120-217k on HIGH; MEDIUM/LOW/phones keep `runtime/` 60k. Loader: `js/actors.js` (HI_MODELS, falls back to runtime on error). Script: `tools/character-pipeline/rig_originals.mjs`. Bench: `tools/tests/materials.html?dir=ultra&anim=Walk&t=0.3&r=1&ty=1.5`. Shots: docs/shots/rigged_sheet.png, girl_face_runtime_vs_ultra.png (headless SwiftShader, NOT owner hardware). NOT measured: fps on owner's AMD iGPU/Firefox. Shadow Man HIGH stayed ~217k (simplifier error cap). Other characters (Cat, Keeper, Dragon, Whale, Shardwright) NOT done. Publish to /game only after owner checks /game/dev on his PC.
 - [~] Queue #1 character materials: PARTIALLY IMPLEMENTED (js/materials.js, rim light). Needs owner check on Firefox/AMD + Moto G. Detail normal: not started. **v2 2026-12-05 5:40 AM PT** after owner compared with concept art ('waxy and dark'): v1 was too glossy on skin/cloth. Now rough skin/cloth, lower specular, brighter base colour, soft self-fill, Girl dress sheen, and Khronos PBR Neutral tone mapping on characters only (keeps lemon/purple/gold). Shots docs/shots/*_v2_compare.png. Shadow Man's purple energy aura from the art is NOT in his texture (needs VFX, NOT IMPLEMENTED).
@@ -92,22 +92,22 @@ Check every box in order. Do not skip the reading. Do not claim anything is fixe
 - Rule: hard stop at 90% daily usage; update docs and push first.
 
 ## Owner session 2026-12-04 10 PM PT (newest; wins over older items)
-- [x] `/game` = the game behind COMING SOON + code gate (GOLD MICROPHONE, SYNITH), title song plays on the gate. `/game4` = dev copy (now `/game/dev`). Publish: `bash game/dev/tools/publish.sh`, then commit `game/dev/` + `game/`.
-- [x] Phone HUD: song pill centred, icons 2×4 top-right, dialogue centred rectangle. (Owner to confirm on Moto G.)
-- [x] Desktop keeps the bottom 8-slot attack bar.
+- [x] ✅ ~~`/game` = the game behind COMING SOON + code gate (GOLD MICROPHONE, SYNITH), title song plays on the gate. `/game4` = dev copy (now `/game/dev`). Publish: `bash game/dev/tools/publish.sh`, then commit `game/dev/` + `game/`.~~
+- [x] ✅ ~~Phone HUD: song pill centred, icons 2×4 top-right, dialogue centred rectangle. (Owner to confirm on Moto G.)~~
+- [x] ✅ ~~Desktop keeps the bottom 8-slot attack bar.~~
 - [ ] Phone attack bar: thumb ring of 4 around the attack button + swap (waiting on owner OK).
-- [x] Walk/run phase sync in `js/actors.js` (owner to judge the run).
+- [x] ✅ ~~Walk/run phase sync in `js/actors.js` (owner to judge the run).~~
 - [ ] Voice dialogue via ElevenLabs (needs owner's speech clip + account).
 - [ ] Optional "Listen on Spotify" button next to the song name.
 - [ ] Supabase Auth redirect URLs: also add `https://lilsynn.com/game/` and `/game/index.html`.
 
 ## Owner session 2026-12-04 5 PM PT (latest; wins over older items)
-- [x] Leads load `assets/models/runtime/` on every preset (low copies broke UVs). Verified by in-game SwiftShader screenshots: Girl brown hair, pink flats, yellow dress; Shadow Man pen, LYRICS book, feather.
+- [x] ✅ ~~Leads load `assets/models/runtime/` on every preset (low copies broke UVs). Verified by in-game SwiftShader screenshots: Girl brown hair, pink flats, yellow dress; Shadow Man pen, LYRICS book, feather.~~
 - [ ] LIL SYNN hoodie sleeve stretches in Attack (re-skin needed, Blender). Girl arms-out idle (use `next/GIRL.glb` clips or re-skin).
-- [x] Realm 1 daytime. Rule: daytime almost always.
-- [x] Touch HUD = joystick + melee + jump + dash (+ contextual USE/MIC). Bottom 8-slot attack bar on touch and desktop, tappable.
+- [x] ✅ ~~Realm 1 daytime. Rule: daytime almost always.~~
+- [x] ✅ ~~Touch HUD = joystick + melee + jump + dash (+ contextual USE/MIC). Bottom 8-slot attack bar on touch and desktop, tappable.~~
 - [ ] Grand Fantasia bar depth: unlock, level, forge cards from the bar (README 6.x, 5.4 Forge). Not built yet.
-- [x] Music relay `drive-audio` deployed (verify_jwt off), returns 206 audio/mpeg with CORS; `streamUrlTemplate` now points at it. Shuffle with no repeats, Rescue You excluded (already in audio.js). Needs owner ear-check on device.
+- [x] ✅ ~~Music relay `drive-audio` deployed (verify_jwt off), returns 206 audio/mpeg with CORS; `streamUrlTemplate` now points at it. Shuffle with no repeats, Rescue You excluded (already in audio.js). Needs owner ear-check on device.~~
 - [ ] Sign-in for the shop and cloud save: wire `online.js` / `online-ui.js`, add `css/online.css`, load `vendor/supabase`. Stripe test mode only.
 - [ ] Controllers (PS/Xbox): later, per owner.
 
@@ -169,18 +169,18 @@ Nothing below is in code yet. Everything is still open:
 
 
 ## 2026-12-05 3:40 AM PT: handover
-- [x] Owner Creative Direction saved verbatim (docs/CREATIVE_DIRECTION.md); README START HERE + mandatory reading list + conflicts D1–D9.
-- [x] Supabase Auth redirect URLs for /game and /game/dev added.
-- [x] Test harnesses copied to tools/tests/.
+- [x] ✅ ~~Owner Creative Direction saved verbatim (docs/CREATIVE_DIRECTION.md); README START HERE + mandatory reading list + conflicts D1–D9.~~
+- [x] ✅ ~~Supabase Auth redirect URLs for /game and /game/dev added.~~
+- [x] ✅ ~~Test harnesses copied to tools/tests/.~~
 - [ ] Owner decides conflicts D1–D9 (README START HERE section D).
-- [x] Root README game links now point to game/dev/README.md (owner OK 2026-12-05 3:34 AM).
-- [x] Title-art originals uploaded to owner's Drive: https://drive.google.com/drive/folders/1dLzMJj6GILNl5aPauz3ZqrbUKaO3dsHQ
+- [x] ✅ ~~Root README game links now point to game/dev/README.md (owner OK 2026-12-05 3:34 AM).~~
+- [x] ✅ ~~Title-art originals uploaded to owner's Drive: https://drive.google.com/drive/folders/1dLzMJj6GILNl5aPauz3ZqrbUKaO3dsHQ~~
 - [ ] Queued: materials fix, training song, vortex spin, /game/admin (see HANDOFF).
 - [ ] Owner: redeploy edge functions drive-audio and syn-checkout.
 
 
 ## 2026-12-05 7:55 AM PT
-- [x] Graphics picker before menu (IMPLEMENTED, dev)
-- [x] Mic removed; notes starter + headbutt melee (IMPLEMENTED, dev)
+- [x] ✅ ~~Graphics picker before menu (IMPLEMENTED, dev)~~
+- [x] ✅ ~~Mic removed; notes starter + headbutt melee (IMPLEMENTED, dev)~~
 - [ ] Shadow Man graphics lesson in pause lesson (NOT IMPLEMENTED)
 - [ ] Training level + house/land redesign per README §3.3, §6.15, CD Part 6/11 (IN PROGRESS)
