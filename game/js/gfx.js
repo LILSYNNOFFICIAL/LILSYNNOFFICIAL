@@ -14,11 +14,14 @@ export const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAg
 // calls on screen, textures capped at 1024 px, no post-process pipeline at all (disposed, not just disabled), no glow
 // layer, no shadow map, no grass, coarse terrain (terr = terrain subdivision factor) and low-poly trees / rocks.
 const isFirefox = /Firefox\//.test(navigator.userAgent);
+// Firefox only (perf pass 2026-12-04, owner: the lag is Firefox-only): render at most 1 device pixel per CSS pixel on every
+// preset (a 125-150 % Windows display scale otherwise renders 1.56-2.25x the pixels). Chrome/Edge keep their per-preset cap.
+const FF_DPR = isFirefox ? 1 : 0;
 export const PRESETS = {
   LOW: { scale: 1.0, minScale: 0.75, shadows: 0, bloom: false, glow: false, post: false, grass: 2500, flowers: 400, dpr: 1, fx: false, sharpen: false, msaa: 1, particles: 0.25, far: 220, glowRatio: 0, whale: false, texCap: 2048, terr: 0.45, treeSub: 1, rockSub: 1, lite: true },
-  MEDIUM: { scale: 1.0, minScale: 0.75, shadows: 1024, bloom: true, glow: true, post: true, grass: 6000, flowers: 900, dpr: 1.25, fx: false, sharpen: true, msaa: 1, particles: 0.6, far: 340, glowRatio: 0.25, whale: true, texCap: 2048, terr: 0.7, treeSub: 2, rockSub: 2, lite: false },
-  HIGH: { scale: 1.0, minScale: 0.75, shadows: 2048, bloom: true, glow: true, post: true, grass: 14000, flowers: 2000, dpr: 1.5, fx: true, sharpen: true, msaa: isFirefox ? 1 : 4, particles: 1, far: 520, glowRatio: 0.35, whale: true, texCap: 2048, terr: 1, treeSub: 3, rockSub: 3, lite: false },
-  ULTRA: { scale: 1.0, minScale: 0.8, shadows: 2048, bloom: true, glow: true, post: true, grass: 24000, flowers: 3200, dpr: 2, fx: true, sharpen: true, msaa: 4, particles: 1.3, far: 800, glowRatio: 0.45, whale: true, texCap: 4096, terr: 1, treeSub: 3, rockSub: 3, lite: false },
+  MEDIUM: { scale: 1.0, minScale: 0.75, shadows: 1024, bloom: true, glow: true, post: true, grass: 6000, flowers: 900, dpr: FF_DPR || 1.25, fx: false, sharpen: true, msaa: 1, particles: 0.6, far: 340, glowRatio: 0.25, whale: true, texCap: 2048, terr: 0.7, treeSub: 2, rockSub: 2, lite: false },
+  HIGH: { scale: 1.0, minScale: 0.75, shadows: 2048, bloom: true, glow: true, post: true, grass: 14000, flowers: 2000, dpr: FF_DPR || 1.5, fx: true, sharpen: true, msaa: isFirefox ? 1 : 4, particles: 1, far: 520, glowRatio: 0.35, whale: true, texCap: 2048, terr: 1, treeSub: 3, rockSub: 3, lite: false },
+  ULTRA: { scale: 1.0, minScale: 0.8, shadows: 2048, bloom: true, glow: true, post: true, grass: 24000, flowers: 3200, dpr: FF_DPR || 2, fx: true, sharpen: true, msaa: 4, particles: 1.3, far: 800, glowRatio: 0.45, whale: true, texCap: 4096, terr: 1, treeSub: 3, rockSub: 3, lite: false },
 };
 // terrain subdivisions for a level, scaled by preset (HIGH = the level's full value)
 export const terrSubdiv = (full) => Math.max(48, Math.round(full * G.P.terr));
@@ -35,7 +38,13 @@ export function resolvePreset() {
 export const G = { engine: null, scene: null, pipeline: null, glow: null, shadow: null, sun: null, hemi: null, preset: 'HIGH', P: PRESETS.HIGH, sky: null, probe: null, time: 0, casters: new Set(), blobs: [] };
 
 export function createEngine(canvas) {
-  const engine = new B.Engine(canvas, true, { preserveDrawingBuffer: false, stencil: true, antialias: false, powerPreference: 'high-performance', adaptToDeviceRatio: false, doNotHandleContextLost: false }, false);
+  // Firefox (owner 2026-12-04: the lag is Firefox-only; Chrome/Edge on the same AMD iGPU are fine): no stencil buffer
+  // (nothing in the game uses one) and an opaque canvas (alpha:false; the sky covers every pixel) so Firefox's
+  // compositor does not blend the whole canvas with the page every frame, and no MSAA on the default framebuffer (the 2nd
+  // argument; it overrides options.antialias, so Chrome/Edge keep the MSAA they always had). Other browsers: unchanged.
+  const engine = new B.Engine(canvas, !isFirefox, { preserveDrawingBuffer: false, stencil: !isFirefox, alpha: isFirefox ? false : undefined, antialias: false, powerPreference: 'high-performance', adaptToDeviceRatio: false, doNotHandleContextLost: false }, false);
+  // 'ff' class on <html> and <body> (set here, after the access gate, so the gate card is untouched): Firefox-only CSS
+  if (isFirefox) { document.documentElement.classList.add('ff'); if (document.body) document.body.classList.add('ff'); }
   G.engine = engine;
   detectRenderer(engine);
   // texture size cap by preset: Babylon rescales any texture larger than caps.maxTextureSize at upload time
@@ -73,6 +82,7 @@ export function applyQuality(scene) {
   setupShadows(scene);
   if (G.glow) { G.glow.isEnabled = G.P.glow; }
   freezeStaticMaterials(scene);
+  refreshPropCull();
   // view distance: far-clip + fog hide the cut
   if (scene && scene.activeCamera) scene.activeCamera.maxZ = G.P.far;
   fogFloor(scene);
@@ -94,16 +104,33 @@ export function dynamicResolution(dt) {
   G._ft = G._ft == null ? ms : G._ft + (ms - G._ft) * 0.08; G._acc = (G._acc || 0) + dt;
   if (G._acc < 0.5) return; G._acc = 0; G.fps = 1000 / G._ft;
   const minS = isMobile ? 0.6 : G.P.minScale; const p = G.pipeline;
+  // Firefox only (perf pass 2026-12-04): every render-scale change resizes the WebGL canvas, which in Firefox reallocates
+  // the drawing buffer and re-layers the compositor (a visible hitch). Chrome/Edge absorb it; Firefox on a marginal iGPU
+  // could see it every 0.5 s as the governor hunted around the budget. In Firefox the governor therefore acts only after
+  // 2 s straight over budget (4 s under), and steps between a few fixed scales (1 / 0.85 / 0.75) instead of creeping.
+  if (isFirefox) {
+    const over = G._ft > budget * 1.1, under = G._ft < budget * 0.82;
+    G._ffOver = over ? (G._ffOver || 0) + 1 : 0; G._ffUnder = under ? (G._ffUnder || 0) + 1 : 0;
+    if ((over && G._ffOver < 4) || (under && G._ffUnder < 8)) return;
+    G._ffOver = 0; G._ffUnder = 0;
+  }
   if (G._ft > budget * 1.1) {
-    if (G.renderScale > minS + 1e-3 && !G.lockScale) G.renderScale = Math.max(minS, G.renderScale * 0.92);
+    if (G.renderScale > minS + 1e-3 && !G.lockScale) G.renderScale = isFirefox ? ffStep(G.renderScale, -1, minS) : Math.max(minS, G.renderScale * 0.92);
     else if (G.fxLevel < 3) { G.fxLevel++; if (G.fxLevel === 1 && p) p.bloomEnabled = false; if (G.fxLevel === 2 && G.glow) G.glow.isEnabled = false; if (G.fxLevel === 3 && G.shadow) G.shadow.getShadowMap().refreshRate = 2; }
   } else if (G._ft < budget * 0.82) {
     if (G.fxLevel > 0) { if (G.fxLevel === 3 && G.shadow) G.shadow.getShadowMap().refreshRate = 1; if (G.fxLevel === 2 && G.glow) G.glow.isEnabled = G.P.glow; if (G.fxLevel === 1 && p) p.bloomEnabled = G.P.bloom; G.fxLevel--; }
-    else if (G.renderScale < 1) G.renderScale = Math.min(1, G.renderScale / 0.95);
+    else if (G.renderScale < 1) G.renderScale = isFirefox ? ffStep(G.renderScale, 1, minS) : Math.min(1, G.renderScale / 0.95);
   } else return;
   G.engine.setHardwareScalingLevel(baseScale() / G.renderScale);
   // a cheap sharpen pass keeps a downscaled frame crisp
   if (p) { p.sharpenEnabled = G.P.sharpen || G.renderScale < 0.99; p.sharpen.edgeAmount = G.renderScale < 0.99 ? 0.3 : 0.18; }
+}
+
+// Firefox render-scale ladder (see dynamicResolution): next step down (dir -1, never below the preset floor) or up (dir 1)
+const FF_STEPS = [1, 0.85, 0.75, 0.6];
+function ffStep(cur, dir, minS) {
+  if (dir < 0) { const n = FF_STEPS.find(v => v < cur - 1e-3); return Math.max(minS, n == null ? minS : n); }
+  const up = FF_STEPS.slice().reverse().find(v => v > cur + 1e-3); return Math.min(1, up == null ? 1 : up);
 }
 
 // One-time GPU benchmark for AUTO (first launch). The game always starts on LOW; during the title fly-over it times
@@ -140,8 +167,40 @@ export function setupScene(engine) {
   sun.position = new B.Vector3(60, 90, -60); sun.intensity = 2.4; sun.diffuse = new B.Color3(1.0, 0.88, 0.74);
   sun.shadowMinZ = 1; sun.shadowMaxZ = 260;
   G.hemi = hemi; G.sun = sun;
+  setupPropCull(scene);
   return scene;
 }
+
+// Small-prop distance culling (perf pass 2026-12-04): on LOW and MEDIUM a small static or moving prop (bounding radius
+// under 1.2 m: pots, lanterns, chest trim, NPC parts, enemy bodies, kitten...) is not drawn once it is so far away that it
+// would cover only ~1-2 pixels (distance > radius x cullK, never closer than 30 m). Uses Babylon's LOD with an empty
+// level, so it costs nothing per frame beyond a distance check. HIGH / ULTRA keep everything. Never touches characters
+// (skinned), instance templates, thin-instance fields (grass, flowers), the sky, the objective arrow or the lock ring.
+const CULL_K = { LOW: 350, MEDIUM: 550 };
+const CULL_SKIP = new Set(['arrow', 'lockRing', 'blobTpl']);
+function cullable(m) {
+  if (!(m instanceof B.Mesh) || m.isDisposed() || m.skeleton || m.hasThinInstances || m.alwaysSelectAsActiveMesh || m.infiniteDistance || m.applyFog === false) return false;
+  if (CULL_SKIP.has(m.name) || (m.metadata && (m.metadata.instancedTemplate || m.metadata.noCull || m.metadata.ground)) || (m.instances && m.instances.length)) return false;
+  if (!m.getTotalVertices() || !m.isEnabled(false) || (G.actorMeshes && G.actorMeshes.includes(m))) return false;   // disabled = an instance template (hearts, bows)
+  for (let p = m.parent; p; p = p.parent) if (p.name === '__root__') return false;   // loaded glTF models (characters, Cat, whale cloud, Keeper)
+  if (m.getLODLevels && m.getLODLevels().some(l => l.mesh !== null)) return false;
+  return true;
+}
+function cullOne(m) {
+  if (!cullable(m)) return;
+  m.computeWorldMatrix(true); const r = m.getBoundingInfo().boundingSphere.radiusWorld;
+  if (!(r > 0) || r >= 1.2) return;
+  (G.cullMeshes = G.cullMeshes || new Set()).add(m); m.onDisposeObservable.addOnce(() => G.cullMeshes.delete(m));
+  m._rthCullR = r; applyCull(m);
+}
+function applyCull(m) {
+  m.removeLODLevel(null); const k = CULL_K[G.preset];
+  if (k) m.addLODLevel(Math.max(30, m._rthCullR * k), null);
+}
+export function setupPropCull(scene) {
+  scene.onNewMeshAddedObservable.add(m => { setTimeout(() => cullOne(m), 0); });
+}
+export function refreshPropCull() { if (G.cullMeshes) for (const m of G.cullMeshes) if (!m.isDisposed()) applyCull(m); }
 
 // One shadow-casting light (the sun). The shadow map only holds characters / NPCs / enemies (512-2048 by preset);
 // static scenery gets baked contact shadows instead (blob decals, see bakeBlobShadows). LOW: no shadow map, blob shadows for characters.
@@ -176,7 +235,11 @@ export const addCharacterCaster = (m) => addShadowCaster(m, true, true);
 export function blobShadow(parent, radius = 0.45, isStatic = false) {
   const s = G.scene; if (G._blobMat && G._blobMat._rthDead) G._blobMat = null; if (!G._blobMat) { const m = new B.StandardMaterial('blobM', s); m.diffuseColor = B.Color3.Black(); m.specularColor = B.Color3.Black(); m.emissiveColor = B.Color3.Black();
     m.opacityTexture = Tex.dot(s); m.alpha = 0.55; m.disableLighting = true; m.backFaceCulling = false; m.disableDepthWrite = true; m.zOffset = -2; G._blobMat = m; }
-  const d = B.MeshBuilder.CreateGround('blob', { width: radius * 2, height: radius * 2 }, s); d.material = G._blobMat; d.isPickable = false; d.parent = parent; d.position.y = 0.03;
+  // every blob is a hardware instance of one hidden 2x2 quad: all character / enemy / NPC blobs = 1 draw call
+  // (perf pass 2026-12-04; was one draw call each). The template lives outside any level, so teardown never disposes it.
+  if (!G._blobTpl || G._blobTpl.isDisposed()) { const t = B.MeshBuilder.CreateGround('blobTpl', { width: 2, height: 2 }, s); t.isVisible = false; t.isPickable = false; t.metadata = { instancedTemplate: true }; G._blobTpl = t; }
+  if (G._blobTpl.material !== G._blobMat) G._blobTpl.material = G._blobMat;
+  const d = G._blobTpl.createInstance('blob'); d.scaling.set(radius, 1, radius); d.isPickable = false; d.parent = parent; d.position.y = 0.03;
   d.metadata = { static: isStatic }; d.setEnabled(isStatic || !G.shadow); G.blobs.push(d); return d;
 }
 // Post-processing exists only on MEDIUM and up. On LOW the pipeline and glow layer are disposed (their render
@@ -320,6 +383,10 @@ export const Tex = {
   note(scene) { return canvasTex('tNote', 64, (c, s) => { c.clearRect(0, 0, s, s); c.fillStyle = '#fff'; c.font = 'bold 54px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.shadowColor = '#fff'; c.shadowBlur = 8; c.fillText('♪', s / 2, s / 2 + 2); }, scene, { alpha: true }); },
   heartSprite(scene) { return canvasTex('tHeart', 64, (c, s) => { c.clearRect(0, 0, s, s); c.fillStyle = '#fff'; c.font = '52px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('♥', s / 2, s / 2 + 3); }, scene, { alpha: true }); },
   grassBlade(scene) { return canvasTex('tBlade', 64, (c, s) => { c.clearRect(0, 0, s, s); for (let i = 0; i < 5; i++) { const x = 6 + i * 12 + Math.random() * 4; const g = c.createLinearGradient(0, s, 0, 0); g.addColorStop(0, 'rgba(40,80,30,1)'); g.addColorStop(1, 'rgba(170,220,110,1)'); c.fillStyle = g; c.beginPath(); c.moveTo(x - 3, s); c.quadraticCurveTo(x + (Math.random() - .5) * 8, s * 0.5, x + (Math.random() - .5) * 10, 2 + Math.random() * 10); c.lineTo(x + 3, s); c.fill(); } }, scene, { alpha: true }); },
+  // up to 4 flowers in one 128 px texture (2x2 cells of 64 px, same drawing as flower()): the meadow flower field is one mesh
+  flowerAtlas(scene, name, cols) { const t = canvasTex(name, 128, (c, S) => { c.clearRect(0, 0, S, S); cols.slice(0, 4).forEach((col, ci) => { const s = 64; c.save(); c.translate((ci % 2) * s, Math.floor(ci / 2) * s); c.beginPath(); c.rect(0, 0, s, s); c.clip();
+    c.strokeStyle = '#3f7a2e'; c.lineWidth = 3; c.beginPath(); c.moveTo(s / 2, s); c.lineTo(s / 2, s * 0.35); c.stroke(); c.fillStyle = col; for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; c.beginPath(); c.ellipse(s / 2 + Math.cos(a) * 8, s * 0.3 + Math.sin(a) * 8, 7, 5, a, 0, Math.PI * 2); c.fill(); } c.fillStyle = '#ffe27a'; c.beginPath(); c.arc(s / 2, s * 0.3, 4, 0, Math.PI * 2); c.fill(); c.restore(); }); }, scene, { alpha: true });
+    t.wrapU = t.wrapV = B.Texture.CLAMP_ADDRESSMODE; return t; },
   flower(scene, name, col) { return canvasTex(name, 64, (c, s) => { c.clearRect(0, 0, s, s); c.strokeStyle = '#3f7a2e'; c.lineWidth = 3; c.beginPath(); c.moveTo(s / 2, s); c.lineTo(s / 2, s * 0.35); c.stroke(); c.fillStyle = col; for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; c.beginPath(); c.ellipse(s / 2 + Math.cos(a) * 8, s * 0.3 + Math.sin(a) * 8, 7, 5, a, 0, Math.PI * 2); c.fill(); } c.fillStyle = '#ffe27a'; c.beginPath(); c.arc(s / 2, s * 0.3, 4, 0, Math.PI * 2); c.fill(); }, scene, { alpha: true }); },
   ray(scene) { return canvasTex('tRay', 128, (c, s) => { const g = c.createLinearGradient(0, 0, s, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, s, s); const g2 = c.createLinearGradient(0, 0, 0, s); g2.addColorStop(0, 'rgba(0,0,0,0)'); g2.addColorStop(0.3, 'rgba(0,0,0,0)'); g2.addColorStop(1, 'rgba(0,0,0,1)'); c.globalCompositeOperation = 'destination-out'; c.fillStyle = g2; c.fillRect(0, 0, s, s); }, scene, { alpha: true }); },
   ring(scene) { return canvasTex('tRing', 128, (c, s) => { c.clearRect(0, 0, s, s); const g = c.createRadialGradient(s / 2, s / 2, s * 0.3, s / 2, s / 2, s / 2); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.75, 'rgba(255,255,255,.9)'); g.addColorStop(0.85, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, s, s); }, scene, { alpha: true }); },

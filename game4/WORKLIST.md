@@ -2,6 +2,9 @@
 
 - [x] 2026-12-04 8:50 PM: access-code gate, store wired + `.rx-*` styles, /game/store redirect, hotbar pointer-events (headless-tested only)
 - [ ] Stripe TEST checkout end to end with signed-in test account · owner hardware check of gate/store/hotbar · /game swap (awaiting owner go)
+- [x] 2026-12-04 ~11 PM: Firefox-only lag pass (engine options, DPR cap, calmer governor, bone uniforms, no backdrop blur / title CSS animation under `ff`) + LOW draw calls Meadow 76 / Realm 1 53; published to /game (headless-tested only; see HANDOFF CURRENT STATE)
+- [ ] Owner check in Firefox: Ctrl+Shift+R, play Meadow + Realm 1, send F3 overlay (and F4 50% test); if still slow, about:support → Graphics "Compositing" line. Triangles (~233k Meadow) are still over the 150k LOW budget: next lever if F4 shows fill/vertex bound.
+- [ ] Title-screen art loop: when the owner's Drive art arrives (16:9 2560×1440, maybe 9:16 1440×2560, text baked in), animate it seamlessly behind the title for desktop + phone landscape + phone portrait (portrait fallback: wide image centred over a blurred, slowly moving fill). Use transform/opacity only and a pre-blurred fill (Firefox). Ask whether it replaces the 3D fly-over and whether the HTML logo hides.
 
 Status as of 2026-12-04 2:18 PM PT; reconciled 8:30 PM PT. **The current priority list is the CURRENT STATE block at the top of HANDOFF.md**; checklist items below that it marks done are history. Live game: https://lilsynn.com/game4/ . Work in `game4/` ONLY.
 Check every box in order. Do not skip the reading. Do not claim anything is fixed without proof (screenshots you critiqued, measured numbers, deployed file md5 matching your commit).

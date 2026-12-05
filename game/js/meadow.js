@@ -323,7 +323,12 @@ function buildYard(w) {
   const roof = B.MeshBuilder.CreateBox('sr', { width: 3, height: 0.08, depth: 2.2 }, s); roof.position.y = 2.45; roof.rotation.x = 0.12; roof.parent = st; roof.material = cloth;
   const counter = B.MeshBuilder.CreateBox('sc', { width: 2.6, height: 0.9, depth: 0.7 }, s); counter.position.set(0, 0.45, 0.4); counter.parent = st; counter.material = wood; addShadowCaster(counter);
   w.addBox(st.position.x, st.position.z + 0.4, 1.3, 0.45);
-  for (let i = 0; i < 4; i++) { const pot = B.MeshBuilder.CreateSphere('pot', { diameter: 0.22 }, s); pot.position.set(-0.9 + i * 0.6, 1.0, 0.4); pot.parent = st; pot.material = glowMat('potGlow' + i, ['#ff4fa3', '#29e0ff', '#ffcf5a', '#9a4dff'][i], 1.3); }
+  const potCols = ['#ff4fa3', '#29e0ff', '#ffcf5a', '#9a4dff'];
+  if (!G.P.lite) { for (let i = 0; i < 4; i++) { const pot = B.MeshBuilder.CreateSphere('pot', { diameter: 0.22 }, s); pot.position.set(-0.9 + i * 0.6, 1.0, 0.4); pot.parent = st; pot.material = glowMat('potGlow' + i, potCols[i], 1.3); } }
+  else { // LOW (no glow layer): the 4 glowing pots are one mesh, colour per vertex (same unlit colour = clamp(colour x 1.3)); 4 draws -> 1
+    const pots = potCols.map((c, i) => { const pot = B.MeshBuilder.CreateSphere('pot', { diameter: 0.22 }, s); pot.position.set(-0.9 + i * 0.6, 1.0, 0.4); pot.parent = st;
+      const k = B.Color3.FromHexString(c).scale(1.3); const n = pot.getTotalVertices(); const vc = new Float32Array(n * 4); for (let j = 0; j < n; j++) vc.set([Math.min(1, k.r), Math.min(1, k.g), Math.min(1, k.b), 1], j * 4); pot.setVerticesData(B.VertexBuffer.ColorKind, vc); return pot; });
+    const pm = B.Mesh.MergeMeshes(pots, true, true); if (pm) { pm.name = 'pots'; pm.setParent(st); pm.material = glowMat('potGlowV', '#ffffff', 1); pm.useVertexColors = true; pm.isPickable = false; } }
   // health pack on a crate
   const crate = B.MeshBuilder.CreateBox('crate', { size: 0.7 }, s); crate.position.set(P.healthPack.x, meadowHeight(P.healthPack.x, P.healthPack.z) + 0.35, P.healthPack.z); crate.parent = w.root; crate.material = pbr('houseWood'); addShadowCaster(crate); w.addCircle(P.healthPack.x, P.healthPack.z, 0.45);
 }
@@ -378,11 +383,14 @@ function heartShrine(w, p) {
 function butterflies(w, n) {
   const s = G.scene; const cols = ['#ff7ad9', '#ffd84d', '#9ad7ff', '#c58bff']; const list = [];
   // wings are instances of one plane per colour and side: hardware-instanced, 8 draw calls for the whole swarm
-  if (G.P.lite) n = Math.min(n, 6);
-  const tpl = {}; const wingTpl = (ci, sg) => { const k = ci + ':' + sg; if (tpl[k]) return tpl[k];
-    const p = B.MeshBuilder.CreatePlane('wingT', { width: 0.14, height: 0.11, sideOrientation: B.Mesh.DOUBLESIDE }, s); p.bakeTransformIntoVertices(B.Matrix.Translation(sg * 0.07, 0, 0)); p.material = glowMat('bfm' + ci, cols[ci], 0.9); p.parent = w.root; p.isVisible = false; p.isPickable = false; p.metadata = { dynamic: true, instancedTemplate: true }; return (tpl[k] = p); };
+  // LOW (no glow layer): one template per side, colour per instance (instanced colour buffer x a white unlit material:
+  // the same 0.9 x colour as before) -> 2 draw calls for the swarm instead of 8 (perf pass 2026-12-04)
+  const lite = G.P.lite; if (lite) n = Math.min(n, 6);
+  const tpl = {}; const wingTpl = (ci, sg) => { const k = (lite ? 0 : ci) + ':' + sg; if (tpl[k]) return tpl[k];
+    const p = B.MeshBuilder.CreatePlane('wingT', { width: 0.14, height: 0.11, sideOrientation: B.Mesh.DOUBLESIDE }, s); p.bakeTransformIntoVertices(B.Matrix.Translation(sg * 0.07, 0, 0)); p.material = lite ? glowMat('bfmV', '#ffffff', 0.9) : glowMat('bfm' + ci, cols[ci], 0.9); p.parent = w.root; p.isVisible = false; p.isPickable = false; p.metadata = { dynamic: true, instancedTemplate: true };
+    if (lite) { p.registerInstancedBuffer('color', 4); p.instancedBuffers.color = new B.Color4(1, 1, 1, 1); } return (tpl[k] = p); };
   for (let i = 0; i < n; i++) { const b = new B.TransformNode('bf', s); b.parent = w.root;
-    const wings = [-1, 1].map(sg => { const p = wingTpl(i % 4, sg).createInstance('wing'); p.parent = b; p.rotation.x = Math.PI / 2; p.isPickable = false; return p; });
+    const wings = [-1, 1].map(sg => { const p = wingTpl(i % 4, sg).createInstance('wing'); p.parent = b; p.rotation.x = Math.PI / 2; p.isPickable = false; if (lite) { const c = B.Color3.FromHexString(cols[i % 4]); p.instancedBuffers.color = new B.Color4(c.r, c.g, c.b, 1); } return p; });
     const home = V3((Math.random() - 0.5) * 60, 0, 10 + Math.random() * 50); list.push({ b, wings, home, ph: Math.random() * 10 }); }
   w.updaters.push((dt, t) => { for (const f of list) { const k = t * 0.4 + f.ph; const x = f.home.x + Math.sin(k) * 3, z = f.home.z + Math.cos(k * 0.7) * 3; f.b.position.set(x, meadowHeight(x, z) + 0.8 + Math.sin(k * 3) * 0.3, z); f.b.rotation.y = k;
     const fl = Math.sin(t * 22 + f.ph) * 1.1; f.wings[0].rotation.z = fl; f.wings[1].rotation.z = -fl; } });

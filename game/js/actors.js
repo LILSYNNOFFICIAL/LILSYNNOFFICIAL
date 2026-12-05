@@ -20,6 +20,10 @@ export class Actor {
     this.root = res.meshes[0]; this.root.parent = this.body;
     this.meshes = res.meshes.filter(m => m.getTotalVertices && m.getTotalVertices() > 0);
     this.skeleton = res.skeletons[0] || null;
+    // Firefox only (perf pass 2026-12-04): bone matrices go to the shader as a uniform array instead of a float texture.
+    // The texture path re-uploads a float texture with texImage2D every frame per character, which is a slow path in
+    // Firefox's WebGL; Chrome/Edge keep the default. Only when the bone count fits the GPU's vertex uniform budget.
+    if (G.isFirefox) for (const sk of res.skeletons || []) { const caps = G.engine.getCaps(); if ((sk.bones.length + 1) * 4 + 128 < (caps.maxVertexUniformVectors || 0)) sk.useTextureToStoreBoneMatrices = false; }
     // normalise size: feet at y=0, centred
     this.root.computeWorldMatrix(true);
     const { min, max } = this.root.getHierarchyBoundingVectors(true);

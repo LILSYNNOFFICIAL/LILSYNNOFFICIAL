@@ -130,3 +130,7 @@ animation requirement.
 
 Do not replace or delete `/game/`, `/game2/` history, `/game3/`, or their live
 assets based on this Phase 1 prototype.
+
+## Firefox-only performance path (2026-12-04 ~11 PM PT)
+The owner's lag is Firefox-only (Windows, AMD Radeon iGPU; Chrome/Edge fine). `js/gfx.js` has `isFirefox`; Firefox-only behaviour: engine without MSAA/stencil and with an opaque canvas, `FF_DPR` = 1 (max 1 device px per CSS px on every preset), governor gated 2 s over / 4 s under budget with fixed scale steps (`FF_STEPS`), skeletons use uniform bone arrays (`actors.js`, `useTextureToStoreBoneMatrices=false` when it fits). CSS: `html.ff` / `body.ff` (added in `createEngine()`, after the access gate) turns off every `backdrop-filter` and the title's background-position animations. Rule for new UI: never put `backdrop-filter`, animated `filter`, or animated `background-position` over the live canvas without an `html.ff` fallback; animate with transform/opacity. Draw-call helpers (all browsers): `enemyTpl()` / `mergeIntoParent()` in `entities.js`, instanced blob shadows (`G._blobTpl`), small-prop LOD culling (`setupPropCull`/`refreshPropCull`, LOW/MEDIUM), merged flower field (`Tex.flowerAtlas`).
+

@@ -122,20 +122,31 @@ export class World {
     this.updaters.push(() => { const m = tuft.material; m.setFloat('time', G.time); if (G.playerPos) m.setVector3('playerPos', G.playerPos); const c = s.activeCamera; if (c) m.setVector3('camPos', c.globalPosition); m.setColor3('fogColor', s.fogColor); m.setFloat('fogDensity', s.fogDensity); });
     return tuft;
   }
+  // Flower field: every flower of every colour baked into ONE static mesh with a 2x2 colour atlas (perf pass 2026-12-04:
+  // was one thin-instanced mesh + material per colour = 4 draw calls; now 1). Same planes, sizes, placement rules and look.
   flowers(count, areaFn, colors) {
     const s = G.scene; if (!count) return;
-    colors.forEach((col, ci) => {
-      const tex = Tex.flower(s, 'tFlower' + ci + this.name, col);
-      const p1 = B.MeshBuilder.CreatePlane('fl', { size: 0.42 }, s); p1.bakeTransformIntoVertices(B.Matrix.Translation(0, 0.2, 0));
-      const p2 = p1.clone(); p2.rotation.y = Math.PI / 2; p2.bakeCurrentTransformIntoVertices();
-      const f = B.Mesh.MergeMeshes([p1, p2], true);
-      const m = new B.StandardMaterial('flm' + ci + this.name, s); m.diffuseTexture = tex; m.diffuseTexture.hasAlpha = true; m.useAlphaFromDiffuseTexture = false; m.backFaceCulling = false;
-      m.emissiveColor = new B.Color3(0.25, 0.2, 0.25); m.specularColor = B.Color3.Black(); f.material = m;
-      const per = Math.floor(count / colors.length); const buf = new Float32Array(per * 16); let n = 0;
+    const cols = colors.slice(0, 4); const tex = Tex.flowerAtlas(s, 'tFlowerAtlas' + this.name + cols.join(''), cols);
+    const p1 = B.MeshBuilder.CreatePlane('fl', { size: 0.42 }, s); p1.bakeTransformIntoVertices(B.Matrix.Translation(0, 0.2, 0));
+    const p2 = p1.clone(); p2.rotation.y = Math.PI / 2; p2.bakeCurrentTransformIntoVertices();
+    const base = B.Mesh.MergeMeshes([p1, p2], true);
+    const bp = base.getVerticesData(B.VertexBuffer.PositionKind), bn = base.getVerticesData(B.VertexBuffer.NormalKind), bu = base.getVerticesData(B.VertexBuffer.UVKind), bi = base.getIndices(); base.dispose();
+    const nv = bp.length / 3; const per = Math.floor(count / cols.length);
+    const P = [], N = [], U = [], I = []; const v = new B.Vector3(), w = new B.Vector3(); let k = 0;
+    cols.forEach((col, ci) => {
+      const u0 = (ci % 2) * 0.5, v0 = (1 - Math.floor(ci / 2)) * 0.5; let n = 0;
       for (let i = 0; i < per * 3 && n < per; i++) { const p = areaFn(); if (!p) continue; const sc = 0.6 + Math.random() * 0.7;
-        B.Matrix.Compose(V3(sc, sc, sc), B.Quaternion.FromEulerAngles(0, Math.random() * 6.28, 0), V3(p.x, this.heightFn(p.x, p.z), p.z)).copyToArray(buf, n * 16); n++; }
-      f.thinInstanceSetBuffer('matrix', buf.subarray(0, n * 16), 16, true); f.thinInstanceRefreshBoundingInfo(false); f.isPickable = false; f.freezeWorldMatrix(); this.own(f);
+        const m = B.Matrix.Compose(V3(sc, sc, sc), B.Quaternion.FromEulerAngles(0, Math.random() * 6.28, 0), V3(p.x, this.heightFn(p.x, p.z), p.z));
+        for (let j = 0; j < nv; j++) { B.Vector3.TransformCoordinatesFromFloatsToRef(bp[j * 3], bp[j * 3 + 1], bp[j * 3 + 2], m, v); P.push(v.x, v.y, v.z);
+          B.Vector3.TransformNormalFromFloatsToRef(bn[j * 3], bn[j * 3 + 1], bn[j * 3 + 2], m, w); w.normalize(); N.push(w.x, w.y, w.z);
+          U.push(u0 + bu[j * 2] * 0.5, v0 + bu[j * 2 + 1] * 0.5); }
+        for (const x of bi) I.push(x + k * nv); k++; n++; }
     });
+    if (!k) return;
+    const f = new B.Mesh('fl_merged', s); const vd = new B.VertexData(); vd.positions = P; vd.normals = N; vd.uvs = U; vd.indices = I; vd.applyToMesh(f, false);
+    const m = new B.StandardMaterial('flm' + this.name, s); m.diffuseTexture = tex; m.diffuseTexture.hasAlpha = true; m.useAlphaFromDiffuseTexture = false; m.backFaceCulling = false;
+    m.emissiveColor = new B.Color3(0.25, 0.2, 0.25); m.specularColor = B.Color3.Black(); f.material = m;
+    f.isPickable = false; f.metadata = { noCull: true }; f.freezeWorldMatrix(); this.own(f); this.flowerMesh = f;
   }
   // stylised but solid tree: tapered trunk + clustered displaced canopy blobs
   treeTemplate(key, opts = {}) {
@@ -156,7 +167,10 @@ export class World {
       b.material = pbr('leafMat' + (opts.leafKey || ''), G.preset === 'LOW' ? { color: opts.leaf || '#7fbf5a', tex: Tex.leaves(s), uv: 2, rough: 0.9 } : { color: opts.leaf || '#7fbf5a', tex: Tex.leaves(s), uv: 2, rough: 0.9, sss: 0.5, sheen: 0.4 });
       parts.push(b);
     }
-    const tree = B.Mesh.MergeMeshes(parts, true, true, undefined, false, true); tree.name = 'tree_' + key; tree.isVisible = false; tree.metadata = Object.assign(tree.metadata || {}, { instancedTemplate: true }); tree.addLODLevel(G.preset === 'LOW' ? 80 : 130, null);
+    // canopy blobs share one material: merge them first so the tree is 2 sub-meshes (trunk + canopy), i.e. 2 draw calls
+    // per tree type instead of 1 + blobs (perf pass 2026-12-04; identical geometry and materials)
+    const canopy = B.Mesh.MergeMeshes(parts.slice(1), true, true);
+    const tree = B.Mesh.MergeMeshes([trunk, canopy], true, true, undefined, false, true); tree.name = 'tree_' + key; tree.isVisible = false; tree.metadata = Object.assign(tree.metadata || {}, { instancedTemplate: true }); tree.addLODLevel(G.preset === 'LOW' ? 80 : 130, null);
     return tree;
   }
   placeTree(tpl, x, z, scale = 1, collR = 0.7) {

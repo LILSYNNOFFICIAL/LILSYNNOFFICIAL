@@ -577,3 +577,15 @@ body.cam-drag, body.cam-drag #c{cursor:grabbing}
 /* narrow desktop windows (2026-12-04): keep the music controls clear of the icon row */
 @media (max-width:1100px){ body:not(.dev-touch) .hud-tc{left:auto;right:calc(var(--sar,0px) + var(--row-w,400px) + 18px);transform:none}
   body:not(.dev-touch) .hud-tc .mtitle{max-width:clamp(60px,calc(100vw - var(--row-w,400px) - 420px),160px)} }
+/* Firefox only (perf pass 2026-12-04, owner: the lag is Firefox-only): no backdrop blur anywhere once the game runs (the
+   'ff' class is set when the engine starts, after the access gate). A blur over the live 3D canvas (HUD music pill, toasts,
+   glass panels, title chip, store) is re-computed every frame by Firefox's compositor; Chrome/Edge are unaffected and keep
+   the frosted look. Slightly more opaque fills keep the same look and legibility. */
+html.ff *,html.ff *::before,html.ff *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html.ff #hud .hud-tc{background:rgba(14,6,28,.74)}
+html.ff .rx-titlechip{background:rgba(17,8,34,.8)}
+html.ff .rx-sheet{background:rgba(5,1,12,.72)}
+/* Firefox only (same pass): the title screen's background-position animations (logo sheen under a 22 px drop-shadow, the
+   drifting sparks) repaint a full-screen layer over the live 3D fly-over every frame; Firefox re-rasterises it each time.
+   Static in Firefox; Chrome/Edge keep the motion. */
+html.ff #title .logo,html.ff .title-sparks{animation:none}

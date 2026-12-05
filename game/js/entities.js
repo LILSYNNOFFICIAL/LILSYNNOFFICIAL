@@ -33,6 +33,21 @@ export const FX = {
   clear() { this.list.forEach(f => f.end && f.end()); this.list = []; },
 };
 
+// Shared hidden templates for repeated enemy parts. They live outside every level root (level teardown never disposes
+// them) and are rebuilt if something did dispose them or their material.
+const enTpls = {};
+function enemyTpl(key, make) {
+  let t = enTpls[key]; if (t && !t.isDisposed() && t.material && !t.material._rthDead) return t;
+  if (t && !t.isDisposed()) t.dispose(false, false);
+  t = make(); t.isVisible = false; t.isPickable = false; t.metadata = Object.assign(t.metadata || {}, { instancedTemplate: true }); enTpls[key] = t; return t;
+}
+// Bake child meshes (same material) into the parent mesh's geometry, in the parent's local space.
+function mergeIntoParent(parent, kids) {
+  const vd = B.VertexData.ExtractFromMesh(parent, true, true); const inv = parent.computeWorldMatrix(true).clone().invert();
+  const parts = kids.map(k => { const v = B.VertexData.ExtractFromMesh(k, true, true); v.transform(k.computeWorldMatrix(true).multiply(inv)); return v; });
+  try { vd.merge(parts, true); vd.applyToMesh(parent, false); kids.forEach(k => k.dispose()); } catch (e) { /* attribute mismatch: keep the separate meshes */ }
+}
+
 // ---------------- Pickups ----------------
 let heartTpl = null, pinkTpl = null, bowTpl = null;
 function tplHeart() { if (!heartTpl) { heartTpl = heartMesh('bheartTpl', true); heartTpl.material = pbr('brokenHeartMat', { color: '#ff2d7a', rough: 0.25, clear: 1, emissive: '#ff1f6a', ei: 0.9 }); heartTpl.setEnabled(false); } return heartTpl; }
@@ -52,8 +67,9 @@ export class Pickups {
     else if (kind === 'bow') { mesh = tplBow().createInstance('bow'); mesh.scaling.setAll(1.6); }
     else if (kind === 'health') { mesh = B.MeshBuilder.CreateBox('hp', { width: 0.36, height: 0.26, depth: 0.26 }, G.scene); mesh.material = pbr('hpMat', { color: '#f4f0f4', rough: 0.4 });
       const cross = B.MeshBuilder.CreatePlane('hc', { size: 0.2 }, G.scene); cross.parent = mesh; cross.position.z = -0.135; cross.material = glowMat('hpCross', '#ff2d55', 1.4); }
-    else if (kind === 'potion') { mesh = B.MeshBuilder.CreateSphere('pot', { diameter: 0.24 }, G.scene); mesh.material = glowMat('potionMat', '#ff4fa3', 1.2); }
-    else if (kind === 'syn') { mesh = B.MeshBuilder.CreateCylinder('coin', { height: 0.04, diameter: 0.3, tessellation: 20 }, G.scene); mesh.material = pbr('coinMat', { color: '#ffc531', metal: 1, rough: 0.25, emissive: '#ffb000', ei: 0.3 }); mesh.rotation.x = Math.PI / 2; }
+    // potions and SYN coins: instances of one hidden template each (all coins on screen = 1 draw call; perf pass 2026-12-04)
+    else if (kind === 'potion') { mesh = enemyTpl('pk_potion', () => { const t = B.MeshBuilder.CreateSphere('pot', { diameter: 0.24 }, G.scene); t.material = glowMat('potionMat', '#ff4fa3', 1.2); return t; }).createInstance('pot'); }
+    else if (kind === 'syn') { mesh = enemyTpl('pk_coin', () => { const t = B.MeshBuilder.CreateCylinder('coin', { height: 0.04, diameter: 0.3, tessellation: 20 }, G.scene); t.material = pbr('coinMat', { color: '#ffc531', metal: 1, rough: 0.25, emissive: '#ffb000', ei: 0.3 }); return t; }).createInstance('coin'); mesh.rotation.x = Math.PI / 2; }
     mesh.position.copyFrom(pos); mesh.isPickable = false;
     const it = { kind, mesh, base: pos.clone(), t: Math.random() * 6, id: opts.id, value: opts.value || 1, vel: opts.vel || null, magnet: opts.magnet || 0, onTake: opts.onTake, life: opts.life || 0, ground: opts.ground };
     this.items.push(it); return it;
@@ -83,8 +99,9 @@ export function makeChest(pos, yaw = 0) {
   const base = B.MeshBuilder.CreateBox('cb', { width: 0.9, height: 0.5, depth: 0.6 }, s); base.position.y = 0.25; base.parent = root; base.material = wood; addShadowCaster(base);
   const lidP = new B.TransformNode('lidp', s); lidP.parent = root; lidP.position.set(0, 0.5, -0.3);
   const lid = B.MeshBuilder.CreateCylinder('lid', { height: 0.9, diameter: 0.6, tessellation: 16, arc: 0.5 }, s); lid.rotation.z = Math.PI / 2; lid.rotation.y = 0; lid.position.z = 0.3; lid.parent = lidP; lid.material = wood;
-  for (const x of [-0.3, 0.3]) { const band = B.MeshBuilder.CreateBox('band', { width: 0.06, height: 0.52, depth: 0.62 }, s); band.position.set(x, 0.25, 0); band.parent = root; band.material = gold; }
+  const bands = [-0.3, 0.3].map(x => { const band = B.MeshBuilder.CreateBox('band', { width: 0.06, height: 0.52, depth: 0.62 }, s); band.position.set(x, 0.25, 0); band.parent = root; band.material = gold; return band; });
   const lock = B.MeshBuilder.CreateBox('lock', { width: 0.12, height: 0.14, depth: 0.05 }, s); lock.position.set(0, 0.45, 0.31); lock.parent = root; lock.material = gold;
+  mergeIntoParent(bands[0], [bands[1], lock]);   // the gold trim is one mesh (static): 2 fewer draws per chest
   const glow = new B.PointLight('chestL', V3(0, 0.8, 0), s); glow.parent = root; glow.diffuse = new B.Color3(1, 0.8, 0.4); glow.intensity = 0; glow.range = 4; glow.setEnabled(false);
   return { root, lidP, glow, opened: false, open() { this.opened = true; glow.setEnabled(true); let t = 0; const obs = s.onBeforeRenderObservable.add(() => { t += s.getEngine().getDeltaTime() / 1000; lidP.rotation.x = -Math.min(1.9, t * 4); glow.intensity = Math.max(0, 2 - t); if (t > 1) { s.onBeforeRenderObservable.remove(obs); glow.setEnabled(false); } }); } };
 }
@@ -97,6 +114,7 @@ export function makeHooded(name, robe = '#3b2a4a', opts = {}) {
   const hood = B.MeshBuilder.CreateSphere('hood', { diameter: 0.55, segments: 12 }, s); hood.position.y = 1.62; hood.scaling.set(1, 1.15, 1.05); hood.parent = root; hood.material = cloth;
   const face = B.MeshBuilder.CreateSphere('face', { diameter: 0.36 }, s); face.position.set(0, 1.58, 0.12); face.parent = root; face.material = pbr('void', { color: '#050307', rough: 1 });
   const arm = B.MeshBuilder.CreateCylinder('arm', { height: 0.7, diameter: 0.16 }, s); arm.position.set(0.32, 1.1, 0.12); arm.rotation.x = -0.9; arm.parent = root; arm.material = cloth;
+  mergeIntoParent(body, [hood]);   // robe + hood share the cloth material and never move apart: one draw (arm stays separate, it is returned)
   addShadowCaster(root, true, true); blobShadow(root, 0.5); root.getChildMeshes().forEach(m => { m.isPickable = false; m.receiveShadows = true; });
   const out = { root, arm };
   if (opts.lantern) { const l = makeLantern(opts.lanternColor || '#ffb347'); l.root.parent = root; l.root.position.set(0.42, 0.95, 0.42); out.lantern = l; }
@@ -118,6 +136,8 @@ export function makeKitten(color = '#2a2230') {
   const h = B.MeshBuilder.CreateSphere('kh', { diameter: 0.16 }, s); h.position.set(0, 0.22, 0.12); h.parent = root; h.material = fur;
   for (const sx of [-0.05, 0.05]) { const e = B.MeshBuilder.CreateCylinder('ke', { height: 0.07, diameterTop: 0, diameterBottom: 0.05, tessellation: 4 }, s); e.position.set(sx, 0.3, 0.12); e.parent = root; e.material = fur;
     const ey = B.MeshBuilder.CreateSphere('ky', { diameter: 0.03 }, s); ey.position.set(sx * 0.8, 0.23, 0.19); ey.parent = root; ey.material = glowMat('kEye', '#b67bff', 2); }
+  // static little figure: fur parts -> one mesh, the two eyes -> one mesh (6 draws -> 2)
+  const kids = root.getChildMeshes(true); mergeIntoParent(h, kids.filter(m => m !== h && m.material === fur)); const eyes = root.getChildMeshes(true).filter(m => m.name === 'ky'); if (eyes.length > 1) mergeIntoParent(eyes[0], eyes.slice(1));
   return root;
 }
 export function makePinkCello() {
@@ -146,6 +166,7 @@ export function makeWeaponMesh(kind) {
 }
 
 // ---------------- Enemies ----------------
+
 const EN = {
   gloomling: { hp: 22, speed: 2.2, dmg: 0.5, r: 0.45, xp: 2, color: '#2b1f3d', eye: '#c9a6ff', size: 0.55, hop: false },
   blob: { hp: 38, speed: 2.8, dmg: 0.5, r: 0.55, xp: 2, color: '#160c22', eye: '#ff4fd8', size: 0.75, hop: true, spikes: true },
@@ -161,11 +182,13 @@ export class Enemy {
     const body = B.MeshBuilder.CreateIcoSphere('eb', { radius: d.size / 2, subdivisions: 3 }, s);
     if (d.spikes) { const p = body.getVerticesData('position'); for (let i = 0; i < p.length; i += 3) { const k = (i / 3) % 5 === 0 ? 1.35 : 1; p[i] *= k; p[i + 1] *= k; p[i + 2] *= k; } body.setVerticesData('position', p); body.createNormals(false); }
     body.position.y = d.fly ? 0 : d.size / 2; body.parent = root; body.material = mat; this.body = body; addShadowCaster(body, true, true); if (!d.fly) blobShadow(root, d.size * 0.55); body.isPickable = true; body.metadata = { enemy: this };
-    const em = glowMat('eye' + kind, d.eye, 2.4);
-    for (const sx of [-1, 1]) { const e = B.MeshBuilder.CreateSphere('ee', { diameter: d.size * 0.16 }, s); e.position.set(sx * d.size * 0.17, d.size * 0.12, d.size * 0.42); e.parent = body; e.material = em; e.isPickable = false; }
+    // eyes: hardware instances of one hidden sphere per enemy kind (all eyes of a kind = 1 draw call; perf pass 2026-12-04)
+    const eyeT = enemyTpl('ee_' + kind, () => { const t = B.MeshBuilder.CreateSphere('ee', { diameter: d.size * 0.16 }, s); t.material = glowMat('eye' + kind, d.eye, 2.4); return t; });
+    for (const sx of [-1, 1]) { const e = eyeT.createInstance('ee'); e.position.set(sx * d.size * 0.17, d.size * 0.12, d.size * 0.42); e.parent = body; e.isPickable = false; }
     if (d.fly) { this.wings = [-1, 1].map(sg => { const w = B.MeshBuilder.CreatePlane('ew', { width: 0.5, height: 0.25, sideOrientation: B.Mesh.DOUBLESIDE }, s); w.bakeTransformIntoVertices(B.Matrix.Translation(sg * 0.25, 0, 0)); w.parent = body; w.material = glowMat('wingM', '#29e0ff', 0.9, 0.7); w.rotation.x = Math.PI / 2; return w; }); }
-    if (kind === 'fox') { for (const sx of [-1, 1]) { const ear = B.MeshBuilder.CreateCylinder('fe', { height: 0.25, diameterTop: 0, diameterBottom: 0.15, tessellation: 4 }, s); ear.position.set(sx * 0.15, 0.32, 0.1); ear.parent = body; ear.material = mat; } body.scaling.set(0.8, 0.8, 1.3); }
-    if (kind === 'moss') { const leaf = B.MeshBuilder.CreateIcoSphere('ml', { radius: 0.2, subdivisions: 1 }, s); leaf.position.y = 0.35; leaf.parent = body; leaf.material = pbr('leafMatA'); }
+    if (kind === 'fox') { const ears = [-1, 1].map(sx => { const ear = B.MeshBuilder.CreateCylinder('fe', { height: 0.25, diameterTop: 0, diameterBottom: 0.15, tessellation: 4 }, s); ear.position.set(sx * 0.15, 0.32, 0.1); ear.parent = body; ear.material = mat; return ear; });
+      mergeIntoParent(body, ears); body.scaling.set(0.8, 0.8, 1.3); }   // ears baked into the body mesh (same material, same flash): 2 fewer draws per fox
+    if (kind === 'moss') { const leafT = enemyTpl('ml', () => { const t = B.MeshBuilder.CreateIcoSphere('ml', { radius: 0.2, subdivisions: 1 }, s); t.material = pbr('leafMatA'); return t; }); const leaf = leafT.createInstance('ml'); leaf.position.y = 0.35; leaf.parent = body; leaf.isPickable = false; }
     this.state = 'idle'; this.t = Math.random() * 5; this.cool = 0; this.flash = 0; this.stun = 0; this.kb = V3(0, 0, 0); this.aggro = opts.aggro ?? 12; this.leash = opts.leash ?? 22; this.lunge = 0;
     this.passive = !!opts.passive; this.hpBar = null; this.y = pos.y;
   }
