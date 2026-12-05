@@ -36,7 +36,7 @@ Everything further down (STATUS, Done/Half-done, Next steps, dated updates, appe
 
 **Waiting on the owner:** F3/F4 readings + CPU model; Firefox diagnostics screenshot; physics feel description (log #4); upstairs room vs cap the stairs; class names; Adobe ID (Mixamo); Stripe live approval (stay TEST); $100 deal end date; final swap into `/game/` (not approved).
 
-**Sign-in for this session (2026-12-04 8:20 PM PT):** Hark browser sessions `supabase` and `stripe` signing in on the owner's request; Stripe stays in TEST mode.
+**Dashboards checked 2026-12-04 8:20 PM PT (signed in, nothing changed):** Supabase `lilsynn-games` (account contact@lilsynn.com, org LIL SYNN, Free plan) has 4 edge functions: drive-audio, shop-buy, stripe-webhook, syn-checkout. Stripe sandbox/TEST account "LIL SYNN GAME" (acct_1UiIsFH7LHuLomXt, login contact@lilsynn.com + authenticator 2FA) has 16 active test products, all SYN packs: 2,500 · 5,100 · 10,500 · 16,000 · 28,000 · 34,500 · 93,000 · 100,000 · 127,000 · 162,500 · 199,500 · 219,500 · 276,000 · 319,500 · 362,500 · 525,000 SYN. No item products in Stripe (the 20 catalogue items are bought with SYN via Supabase `rth_buy`).
 
 ## Where things are
 - Repo: GitHub `LILSYNNOFFICIAL/LILSYNNOFFICIAL`, branch `main`, deployed automatically by Vercel from main to https://lilsynn.com/ (root .vercelignore; give it ~1-2 min after a push)
