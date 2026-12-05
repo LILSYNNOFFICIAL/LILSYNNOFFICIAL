@@ -8,7 +8,7 @@
 
 4. You are taking over development of **ROAD TO HER**, a 3D single-player action-adventure browser game by the music artist **LIL SYNN** (owner: Jarred Gainer). Read this whole prompt, then `game/dev/README.md` (the design bible; it wins over any other doc), then `game/dev/BUILD_NOTES.md`.
 
-> **2026-12-05 3:40 AM PT: handover to a new developer. Read `game/dev/README.md` → START HERE and `game/dev/docs/CREATIVE_DIRECTION.md` first.**
+> **2026-12-05 3:40 AM PT: handover to a new developer. Read `game/dev/README.md` → START HERE and `game/dev/docs/CREATIVE_DIRECTION.md` first.** Test harnesses: `game/dev/tools/tests/`. NOT in the repo (lived only in the previous agent's sandbox, now unavailable): title-art originals (`work/title-src/`), perf JSON logs, screenshots; owner holds his own art originals. `work/pw/...` paths below now mean `game/dev/tools/tests/`.
 
 ## >>> CURRENT STATE — reconciled 2026-12-04 8:30 PM PT against every game4 (now game/dev) commit through `ac5dd5a` (READ THIS FIRST)
 Everything further down (STATUS, Done/Half-done, Next steps, dated updates, appendix) is kept **for history only, not as instructions**. Where it disagrees with this block, this block wins. Newest commits: `a58fc4a` Cat + mic, `a1dbee5` music fast start, `478a1a8` sign-in gate, `bc25ae0` Firefox cache-bust/diagnostics, `9fc2a3c` no-repeat songs, `74be163`/`8258768` re-skins.
@@ -49,7 +49,7 @@ He **"loves"** the new opening. But the main-menu background loop feels **too sh
 12. House expansion (upstairs, basement, attic with "Never Known" + adoption letters, backyard pool, garage): design only.
 13. Menu button redesign ("the menu buttons suck").
 14. Voice dialogue via ElevenLabs voice clone: awaiting his ElevenLabs account + one Suno speech clip.
-15. Supabase Auth → URL Configuration → Redirect URLs: set to `https://lilsynn.com/game/`, `https://lilsynn.com/game/index.html`, `https://lilsynn.com/game/dev/`, `https://lilsynn.com/game/dev/index.html` (drop /game4/).
+15. ✅ DONE 2026-12-05 2:48 AM (agent, owner OK'd): Supabase Auth → URL Configuration → Redirect URLs: set to `https://lilsynn.com/game/`, `https://lilsynn.com/game/index.html`, `https://lilsynn.com/game/dev/`, `https://lilsynn.com/game/dev/index.html` (drop /game4/).
 16. Stripe live mode: not approved (stay TEST). Store end-to-end TEST checkout with a signed-in account still to do; `stripe-webhook`/`shop-buy` source not in repo.
 17. Guest SYN merge (max 500): his answer pending.
 18. Triangles still over budget (~233k in the Meadow vs ≤150k LOW target).
@@ -145,7 +145,7 @@ He **"loves"** the new opening. But the main-menu background loop feels **too sh
 3. **Menu buttons redesign** ("the menu buttons suck"), before/after screenshots 1920×1080 + 800×360.
 4. Desktop 8-slot bar click: CSS fix pushed 2026-12-04 8:50 PM; needs a mouse test on the owner's PC. Bar STAYS on desktop (owner 10:16 PM). Phone version: build the thumb ring proposal once owner OKs it.
 5. **Store**: wired + styled (see Done above); still to do: Stripe TEST checkout end to end with a signed-in test account, owner's look on Moto G. `stripe-webhook` / `shop-buy` source not in repo (download first).
-6. **Supabase Auth → URL Configuration**: Redirect URLs = `https://lilsynn.com/game/`, `/game/index.html`, `/game/dev/`, `/game/dev/index.html` (2026-12-05; /game4/ gone) (email confirmation is ON). Confirm with owner that guest SYN merge (max 500) is wanted.
+6. ✅ DONE 2026-12-05 2:48 AM, Site URL https://lilsynn.com unchanged, 9 URLs total, old ones kept. **Supabase Auth → URL Configuration**: Redirect URLs = `https://lilsynn.com/game/`, `/game/index.html`, `/game/dev/`, `/game/dev/index.html` (2026-12-05; /game4/ gone) (email confirmation is ON). Confirm with owner that guest SYN merge (max 500) is wanted.
 7. Sign-in gate: reload persistence + Sign out round-trip not tested.
 8. LIL SYNN walk/run phase sync: applied in `js/actors.js` 2026-12-04 10:20 PM; needs the owner's eye ("run looks funny").
 9. Cat: no rig (needs quadruped skeleton + clips); sitting tilt in `story.js` CatCompanion looks wrong.
