@@ -21,7 +21,11 @@ export const Audio = {
     this.musicGain = this.ctx.createGain(); this.musicGain.connect(this.master);
     this.applyVolumes();
     this.el = new window.Audio(); this.el.crossOrigin = 'anonymous'; this.el.preload = 'auto';
-    this.el.addEventListener('ended', () => { if (this.current) this.heard.add(this.current.id); this.onTrack && this.onTrack(this.current); if (this.endingMode) { if (!this.creditsOn && this.current && this.current.id === this.list.endingTrackId) { this.playId(this.current.id, true); } return; } const loop = this.fixedId || this.repeatId; loop ? this.playId(loop, true) : this.next(true); });
+    // owner 2026-12-04: a finished song never repeats (training and last level included); it moves on to a random song. Only the title-screen song and the credits song loop. JUNE23 Song Selector still repeats the chosen song.
+    this.el.addEventListener('ended', () => { const c = this.current, L = this.list || {}; if (c) this.heard.add(c.id);
+      if (this.creditsOn || (c && c.id === L.titleTrackId && this.fixedId === L.titleTrackId)) { this.playId(c.id, true); return; }
+      if (this.repeatId) { this.playId(this.repeatId, true); return; }
+      this._unfix(); this.next(true); });
     this.el.addEventListener('error', () => { console.warn('music stream error; skipping'); this._errCount = (this._errCount || 0) + 1; if (this._errCount < 5) setTimeout(() => this.next(true), 800); });
     this.el.addEventListener('playing', () => { this._errCount = 0; });
     try {
@@ -48,7 +52,7 @@ export const Audio = {
   // random rotation: every track except the ones reserved for training, the last level and the credits
   reserved() { const L = this.list; return new Set([L.endingTrackId, L.trainingTrackId, L.titleTrackId, L.finaleTrackId].filter(Boolean)); },
   pool() { const r = this.reserved(); return this.list.tracks.filter(t => !r.has(t.id)); },
-  // a level that owns its song (training, last level): loops it, back/next do nothing until cleared
+  // a level that owns its song (training, last level): plays it once (back/next locked until it ends), then the random rotation takes over
   setFixed(id) { if (!id || this.fixedId === id) return; this.fixedId = id; this.endingMode = false; if (this.el) this.playId(id, true); },
   clearFixed() { if (!this.fixedId) return; this.fixedId = null; if (this.el) this.next(); },
   // training song and last-level song cannot be skipped or rewound until they have played through once (owner 2026-12-04)
@@ -86,7 +90,7 @@ export const Audio = {
     this.playing = true; this.beat.onsets = []; this.beat.interval = 0.5;
     this.onTrack && this.onTrack(t);
   },
-  // last level: Rescue You (Acoustic). Credits: Rescue You (the original). Both loop and never enter the rotation.
+  // last level: Rescue You (Acoustic), plays once then random. Credits: Rescue You (the original), loops. Neither enters the rotation.
   playEnding() { this.fixedId = null; this.endingMode = true; this.playId(this.list.endingTrackId, true); },
   playCredits() { this._preCredits = { fixed: this.fixedId, ending: this.endingMode, id: this.current && this.current.id, t: this.el ? this.el.currentTime : 0 };
     this.fixedId = null; this.endingMode = true; this.creditsOn = true; this.playId(this.list.creditsTrackId || this.list.endingTrackId, true); },

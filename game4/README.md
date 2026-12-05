@@ -1050,13 +1050,14 @@ Owner rules, 2026-12-04 (these supersede every earlier music note in this file).
 | Where | Song | `tracklist.json` key | Skip / back |
 |---|---|---|---|
 | Title screen (main menu) | **"After The Cello"** (Drive folder *Pause*) | `titleTrackId` 1Ubi9jjK-caL2hwPTLu3QFo8gMjiSucv2 | starts on the first tap/key (browser autoplay rule), loops |
-| Training (Level 0) | **"I Did It Again"** | `trainingTrackId` 1z4SaeOEA2MJAPRjmUMuQp3GXul4XULHO | **locked until it has played through once**, then loops and can be skipped |
-| Last level (finale concert) | **"Rescue You (Acoustic)"** | `endingTrackId` 1LpsF2miihwWYnqjBlqjw2W1mF6-K-nRs | **locked until it has played through once** |
-| Credits | **"Rescue You"** (original, not acoustic) | `creditsTrackId` | locked for the whole roll |
+| Training (Level 0) | **"I Did It Again"** | `trainingTrackId` 1z4SaeOEA2MJAPRjmUMuQp3GXul4XULHO | **locked until it has played through once**, then moves on to a random song (never repeats) |
+| Last level (finale concert) | **"Rescue You (Acoustic)"** | `endingTrackId` 1LpsF2miihwWYnqjBlqjw2W1mF6-K-nRs | **locked until it has played through once**, then moves on to a random song |
+| Credits | **"Rescue You"** (original, not acoustic) | `creditsTrackId` | locked for the whole roll, **loops** |
 | Pause menu | **silence** | (`Audio.silence`) | n/a |
 | Everything else | **random**, every other track, no immediate repeats | pool = all tracks minus the four above | back + next always work |
 
 - **Music player** (top bar, `#music`): shows the **current track name**, **back** (restarts the song if more than 4 s in, otherwise the previous song; history of 50), **play/pause**, **next**. Back/next are greyed out while a song is locked (training and last-level songs until they finish once, and the credits).
+- **No song repeats once it finishes** (training and last level included): it moves on to the next random song. **Only the title-screen song and the credits song loop.** (Exception: a song the player picks with the JUNE23 Song Selector repeats until MESS.)
 - Skipping a level's own song (after it has played once) drops into the random rotation.
 - **JUNE23 / MESS:** the Song Selector repeats a chosen song until MESS returns to random play (section 10).
 - Music fades under cutscenes and **never interrupts dialogue**; the final concert is never interrupted by the random rotation and respects mute.
@@ -1172,3 +1173,4 @@ These are the places where Broken Hearts and Road To Her disagreed, and how this
 
 ### 2026-12-04 GIRL re-skin
 - `assets/models/runtime/GIRL.glb`: same knee-backwards fix (Walk/Run re-authored, gentler for the dress), arms lowered ~20 deg in Idle/Walk/Run/Attack (no more arms-out idle; Idle re-authored with breathing, Attack keeps its keys with arms adducted), face no longer weighted to the neck bone, skirt weighted root+thigh instead of feet (hem no longer whips). Same textures/look, 17 bones, same clip names. 1.42 MB.
+- 2026-12-04 7:35 PM PT: finished songs never repeat (training/last level included), they move on to random; only title and credits loop.
