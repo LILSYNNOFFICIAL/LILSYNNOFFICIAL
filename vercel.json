@@ -126,12 +126,22 @@
       "permanent": false
     },
     {
+      "source": "/game4/",
+      "destination": "/game/dev/",
+      "permanent": false
+    },
+    {
       "source": "/game4/:path*",
       "destination": "/game/dev/:path*",
       "permanent": false
     },
     {
       "source": "/game3",
+      "destination": "/game/",
+      "permanent": false
+    },
+    {
+      "source": "/game3/",
       "destination": "/game/",
       "permanent": false
     },
