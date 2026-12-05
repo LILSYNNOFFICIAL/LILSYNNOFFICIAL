@@ -10,6 +10,9 @@
 
 > **2026-12-05 3:40 AM PT: handover to a new developer. Read `game/dev/README.md` → START HERE and `game/dev/docs/CREATIVE_DIRECTION.md` first.** Test harnesses: `game/dev/tools/tests/`. NOT in the repo (lived only in the previous agent's sandbox, now unavailable): title-art originals (`work/title-src/`), perf JSON logs, screenshots; title-art originals and cut-outs (31 files, ~70 MB) were uploaded 2026-12-05 to the owner's Google Drive (synovamedia@gmail.com, private): https://drive.google.com/drive/folders/1dLzMJj6GILNl5aPauz3ZqrbUKaO3dsHQ ; the intro video is in Supabase bucket game-media. `work/pw/...` paths below now mean `game/dev/tools/tests/`.
 
+### NEWEST 2026-12-05 1:40 PM PT
+- Decision 25: the duck takes the bow (CD 7.1). README §3.4 + audit updated; portal scene code not changed yet.
+
 ### NEWEST 2026-12-05 11:50 AM PT
 - Owner 11:45: "follow the readme exactly... I asked for all sorts of things." Full checklist of every training/property/house ask with status: `docs/TRAINING_AUDIT_2026-12-05.md`. Read it before touching training. Daily usage 82%; building continues after the reset (Sun 2026-12-06 3:47 AM PT).
 

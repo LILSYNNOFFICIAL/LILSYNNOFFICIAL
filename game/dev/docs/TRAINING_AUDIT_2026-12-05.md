@@ -48,7 +48,7 @@ Flower wilts near Shadow Man: NOT IMPLEMENTED. Out-of-tune melody: NEEDS INVESTI
 
 ## E. Duck, bow, portal (README §3.4, CD 7.1)
 CD 7.1 order: girl sees duck → chases → duck grabs bow → chews/pulls it off → she cries → Shadow Man activates portal → she trips over a rock → ...
-README §3.4 differs (bow slips off as she follows the duck through). UNRESOLVED: owner to confirm which (CD is higher authority). Do not change until he answers.
+README §3.4 differs (bow slips off as she follows the duck through). DECIDED by owner 2026-12-05 1:36 PM PT: "The duck takes bow, cuz she's chasing the duck at the end of training." Follow CD 7.1: the duck takes the bow off her. Code in js/story.js portal scene: NOT IMPLEMENTED yet (still the slip-off version).
 
 ## Order of work (proposed)
 1. Flowers (5 kinds + rose varieties), mountains, dirt road + trails, autumn lighting.

@@ -199,3 +199,4 @@ Nothing below is in code yet. Everything is still open:
 - [ ] Training land (CD 11.3) PARTIALLY IMPLEMENTED 2026-12-05 11:30 AM PT: property built in /game/dev (meadow-property.js); still to do: carving close-up check, owner hardware check, lessons explore/hidden door, vine climb, crawl, swim/dive Moon Pearl, puzzle; publish only on owner OK.
 - [ ] Girl v2 GLB (11:15 AM PT) awaiting owner yes → rig → /game/dev → owner OK → publish.
 - [ ] Work through docs/TRAINING_AUDIT_2026-12-05.md in its order (flowers, mountains, trails, autumn light → swim/crawl/climb/puzzle → house → playthrough renders).
+- [ ] Portal scene: duck grabs and pulls the yellow bow off the Girl (decision 25), then CD 7.1 order.

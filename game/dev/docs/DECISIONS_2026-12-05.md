@@ -32,3 +32,5 @@ Owner confirmations 2026-12-05 4:11 AM PT:
 - Owner 4:13 AM PT: both final fights are real, playable boss fights (him vs himself, then him vs the Purple Dragon), NOT cut-scenes. Cut-scenes and dialogue happen around and throughout them and the whole game.
 - Owner 4:16 AM PT ("thats genius"): ADOPTED — every broken heart collected unlocks a few bars of Rescue You (Acoustic); at the concert the full song is the one the player rebuilt. Owner wants more ideas like this added; but README work comes first.
 - PROPOSED (Hark, 4:14 AM PT, not yet canon): self-fight phases test Shadow Man's lessons; final "stupid" line → choose sorry vs strike; she helps in the Dragon fight from the tower via the bow; the duck took the bow so he'd earn it and returns it after the self-fight.
+
+25. Duck and bow (owner 2026-12-05 1:36 PM PT): the duck takes the yellow bow off the Girl while she chases it at the end of training (CD 7.1 order). README §3.4 updated.

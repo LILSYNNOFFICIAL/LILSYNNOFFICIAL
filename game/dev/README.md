@@ -218,6 +218,7 @@ Status words: **done** = in code and live (md5 checked); **verified** = owner co
 | 54 | 11:02 AM PT: "What can we build while we wait? The new map for training? Per the readme". 11:03: "save and push to main" at 90%. | **PARTIALLY IMPLEMENTED (/game/dev only):** `js/meadow-property.js` patio, pool, koi pond, willow, maples, ducks, hidden Autumn + Logan carving, autumn tree colours. Missing lessons NOT IMPLEMENTED. Not published. |
 | 55 | Girl v2 (yellow dress) generation. | **PARTIALLY IMPLEMENTED:** GLB generated 11:15 AM PT, unrigged, not in repo; awaiting owner OK to rig. |
 | 56 | 11:45 AM PT: "Make sure you follow the readme exactly... I asked for all sorts of things." | **IMPLEMENTED (audit only):** `docs/TRAINING_AUDIT_2026-12-05.md` lists every ask; most items NOT IMPLEMENTED yet. |
+| 57 | 1:36 PM PT: "The duck takes bow, cuz she's chasing the duck at the end of training." | **DECIDED, NOT IMPLEMENTED in code:** §3.4 updated to match CD 7.1. |
 
 Standing owner rules: work only in `game/dev/` (publish to `/game/` with `bash game/dev/tools/publish.sh`), root `HANDOFF.md`, `docs/road-to-her/`; `game3/`/`game4/` removed 2026-12-05 (owner, last hash `0b6c74e`); never touch `/Suno/`, `.github/workflows/`, the website root; `vercel.json` only for the owner-approved /game3, /game4 redirects; main only, no force-push; Babylon.js only; no API keys or music in the repo; Stripe test mode only; daytime almost always; never call something fixed without screenshots and F3 numbers from the owner's hardware; moving to `/game/` needs his approval.
 
@@ -374,7 +375,7 @@ From then on **she follows LIL SYNN** through training, wearing the bow. Along t
 **Free roam is required.** When the lessons are done, the player can roam the meadow freely and **must explore**, because the portal will not open until LIL SYNN finds his secondary weapon, the **Pink Cello**, hidden somewhere in the meadow. The cat hints at where it is.
 
 ### 3.4 The portal
-Near the end of training a **magical, glowing duck** waddles out by the old portal stones. The Girl laughs for the first time since the fight and **chases it**. The duck hops through the stones; she follows, and **the yellow bow slips off her hair**. Her touch wakes the portal, it **turns black**, and it pulls her in. She reaches back: *"Synn!"*
+Near the end of training a **magical, glowing duck** waddles out by the old portal stones. The Girl laughs for the first time since the fight and **chases it**. The duck hops through the stones; she follows, and **the duck grabs the yellow bow and pulls it off her hair** (owner 2026-12-05 1:36 PM PT: "The duck takes bow, cuz she's chasing the duck at the end of training"; see CD 7.1). Her touch wakes the portal, it **turns black**, and it pulls her in. She reaches back: *"Synn!"*
 
 **Shadow Man** steps out of the shadows beside the stones: *"If you want her back... follow the music."* He walks into the black portal after her, and the **Purple Dragon** dives through behind them. The portal seals, black and silent.
 
