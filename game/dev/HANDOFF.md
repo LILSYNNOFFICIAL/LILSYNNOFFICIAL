@@ -8,6 +8,8 @@
 
 4. You are taking over development of **ROAD TO HER**, a 3D single-player action-adventure browser game by the music artist **LIL SYNN** (owner: Jarred Gainer). Read this whole prompt, then `game/dev/README.md` (the design bible; it wins over any other doc), then `game/dev/BUILD_NOTES.md`.
 
+> **2026-12-05 3:40 AM PT: handover to a new developer. Read `game/dev/README.md` → START HERE and `game/dev/docs/CREATIVE_DIRECTION.md` first.**
+
 ## >>> CURRENT STATE — reconciled 2026-12-04 8:30 PM PT against every game4 (now game/dev) commit through `ac5dd5a` (READ THIS FIRST)
 Everything further down (STATUS, Done/Half-done, Next steps, dated updates, appendix) is kept **for history only, not as instructions**. Where it disagrees with this block, this block wins. Newest commits: `a58fc4a` Cat + mic, `a1dbee5` music fast start, `478a1a8` sign-in gate, `bc25ae0` Firefox cache-bust/diagnostics, `9fc2a3c` no-repeat songs, `74be163`/`8258768` re-skins.
 

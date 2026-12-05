@@ -10,6 +10,95 @@
 
 ---
 
+## ⭐ START HERE: handover for the next developer (written 2026-12-05, 3:40 AM PT)
+
+> **The owner is handing this project to a new AI developer who has none of the previous developer's context.** Read this section top to bottom before touching code. It tells you what the game is, which document wins when documents disagree, how to work in this repo, what is live, what is broken, and what the owner is waiting on.
+
+### A. Read these, in this order
+
+| # | Document | What it is | Authority |
+|---|---|---|---|
+| 1 | **[docs/CREATIVE_DIRECTION.md](docs/CREATIVE_DIRECTION.md)** | The owner's **Master Development and Creative Direction Prompt** (27 parts, supplied by the owner 2026-12-05 3:26 AM PT, copied verbatim, unedited). Story, themes, opening studio scene, necklace, yellow bow, training, Shadow Man, duck and portal, rescue, final boss, house, attic, exploration, realms, combat, classes, cat, puzzles, models, credits, unresolved decisions, required 6-act reconciliation, required README structure. | **Highest.** Newest statement of the owner's intent. Where it disagrees with anything below, it wins, except where it itself says "check existing documentation" or "do not invent" (then flag the question to the owner, see section D). |
+| 2 | **This README** (the rest of this file, "The Design Bible") | The detailed bible written 2026-12-03 to 2026-12-05: full story script and dialogue, characters, nine realms, weapons, cards, store, Syn Coin, mounts, merchants, cheat codes, endings, Play as Her, New Game+. | Second. Keep everything that the Creative Direction does not contradict. Conflicts are listed in section D. |
+| 3 | **[HANDOFF.md](HANDOFF.md)** → section **CURRENT STATE** | Technical state of the build: what was shipped, commit hashes, queued owner requests, the **"OWNER WANTS, NOT DONE"** list, admin panel spec. | Source of truth for **build status**. |
+| 4 | **[WORKLIST.md](WORKLIST.md)** | Task list with statuses. | Build status. |
+| 5 | **[BUILD_NOTES.md](BUILD_NOTES.md)** | Engineering notes, performance numbers, gotchas. | Engineering. |
+| 6 | Root **[../../README.md](../../README.md)** | The **website's** README (lilsynn.com). Not the game. Do not edit it except the one game link. | n/a |
+
+Required README structure (Creative Direction Part 26) and where each item lives today:
+
+| # | Topic | Authoritative detail | Existing bible section |
+|---|---|---|---|
+| 1–3 | Overview, creative vision, story synopsis | CD Parts 1, 3, 25 | §1, §3.1 |
+| 4 | Main characters | CD Parts 4–9, 17, 19 | §4 |
+| 5 | Opening studio cinematic | CD Part 4 | §3.2 |
+| 6 | Necklace | CD 4.2 | §3.2 (golden cross), §3.8 (crown necklace) |
+| 7 | Girl and yellow bow | CD Part 5 | §3.2–3.4 |
+| 8 | Broken-heart system | CD 4.3, 7.3, 17, 22.3 | §6.5 |
+| 9 | Training level | CD Part 6 | §3.3, §6.15 |
+| 10 | Shadow Man | CD 6.2, Part 19 | §4.5 |
+| 11 | Duck and portal | CD Part 7 | §3.4 |
+| 12 | Main rescue story | CD Part 8 | §3.5, §5.3 |
+| 13 | Dragon and final boss | CD Part 9 | §3.8, §4.7 |
+| 14 | Themes and life lessons | CD Parts 3, 10 | §3.5 lesson lines |
+| 15–17 | House, music studio, attic | CD Part 11 | §5.1 |
+| 18 | Exploration and hidden discoveries | CD Part 12, 22.6 | §5.5 |
+| 19 | Realm design | CD Parts 13–14 | §5.3 |
+| 20–21 | Combat, music abilities | CD Part 15 | §6.4, §6.7, §6.8 |
+| 22 | Classes and progression | CD Part 16 | "Class choice at level 10", §6.10 |
+| 23 | Cat companion | CD Part 17 | §4.4 |
+| 24 | Puzzles | CD Part 18 | (thin; to write) |
+| 25 | Enemies and bosses | CD Parts 15.6, 19 | §3.5 boss lines |
+| 26 | Models and animation | CD Part 20 | §4.1, HANDOFF materials fix |
+| 27 | Credits | CD Part 21 | HANDOFF (half speed, CAST, gold signature) |
+| 28–29 | Implementation status, outstanding work | — | Section C below, HANDOFF, WORKLIST |
+| 30 | Unresolved decisions | CD Part 24 | Section D below |
+| 31 | Future opportunities | CD Part 22 | §3.13 |
+
+### B. The story, reconciled (CD Part 25 is the spine)
+
+Status key (CD Part 2): IMPLEMENTED (verified working), PARTIALLY IMPLEMENTED, NOT IMPLEMENTED, NEEDS INVESTIGATION, PROPOSED, UNRESOLVED. **Never mark anything IMPLEMENTED without a screenshot or measurement from the owner's hardware.** Nothing in the story below has been verified on the owner's hardware, so the honest status of every act is at best PARTIALLY IMPLEMENTED / NEEDS INVESTIGATION.
+
+1. **Act 1, The Studio.** LIL SYNN works in his studio. The Girl comes in and gives him a **necklace**. She asks about a song he does not want to share. He is dismissive and finally calls her stupid ("That's why you're stupid!"). She runs off crying, dropping broken hearts. *Bible §3.2 adds a breakfast scene first and makes the necklace a golden cross on a chain: see D1.*
+2. **Act 2, The Training Property.** She follows him around the property, still upset, leaving broken hearts. **Shadow Man** tells him to comfort her and gives him the **yellow bow**; he gives it to her; she stops crying and stops dropping hearts. Shadow Man then teaches every system (movement, attacks, inventory, merchants and the rest). The player can also explore the property freely. *Owner: the current training level is too hard to get through; understand it before redesigning (CD Part 2, 6.3).*
+3. **Act 3, The Duck and Portal.** After training she spots a duck and chases it. **The duck takes her yellow bow.** She cries again. **Shadow Man activates the portal. She trips over a rock and falls in.** Broken hearts spread through the lands. *Bible §3.4 differs: see D2.*
+4. **Act 4, The Rescue Journey.** A **dragon** captures her and cages her in a huge tower or castle. LIL SYNN crosses realms, collects broken hearts, fights enemies and bosses, solves puzzles, and reaches her.
+5. **Act 5, Personal Growth.** Shadow Man's lessons (patience, respect, communication, empathy, self-worth, accountability, love) arise from the story, never as lectures, and **build toward the final boss**.
+6. **Act 6, The Final Confrontation.** The final boss is **LIL SYNN himself**, his negative side (bible §3.8 "The Mirror" matches). The adventure was about becoming someone better, not only about a rescue.
+
+Owner's three emphasized recommendations (CD end): the **yellow bow is a recurring visual symbol** (its final meaning decided with the owner); **the Girl has personality, reactions and agency**, not just a rescue target; **Shadow Man's lessons pay off in the final fight**.
+
+### C. Build state and how to work (2026-12-05)
+
+- **Repo** `LILSYNNOFFICIAL/LILSYNNOFFICIAL`, branch `main`, deployed by Vercel to **lilsynn.com**. `/game/` = live release. `/game/dev/` = dev copy: **work only here**, then publish with `bash game/dev/tools/publish.sh` (copies dev → game; never copies docs, tools, supabase or game/shop, game/store, game/icons, game/sw.js). `game3/` and `game4/` are deleted (last commit containing them: `0b6c74e`); `/game4*` → `/game/dev/` and `/game3*` → `/game/` by 307 redirects in `vercel.json`.
+- **Engine:** Babylon.js only. **Never** put music or secrets in the repo. Music streams from the Supabase edge function `drive-audio`; the intro video lives in Supabase bucket `game-media`.
+- **Never touch:** the website root, `/Suno/`, `.github/workflows/`. `vercel.json` only for game redirects.
+- **Stripe is TEST MODE ONLY** until the owner approves live (test card 4242 4242 4242 4242). Shop at `/game/shop`.
+- **Git:** commit as `LILSYNNOFFICIAL <255895656+LILSYNNOFFICIAL@users.noreply.github.com>`, `git pull --rebase`, stage specific paths, `git push origin HEAD:main`, **never force-push**.
+- **Owner's test hardware:** Firefox on a Windows PC with an AMD Radeon integrated GPU, and a **Moto G 2025** phone in landscape (~800×360). Mobile must be thumb-friendly. Quality bar: premium / AAA feel. Use absolute dates.
+- **Live now (not verified on owner hardware):** PLAY NOW button → intro video with sound → 16 s looping WebGL menu background + header + access-code gate (GOLD MICROPHONE) → menu (`js/intro.js`). Firefox lag fix `bc7a62a`. Supabase Auth redirect URLs for `/game/` and `/game/dev/` added 2026-12-05.
+- **Queued, in owner's order:** (1) character materials fix: runtime GLBs have unset metallic/roughness so they render dark and clay-like; override per character at load (no remodel; see CD Part 20); (2) training music: "I Did It Again" plays once, then random songs; (3) vortex: true rotation, seamless 60–120 s loop; (4) `/game/admin` (spec in HANDOFF; server-side checks only).
+- **Owner actions still pending:** redeploy edge functions `drive-audio` and `syn-checkout`; Firefox F3 numbers; second image of LIL SYNN for a true look-back; ElevenLabs voice; Stripe live approval. Full list: HANDOFF.
+- **Known problems:** triangles over the 150k budget (~233k Meadow); Firefox "no characters" report; phone code box covers part of the hand; intro may re-download each load; training too hard to progress.
+- **Every change:** update HANDOFF CURRENT STATE, this README's owner log, WORKLIST; publish; push; check the live page.
+
+### D. Conflicts between the Creative Direction and the existing bible (owner must decide; do not silently pick)
+
+| # | Topic | Creative Direction (2026-12-05) | Existing bible | Status / what to do |
+|---|---|---|---|---|
+| D1 | Opening and necklace | Girl enters the **studio** and gives a **necklace** there | Breakfast first; gift is a **golden cross on a chain**; later a **crown necklace** after the Dragon (§3.8) | UNRESOLVED. Likely the necklace = golden cross, given in the studio; ask the owner. CD 24: "Necklace meaning: reconcile with existing lore." |
+| D2 | Duck and portal | **Duck takes the bow**; **Shadow Man activates the portal**; she **trips on a rock** and falls in | Bow slips off and LIL SYNN keeps it; her touch wakes a black portal; Shadow Man and the Dragon follow her in; Pink Cello opens it purple | CD wins on the stated events (duck takes bow, Shadow Man opens portal, trip on rock). UNRESOLVED: how the bow returns for the reunion (bible: he holds it out at the end), and whether the Pink Cello gate stays. |
+| D3 | Microphone | **Remove the microphone as a weapon** (may stay in the studio as equipment) | Pink Mic is the starter weapon and absorbs pink hearts into mana (§6.5, §6.7); Thunder Mic store weapon | CD wins. NOT IMPLEMENTED. Mana-from-hearts needs a new mechanic. Note: "GOLD MICROPHONE" is only the tester access code, not a weapon; keep it. |
+| D4 | Basic attacks | Melee = **headbutt**; ranged = **throw musical notes** at the selected enemy; an **AOE from the start** | Weapon swings (Pink Mic, Melody Blade, Star Wand), Pink Cello AOE with 10-minute cooldown | CD wins. NOT IMPLEMENTED. Swords and other weapons still unlock with progression (CD 16). |
+| D5 | Class | **LIL SYNN begins as a mage**; class choice at level 5, 10 or 15 "check existing docs" | §6.7 calls LIL SYNN "fighter", the Girl "mage"; owner design notes 2026-12-04: **4 classes at level 10** | Level 10 is the existing documented answer. Change the label to mage. Class names still awaiting the owner. |
+| D6 | Cat | Auto-collects hearts in a radius; attacks **only the player's target**; own HP; cannot die permanently; revivable (10–15 min timer meaning unclear); heals ~5.5 HP per action; own levels | Cat is the healer and gives hints | CD mechanics are mandatory. Mostly NOT IMPLEMENTED (owner: it only follows). Revival timer UNRESOLVED. |
+| D7 | Realms | Realm names are suggestions, not canon; four optional concepts (Forgotten Woods, Floating Expanse, Hollow Kingdom, Dragon's Dominion) | Nine named realms, Level 369 finale, Pink Whale hub | UNRESOLVED. Keep the existing nine until the owner rules; treat both name sets as PROPOSED. |
+| D8 | Enemies | Few mobs, escape allowed, not a platformer, FF-style RPG combat | Mobs in every level | Tune toward CD. |
+| D9 | Other open items (CD 24) | Shadow Man first boss level (~5 or 10); attic paper hold-option mechanic; exact dialogue; "Reverie" visual reference for clay-like models | Attic "Never Known" | NEEDS INVESTIGATION / ask owner. |
+
+---
+
+
 > **2026-12-05 ~2 AM PT:** `/game/` is the only release and `/game/dev/` the dev copy (formerly `/game4/`); `game3/` and `game4/` are gone (last commit `0b6c74e`). Work in `game/dev/`, publish with `bash game/dev/tools/publish.sh`. Owner 2:14 AM: loves the opening; next = real vortex spin + 60–120 s loop. Open list: HANDOFF "OWNER WANTS, NOT DONE".
 
 > **2026-12-05 1:26 AM PT, TOP PRIORITY → built 2:10 AM:** PLAY NOW button → owner's intro video with sound → animated main-menu background (perfect 16 s loop) with the header on top and the access-code box → after the code the menu loads over the same background (owner log row 29). Browsers block audible autoplay on a first visit, so the PLAY NOW click is what lets the intro start with sound.
@@ -216,6 +305,7 @@ Names and lists are the developer's proposal; the owner confirms or renames.
 ## 3. The story
 
 ### 3.1 The story in one breath
+> ⚠️ 2026-12-05: the owner's Creative Direction ([docs/CREATIVE_DIRECTION.md](docs/CREATIVE_DIRECTION.md)) supersedes parts of this story. See START HERE section D (conflicts D1, D2) before building.
 Breakfast in the big wooden house in the Enchanted Meadow: she gives him a golden cross → he goes to work in his studio → the fight: **"That's why you're stupid!"** → she runs off crying, dropping broken hearts → **Shadow Man** rises from the floor and gives LIL SYNN **the yellow bow** to calm her → training together around the house and the meadow → a **magical duck** leads her to the old portal stones, the **bow slips off**, the portal turns **black** and pulls her in; **Shadow Man** follows her and the **Purple Dragon** dives through after them → LIL SYNN cries all over again, keeps the bow, finds the **Pink Cello**, and the portal turns **purple** → he steps through and the **broken hearts scatter through every level** → **nine realms** of lessons, each ending with Shadow Man wearing one of LIL SYNN's own flaws → along the way, **The Keeper** and **The Shardwright** guide him (or seem to), and the **Pink Whale** carries him between worlds → he must gather **every broken heart** → in the **Dragon's Realm** he climbs to her tower, defeats the **Purple Dragon**, receives the **crown necklace**, and faces the final boss: **himself** → the reunion → the concert: **"Rescue You (Acoustic)"**.
 
 ### 3.2 Prologue: Home
@@ -603,6 +693,7 @@ A smooth third-person action camera, Tomb Raider / Final Fantasy style:
 - **Checkpoint lamps** are where you start again after fading.
 
 ### 6.7 Weapons
+> ⚠️ 2026-12-05: Creative Direction removes the microphone as a weapon, makes melee a headbutt and ranged a thrown musical note, and makes LIL SYNN a mage. See START HERE section D (D3–D5).
 Weapons level up (Lv 1-10 at the Merchant, more at the Pink Whale forge), each level about **+16% damage**. Upgrading costs SYN (level × 3 SYN at the Merchant). Weapons never change LIL SYNN's look.
 
 **LIL SYNN (fighter):**
