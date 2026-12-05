@@ -147,7 +147,8 @@ function showTitle() {
   Input.on('rawkey', e => { if (game.state === 'title' && (e.code === 'ControlLeft' || e.code === 'ControlRight') && !UI.modalOpen()) UI.openCodes(v => game.enterCode(v), () => UI.closeModal()); });
   // long-press on the title opens codes on touch
   let lp; $('.logo').addEventListener('touchstart', () => { lp = setTimeout(() => UI.openCodes(v => game.enterCode(v), () => UI.closeModal()), 700); }, { passive: true }); $('.logo').addEventListener('touchend', () => clearTimeout(lp));
-  document.addEventListener('pointerdown', () => Audio.unlock(), { once: true });
+  // title music (After The Cello) starts on the first tap / key, as browsers require a gesture
+  const titleMusic = () => { Audio.unlock(); if (game.state === 'title') Audio.playTitle(); }; document.addEventListener('pointerdown', titleMusic, { once: true }); document.addEventListener('keydown', titleMusic, { once: true });
 }
 function confirmNew() {
   if (!Store.loadGame()) return startGame(true);
@@ -157,7 +158,7 @@ function confirmNew() {
 function credits() { UI.closeModal(); Input.uiOpen = true; rollCredits().then(() => { Input.uiOpen = game.state === 'title'; }); }
 
 async function startGame(fresh) {
-  Audio.unlock(); UI.showScreen('title', false); UI.closeModal(); game.cam.override = null;
+  Audio.unlock(); Audio.leaveTitle(); UI.showScreen('title', false); UI.closeModal(); game.cam.override = null;
   game.s = fresh ? newGameState() : (Store.loadGame() || newGameState()); if (fresh) Store.clearGame();
   if (fresh && Store.rosie) game.s.flags.prologue = true; // ROSIE drops straight into training
   game.applyCodesToState(); game.attachWeapon(); game.state = 'play'; Input.uiOpen = false; UI.updateHud(); UI.updateMusic();

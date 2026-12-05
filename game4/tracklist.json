@@ -12,9 +12,9 @@
  "endingTitle": "Rescue You (Acoustic)",
  "creditsTrackId": "1kfTOMn_QxT-JonXUe5R_1MP4djrZq1qo",
  "creditsTitle": "Rescue You",
- "trainingTrackId": null,
- "_trainingNote": "Training plays one fixed song (looped), chosen by LIL SYNN: put its id here. Null = random.",
- "_rulesNote": "Owner 2026-12-04: everything is random (no immediate repeats) except training (trainingTrackId), the last level (endingTrackId, Rescue You Acoustic) and the credits (creditsTrackId, Rescue You).",
+ "trainingTrackId": "1z4SaeOEA2MJAPRjmUMuQp3GXul4XULHO",
+ "_trainingNote": "Training: \"I Did It Again\" (owner 2026-12-04).",
+ "_rulesNote": "Owner 2026-12-04: title = After The Cello, training = I Did It Again, last level = Rescue You (Acoustic), credits = Rescue You; everything else random with no immediate repeats. Pause menu silent. Players can skip or go back on any in-game song from the top bar, which shows the track name.",
  "tracks": [
   {
    "id": "1iNE_IgYy9XvQDVT9aB_Wm4OgXiPGOw7j",
@@ -477,6 +477,15 @@
    "file": "Wounds.mp3",
    "folder": "SINGLES",
    "bytes": 4058096
+  },
+  {
+   "id": "1Ubi9jjK-caL2hwPTLu3QFo8gMjiSucv2",
+   "title": "After The Cello",
+   "file": "After_The_Cello.mp3",
+   "folder": "Pause",
+   "bytes": 4629908
   }
- ]
+ ],
+ "titleTrackId": "1Ubi9jjK-caL2hwPTLu3QFo8gMjiSucv2",
+ "_titleNote": "Title screen: \"After The Cello\" (Drive folder Pause). Pause menu is silent."
 }

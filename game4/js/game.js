@@ -378,22 +378,22 @@ export class Game {
   showEnemyBar(e) { /* compact: floating numbers carry the feedback */ }
   // ---------------- menus ----------------
   pause() {
-    if (this.paused || this.cut) return; this.paused = true; this.state = 'play'; Input.releaseLock(); this.emit('pause');
+    if (this.paused || this.cut) return; this.paused = true; this.state = 'play'; Input.releaseLock(); Audio.silence(true); this.emit('pause');
     const I = (n) => `<svg class="ic"><use href="#i-${n}"/></svg>`;
     const mi = (id, ic, l, cls = '') => `<button class="mitem ${cls}" id="${id}">${I(ic)}<span>${l}</span></button>`;
     const songs = Store.codes.unlocked.includes('JUNE23') ? mi('pSongs', 'note', 'Songs') : '';
     UI.openModal(`${UI.head('Paused', 'pause', this.s ? `Level ${this.s.level} · ${this.s.syn} SYN` : '')}<div class="pause-grid"><nav class="menu pmenu">${mi('pRes', 'play', 'Resume', 'primary')}${mi('pJ', 'book', 'Journal')}${mi('pC', 'cards', 'Cards &amp; Gear')}
       ${mi('pSet', 'gear', 'Settings')}${mi('pHud', 'grid', 'Edit touch HUD')}${songs}${mi('pCode', 'sparkle', 'Codes (MESS)')}${mi('pSave', 'save', 'Save')}${mi('pRestart', 'replay', 'Restart from checkpoint')}${mi('pMain', 'home', 'Main menu', 'quiet')}</nav></div>
-      <footer class="pf nowplaying">${I('note')}<span class="np"><small>Now playing</small><b>${Audio.current ? Audio.current.title : '—'}</b></span><button class="btn sm ghost" id="pNext">${I('next')}Next</button></footer>`, () => this.resume(), 'narrow');
+      `, () => this.resume(), 'narrow');
     const q = s => document.querySelector(s);
     q('#pRes').onclick = () => this.resume(); q('#pJ').onclick = () => this.openJournal(); q('#pC').onclick = () => this.openCards();
     q('#pSet').onclick = () => UI.openSettings(() => { this.paused = false; this.pause(); }); q('#pHud').onclick = () => { this.paused = false; UI.openHudEditor(); };
     q('#pCode').onclick = () => UI.openCodes(v => this.enterCode(v, true), () => { this.paused = false; this.pause(); }, true);
-    q('#pSave').onclick = () => { this.save(); UI.toast('Saved'); }; q('#pNext').onclick = () => { Audio.next(); setTimeout(() => { this.paused = false; this.pause(); }, 300); };
+    q('#pSave').onclick = () => { this.save(); UI.toast('Saved'); };
     q('#pRestart').onclick = () => { this.resume(); this.faded(); }; q('#pMain').onclick = () => { this.save(); location.reload(); };
     if (songs) q('#pSongs').onclick = () => this.openSongs();
   }
-  resume() { UI.closeModal(); this.paused = false; Input.uiOpen = false; this.emit('resume'); if (Input.device === 'kbm') Input.requestLock(); }
+  resume() { UI.closeModal(); this.paused = false; Audio.silence(false); Input.uiOpen = false; this.emit('resume'); if (Input.device === 'kbm') Input.requestLock(); }
   openJournal() { this.paused = true; UI.openJournal(); this.emit('journal'); }
   openCards() { this.paused = true; UI.openCards(); this.emit('cards'); }
   openSongs() {

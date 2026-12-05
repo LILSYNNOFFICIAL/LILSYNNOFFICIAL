@@ -21,8 +21,8 @@ export const Audio = {
     this.musicGain = this.ctx.createGain(); this.musicGain.connect(this.master);
     this.applyVolumes();
     this.el = new window.Audio(); this.el.crossOrigin = 'anonymous'; this.el.preload = 'auto';
-    this.el.addEventListener('ended', () => { if (this.endingMode) return; const loop = this.fixedId || this.repeatId; loop ? this.playId(loop, true) : this.next(); });
-    this.el.addEventListener('error', () => { console.warn('music stream error; skipping'); this._errCount = (this._errCount || 0) + 1; if (this._errCount < 5) setTimeout(() => this.next(), 800); });
+    this.el.addEventListener('ended', () => { if (this.endingMode) return; const loop = this.fixedId || this.repeatId; loop ? this.playId(loop, true) : this.next(true); });
+    this.el.addEventListener('error', () => { console.warn('music stream error; skipping'); this._errCount = (this._errCount || 0) + 1; if (this._errCount < 5) setTimeout(() => this.next(true), 800); });
     this.el.addEventListener('playing', () => { this._errCount = 0; });
     try {
       const src = this.ctx.createMediaElementSource(this.el);
@@ -46,19 +46,27 @@ export const Audio = {
     this.next();
   },
   // random rotation: every track except the ones reserved for training, the last level and the credits
-  reserved() { const L = this.list; return new Set([L.endingTrackId, L.trainingTrackId, L.finaleTrackId].filter(Boolean)); },
+  reserved() { const L = this.list; return new Set([L.endingTrackId, L.trainingTrackId, L.titleTrackId, L.finaleTrackId].filter(Boolean)); },
   pool() { const r = this.reserved(); return this.list.tracks.filter(t => !r.has(t.id)); },
   // a level that owns its song (training, last level): loops it, back/next do nothing until cleared
   setFixed(id) { if (!id || this.fixedId === id) return; this.fixedId = id; this.endingMode = false; if (this.el) this.playId(id, true); },
   clearFixed() { if (!this.fixedId) return; this.fixedId = null; if (this.el) this.next(); },
-  locked() { return !!(this.fixedId || this.endingMode); },
+  locked() { return !!this.creditsOn; },
+  // the player may skip or go back on ANY in-game song (owner 2026-12-04): skipping a level's own song drops into the random rotation
+  _unfix() { this.fixedId = null; this.endingMode = false; },
+  // title screen: After The Cello, looped, before the game starts
+  playTitle() { if (!this.el || !this.list || !this.list.titleTrackId || this.started) return; this.fixedId = this.list.titleTrackId; if (!this.current || this.current.id !== this.fixedId) this.playId(this.fixedId, true); },
+  leaveTitle() { if (this.list && this.fixedId && this.fixedId === this.list.titleTrackId) { this.fixedId = null; if (this.el) this.el.pause(); this.current = null; } },
+  // pause menu is silent
+  silence(on) { if (!this.el) return; if (on) { if (this._silenced) return; this._silenced = true; this._wasPlaying = !this.el.paused; this.el.pause(); }
+    else { if (!this._silenced) return; this._silenced = false; if (this._wasPlaying) this.el.play().catch(() => {}); } },
   prev() {
-    if (!this.el || this.locked()) return;
+    if (!this.el || this.locked()) return; this._unfix();
     if (this.el.currentTime > 4 || !this.history.length) { this.el.currentTime = 0; this.el.play().catch(() => {}); this.playing = true; return; }
     const id = this.history.pop(); if (this.current) this.bag.push(this.current.id); this.playId(id, true);
   },
-  next() {
-    if (this.locked()) return;
+  next(auto) {
+    if (this.locked()) return; if (!auto) this._unfix();
     if (this.repeatId) return this.playId(this.repeatId);
     if (!this.bag.length) {
       this.bag = this.pool().map(t => t.id);
@@ -69,7 +77,7 @@ export const Audio = {
   },
   playId(id, noHistory) {
     if (!this.el) return;
-    const t = this.list.tracks.find(x => x.id === id); if (!t) return this.locked() ? null : this.next();
+    const t = this.list.tracks.find(x => x.id === id); if (!t) return this.locked() ? null : this.next(true);
     if (!noHistory && this.current && this.current.id !== id) { this.history.push(this.current.id); if (this.history.length > 50) this.history.shift(); }
     this.current = t; this.el.src = this.url(id);
     const p = this.el.play(); if (p && p.catch) p.catch(e => console.warn('music play blocked', e.message));
@@ -79,8 +87,8 @@ export const Audio = {
   // last level: Rescue You (Acoustic). Credits: Rescue You (the original). Both loop and never enter the rotation.
   playEnding() { this.fixedId = null; this.endingMode = true; this.playId(this.list.endingTrackId, true); },
   playCredits() { this._preCredits = { fixed: this.fixedId, ending: this.endingMode, id: this.current && this.current.id, t: this.el ? this.el.currentTime : 0 };
-    this.fixedId = null; this.endingMode = true; this.playId(this.list.creditsTrackId || this.list.endingTrackId, true); },
-  endCredits() { const p = this._preCredits; this._preCredits = null; if (!p) return; this.endingMode = p.ending; this.fixedId = p.fixed;
+    this.fixedId = null; this.endingMode = true; this.creditsOn = true; this.playId(this.list.creditsTrackId || this.list.endingTrackId, true); },
+  endCredits() { this.creditsOn = false; const p = this._preCredits; this._preCredits = null; if (!p) return; this.endingMode = p.ending; this.fixedId = p.fixed;
     if (p.id) { this.playId(p.id, true); const t = p.t; if (this.el) this.el.addEventListener('loadedmetadata', () => { try { this.el.currentTime = t; } catch (e) {} }, { once: true }); } else { this.el.pause(); this.playing = false; this.current = null; } },
   toggle() { if (!this.el) return; if (this.el.paused) { this.el.play().catch(() => {}); this.playing = true; } else { this.el.pause(); this.playing = false; } },
   replay() { if (this.el) { this.el.currentTime = 0; this.el.play().catch(() => {}); } },
