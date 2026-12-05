@@ -80,10 +80,10 @@ export class Pickups {
       if (it.vel) { it.base.addInPlace(it.vel.scale(dt)); it.vel.y -= 12 * dt; const g = world.groundAt(it.base.x, it.base.z, it.base.y) + 0.35; if (it.base.y < g) { it.base.y = g; it.vel.scaleInPlace(0.3); if (Math.abs(it.vel.y) < 0.5) it.vel = null; else it.vel.y = Math.abs(it.vel.y); } }
       const m = it.mesh; m.position.copyFrom(it.base); m.position.y += Math.sin(it.t * 2.5) * 0.08; if (it.kind !== 'syn') m.rotation.y += dt * 1.5; else m.rotation.z += dt * 3;
       const pp = player.pos; const d = B.Vector3.Distance(pp.add(V3(0, 0.9, 0)), m.position);
-      const absorbing = it.kind === 'pink' && game.micUp && d < 7;
+      const absorbing = it.kind === 'pink' && d < 5;   // no mic (owner 2026-12-05): hearts fly in when he is near
       if (absorbing) { const dir = pp.add(V3(0, 1.5, 0)).subtract(it.base); it.base.addInPlace(dir.scale(Math.min(1, dt * 6))); it.base.addInPlace(V3(Math.cos(it.t * 9) * 0.05, 0, Math.sin(it.t * 9) * 0.05)); }
       const auto = it.kind !== 'pink' && it.kind !== 'bow';
-      if ((auto && d < 1.2) || (absorbing && d < 0.9) || (it.kind === 'pink' && !game.micUp && d < 0.0)) { this.take(it, game); this.items.splice(i, 1); continue; }
+      if ((auto && d < 1.2) || (absorbing && d < 0.9) ) { this.take(it, game); this.items.splice(i, 1); continue; }
       if (it.kind === 'pink' && it.t > 25) { m.dispose(); this.items.splice(i, 1); }
     }
   }

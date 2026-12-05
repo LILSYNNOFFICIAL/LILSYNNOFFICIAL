@@ -19,7 +19,8 @@ export const CARDS = {
   cello: { ic: '🎻', name: 'Cello Wave', desc: 'Pink Cello wave: area at 30% of attack', cd: 600 },
 };
 export const WEAPONS = {
-  mic: { ic: '🎤', name: 'Pink Mic', dmg: 10, range: 1.9, cd: 0.33, kind: 'melee', price: 0 },
+  // owner 2026-12-05 7:32 AM PT: no microphone. Starter = thrown music notes (ranged); melee = headbutt (auto when a foe is close)
+  notes: { ic: '🎵', name: 'Music Notes', dmg: 9, range: 12, cd: 0.35, kind: 'ranged', proj: 'note', price: 0 },
   blade: { ic: '🗡️', name: 'Melody Blade', dmg: 15, range: 2.5, cd: 0.4, kind: 'melee', price: 15 },
   wand: { ic: '🪄', name: 'Star Wand', dmg: 9, range: 14, cd: 0.5, kind: 'ranged', price: 25 },
   hammer: { ic: '🔨', name: 'Bass Hammer', dmg: 24, range: 2.3, cd: 0.8, kind: 'melee', splash: 2, price: 30 },
@@ -146,7 +147,7 @@ export const UI = {
     const p = g.player.pos; const near = (list, r) => list.some(e => { const q = e.pos || e.base; return q && Math.hypot(q.x - p.x, q.z - p.z) < r; });
     const targets = g.allTargets ? g.allTargets() : [];
     const pinks = g.pickups && g.pickups.items ? g.pickups.items.filter(i => i.kind === 'pink') : [];
-    Input.setTouchVisible('mic', g.micUp || lesson === 'mic' || near(pinks, 12));
+    Input.setTouchVisible('mic', false);   // microphone removed (owner 2026-12-05)
     const multi = Object.keys(s.weapons || {}).length > 1;
     if (this._multiW !== multi) { this._multiW = multi; $('#btnWeapon').classList.toggle('off', !multi); this._rowW(); }
     const lk = !!g.player.lockTarget; if (this._lk !== lk) { this._lk = lk; const el = document.querySelector('#touch .tctl[data-id=lock]'); el && el.classList.toggle('on', lk); }

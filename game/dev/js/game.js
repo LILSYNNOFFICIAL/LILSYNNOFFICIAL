@@ -96,8 +96,7 @@ export class Game {
     if (I.pressed.potion) this.useCard('potion', true);
     if (I.pressed.headbutt) this.headbutt();
     if (I.pressed.interact && this.near && !this.talking) { const it = this.near; it.action(); this.emit('interact', it.id); return; }
-    // mic: hold to raise
-    const mic = !!I.held.mic; if (mic !== this.micUp) { this.micUp = mic; if (mic) { Audio.sfx('note'); this.emit('mic'); } }
+    // microphone removed (owner 2026-12-05): pink hearts are absorbed by walking near them
     // attack: tap = combo strike, hold = charge, release = charged attack
     if (I.pressed.attack) this.strike();
     if (I.charging > 0 && !this._chargeFx) { this._chargeFx = true; }
@@ -124,9 +123,9 @@ export class Game {
     return t;
   }
   strike() {
-    const s = this.s; const w = WEAPONS[s.weapon]; if ((this.cool.strike || 0) > 0) return;
+    const s = this.s; const w = WEAPONS[s.weapon] || WEAPONS.notes; if ((this.cool.strike || 0) > 0) return;
     this.cool.strike = w.cd; const t = this.autoFace(w.kind === 'ranged' ? w.range : w.range + 1.5);
-    if (w.kind === 'ranged' && t && B.Vector3.Distance(t.pos, this.player.pos) < 1.4) return this.headbutt();
+    if (w.kind === 'ranged' && t && B.Vector3.Distance(t.pos, this.player.pos) < 1.7) { this.cool.strike = 0; return this.headbutt(); }   // too close to throw: headbutt
     // touch has no headbutt button (owner 2026-12-04: on-screen = melee, jump, dash only): the attack button headbutts in the headbutt lesson
     if (Input.device === 'touch' && this.story && this.story.lesson && this.story.lesson.id === 'headbutt') { this.cool.strike = 0; return this.headbutt(); }
     this.combo.n = this.combo.t > 0 ? this.combo.n + 1 : 1; this.combo.t = 3;
@@ -135,7 +134,7 @@ export class Game {
     let dmg = w.dmg * mult; let tag = '';
     if (this.combo.n === 3) { dmg *= 1.5; tag = 'TRIPLE VERSE'; this.combo.n = 0; }
     const onBeat = Audio.onBeatNow(); if (onBeat) { dmg *= 1.25; }
-    if (w.kind === 'ranged') { this.shoot('star', dmg, t, onBeat, tag); return; }
+    if (w.kind === 'ranged') { this.shoot(w.proj || 'star', dmg, t, onBeat, tag); this.emit('strike'); return; }
     setTimeout(() => this.meleeHit(w.range, dmg, { tag, onBeat, splash: w.splash }), 110);
     this.emit('strike');
   }
@@ -164,12 +163,12 @@ export class Game {
   }
   chargedAttack(k) {
     const p = this.player; this.player.a.attack(1.4); this._wpnShow = true; this.attacking = 0.35; this.cam.shake(0.14); Input.rumble(0.8, 0.6, 180); Audio.sfx('shock');
-    const dmg = WEAPONS[this.s.weapon].dmg * this.dmgMul() * (1.6 + k * 1.4); FX.ring(p.pos, 3.5 + k, '#ff4fd8', 0.45); FX.notes(p.pos.add(V3(0, 1.2, 0)), 10);
+    const dmg = (WEAPONS[this.s.weapon] || WEAPONS.notes).dmg * this.dmgMul() * (1.6 + k * 1.4); FX.ring(p.pos, 3.5 + k, '#ff4fd8', 0.45); FX.notes(p.pos.add(V3(0, 1.2, 0)), 10);
     for (const e of this.allTargets()) if (B.Vector3.Distance(flat(e.pos), flat(p.pos)) < 3.2 + k) this.damage(e, dmg, { kb: 10 });
     FX.floatText('BASS PULSE', p.pos.add(V3(0, 2.4, 0)), 'gold big'); this.emit('charged');
   }
   area(radius, mult, color, name) {
-    const p = this.player; const base = WEAPONS[this.s.weapon].dmg * this.dmgMul(); let dmg = base * mult;
+    const p = this.player; const base = (WEAPONS[this.s.weapon] || WEAPONS.notes).dmg * this.dmgMul(); let dmg = base * mult;
     if (this.combo.t > 0 && this.combo.n >= 2 && name !== 'cello') { dmg *= 2; FX.floatText('ENCORE', p.pos.add(V3(0, 2.4, 0)), 'gold big'); this.combo.n = 0; }
     FX.ring(p.pos, radius, color, 0.5); FX.ring(p.pos, radius * 0.6, '#ffffff', 0.35); this.cam.shake(0.1); Input.rumble(0.7, 0.5, 160);
     for (const e of this.allTargets()) if (B.Vector3.Distance(flat(e.pos), flat(p.pos)) < radius + (e.r || 0.4)) this.damage(e, dmg, { kb: 9, area: true });
@@ -185,7 +184,7 @@ export class Game {
       case 'potion': if (s.potions <= 0) { UI.toast('No Heart Potions. The Merchant sells them for 2 SYN.'); return; } if (s.hearts >= s.maxHearts) { UI.toast('Your hearts are already whole.'); return; } s.potions--; this.heal(2); break;
       case 'healnote': if (s.hearts >= s.maxHearts) { UI.toast('Your hearts are already whole.'); return; } this.heal(1); FX.notes(p.pos.add(V3(0, 1.4, 0)), 8, '#7affc8'); break;
       case 'speed': this.speedBuff = 6; UI.toast('⏩ Speed Tempo'); FX.ring(p.pos, 2, '#29e0ff'); break;
-      case 'sonic': { const cost = this.cheats.SONICBOOM ? 0 : 10; if (s.mana < cost) { UI.toast('Not enough pink mana: raise the mic near pink hearts'); return; } s.mana -= cost; const t = this.autoFace(16); p.a.attack(2.2); this.shoot('note', 12 * this.dmgMul() * (this.cheats.SONICBOOM ? 3 : 1), t, Audio.onBeatNow()); break; }
+      case 'sonic': { const cost = this.cheats.SONICBOOM ? 0 : 10; if (s.mana < cost) { UI.toast('Not enough pink mana: collect pink hearts'); return; } s.mana -= cost; const t = this.autoFace(16); p.a.attack(2.2); this.shoot('note', 12 * this.dmgMul() * (this.cheats.SONICBOOM ? 3 : 1), t, Audio.onBeatNow()); break; }
       default: return;
     }
     this.cool[c] = CARDS[c].cd; UI.updateHud(); this.emit('card', c);
@@ -332,7 +331,7 @@ export class Game {
   _updateWeaponVis() { const w = this._wpn; if (!w) return; const a = this.player.a; if (this._wpnShow && !(a.attackT > 0)) this._wpnShow = false;
     const on = !!this._wpnShow; if (w.isEnabled() !== on) w.setEnabled(on); }
   attachWeapon() {
-    if (this._wpn) this._wpn.dispose(); const k = this.s ? this.s.weapon : 'mic'; const mesh = makeWeaponMesh(k === 'hammer' ? 'blade' : k);
+    if (this._wpn) this._wpn.dispose(); const k = this.s ? this.s.weapon : 'notes'; const mesh = k === 'notes' ? new B.TransformNode('noWeapon', G.scene) : makeWeaponMesh(k === 'hammer' ? 'blade' : k);
     const hand = this.player.a.bone('handR');
     if (hand) { mesh.parent = hand; const sc = 1 / (this.player.a.scale * (hand.absoluteScaling ? 1 : 1)); mesh.scaling.setAll(1 / this.player.a.scale); mesh.position.set(0, 0, 0); mesh.rotation.set(Math.PI, 0, 0); }
     else { mesh.parent = this.player.a.body; mesh.position.set(0.32, 0.95, 0.15); }

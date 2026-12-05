@@ -441,7 +441,7 @@ export const Input = {
   glyph(action) {
     const d = this.device;
     if (d === 'touch') {
-      const T = { attack: ['sword', ''], jump: ['jump', 'JUMP'], dodge: ['dash', 'DASH'], interact: ['hand', 'USE'], lock: ['target', 'LOCK'], mic: ['mic', 'MIC'], headbutt: ['impact', 'HEADBUTT'],
+      const T = { attack: ['note', 'ATTACK'], jump: ['jump', 'JUMP'], dodge: ['dash', 'DASH'], interact: ['hand', 'USE'], lock: ['target', 'LOCK'], mic: ['mic', 'MIC'], headbutt: ['impact', 'HEADBUTT'],
         potion: ['potion', 'POTION'], view: ['eye', 'VIEW'], weapon: ['swap', 'SWITCH'], pause: ['pause', ''], journal: ['book', 'JOURNAL'], inventory: ['cards', 'CARDS'], map: ['map', 'MAP'],
         store: ['bag', 'STORE'], autorun: ['autorun', 'AUTO'], move: ['move', 'LEFT THUMB'], look: ['eye', 'SWIPE RIGHT SIDE'], sprint: ['autorun', 'STICK TO THE EDGE'] }[action];
       if (!T) return `<span class="glyph">${action}</span>`;

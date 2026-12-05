@@ -67,7 +67,7 @@ function compare(it) {
   if (it.kind === 'weapon' && st.damage_vs_best_merchant) {
     const best = Math.max(...Object.values(WEAPONS).map(w => w.dmg)); const dmg = best * st.damage_vs_best_merchant;
     if (st.who === 'girl') out.push(['up', `For the Girl (Play as Her): about ${Math.round((st.damage_vs_best_merchant - 1) * 100)}% stronger than her best Merchant weapon`]);
-    else if (s) { const w = WEAPONS[s.weapon] || WEAPONS.mic; const lv = (s.weapons && s.weapons[s.weapon]) || 1; const cur = w.dmg * Math.pow(1.16, lv - 1);
+    else if (s) { const w = WEAPONS[s.weapon] || WEAPONS.notes; const lv = (s.weapons && s.weapons[s.weapon]) || 1; const cur = w.dmg * Math.pow(1.16, lv - 1);
       out.push(['up', `+${Math.round((dmg / cur - 1) * 100)}% damage vs your ${w.name} Lv ${lv}`]); }
     else out.push(['up', `+${Math.round((st.damage_vs_best_merchant - 1) * 100)}% damage vs the best Merchant weapon`]);
   }

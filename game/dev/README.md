@@ -201,6 +201,7 @@ Status words: **done** = in code and live (md5 checked); **verified** = owner co
 | 39 | 4:17 AM PT: hard stop at 90% daily usage; update all docs and push to main | **standing rule.** |
 | 40 | 5:29–6:28 AM PT: models look waxy/dark vs original art; "use the original glbs", "rig them" | **PARTIALLY IMPLEMENTED 6:40 AM PT, /game/dev only (not published).** Originals of LIL SYNN, Girl, Shadow Man rigged with the runtime skeleton and clips; ULTRA ~250k tris, HIGH ~120-217k, 4K textures; phones/MEDIUM/LOW keep 60k. Needs owner check on his PC (Firefox/AMD) before publishing to /game. See HANDOFF NEWEST. |
 | 41 | 7:07 AM PT (Moto G): game errors above LOW; controls show in cutscenes; top items overlap; bottom controls too low and cramped; then land + house redesign per README | **Cutscene hide + top/bottom spacing IMPLEMENTED on /game/dev 7:20 AM PT** (headless 800x360 shots). Crash above LOW NEEDS INVESTIGATION (asked owner for the error text); phones capped at MEDIUM. LOW look polish PROPOSED. Land/house redesign NOT started. |
+| 42 | 7:32 AM PT: PC runs ULTRA smooth on his laptop; mobile is the main platform. One-time graphics picker after the code, before the menu; Shadow Man teaches raising graphics one step. Melee = headbutt, starter attack = thrown music notes, the microphone is gone. Training redesigned exactly per this README + CD Part 6; Shadow Man guides every control and option | **Graphics picker, headbutt/notes starter, mic removal: IMPLEMENTED on /game/dev 7:55 AM PT** (headless checks). Graphics lesson line: doc only. Training world redesign: IN PROGRESS. |
 
 Standing owner rules: work only in `game/dev/` (publish to `/game/` with `bash game/dev/tools/publish.sh`), root `HANDOFF.md`, `docs/road-to-her/`; `game3/`/`game4/` removed 2026-12-05 (owner, last hash `0b6c74e`); never touch `/Suno/`, `.github/workflows/`, the website root; `vercel.json` only for the owner-approved /game3, /game4 redirects; main only, no force-push; Babylon.js only; no API keys or music in the repo; Stripe test mode only; daytime almost always; never call something fixed without screenshots and F3 numbers from the owner's hardware; moving to `/game/` needs his approval.
 
@@ -825,15 +826,15 @@ Shadow Man teaches every control with a real check, his line shown as dialogue a
 | 16 | **Journal** | *"Patience remembers what anger forgets."* |
 | 17 | **Puzzle** | *"Two stones and a lever. No rushing."* |
 | 18 | **Checkpoint** | *"Even when you fall, there's a place to start again."* |
-| 19 | **Pause and settings** | *"Rest is allowed."* Pause, see settings and the music player, resume. |
-| 20 | **Strike** | Thump three practice drums with the mic. |
-| 21 | **Headbutt** | Unarmed melee. |
+| 19 | **Pause and settings** | *"Rest is allowed."* Pause, see settings and the music player, resume. Shadow Man also shows the Graphics setting: *"If the world looks soft, raise it one step. Only one. See how it runs."* (owner 2026-12-05 7:32 AM PT) |
+| 20 | **Throw notes** | Starter attack: throw **music notes** at three practice drums (ranged, auto-aims the selected/nearest target). No microphone (owner 2026-12-05 7:32 AM PT). |
+| 21 | **Headbutt** | The melee attack. Walk right up to a drum and attack: too close to throw, he headbutts. |
 | 22 | **Hotbar** | *"A card does nothing in your pocket."* Put a card on the bar. |
 | 23 | **Sonic Blast and area cards** | *"When everything crowds in at once, answer with one clear note."* Ring three golden bells from range, use Shockwave. |
 | 24 | **Weapon switch** | Open the chest the cat found (**Star Wand**), ring the last bell with it. |
 | 25 | **Lock-on and dodge** | Lock onto a target, dodge-roll twice. |
 | 26 | **Combat** | *"These shadows feed on unkind words. Clear them out of her meadow."* Free the gloomlings, defeat the shadow blobs. |
-| 27 | **Microphone** | Absorb the hearts they leave into pink mana. |
+| 27 | **Mana** | Walk close to the pink hearts they leave; they fly to him and become pink mana (no microphone). |
 | 28 | **Health** | Pick up and use a health pack. |
 | 29 | **Trade and buy** | *"Broken hearts are heavy. The merchant turns them into SYN coin."* Trade, then buy a potion or upgrade. |
 | 30 | **Equip** | *"A gift: the Melody Blade. Use it to protect, never to hurt."* |

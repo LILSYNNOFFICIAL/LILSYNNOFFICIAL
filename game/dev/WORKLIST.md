@@ -177,3 +177,10 @@ Nothing below is in code yet. Everything is still open:
 - [x] Title-art originals uploaded to owner's Drive: https://drive.google.com/drive/folders/1dLzMJj6GILNl5aPauz3ZqrbUKaO3dsHQ
 - [ ] Queued: materials fix, training song, vortex spin, /game/admin (see HANDOFF).
 - [ ] Owner: redeploy edge functions drive-audio and syn-checkout.
+
+
+## 2026-12-05 7:55 AM PT
+- [x] Graphics picker before menu (IMPLEMENTED, dev)
+- [x] Mic removed; notes starter + headbutt melee (IMPLEMENTED, dev)
+- [ ] Shadow Man graphics lesson in pause lesson (NOT IMPLEMENTED)
+- [ ] Training level + house/land redesign per README §3.3, §6.15, CD Part 6/11 (IN PROGRESS)

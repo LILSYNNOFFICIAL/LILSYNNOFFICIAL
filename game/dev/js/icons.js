@@ -69,7 +69,7 @@ export const ICON_NAMES = Object.keys(P);
 export const icon = (n, cls = '') => `<svg class="ic ${cls}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 // semantic maps shared by the HUD and the menus
 export const CARD_ICON = { strike: 'sword', shockwave: 'shock', potion: 'potion', sonic: 'sonic', healnote: 'healnote', speed: 'speed', bassdrop: 'bass', cello: 'cello' };
-export const WEAPON_ICON = { mic: 'mic', blade: 'blade', wand: 'wand', hammer: 'hammer' };
+export const WEAPON_ICON = { notes: 'sonic', mic: 'mic', blade: 'blade', wand: 'wand', hammer: 'hammer' };
 export function verbIcon(v) { v = String(v || '').toLowerCase();
   if (/talk|speak|ask|listen/.test(v)) return 'chat'; if (/dive|swim/.test(v)) return 'dive'; if (/crawl|duck/.test(v)) return 'crawl';
   if (/enter|go|door|portal/.test(v)) return 'door'; if (/take|pick|grab|collect/.test(v)) return 'pickup'; if (/play|ring|cello/.test(v)) return 'note';

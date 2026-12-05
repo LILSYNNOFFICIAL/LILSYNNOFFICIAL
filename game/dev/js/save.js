@@ -30,7 +30,12 @@ export const DEFAULT_SETTINGS = {
 export const Store = {
   settings: Object.assign({}, DEFAULT_SETTINGS, read(K.settings, {})),
   saveSettings() { write(K.settings, this.settings); },
-  loadGame() { return read(K.save, null); },
+  loadGame() { const g = read(K.save, null);
+    // owner 2026-12-05: the microphone weapon is gone; old saves get the music-note starter at the mic's level
+    if (g && g.weapons && g.weapons.mic) { g.weapons.notes = Math.max(g.weapons.notes || 1, g.weapons.mic); delete g.weapons.mic; }
+    if (g && (g.weapon === 'mic' || (g.weapons && !g.weapons[g.weapon]))) g.weapon = 'notes';
+    if (g && g.hotbar) g.hotbar = g.hotbar.map(c => c === 'mic' ? null : c);
+    return g; },
   saveGame(s) { s.savedAt = Date.now(); write(K.save, s); },
   clearGame() { try { localStorage.removeItem(K.save); } catch (e) {} },
   loadBinds() { return read(K.binds, null); },
@@ -56,8 +61,8 @@ export function newGameState() {
     syn: 0, brokenBank: 0, brokenTotal: 0, collected: {},   // collected[id]=1 for level-placed broken hearts
     xp: 0, level: 1,
     potions: 0,
-    weapons: { mic: 1 },     // id -> level
-    weapon: 'mic',
+    weapons: { notes: 1 },   // id -> level (owner 2026-12-05: starter = music notes, no mic)
+    weapon: 'notes',
     hoodie: 1,
     cards: ['strike', 'shockwave', 'potion'],           // owned cards
     hotbar: ['strike', 'shockwave', 'potion', null, null, null, null, null],

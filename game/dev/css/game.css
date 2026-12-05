@@ -642,3 +642,10 @@ body.cine #touch, body.cine #hud{display:none!important}
   body.dev-touch .objective{top:calc(122px + var(--sat))}
   body.dev-touch .hotbar{bottom:calc(26px + var(--sab))}
 }
+/* first-run graphics picker (owner 2026-12-05 7:32 AM PT) */
+.gfxpick{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:14px 0}
+.gfxpick .gfxopt{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:64px;padding:10px 14px;text-align:left;border-radius:14px;border:1px solid var(--line);background:rgba(20,8,36,.6);color:#fff;cursor:pointer}
+.gfxpick .gfxopt b{font-family:var(--f-display);letter-spacing:.12em;font-size:14px}
+.gfxpick .gfxopt b small{display:inline-block;margin-left:6px;font-size:9px;letter-spacing:.16em;color:var(--gold)}
+.gfxpick .gfxopt span{font-size:13px;opacity:.8}
+.gfxpick .gfxopt.sel{border-color:var(--pink2);box-shadow:var(--glow-pink);background:rgba(120,20,100,.45)}
