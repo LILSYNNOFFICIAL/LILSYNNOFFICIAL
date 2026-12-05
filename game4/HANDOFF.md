@@ -1,5 +1,8 @@
 # ROAD TO HER — Handoff prompt for the next AI
 
+*NOTE: A LOT OF THIS HAS BEEN DONE ALREADY. CHECK THE COMMITS AND UPDATE THIS DOCUMENT. THE README SHOULD BE UP TO DATE. CHECK ALL COMMITS AND PUSHES AND THE README. THERE IS MORE TO DO. IF YOU AREN'T SURE, ASK ME.
+
+
 You are taking over development of **ROAD TO HER**, a 3D single-player action-adventure browser game by the music artist **LIL SYNN** (owner: Jarred Gainer). Read this whole prompt, then `game4/README.md` (the design bible; it wins over any other doc), then `game4/BUILD_NOTES.md`.
 
 ## Where things are
