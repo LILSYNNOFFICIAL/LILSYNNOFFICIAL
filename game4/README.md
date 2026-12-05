@@ -44,6 +44,32 @@
 
 ---
 
+## Owner requests log, 2026-12-04 (every request, with status)
+
+Status words: **done** = in code and live (md5 checked); **verified** = owner confirmed on his own hardware; **open** = not done yet.
+
+| # | Request (owner's words, condensed) | Status |
+|---|---|---|
+| 1 | Graphics need real texture: grass and every object | done (CC0 ambientCG textures: grass, dirt, planks, bark, rock; LOW draws 2500 grass + 400 flowers). Not verified. |
+| 2 | Bridge: LIL SYNN walks *through* it, not over | done (deck blends into both banks; walk test feet 0.66 → 1.30 → 0.24 m). Not verified. |
+| 3 | LIL SYNN does not climb the house stairs | done (per-tread heights, climbs to 3.54 m). **Open:** stairs lead nowhere; build an upstairs room or cap the stairs (owner to decide). |
+| 4 | Physics feel off | open (needs the owner's description: jump height, speed, sliding, landing). |
+| 5 | Settings must let buttons be adjusted; the default layout must look better | open. On-screen only melee, jump, dash (+ USE/MIC when relevant); everything else on the bottom bar. |
+| 6 | The card bar at the bottom must stay | done (8-slot bar on touch and desktop, tap/click to use). |
+| 7 | Screenshots go to Drive and are linked, not attached | done: Drive folder "ROAD TO HER screenshots" https://drive.google.com/drive/folders/15R9U31gkN7nkmBrRyrELL4yXEj2UXFhD |
+| 8 | Characters still look bad | open (Girl and Shadow Man textures fixed by loading `assets/models/runtime/`; LIL SYNN still needs work). |
+| 9 | LIL SYNN isn't rigged correctly: tears and wobbles running, "legs broken" | open, in progress (re-skin of the runtime GLB; the owner's originals in `game3/assets/models/` are never altered). |
+| 10 | Code ROSIE must not drop you into training as Her and replace the game | done: ROSIE is a separate playthrough, own save slot, stats wiped; the normal game with old stats stays on the title menu ("Back to my game (LIL SYNN)"). See 11.2. |
+| 11 | Music forward and back buttons | done (top bar: back, play/pause, next, track name). |
+| 12 | Tracks NOT on GitHub; they play from Drive | done (Supabase `drive-audio` relay; nothing in the repo). |
+| 13 | Title screen "After The Cello"; training "I Did It Again"; last level "Rescue You (Acoustic)"; credits "Rescue You"; pause menu silent; everything else random, no repeats | done. See section 11. |
+| 14 | Training and last-level songs cannot be skipped until they have played once | done (back/next grey out until the song ends once). |
+| 15 | Skip or go back on any other song from a top control, name shown | done. |
+| 16 | Credits: full thank-you list, "JP Gainer", engines and LLMs, "a Synova Media game in partnership with SYNTIENT RECORDS and LIL SYNN, © 2026" | done (`js/credits.js`, title menu → Credits). Plays after the last level once that level exists. See 11.1. |
+| 17 | Document everything in the README | done (this table, sections 11, 11.1, 11.2). |
+
+Standing owner rules: work only in `game4/`, root `HANDOFF.md`, `docs/road-to-her/`; never touch `game3/`, `/Suno/`, `vercel.json`, `.github/workflows/`, the website root; main only, no force-push; Babylon.js only; no API keys or music in the repo; Stripe test mode only; daytime almost always; never call something fixed without screenshots and F3 numbers from the owner's hardware; moving to `/game/` needs his approval.
+
 ## Table of contents
 
 1. [The game at a glance](#1-the-game-at-a-glance)
