@@ -220,8 +220,29 @@ Status words: **done** = in code and live (md5 checked); **verified** = owner co
 | 56 | 11:45 AM PT: "Make sure you follow the readme exactly... I asked for all sorts of things." | **IMPLEMENTED (audit only):** `docs/TRAINING_AUDIT_2026-12-05.md` lists every ask; most items NOT IMPLEMENTED yet. |
 | 57 | 1:36 PM PT: "The duck takes bow, cuz she's chasing the duck at the end of training." | **DECIDED, NOT IMPLEMENTED in code:** §3.4 updated to match CD 7.1. |
 | 58 | 1:37 PM PT: "Just update documents and push all to main." | ✅ ~~Docs updated and pushed; main clean. Not published to /game.~~ |
+| 59 | 1:50 PM PT: build the admin panel at /game/dev/admin, documentation in the README. | **NOT IMPLEMENTED:** full spec + build plan now in README section "Admin panel". Location changed from game/admin to game/dev/admin. Build after reset. |
 
 Standing owner rules: work only in `game/dev/` (publish to `/game/` with `bash game/dev/tools/publish.sh`), root `HANDOFF.md`, `docs/road-to-her/`; `game3/`/`game4/` removed 2026-12-05 (owner, last hash `0b6c74e`); never touch `/Suno/`, `.github/workflows/`, the website root; `vercel.json` only for the owner-approved /game3, /game4 redirects; main only, no force-push; Babylon.js only; no API keys or music in the repo; Stripe test mode only; daytime almost always; never call something fixed without screenshots and F3 numbers from the owner's hardware; moving to `/game/` needs his approval.
+
+
+## Admin panel (`/game/dev/admin`) — NOT IMPLEMENTED
+
+**Owner 2026-12-05 1:50 PM PT:** "can we build the admin panel at /game/dev/admin ? Documentation should be in the readme." This moves decision 23 (`game/admin/`) to **`game/dev/admin/`**; it goes live as `/game/admin/` only when published. Build starts after the daily usage reset (Sun 2026-12-06 3:47 AM PT); 85% was used when asked, hard stop at 90%.
+
+**Access:** only contact@lilsynn.com, signing in with the same password as his game account (Supabase Auth). TOTP MFA (PROPOSED). Page is `noindex`.
+
+**Security (never bend):** no admin email, keys or secrets in client code. Every admin action goes through a Supabase Edge Function (planned name `game-admin`) that verifies the caller's JWT against an `admins` table keyed by user UUID. Service role key lives only in Supabase secrets. RLS stays locked. Stripe stays TEST mode.
+
+**Features (owner asked):**
+1. Total players and players online now (presence heartbeat).
+2. Give shop items or SYN to a player.
+3. Shop and Stripe troubleshooting: view orders, failed webhooks, regrant an order.
+4. Mass message all players (in-game mailbox).
+5. Ban and unban, enforced on the server (RLS + edge functions refuse banned users; the game shows a banned screen).
+
+**Ideas the owner also wanted:** player search and profile view; audit log of every admin action; anti-cheat flags (impossible SYN or level jumps, rate limits); maintenance-mode toggle; gate access-code management; announcement / message of the day; revenue summary (test mode); error and log viewer.
+
+**Build plan:** (1) migration: `admins`, `bans`, `admin_audit`, `mailbox`, `presence`, `settings` tables with RLS; (2) edge function `game-admin` with one action per feature, each writing to `admin_audit`; (3) `game/dev/admin/index.html` + `admin.js` (Supabase JS sign-in, calls the function only); (4) game client: heartbeat, mailbox, banned screen, maintenance screen; (5) test every action with screenshots before it is called done.
 
 ## Owner design notes, 2026-12-04 evening (canon, from the owner)
 

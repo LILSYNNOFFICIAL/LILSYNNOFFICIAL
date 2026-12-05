@@ -10,6 +10,9 @@
 
 > **2026-12-05 3:40 AM PT: handover to a new developer. Read `game/dev/README.md` → START HERE and `game/dev/docs/CREATIVE_DIRECTION.md` first.** Test harnesses: `game/dev/tools/tests/`. NOT in the repo (lived only in the previous agent's sandbox, now unavailable): title-art originals (`work/title-src/`), perf JSON logs, screenshots; title-art originals and cut-outs (31 files, ~70 MB) were uploaded 2026-12-05 to the owner's Google Drive (synovamedia@gmail.com, private): https://drive.google.com/drive/folders/1dLzMJj6GILNl5aPauz3ZqrbUKaO3dsHQ ; the intro video is in Supabase bucket game-media. `work/pw/...` paths below now mean `game/dev/tools/tests/`.
 
+### NEWEST 2026-12-05 1:55 PM PT
+- Owner asked for admin at game/dev/admin (decision 26). Spec + build plan in README "Admin panel". NOT IMPLEMENTED; usage 85%, start after reset. Check whether publish.sh copies game/dev/admin before publishing.
+
 ### NEWEST 2026-12-05 1:45 PM PT (state snapshot, owner: "update documents and push all to main")
 - main is clean and pushed. /game (live) = Girl remake + store + earlier publishes. /game/dev only (NOT published): training land property (be5d29e), audit + decision 25.
 - Added tools/tests/hy_preview.html (GLB preview: ?m=NAME&a=alpha&an=anim&t=time; put the GLB next to it).

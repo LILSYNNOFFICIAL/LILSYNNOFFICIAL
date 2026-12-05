@@ -200,3 +200,4 @@ Nothing below is in code yet. Everything is still open:
 - [ ] Girl v2 GLB (11:15 AM PT) awaiting owner yes → rig → /game/dev → owner OK → publish.
 - [ ] Work through docs/TRAINING_AUDIT_2026-12-05.md in its order (flowers, mountains, trails, autumn light → swim/crawl/climb/puzzle → house → playthrough renders).
 - [ ] Portal scene: duck grabs and pulls the yellow bow off the Girl (decision 25), then CD 7.1 order.
+- [ ] Admin panel at game/dev/admin per README "Admin panel" build plan (decision 26).
