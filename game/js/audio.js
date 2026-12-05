@@ -46,7 +46,7 @@ export const Audio = {
   unlock() {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-    this.ctx = new AC();
+    this.ctx = window.__rthAC || new AC(); if (this.ctx.state === 'suspended') this.ctx.resume();   // adopt the context unlocked by PLAY NOW (js/intro.js)
     this.master = this.ctx.createGain(); this.master.connect(this.ctx.destination);
     this.sfxGain = this.ctx.createGain(); this.sfxGain.connect(this.master);
     this.musicGain = this.ctx.createGain(); this.musicGain.connect(this.master);

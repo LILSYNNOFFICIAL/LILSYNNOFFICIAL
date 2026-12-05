@@ -43,6 +43,7 @@ const game = new Game(); window.RTH = game;
 
 async function main() {
   await window.__rthAccess;   // tester access-code gate in index.html (owner 2026-12-04): nothing loads before the code
+  document.body.classList.add('rth-in');   // loading bar may show now (over the animated title art, js/intro.js)
   const canvas = $('#c');
   if (!B) { $('#bootMsg').textContent = 'Babylon.js failed to load.'; return; }
   const engine = createEngine(canvas); const scene = setupScene(engine);
@@ -82,7 +83,11 @@ async function main() {
   engine.runRenderLoop(() => {
     const now = performance.now(); let dt = Math.min(0.05, (now - last) / 1000); last = now;
     const tl = perf.on ? performance.now() : 0; Input.update(dt); game.update(dt); if (perf.on) perf.logic += performance.now() - tl;
-    if (game.state === 'title') { G.time += 0; titleCam(dt); }
+    // title over the owner's animated art (js/intro.js): the 3D scene is hidden under it, so skip the fly-over and the
+    // render entirely (iGPU / phone do no 3D work on the title), except while the one-time AUTO benchmark measures
+    const tbgOn = game.state === 'title' && window.RTH_intro && window.RTH_intro.visible && !G.benchmarking;
+    if (game.state === 'title' && !tbgOn) { G.time += 0; titleCam(dt); }
+    if (tbgOn) { if (perf.on) perfTick(now); return; }
     if (game.whaleCloud) { const w = game.whaleCloud.pivot; w.position.x += dt * 1.2; if (w.position.x > 160) w.position.x = -160; }
     cullActorAnimations(dt);
     // a bad frame must never kill the loop (one error message per distinct failure)
@@ -170,6 +175,7 @@ let titleT = 0;
 function titleCam(dt) { titleT += dt * 0.05; const c = game.cam; c.override = { pos: V3(Math.sin(titleT) * 30, 9, 40 + Math.cos(titleT) * 30), look: V3(0, 2, 60) }; c.update(dt, game.player, game.world); G.time += dt; game.world.update(dt, G.time); }
 function showTitle() {
   game.state = 'title'; Input.uiOpen = true; UI.showScreen('boot', false); UI.showScreen('title', true); UI.showHud(false);
+  if (window.RTH_intro && !window.RTH_intro.visible && window.RTH_intro.show) window.RTH_intro.show();   // animated art behind the menu
   const saved = Store.loadGame(); const cont = $('#btnContinue'); cont.disabled = !saved; cont.textContent = saved ? 'Continue' : 'Continue (no save yet)';
   const hint = () => { $('#titleHint').innerHTML = Input.device === 'kbm' ? (Input.freeCursor() ? 'WASD or click to move · Drag to look · Click an enemy or J to strike' : `${Input.glyph('move')} move · Mouse look · ${Input.glyph('attack')} strike`) + ` · ${Input.glyph('interact')} interact · Ctrl opens codes` : Input.device === 'touch' ? 'Left thumb moves · right side looks · buttons on the right' : `${Input.glyph('move')} move · ${Input.glyph('look')} look · ${Input.glyph('attack')} strike · ${Input.glyph('jump')} jump`; };
   hint(); Input.on('device', () => { if (game.state === 'title') hint(); });
@@ -197,6 +203,7 @@ function credits() { UI.closeModal(); Input.uiOpen = true; rollCredits().then(()
 
 async function startGame(fresh) {
   Audio.unlock(); Audio.leaveTitle(); UI.showScreen('title', false); UI.closeModal(); game.cam.override = null;
+  if (window.RTH_intro && window.RTH_intro.hide) window.RTH_intro.hide();   // the 3D game takes over: stop the title art, free its GPU memory
   game.s = fresh ? newGameState() : (Store.loadGame() || newGameState()); if (fresh) Store.clearGame();
   if (fresh && Store.rosie) game.s.flags.prologue = true; // ROSIE drops straight into training
   game.applyCodesToState(); game.attachWeapon(); game.state = 'play'; Input.uiOpen = false; UI.updateHud(); UI.updateMusic();

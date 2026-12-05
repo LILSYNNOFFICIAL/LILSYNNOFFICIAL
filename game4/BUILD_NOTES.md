@@ -134,3 +134,17 @@ assets based on this Phase 1 prototype.
 ## Firefox-only performance path (2026-12-04 ~11 PM PT)
 The owner's lag is Firefox-only (Windows, AMD Radeon iGPU; Chrome/Edge fine). `js/gfx.js` has `isFirefox`; Firefox-only behaviour: engine without MSAA/stencil and with an opaque canvas, `FF_DPR` = 1 (max 1 device px per CSS px on every preset), governor gated 2 s over / 4 s under budget with fixed scale steps (`FF_STEPS`), skeletons use uniform bone arrays (`actors.js`, `useTextureToStoreBoneMatrices=false` when it fits). CSS: `html.ff` / `body.ff` (added in `createEngine()`, after the access gate) turns off every `backdrop-filter` and the title's background-position animations. Rule for new UI: never put `backdrop-filter`, animated `filter`, or animated `background-position` over the live canvas without an `html.ff` fallback; animate with transform/opacity. Draw-call helpers (all browsers): `enemyTpl()` / `mergeIntoParent()` in `entities.js`, instanced blob shadows (`G._blobTpl`), small-prop LOD culling (`setupPropCull`/`refreshPropCull`, LOW/MEDIUM), merged flower field (`Tex.flowerAtlas`).
 
+
+## Start sequence + animated title art (2026-12-05)
+
+- `js/intro.js` (classic script, before the game modules): PLAY NOW button → intro video (Supabase Storage
+  `game-media/rth-intro-1080.mp4`, has music so never in the repo) → WebGL title background + header → access gate.
+  `main.js` adds `body.rth-in` after the code, skips `scene.render()` while the art covers the title, and calls
+  `RTH_intro.hide()` when the game starts (layer destroyed, WebGL context released). `audio.js` adopts `window.__rthAC`.
+- Assets in `assets/title/`: `bg-wide*.webp`, `bg-tall*.webp` (art + `-half` for small screens), `bg-*-mask*.webp`
+  (lossless: R silhouette, G distance-to-silhouette falloff), `header*.webp`, `play-now*.webp`. Masks were built in the
+  sandbox from the art (dark-pixel component of the figure + hand polygons for the hood/pupil split; rembg models
+  failed on this art). Build scripts live outside the repo (`work/title-build/`).
+- Loop maths: every term uses `ph = (t mod 16)/16` through sin/cos(2πk·ph) or `fract(4·ph)` with crossfade weights that
+  are 0 at each reset, so t=16 s renders exactly t=0. Head/hand are a smooth global warp (no cut-out layer).
+- Not verified on the owner's Firefox/AMD iGPU PC or Moto G.

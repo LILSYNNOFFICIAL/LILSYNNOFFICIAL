@@ -17,9 +17,11 @@
 window.__rthMusic = fetch('tracklist.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (L) {
   var id = L.titleTrackId, el = null;
   if (id) { el = new Audio(); el.crossOrigin = 'anonymous'; el.preload = 'auto'; el.src = (L.streamUrlTemplate || '').replace('{id}', id); try { el.load(); } catch (e) {} }
+  window.__rthMusicEl = el;   // intro.js unlocks it inside the PLAY NOW gesture
   return { list: L, el: el, id: id };
 });
 </script>
+<link rel="preconnect" href="https://hmhyfzwxvghagmkqlquh.supabase.co">
 <link rel="icon" href="/favicon.ico">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
 <script>
@@ -65,13 +67,32 @@ window.RTH_V = String(Date.now());
 .cg-foot{margin-top:12px;color:#9c8cc0;font-size:13px}.cg-foot a{color:#d3c4f3}
 @media (max-height:420px){.cg-card{padding:14px 18px 12px}.cg-sub{margin:2px 0 8px;font-size:14px}.cg-soon{margin:4px 0 2px}.cg-music{margin-top:8px;min-height:40px}.cg-foot{display:none}#accessCode{height:46px}.cg-enter{min-height:46px}}
 @media (prefers-reduced-motion:reduce){#accessGate:before,.cg-music.on i b{animation:none}}
+/* 2026-12-05 start sequence (js/intro.js): the gate waits for PLAY NOW + intro video, then sits over the animated
+   title background with the owner's header above it. The header replaces the text logo; the card sits low. */
+#accessGate.wait{display:none}
+html.tbg-mode #accessGate{background:transparent;align-items:flex-end;padding:16px 16px calc(5vh + env(safe-area-inset-bottom))}
+html.tbg-mode #accessGate:before,html.tbg-mode #accessGate:after,html.tbg-mode .cg-logo,html.tbg-mode .cg-pre{display:none}
+html.tbg-mode .cg-card{display:grid;grid-template-columns:1fr auto;column-gap:8px;align-items:center;width:min(460px,100%);padding:12px 16px 10px;background:rgba(10,4,22,.64);border-color:rgba(255,207,90,.22);box-shadow:0 18px 50px rgba(0,0,0,.55),0 0 30px rgba(255,0,143,.18)}
+html.tbg-mode .cg-card>*{grid-column:1 / -1}
+html.tbg-mode .cg-soon{justify-self:center;margin:0 0 4px}
+html.tbg-mode .cg-sub{margin:2px 0 8px;font-size:14px}
+html.tbg-mode .cg-sub br{display:none}
+html.tbg-mode #accessCode{grid-column:1;grid-row:3;height:48px}
+html.tbg-mode .cg-enter{grid-column:2;grid-row:3;width:auto;min-height:48px;padding:0 22px}
+html.tbg-mode #accessErr{min-height:18px;margin:5px 0 0;font-size:14px}
+html.tbg-mode .cg-music{justify-self:center;margin-top:2px;min-height:38px}
+html.tbg-mode .cg-foot{display:none}
+html.tbg-mode.ff .cg-card{background:rgba(10,4,22,.8)}
+@media (max-height:480px) and (orientation:landscape){html.tbg-mode #accessGate{padding:8px 12px calc(6px + env(safe-area-inset-bottom))}
+  html.tbg-mode .cg-card{width:min(400px,58vw);padding:8px 14px 8px}html.tbg-mode .cg-sub,html.tbg-mode .cg-soon{display:none}
+  html.tbg-mode #accessCode,html.tbg-mode .cg-enter{grid-row:1;height:42px;min-height:42px}html.tbg-mode #accessErr{grid-row:2;min-height:16px;margin:3px 0 3px;font-size:13px}html.tbg-mode .cg-music{grid-row:3;margin-top:0;min-height:34px}}
 </style>
-<div id="accessGate" role="dialog" aria-label="Coming soon">
+<div id="accessGate" class="wait" role="dialog" aria-label="Coming soon">
   <form id="accessForm" class="cg-card" autocomplete="off">
     <div class="cg-pre">LIL SYNN</div>
     <div class="cg-logo">ROAD TO HER</div>
     <div class="cg-soon">COMING SOON</div>
-    <div class="cg-sub">A single-player 3D adventure in LIL SYNN&rsquo;s world.<br>Testers: enter your access code.</div>
+    <div class="cg-sub">A single-player 3D adventure in LIL SYNN&rsquo;s world.<br> Testers: enter your access code.</div>
     <input id="accessCode" type="password" autocapitalize="characters" spellcheck="false" aria-label="Access code" placeholder="Access code" required>
     <div id="accessErr" role="alert"></div>
     <button class="cg-enter" type="submit">Enter</button>
@@ -82,9 +103,14 @@ window.RTH_V = String(Date.now());
 <script>
 (function () {
   var ACCESS_HASHES = ['1192218645422bdd03d9c620d95b6b1d4cd777690e37f6d176ffe28d8cd7cc0f', '46da4234ee1b89af742b2654137ade8237addc2b1a9a97f373f3a409ceab200c'];   // GOLD MICROPHONE, SYNITH
-  var gate = document.getElementById('accessGate'), ok;
+  var gate = document.getElementById('accessGate'), ok, started = false;
   window.__rthAccess = new Promise(function (r) { ok = r; });
   function pass() { gate.remove(); ok(true); }
+  // 2026-12-05: js/intro.js (PLAY NOW -> intro video -> animated background) calls this when the intro is over.
+  window.__rthStartGate = function () { if (started) return; started = true; gate.classList.remove('wait'); startGate(); };
+  // safety net: intro.js failed to load -> the gate works as before
+  setTimeout(function () { if (!window.RTH_intro) window.__rthStartGate(); }, 4000);
+  function startGate() {
   if (!ACCESS_HASHES.length) { pass(); return; }
   try { if (ACCESS_HASHES.indexOf(localStorage.getItem('rth_access')) >= 0) { pass(); return; } } catch (e) {}
   // title-screen song while the gate is up: same <audio> element the game adopts later (no second download)
@@ -104,8 +130,10 @@ window.RTH_V = String(Date.now());
       else { err.textContent = 'Access denied. That code isn\u2019t valid.'; inp.value = ''; inp.focus(); }
     });
   });
+  }
 })();
 </script>
+<script>document.write('<script src="js/intro.js?v=' + window.RTH_V + '"><\/script>');</script>
 <canvas id="c" touch-action="none" tabindex="0" aria-label="Game view"></canvas>
 
 <!-- Boot / loading -->

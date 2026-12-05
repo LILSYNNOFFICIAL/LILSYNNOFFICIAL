@@ -589,3 +589,44 @@ html.ff .rx-sheet{background:rgba(5,1,12,.72)}
    drifting sparks) repaint a full-screen layer over the live 3D fly-over every frame; Firefox re-rasterises it each time.
    Static in Firefox; Chrome/Edge keep the motion. */
 html.ff #title .logo,html.ff .title-sparks{animation:none}
+
+/* ---- 2026-12-05 title over the owner's animated art (js/intro.js, body.tbg) ------------------------------------ */
+/* The WebGL background (#tbg, z 15) and the header image (#tbgHeader, z 45) replace the 3D fly-over, the HTML logo and
+   the sparks on the boot + title screens. Loading shows as a slim bar near the bottom; the menu is a centred row of
+   buttons along the bottom (wraps to two rows on phones) so LIL SYNN stays visible. */
+#title .mitem[hidden]{display:none}   /* .mitem's display:flex hid the [hidden] attribute ("Back to my game" showed on fresh profiles) */
+body.tbg:not(.rth-in) #boot{display:none}
+body.tbg #boot{background:transparent;align-items:flex-end}
+body.tbg #boot .galaxy,body.tbg #boot .logo-pre,body.tbg #boot .boot-logo,body.tbg #boot .boot-tip{display:none}
+body.tbg #boot .boot-inner{padding:0 16px calc(6vh + var(--sab));width:min(420px,88vw)}
+body.tbg #boot .boot-bar{margin:0 auto 8px}
+body.tbg #boot .boot-msg{text-shadow:0 1px 6px #000,0 0 14px #000;color:#f3ead8}
+body.tbg #title .title-brand,body.tbg #title .title-sparks,body.tbg #title .hint-line{display:none}
+body.tbg #title .title-grade{background:linear-gradient(0deg,rgba(5,1,12,.78) 0%,rgba(5,1,12,.35) 22%,transparent 40%)}
+body.tbg #title{align-items:flex-end;justify-content:center}
+body.tbg #title .title-wrap{width:100%;max-width:100vw;padding:0 calc(16px + var(--sar)) calc(4.5vh + var(--sab)) calc(16px + var(--sal));margin:0;align-items:center}
+body.tbg #title .title-menu{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:8px 10px;width:auto;max-width:min(1320px,96vw)}
+body.tbg #title .title-menu .mitem{width:auto;min-width:150px;min-height:48px;padding:0 22px;border-radius:999px;font-size:clamp(14px,1.25vw,17px);
+  background:rgba(10,4,22,.58);border:1px solid rgba(255,207,90,.22);box-shadow:0 6px 22px rgba(0,0,0,.45)}
+body.tbg #title .title-menu .mitem.primary{border-color:rgba(255,207,90,.6);background:linear-gradient(100deg,rgba(255,26,152,.42),rgba(143,61,255,.36));box-shadow:0 0 22px rgba(255,0,143,.35),0 6px 22px rgba(0,0,0,.45)}
+body.tbg #title .title-menu .mitem:hover,body.tbg #title .title-menu .mitem.focus{border-color:rgba(255,207,90,.75);transform:translateY(-2px)}
+body.tbg #title .title-menu .mitem[disabled]{opacity:.45}
+body.tbg #title .build-tag{font-size:10px;opacity:.7}
+@media (orientation:portrait){
+  body.tbg #title .title-menu{display:grid;grid-template-columns:1fr 1fr;width:min(420px,92vw)}
+  body.tbg #title .title-menu .mitem{min-width:0;padding:0 10px;font-size:14px;letter-spacing:.14em}
+  body.tbg #title .title-menu .mitem.primary{grid-column:1 / -1}
+  body.tbg #title .build-tag{display:none}
+}
+@media (max-height:480px) and (orientation:landscape){
+  body.tbg #title .title-wrap{display:flex;padding-bottom:calc(8px + var(--sab))}
+  body.tbg #title .title-menu{grid-row:auto;grid-column:auto;width:auto;max-width:min(760px,96vw);gap:6px 8px}
+  body.tbg #title .title-menu .mitem{min-width:118px;min-height:40px;padding:0 14px;font-size:13px;letter-spacing:.14em}
+  body.tbg #title .build-tag{display:none}
+  body.tbg #boot .boot-inner{padding-bottom:calc(10px + var(--sab))}
+}
+/* sign-in gate over the animated art: no galaxy, no text logo (the header image is the logo), card below the header */
+body.tbg:not(.rth-in) .ag{display:none!important}   /* the sign-in screen waits for the access code */
+body.tbg .ag .galaxy,body.tbg .ag-brand{display:none}
+body.tbg .ag{align-items:flex-end}
+body.tbg .ag-wrap{margin:auto auto 0}
