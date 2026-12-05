@@ -4,7 +4,7 @@ const B = window.BABYLON;
 
 export const MODEL_SPECS = {
   LIL_SYNN: { h: 1.80, rigged: true }, GIRL: { h: 1.68, rigged: true }, SHADOW_MAN: { h: 2.15, rigged: true },
-  CAT: { h: 0.46 }, THE_KEEPER: { h: 2.2 }, THE_SHARDWRIGHT: { h: 2.4 }, DRAGON: { h: 6.0, byWidth: false }, WHALE: { h: 10 },
+  CAT: { h: 0.62 }, THE_KEEPER: { h: 2.2 }, THE_SHARDWRIGHT: { h: 2.4 }, DRAGON: { h: 6.0, byWidth: false }, WHALE: { h: 10 },
 };
 
 const lerpAngle = (a, b, t) => { let d = ((b - a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; return a + d * t; };

@@ -6,6 +6,7 @@ import { Audio } from './audio.js';
 import { UI, CARDS, WEAPONS } from './ui.js';
 import { FX, Pickups, Enemy, makeWeaponMesh, makeHooded } from './entities.js';
 import { lerpAngle } from './actors.js';
+import { catAssist } from './cat.js';
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
 const flat = v => V3(v.x, 0, v.z);
@@ -66,6 +67,8 @@ export class Game {
     if (this.player.lockTarget && (!this.player.lockTarget.alive || B.Vector3.Distance(this.player.lockTarget.pos, this.player.pos) > 22)) this.setLock(null);
     this.updateProjectiles(dt);
     this.pickups.update(dt, this.player, this.world, this);
+    catAssist(this, dt);
+    this._updateWeaponVis();
     this.world.update(dt, G.time); FX.update(dt);
     this.updateInteract(); this.updateMarker(dt); this._updateClickMarker(dt); this.drawMinimap();
     this.story && this.story.update(dt);
@@ -127,7 +130,7 @@ export class Game {
     // touch has no headbutt button (owner 2026-12-04: on-screen = melee, jump, dash only): the attack button headbutts in the headbutt lesson
     if (Input.device === 'touch' && this.story && this.story.lesson && this.story.lesson.id === 'headbutt') { this.cool.strike = 0; return this.headbutt(); }
     this.combo.n = this.combo.t > 0 ? this.combo.n + 1 : 1; this.combo.t = 3;
-    this.player.a.attack(w.kind === 'ranged' ? 2.2 : 1.9); this.attacking = 0.22; Audio.sfx('swing');
+    this.player.a.attack(w.kind === 'ranged' ? 2.2 : 1.9); this.attacking = 0.22; Audio.sfx('swing'); this._wpnShow = true;
     const mult = this.dmgMul() * Math.pow(1.16, (s.weapons[s.weapon] || 1) - 1);
     let dmg = w.dmg * mult; let tag = '';
     if (this.combo.n === 3) { dmg *= 1.5; tag = 'TRIPLE VERSE'; this.combo.n = 0; }
@@ -160,7 +163,7 @@ export class Game {
     setTimeout(() => { const hit = this.meleeHit(1.3, 4 * this.dmgMul(), { kb: 9, stun: 1.0, cone: 0.4 }); if (hit) { FX.floatText('BONK!', p.pos.add(V3(0, 2.1, 0)), 'big'); Audio.sfx('bonk'); this.emit('headbutt'); } }, 120);
   }
   chargedAttack(k) {
-    const p = this.player; this.player.a.attack(1.4); this.attacking = 0.35; this.cam.shake(0.14); Input.rumble(0.8, 0.6, 180); Audio.sfx('shock');
+    const p = this.player; this.player.a.attack(1.4); this._wpnShow = true; this.attacking = 0.35; this.cam.shake(0.14); Input.rumble(0.8, 0.6, 180); Audio.sfx('shock');
     const dmg = WEAPONS[this.s.weapon].dmg * this.dmgMul() * (1.6 + k * 1.4); FX.ring(p.pos, 3.5 + k, '#ff4fd8', 0.45); FX.notes(p.pos.add(V3(0, 1.2, 0)), 10);
     for (const e of this.allTargets()) if (B.Vector3.Distance(flat(e.pos), flat(p.pos)) < 3.2 + k) this.damage(e, dmg, { kb: 10 });
     FX.floatText('BASS PULSE', p.pos.add(V3(0, 2.4, 0)), 'gold big'); this.emit('charged');
@@ -325,12 +328,15 @@ export class Game {
     const s = this.s; if (!s.weapons[k]) return; s.weapon = k; this.attachWeapon(); UI.updateHud(); UI.toast(`${WEAPONS[k].ic} ${WEAPONS[k].name} equipped`); this.emit('equip', k);
   }
   cycleWeapon() { const ks = Object.keys(this.s.weapons); const i = ks.indexOf(this.s.weapon); this.equipWeapon(ks[(i + 1) % ks.length]); }
+  // owner 2026-12-04: the held weapon (pink mic) is hidden except while a melee/charged attack clip plays
+  _updateWeaponVis() { const w = this._wpn; if (!w) return; const a = this.player.a; if (this._wpnShow && !(a.attackT > 0)) this._wpnShow = false;
+    const on = !!this._wpnShow; if (w.isEnabled() !== on) w.setEnabled(on); }
   attachWeapon() {
     if (this._wpn) this._wpn.dispose(); const k = this.s ? this.s.weapon : 'mic'; const mesh = makeWeaponMesh(k === 'hammer' ? 'blade' : k);
     const hand = this.player.a.bone('handR');
     if (hand) { mesh.parent = hand; const sc = 1 / (this.player.a.scale * (hand.absoluteScaling ? 1 : 1)); mesh.scaling.setAll(1 / this.player.a.scale); mesh.position.set(0, 0, 0); mesh.rotation.set(Math.PI, 0, 0); }
     else { mesh.parent = this.player.a.body; mesh.position.set(0.32, 0.95, 0.15); }
-    this._wpn = mesh;
+    this._wpn = mesh; mesh.setEnabled(!!this._wpnShow);
   }
   // ---------------- merchant ----------------
   merchantAction(code) {
