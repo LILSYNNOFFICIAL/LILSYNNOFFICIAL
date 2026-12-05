@@ -3,6 +3,7 @@
 **Where to work (2026-12-05):** `game/dev/` (https://lilsynn.com/game/dev/). Publish to the release `/game/` with `bash game/dev/tools/publish.sh`, commit `game/`. `game3/`/`game4/` removed (last commit `0b6c74e`). Full open list: HANDOFF.md → "OWNER WANTS, NOT DONE".
 
 - [x] 2026-12-05 ~2:30 AM: /game = release, /game/dev = dev copy (game4 moved with history), `tools/publish.sh`, game3/game4 deleted, /game3 + /game4 redirects, owner originals GLBs kept in `assets/models/originals/`.
+- [ ] **QUEUED 2026-12-05 ~2:20–2:43 AM, in order:** (1) character material overrides at load (metallic ~0, roughness 0.45–0.8, emissive glasses/eyes, rim light, brighter env; no remodel) — BEFORE the vortex; (2) Training area: "I Did It Again" once, then random songs; (3) vortex real spin + 60–120 s seamless loop; (4) new `/game/admin` (contact@lilsynn.com only, Supabase Auth, server-side admin check, RLS, noindex, TOTP; players/online/give items+SYN/orders+webhooks/mass message/ban + extras). Details: HANDOFF "QUEUED OWNER REQUESTS".
 - [ ] **NEXT (owner 2:14 AM: "loves" the opening):** menu background vortex must really, continuously spin around the eye; loop 60–120 s, perfect seamless, no ~2 s reset softening; lengthen the overall loop.
 - [ ] Owner: Supabase Auth Redirect URLs → `/game/`, `/game/index.html`, `/game/dev/`, `/game/dev/index.html`. Redeploy `drive-audio` + `syn-checkout` (sources now point at /game/).
 

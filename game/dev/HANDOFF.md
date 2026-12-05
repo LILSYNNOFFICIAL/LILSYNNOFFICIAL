@@ -11,6 +11,12 @@
 ## >>> CURRENT STATE — reconciled 2026-12-04 8:30 PM PT against every game4 (now game/dev) commit through `ac5dd5a` (READ THIS FIRST)
 Everything further down (STATUS, Done/Half-done, Next steps, dated updates, appendix) is kept **for history only, not as instructions**. Where it disagrees with this block, this block wins. Newest commits: `a58fc4a` Cat + mic, `a1dbee5` music fast start, `478a1a8` sign-in gate, `bc25ae0` Firefox cache-bust/diagnostics, `9fc2a3c` no-repeat songs, `74be163`/`8258768` re-skins.
 
+### QUEUED OWNER REQUESTS 2026-12-05 ~2:20–2:43 AM PT (do in THIS order; none started)
+1. **Character materials (BEFORE the vortex fix).** The GLBs look dark / clay-like because `metallicFactor`/`roughnessFactor` are unset, so glTF defaults apply (metallic 1, roughness 1). Fix at load time with per-character material overrides: metallic ~0, roughness 0.45–0.8 for cloth/leather/skin; emissive glasses/eyes; add a rim light; brighter environment. No remodel.
+2. **Training area music:** "I Did It Again" plays only once, then random songs.
+3. **Vortex:** true continuous rotation around the eye, longer seamless loop (60–120 s), no ~2 s reset softening (owner feedback 2:14 AM).
+4. **NEW `/game/admin` (owner 2:43 AM).** Only contact@lilsynn.com may enter, with the same password as his game account (Supabase Auth). Security: no admin identity or secrets in client code; admin check server-side only (Supabase Edge Functions verify the JWT against an admin table keyed by user UUID; service role key only in Supabase secrets); RLS locked; `noindex`; ideally TOTP MFA. Features: total players; currently playing (presence/heartbeat); give shop items / SYN to players; shop/Stripe order troubleshooting (view orders, failed webhooks, regrant); mass-message all users (in-game mailbox); ban/unban (server-enforced: RLS + edge functions refuse banned users; client shows a banned screen). Ideas also wanted: player search/profile view, audit log of every admin action, anti-cheat flags (impossible SYN/level jumps, rate limits), maintenance-mode toggle, access-code management for the gate, announcements/MOTD, revenue summary (test mode), error/log viewer. Note: `game/admin/` must live outside what `publish.sh` replaces (it only replaces index.html, tracklist.json, js, css, assets, vendor, so `game/admin/` is safe); the site's existing `/admin` redirect goes to `/command/admin/` (unrelated website admin, don't touch).
+
 ### 2026-12-05 ~2 AM PT: /game is the release, /game/dev is the dev copy; game3/ and game4/ removed (owner decision 2:10–2:12 AM PT)
 - **Work directly in `game/dev/`** (https://lilsynn.com/game/dev/). **Publish** to the live release `/game/` (https://lilsynn.com/game/) with `bash game/dev/tools/publish.sh`, then commit `game/` (it includes `game/dev/`). No other copy exists.
 - `game4/` was moved with `git mv` to `game/dev/` (history kept; `git log --follow`). Its absolute paths (`<base href>`, import map, module loader in `index.html`) are now `/game/dev/`; `publish.sh` rewrites them to `/game/`. `publish-to-game.sh` was deleted.
@@ -26,6 +32,7 @@ He **"loves"** the new opening. But the main-menu background loop feels **too sh
 **Next task (not started):** make the vortex truly, continuously rotate (real, visible rotation around the eye), lengthen the loop to e.g. 60–120 s, still a perfect seamless loop, with no ~2 s reset softening; lengthen the overall menu-background loop.
 
 ### OWNER WANTS, NOT DONE (merged list, 2026-12-05 2:14 AM PT; the numbered "Still open" list below has the details)
+0. See QUEUED OWNER REQUESTS above (materials → training music → vortex → /game/admin).
 1. Menu background: vortex real continuous spin + much longer seamless loop (60–120 s), no reset softening (feedback 2:14 AM).
 2. True over-the-shoulder look-back of LIL SYNN on the menu art (needs a second piece of art from the owner with his head turned).
 3. Phone landscape: the code box covers part of his hand in the menu art.
