@@ -10,6 +10,10 @@
 
 > **2026-12-05 3:40 AM PT: handover to a new developer. Read `game/dev/README.md` → START HERE and `game/dev/docs/CREATIVE_DIRECTION.md` first.** Test harnesses: `game/dev/tools/tests/`. NOT in the repo (lived only in the previous agent's sandbox, now unavailable): title-art originals (`work/title-src/`), perf JSON logs, screenshots; title-art originals and cut-outs (31 files, ~70 MB) were uploaded 2026-12-05 to the owner's Google Drive (synovamedia@gmail.com, private): https://drive.google.com/drive/folders/1dLzMJj6GILNl5aPauz3ZqrbUKaO3dsHQ ; the intro video is in Supabase bucket game-media. `work/pw/...` paths below now mean `game/dev/tools/tests/`.
 
+### NEWEST 2026-12-05 10:25 AM PT
+- Girl (Her) remade: owner sent a Hunyuan3D V3.1 GLB (49,366 tris, A-pose, 8K PBR). Rigged onto the existing GIRL skeleton + clips with `/workspace/work/rig/rig_hy.mjs` (copy of tools/character-pipeline/rig_originals.mjs that takes a source path and pre-resized webp textures; adds a normal map). Wrote ultra/ + high/ GIRL.glb (2K textures, 1.0 MB) and runtime/GIRL.glb (1K textures, 0.67 MB). low/GIRL.glb is still the old model. Dev only, NOT published to /game. Headless SwiftShader bench renders (Idle front/back, Walk, Run, Attack) look correct; not checked on owner hardware.
+- LIL SYNN / Cat Hunyuan3D remakes exist outside the repo (LIL first try had extra hands from mixed poses; T-pose-only regen is clean). Not rigged yet. Shadow Man, Whale, Dragon, Shardwright, Keeper pending (free 5 gens/day).
+
 ### NEWEST 2026-12-05 8:10 AM PT
 - 500-item catalogue migration applied to Supabase (519 active). Client tints generated items (online-ui.js artOf). Master code tooling in (hash empty). Next: training-level redesign; Hunyuan3D character remake when owner sends images.
 
