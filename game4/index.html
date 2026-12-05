@@ -11,7 +11,19 @@
 <meta name="description" content="LIL SYNN: ROAD TO HER, a 3D single-player adventure. Phase 1 test build.">
 <link rel="icon" href="/favicon.ico">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
-<link rel="stylesheet" href="css/game.css">
+<script>
+// Cache-bust (2026-12-04, Firefox fix): lilsynn.com serves game4 JS/CSS with "max-age=14400" (4 h) and the ES modules
+// carry no version, so a browser that played earlier (the owner's Firefox) could run a STALE MIX of modules from
+// different deploys against fresh index.html + models, while a browser with an empty cache (Edge) ran the current set.
+// Every page load now asks for one consistent set: the CSS link and every game module get the same ?v=<load id>, the
+// import map below rewrites the modules' relative imports to it, and main.js / icons.js are loaded through it.
+window.RTH_V = String(Date.now());
+(function () { var v = window.RTH_V, mods = ['actors','audio','credits','entities','game','gfx','icons','input','main','meadow','online','online-ui','player','realm1','save','story','ui','world'], im = {};
+  mods.forEach(function (m) { im['/game4/js/' + m + '.js'] = '/game4/js/' + m + '.js?v=' + v; });
+  document.write('<link rel="stylesheet" href="css/game.css?v=' + v + '">');
+  document.write('<script type="importmap">' + JSON.stringify({ imports: im }) + '<\/script>'); })();
+</script>
+<noscript><link rel="stylesheet" href="css/game.css"></noscript>
 </head>
 <body class="dev-kbm">
 <canvas id="c" touch-action="none" tabindex="0" aria-label="Game view"></canvas>
@@ -112,7 +124,6 @@
 
 <script src="vendor/babylon/babylon.js"></script>
 <script src="vendor/babylon/babylon.glTFFileLoader.min.js"></script>
-<script type="module" src="js/icons.js"></script>
-<script type="module" src="js/main.js"></script>
+<script type="module">import '/game4/js/icons.js'; import '/game4/js/main.js';</script>
 </body>
 </html>

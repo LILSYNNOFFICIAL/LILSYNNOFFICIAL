@@ -257,3 +257,7 @@ Done in this commit: models path, LOW texCap 2048, Realm 1 daytime, touch HUD tr
 - `assets/models/runtime/GIRL.glb`: same knee-backwards fix (Walk/Run re-authored, gentler for the dress), arms lowered ~20 deg in Idle/Walk/Run/Attack (no more arms-out idle; Idle re-authored with breathing, Attack keeps its keys with arms adducted), face no longer weighted to the neck bone, skirt weighted root+thigh instead of feet (hem no longer whips). Same textures/look, 17 bones, same clip names. 1.42 MB.
 - 2026-12-04 7:30 PM PT: README owner log rows 18-39 + "Owner design notes, 2026-12-04 evening" (kit, 4 classes proposed, cat missions, attic adoption letters, Never Known, duck/bow story).
 - 2026-12-04 7:35 PM PT: songs never repeat after finishing except title and credits.
+
+### 2026-12-04 7:30 PM PT Firefox bug (no characters/world in Firefox, Edge fine)
+- Shipped (tested in sandbox Firefox, llvmpipe; not on owner GPU): module cache-bust (`index.html` import map, `?v=` per load), on-screen graphics diagnostics panel (`js/main.js` diagAdd / `window.RTH_diag`), context-loss save+reload-once (`watchContext`, sessionStorage `rth_ctx_reload` guard, `rth_autostart=continue`).
+- Remaining: real root cause unknown. Owner to hard-refresh Firefox (Ctrl+Shift+R) and retest; if still broken, screenshot the pink "Graphics problem" panel and F3 renderer line. Unrelated issue seen: title shows "Back to my game (LIL SYNN)" on a fresh profile (CSS overrides `hidden`?).

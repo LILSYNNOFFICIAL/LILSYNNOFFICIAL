@@ -18,12 +18,32 @@ const $ = s => document.querySelector(s);
 const boot = (f, msg) => { $('#bootFill').style.width = (f * 100).toFixed(0) + '%'; if (msg) $('#bootMsg').textContent = msg; };
 
 window.addEventListener('error', e => console.error('[rth] error', e.error?.stack || e.message));
+
+// ---------------- graphics diagnostics (owner's Firefox bug, 2026-12-04) ----------------
+// In Firefox on his AMD iGPU the training level and the first cutscene showed no characters / no world while Edge was
+// fine, and nothing reached us. Any shader compile failure (Babylon Logger errors), lost WebGL context, render error or
+// uncaught error now shows a small on-screen panel (a screenshot of it tells us the cause) and is kept in RTH_diag.
+const diag = { list: [], el: null };
+window.RTH_diag = diag.list;
+function diagAdd(kind, msg) {
+  msg = String(msg || '').replace(/<[^>]+>/g, '').slice(0, 300); if (!msg || diag.list.some(d => d.msg === msg)) return;
+  diag.list.push({ kind, msg, t: Math.round(performance.now()) }); console.error('[rth diag]', kind, msg);
+  if (!diag.el) { const d = document.createElement('div'); d.id = 'rthDiag'; d.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:9999;max-width:min(560px,92vw);max-height:40vh;overflow:auto;background:rgba(20,6,30,.92);color:#ffd9ec;font:12px/1.35 monospace;padding:8px 10px;border:1px solid #ff4fa0;border-radius:8px;white-space:pre-wrap;pointer-events:auto';
+    const x = document.createElement('button'); x.textContent = '×'; x.setAttribute('aria-label', 'Dismiss'); x.style.cssText = 'float:right;background:none;border:0;color:#fff;font-size:16px;cursor:pointer'; x.onclick = () => { d.remove(); diag.el = null; };
+    d.appendChild(x); d.appendChild(document.createElement('div')); document.body.appendChild(d); diag.el = d; }
+  const g = window.RTH_G || {};
+  diag.el.lastChild.textContent = 'Graphics problem (please screenshot this for support)\n' + (navigator.userAgent.match(/(Firefox|Edg|Chrome)\/[\d.]+/) || [''])[0] + ' · WebGL' + (g.webgl || '?') + ' · ' + (g.preset || '?') + ' · ' + (g.renderer || '?') + '\n' + diag.list.slice(-8).map(d => '• ' + d.kind + ': ' + d.msg).join('\n');
+}
+window.addEventListener('error', e => diagAdd('error', (e.error && e.error.message) || e.message));
+window.addEventListener('unhandledrejection', e => diagAdd('promise', (e.reason && (e.reason.message || e.reason)) || 'rejected'));
+if (B && B.Logger) { const prev = B.Logger.OnNewCacheEntry; B.Logger.OnNewCacheEntry = (entry) => { try { prev && prev(entry); } catch (e) {} if (/color:\s*red|error/i.test(entry) && !/WEBGL_debug_renderer_info/i.test(entry)) diagAdd('babylon', entry); }; }
 const game = new Game(); window.RTH = game;
 
 async function main() {
   const canvas = $('#c');
   if (!B) { $('#bootMsg').textContent = 'Babylon.js failed to load.'; return; }
   const engine = createEngine(canvas); const scene = setupScene(engine);
+  watchContext(canvas);
   Input.init(canvas); UI.init(game);
   boot(0.05, 'Painting the sky…');
   G.preset = resolvePreset(); G.P = PRESETS[G.preset];
@@ -63,7 +83,7 @@ async function main() {
     if (game.whaleCloud) { const w = game.whaleCloud.pivot; w.position.x += dt * 1.2; if (w.position.x > 160) w.position.x = -160; }
     cullActorAnimations(dt);
     // a bad frame must never kill the loop (one error message per distinct failure)
-    try { scene.render(); } catch (e) { const k = String(e && e.message); if (!renderErrs.has(k)) { renderErrs.add(k); console.error('[rth] render error', e); } }
+    try { scene.render(); } catch (e) { const k = String(e && e.message); if (!renderErrs.has(k)) { renderErrs.add(k); console.error('[rth] render error', e); diagAdd('render', k); } }
     if (perf.on) perfTick(now);
   });
   perfInit(scene); softwareNotice();
@@ -111,6 +131,19 @@ function perfTick(now) {
   if (perf.el._t !== txt) { perf.el.textContent = txt; perf.el._t = txt; }
 }
 window.RTH_perfStats = () => perfStats();
+// Lost WebGL context (GPU driver reset / out of GPU memory; Firefox reports it more readily than Edge on shared-memory
+// iGPUs). Babylon restores buffers, but procedural textures and level state do not survive, which shows up as missing
+// characters / a garbled scene. On loss: save, then reload once and continue the save (guarded against reload loops).
+function watchContext(canvas) {
+  canvas.addEventListener('webglcontextlost', e => { diagAdd('context', 'WebGL context lost (GPU reset or out of GPU memory)'); try { if (game.s && game.state === 'play') game.save(); } catch (er) {} }, false);
+  canvas.addEventListener('webglcontextrestored', () => {
+    let lastReload = 0; try { lastReload = +sessionStorage.getItem('rth_ctx_reload') || 0; } catch (e) {}
+    if (Date.now() - lastReload < 120000) { diagAdd('context', 'restored again; not reloading (loop guard). Try Settings → Graphics → LOW, or restart the browser.'); return; }
+    diagAdd('context', 'restored; reloading the game to rebuild the scene…');
+    try { sessionStorage.setItem('rth_ctx_reload', String(Date.now())); if (game.state === 'play') sessionStorage.setItem('rth_autostart', 'continue'); } catch (e) {}
+    setTimeout(() => location.reload(), 1200);
+  }, false);
+}
 // one-line notice when the browser is rendering WebGL in software (hardware acceleration off / GPU blocklisted)
 function softwareNotice() {
   if (!G.softwareGL) return; const d = document.createElement('div'); d.id = 'swNotice';
@@ -144,6 +177,7 @@ function showTitle() {
   const lr = $('#btnLeaveRosie'); if (lr) lr.hidden = !Store.rosie;
   let auto = null; try { auto = sessionStorage.getItem('rth_autostart'); sessionStorage.removeItem('rth_autostart'); } catch (e) {}
   if (auto === 'new') setTimeout(() => startGame(true), 300);
+  if (auto === 'continue' && Store.loadGame()) setTimeout(() => startGame(false), 300);
   Input.on('rawkey', e => { if (game.state === 'title' && (e.code === 'ControlLeft' || e.code === 'ControlRight') && !UI.modalOpen()) UI.openCodes(v => game.enterCode(v), () => UI.closeModal()); });
   // long-press on the title opens codes on touch
   let lp; $('.logo').addEventListener('touchstart', () => { lp = setTimeout(() => UI.openCodes(v => game.enterCode(v), () => UI.closeModal()), 700); }, { passive: true }); $('.logo').addEventListener('touchend', () => clearTimeout(lp));
