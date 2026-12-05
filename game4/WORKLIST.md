@@ -69,6 +69,16 @@ Check every box in order. Do not skip the reading. Do not claim anything is fixe
 - [ ] Committed to `game4/` only, pushed to `main`, live file md5 matches.
 - [ ] Docs updated. Owner told plainly what was done and what wasn't.
 
+## Owner session 2026-12-04 10 PM PT (newest; wins over older items)
+- [x] `/game` = the game behind COMING SOON + code gate (GOLD MICROPHONE, SYNITH), title song plays on the gate. `/game4` = dev copy. Publish: `bash game4/tools/publish-to-game.sh`, then commit `game4/` + `game/`.
+- [x] Phone HUD: song pill centred, icons 2×4 top-right, dialogue centred rectangle. (Owner to confirm on Moto G.)
+- [x] Desktop keeps the bottom 8-slot attack bar.
+- [ ] Phone attack bar: thumb ring of 4 around the attack button + swap (waiting on owner OK).
+- [x] Walk/run phase sync in `js/actors.js` (owner to judge the run).
+- [ ] Voice dialogue via ElevenLabs (needs owner's speech clip + account).
+- [ ] Optional "Listen on Spotify" button next to the song name.
+- [ ] Supabase Auth redirect URLs: also add `https://lilsynn.com/game/` and `/game/index.html`.
+
 ## Owner session 2026-12-04 5 PM PT (latest; wins over older items)
 - [x] Leads load `assets/models/runtime/` on every preset (low copies broke UVs). Verified by in-game SwiftShader screenshots: Girl brown hair, pink flats, yellow dress; Shadow Man pen, LYRICS book, feather.
 - [ ] LIL SYNN hoodie sleeve stretches in Attack (re-skin needed, Blender). Girl arms-out idle (use `next/GIRL.glb` clips or re-skin).

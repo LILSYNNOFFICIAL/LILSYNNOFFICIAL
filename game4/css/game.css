@@ -479,15 +479,24 @@ body.dev-touch .hotbar{bottom:calc(6px + var(--sab));gap:4px;padding:4px;z-index
 body.dev-touch .hotbar .slot{width:40px;height:40px;cursor:pointer;touch-action:manipulation}
 body.dev-touch .hotbar .slot .k{display:none}
 body.dev-touch .prompt{bottom:auto;top:calc(54px + var(--sat));font-size:14px}
-body.dev-touch .dialog{left:calc(var(--sal) + 14px);transform:none;width:auto;right:calc(var(--cluster-w) + 6px);max-width:640px;bottom:calc(14px + var(--sab));padding:18px 18px 16px}
+/* owner 2026-12-04 10:15 PM: phone dialogue was stuck left and stretched; now a centred rectangle */
+body.dev-touch .dialog{left:50%;right:auto;transform:translateX(-50%);width:min(500px,60vw);max-width:none;bottom:calc(64px + var(--sab));padding:14px 16px 12px}
 body.dev-touch .dialog.in{animation:dlgt .32s var(--ease)}
-@keyframes dlgt{from{opacity:0;transform:translateY(10px)}}
+@keyframes dlgt{from{opacity:0;transform:translate(-50%,10px)}}
 body.dev-touch .dtext{font-size:calc(16.5px*var(--sub-scale,1))}
 body.dev-touch .toasts{top:calc(96px + var(--sat))}
 body.dev-touch .bossbar{top:calc(56px + var(--sat));width:min(420px,44vw)}
-body.dev-touch .hud-tc{left:auto;right:calc(var(--sar) + var(--row-w,330px) + 18px);transform:none;top:calc(10px + var(--sat))}
+/* phones (owner 2026-12-04 10:10 PM: top was jam-packed, song controls stuck far left): song pill centred and compact,
+   top-right icons smaller; the left stats block keeps its place. */
+body.dev-touch .hud-tc{left:50%;right:auto;transform:translateX(-50%);top:calc(6px + var(--sat));padding:1px 3px;max-width:30vw}
 body.dev-touch .hud-tc [data-m=replay]{display:none}
-body.dev-touch .hud-tc .mtitle{max-width:clamp(60px,calc(100vw - var(--row-w,330px) - 380px),160px)}
+body.dev-touch .hud-tc .mbtn{width:30px;height:30px;font-size:13px}
+body.dev-touch .hud-tc .mtitle{max-width:min(16vw,120px);font-size:12px;padding:0 3px}
+/* owner 10:15 PM: white icons overlapped the hearts on his phone -> two tidy rows of four in the top-right corner */
+body.dev-touch .hud-tr{top:calc(2px + var(--sat));right:calc(6px + var(--sar));gap:0;flex-wrap:wrap!important;width:152px;max-width:152px;justify-content:flex-end}
+body.dev-touch .tbtn{width:38px;height:38px;font-size:15px}
+body.dev-touch .tbtn:before{inset:4px}
+/* owner 2026-12-04 10:16 PM: the bottom card bar STAYS on desktop (Grand Fantasia style, click or keys 1–8). Phone layout is the open question. */
 @media (max-height:440px){
   .hearts .h{width:18px;height:16px}
   .hud-row{font-size:13px;gap:9px}

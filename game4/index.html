@@ -37,37 +37,70 @@ window.RTH_V = String(Date.now());
 <noscript><link rel="stylesheet" href="css/game.css"><link rel="stylesheet" href="css/online.css"></noscript>
 </head>
 <body class="dev-kbm">
-<!-- ACCESS CODE GATE (owner 2026-12-04 8:27 PM PT): testers only. Shown before anything else: no loading, no sign-in, no menu
-     until the code is right. Only the SHA-256 of the code is here (code: ask the owner; documented in HANDOFF.md). The right code
-     is remembered on that device (localStorage rth_access). Turn off by setting ACCESS_HASH to ''. Client-side only: it keeps the
-     public out, it is not real security. -->
-<div id="accessGate" style="position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 30%,#2a0a3f,#07020f 70%);font-family:Rajdhani,system-ui,sans-serif;color:#f6efff;padding:16px">
-  <form id="accessForm" autocomplete="off" style="width:min(420px,100%);text-align:center;padding:28px 24px;border-radius:24px;background:rgba(21,10,42,.86);border:1px solid rgba(255,255,255,.16);box-shadow:0 18px 50px rgba(0,0,0,.5),0 0 30px rgba(154,77,255,.3);position:relative;overflow:hidden">
-    <div style="position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,#ff008f,#9a4dff 55%,#29e0ff)"></div>
-    <div style="font:700 12px Orbitron,system-ui,sans-serif;letter-spacing:.3em;color:#ff4fd8">LIL SYNN</div>
-    <div style="font:900 clamp(26px,6vw,36px)/1.1 Orbitron,system-ui,sans-serif;letter-spacing:.1em;margin:6px 0 4px">ROAD TO HER</div>
-    <div style="color:#d3c4f3;font-size:16px;margin-bottom:18px">Private test build. Enter your access code.</div>
-    <input id="accessCode" type="password" inputmode="text" autocapitalize="characters" spellcheck="false" aria-label="Access code" placeholder="Access code" required
-      style="width:100%;height:54px;padding:0 16px;border-radius:14px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.4);color:#fff;font:700 18px Rajdhani,system-ui,sans-serif;letter-spacing:.14em;text-align:center;outline:none">
-    <div id="accessErr" role="alert" style="min-height:22px;margin:10px 0 6px;color:#ff8fb1;font-size:15px"></div>
-    <button type="submit" style="width:100%;min-height:52px;border:0;border-radius:14px;background:linear-gradient(100deg,#ff1a98,#d4148a 45%,#8f3dff);color:#fff;font:800 16px Rajdhani,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;cursor:pointer;box-shadow:0 0 18px rgba(255,0,143,.45)">Enter</button>
+<!-- COMING SOON + ACCESS CODE GATE (owner 2026-12-04). Shown before anything else: no loading, no sign-in, no menu until a
+     valid code. Public visitors see a "Coming soon" screen with the title-screen song. Valid codes (owner): GOLD MICROPHONE
+     and SYNITH (case/spacing ignored); only their SHA-256 hashes are stored here. Add a code: put its SHA-256 (of the
+     UPPERCASE text) in ACCESS_HASHES. Turn the gate off: empty the list. A valid code is remembered on that device
+     (localStorage rth_access). Client-side only: keeps the public out, it is not real security. -->
+<style>
+#accessGate{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:16px;
+  background:radial-gradient(ellipse at 50% 20%,#3a0d52,#12051f 55%,#07020f);font-family:Rajdhani,system-ui,sans-serif;color:#f6efff}
+#accessGate:before{content:"";position:absolute;inset:-30%;background:conic-gradient(from 210deg,transparent,rgba(255,0,143,.16),transparent 30%,rgba(41,224,255,.1),transparent 60%);filter:blur(50px);animation:agSpin 40s linear infinite}
+#accessGate:after{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(1px 1px at 12% 22%,#fff9,transparent),radial-gradient(1px 1px at 72% 12%,#fff7,transparent),radial-gradient(1.5px 1.5px at 40% 80%,#fff8,transparent),radial-gradient(1px 1px at 88% 62%,#fff6,transparent),radial-gradient(1px 1px at 26% 55%,#fff5,transparent),radial-gradient(1px 1px at 60% 40%,#fff5,transparent)}
+@keyframes agSpin{to{transform:rotate(360deg)}}
+.cg-card{position:relative;z-index:1;width:min(440px,100%);text-align:center;padding:26px 24px 20px;border-radius:24px;background:rgba(21,10,42,.82);border:1px solid rgba(255,255,255,.16);box-shadow:0 18px 50px rgba(0,0,0,.5),0 0 34px rgba(154,77,255,.3);overflow:hidden}
+.cg-card:before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,#ff008f,#9a4dff 55%,#29e0ff)}
+.cg-pre{font:700 12px Orbitron,system-ui,sans-serif;letter-spacing:.32em;color:#ff4fd8}
+.cg-logo{font:900 clamp(28px,7vw,40px)/1.05 Orbitron,system-ui,sans-serif;letter-spacing:.1em;margin:6px 0 2px;background:linear-gradient(90deg,#fff,#ffd6f2 50%,#c7b6ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.cg-soon{display:inline-block;margin:8px 0 6px;padding:5px 14px;border-radius:999px;border:1px solid rgba(255,207,90,.5);color:#ffcf5a;font:800 12px Orbitron,system-ui,sans-serif;letter-spacing:.3em}
+.cg-sub{color:#d3c4f3;font-size:16px;margin:4px 0 16px;line-height:1.4}
+#accessCode{width:100%;height:54px;padding:0 16px;border-radius:14px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.4);color:#fff;font:700 18px Rajdhani,system-ui,sans-serif;letter-spacing:.14em;text-align:center;outline:none}
+#accessCode:focus{border-color:#29e0ff;box-shadow:0 0 0 3px rgba(41,224,255,.18)}
+#accessErr{min-height:22px;margin:8px 0 6px;color:#ff8fb1;font-size:15px}
+.cg-enter{width:100%;min-height:52px;border:0;border-radius:14px;background:linear-gradient(100deg,#ff1a98,#d4148a 45%,#8f3dff);color:#fff;font:800 16px Rajdhani,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;cursor:pointer;box-shadow:0 0 18px rgba(255,0,143,.45)}
+.cg-music{display:inline-flex;align-items:center;gap:8px;margin-top:14px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.3);color:#f6efff;font:700 14px Rajdhani,system-ui,sans-serif;letter-spacing:.1em;cursor:pointer}
+.cg-music i{display:inline-flex;gap:2px;align-items:flex-end;height:14px}.cg-music i b{width:3px;background:#ff4fd8;border-radius:2px;height:4px}
+.cg-music.on i b{animation:cgEq .9s ease-in-out infinite}.cg-music.on i b:nth-child(2){animation-delay:.2s}.cg-music.on i b:nth-child(3){animation-delay:.4s}
+@keyframes cgEq{50%{height:14px}}
+.cg-foot{margin-top:12px;color:#9c8cc0;font-size:13px}.cg-foot a{color:#d3c4f3}
+@media (max-height:420px){.cg-card{padding:14px 18px 12px}.cg-sub{margin:2px 0 8px;font-size:14px}.cg-soon{margin:4px 0 2px}.cg-music{margin-top:8px;min-height:40px}.cg-foot{display:none}#accessCode{height:46px}.cg-enter{min-height:46px}}
+@media (prefers-reduced-motion:reduce){#accessGate:before,.cg-music.on i b{animation:none}}
+</style>
+<div id="accessGate" role="dialog" aria-label="Coming soon">
+  <form id="accessForm" class="cg-card" autocomplete="off">
+    <div class="cg-pre">LIL SYNN</div>
+    <div class="cg-logo">ROAD TO HER</div>
+    <div class="cg-soon">COMING SOON</div>
+    <div class="cg-sub">A single-player 3D adventure in LIL SYNN&rsquo;s world.<br>Testers: enter your access code.</div>
+    <input id="accessCode" type="password" autocapitalize="characters" spellcheck="false" aria-label="Access code" placeholder="Access code" required>
+    <div id="accessErr" role="alert"></div>
+    <button class="cg-enter" type="submit">Enter</button>
+    <button type="button" class="cg-music" id="cgMusic" aria-pressed="false"><i><b></b><b></b><b></b></i><span>Play the music</span></button>
+    <div class="cg-foot">Follow LIL SYNN for the release &middot; <a href="/">lilsynn.com</a></div>
   </form>
 </div>
 <script>
 (function () {
-  var ACCESS_HASH = '1192218645422bdd03d9c620d95b6b1d4cd777690e37f6d176ffe28d8cd7cc0f';
+  var ACCESS_HASHES = ['1192218645422bdd03d9c620d95b6b1d4cd777690e37f6d176ffe28d8cd7cc0f', '46da4234ee1b89af742b2654137ade8237addc2b1a9a97f373f3a409ceab200c'];   // GOLD MICROPHONE, SYNITH
   var gate = document.getElementById('accessGate'), ok;
   window.__rthAccess = new Promise(function (r) { ok = r; });
   function pass() { gate.remove(); ok(true); }
-  if (!ACCESS_HASH) { pass(); return; }
-  try { if (localStorage.getItem('rth_access') === ACCESS_HASH) { pass(); return; } } catch (e) {}
+  if (!ACCESS_HASHES.length) { pass(); return; }
+  try { if (ACCESS_HASHES.indexOf(localStorage.getItem('rth_access')) >= 0) { pass(); return; } } catch (e) {}
+  // title-screen song while the gate is up: same <audio> element the game adopts later (no second download)
+  var mb = document.getElementById('cgMusic'), mOn = false, mEl = null;
+  function setM(on) { mOn = on; mb.classList.toggle('on', on); mb.setAttribute('aria-pressed', on); mb.querySelector('span').textContent = on ? 'Music on' : 'Play the music'; }
+  function playM() { (window.__rthMusic || Promise.reject()).then(function (m) { mEl = m && m.el; if (!mEl) return; mEl.loop = true; var p = mEl.play(); if (p && p.then) p.then(function () { setM(true); }).catch(function () {}); else setM(true); }).catch(function () {}); }
+  function firstTouch(e) { if (e.target === mb) return; document.removeEventListener('pointerdown', firstTouch, true); document.removeEventListener('keydown', firstTouch, true); if (!mOn) playM(); }
+  document.addEventListener('pointerdown', firstTouch, true); document.addEventListener('keydown', firstTouch, true);
+  mb.addEventListener('click', function () { if (mOn && mEl) { mEl.pause(); setM(false); } else playM(); });
+  playM();   // works when the browser allows autoplay; otherwise starts on the first tap or key
   function sha(t) { return crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)).then(function (b) { return Array.from(new Uint8Array(b)).map(function (x) { return x.toString(16).padStart(2, '0'); }).join(''); }); }
   var inp = document.getElementById('accessCode'), err = document.getElementById('accessErr');
-  setTimeout(function () { try { inp.focus(); } catch (e) {} }, 50);
   document.getElementById('accessForm').addEventListener('submit', function (e) {
     e.preventDefault(); var v = inp.value.trim().replace(/\s+/g, ' ').toUpperCase();
     sha(v).then(function (h) {
-      if (h === ACCESS_HASH) { try { localStorage.setItem('rth_access', h); } catch (e) {} pass(); }
+      if (ACCESS_HASHES.indexOf(h) >= 0) { try { localStorage.setItem('rth_access', h); } catch (e) {} if (mEl) mEl.loop = false; pass(); }
       else { err.textContent = 'Access denied. That code isn\u2019t valid.'; inp.value = ''; inp.focus(); }
     });
   });

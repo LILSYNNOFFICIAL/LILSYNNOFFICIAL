@@ -83,7 +83,10 @@ export const Audio = {
   // the player may skip or go back on any other in-game song (owner 2026-12-04): skipping a level's own song (after it played once) drops into the random rotation
   _unfix() { this.fixedId = null; this.endingMode = false; },
   // title screen: After The Cello, looped, before the game starts
-  playTitle() { if (!this.el || !this.list || !this.list.titleTrackId || this.started) return; this.fixedId = this.list.titleTrackId; if (!this.current || this.current.id !== this.fixedId) this.playId(this.fixedId, true); },
+  playTitle() { if (!this.el || !this.list || !this.list.titleTrackId || this.started) return; this.fixedId = this.list.titleTrackId;
+    // already playing from the coming-soon/access gate (index.html): keep going, no restart
+    if (this.el._id === this.fixedId && !this.el.paused) { this.current = this.list.tracks.find(x => x.id === this.fixedId) || this.current; this.playing = true; return; }
+    if (!this.current || this.current.id !== this.fixedId) this.playId(this.fixedId, true); },
   leaveTitle() { if (this.list && this.fixedId && this.fixedId === this.list.titleTrackId) { this.fixedId = null; if (this.el) this.el.pause(); this.current = null; } },
   // pause menu is silent
   silence(on) { if (!this.el) return; if (on) { if (this._silenced) return; this._silenced = true; this._wasPlaying = !this.el.paused; this.el.pause(); }
