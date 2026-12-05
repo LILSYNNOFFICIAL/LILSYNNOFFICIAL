@@ -17,3 +17,11 @@ Run with Blender 4.x in background mode: `blender -b -P <script>.py -- <args>`. 
 - `GIRL.glb`: ~60k-tri mesh with re-authored arms-down Idle/Walk/Run/Attack. Her full retopo and 4K bake are NOT done: the 275k-tri attempt had holes and faceted hair and was rejected.
 - Neither model is wired into the game. `js/game.js` `attachWeapon()` looks for bone `handR`; the new rigs use `mixamorig:RightHand`. Map it and retune offset/rotation or the mic floats at the hip. Load them in `js/actors.js`.
 - Mixamo auto-rig/animations would need the owner's Adobe ID (not available).
+
+## Re-skin of the runtime leads (2026-12-04) — `reskin_*`
+Fixes "LIL SYNN tears and wobbles when he runs like his legs are broken" without changing the look (same textures, same material, same mesh surface; 17-bone rig and clip names kept).
+- Cause: (1) the auto-rig's Walk/Run clips bent both KNEES BACKWARDS (shin swung forward of the thigh) and hyper-extended the elbows; (2) the auto weights put LIL SYNN's hands on the thigh bones (hands rest against the hips) so every arm move (Attack, run swing) stretched the sleeve/hand down to the hip; (3) the retopo mesh is one closed surface where the puffy sleeves and hands are fused to the hoodie flank/hips, so any arm swing stretched a web.
+- Fix: `reskin_dump.py` (Blender: dump mesh/uv/normals/weights/bones to npz) -> `reskin_weights.py` (native numpy/scipy: weld, geodesic region labels torso/arms/legs, cut arm-vs-body below the armpit and cap the openings with flat-colour fans, bone assignment + 30-step graph diffusion, 4 influences, normalized) -> `reskin_rebuild.py` (Blender: rebuild mesh, re-author Walk/Run with correct knee/elbow/foot motion, keep Idle/Attack, export GLB Draco + same webp textures).
+- Blender on this aarch64 sandbox: x86 Blender 4.2 via qemu-user (`reskin_blender_arm64.sh`; needs `setarch -L` so guest pointers stay 47-bit, plus libc6:amd64 and X/GL libs :amd64).
+- Check renders: `reskin_view.html` + `reskin_rigshot.mjs` (Playwright; serve a dir containing view.html and a `game4` link).
+- Known limit: Walk and Run play with different speedRatios in js/actors.js, so during the walk<->run blend their leg phases drift; syncing the two groups' normalized time in actors.js would remove the remaining blend wobble.

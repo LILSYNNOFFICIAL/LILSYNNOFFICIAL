@@ -1,0 +1,16 @@
+<!doctype html><html style="height:100%"><body style="margin:0;height:100%;background:#888"><canvas id=c style="width:100%;height:100%;display:block"></canvas>
+<script src="game4/vendor/babylon/babylon.js"></script><script src="game4/vendor/babylon/babylon.glTFFileLoader.min.js"></script>
+<script>
+const B=BABYLON; const d={wasmUrl:'game4/vendor/draco/draco_wasm_wrapper_gltf.js',wasmBinaryUrl:'game4/vendor/draco/draco_decoder_gltf.wasm',fallbackUrl:'game4/vendor/draco/draco_decoder_gltf.js'};
+if(B.DracoDecoder&&B.DracoDecoder.DefaultConfiguration)Object.assign(B.DracoDecoder.DefaultConfiguration,d);
+if(B.DracoCompression&&B.DracoCompression.Configuration)B.DracoCompression.Configuration.decoder=Object.assign(B.DracoCompression.Configuration.decoder||{},d);
+const eng=new B.Engine(document.getElementById('c'),true,{preserveDrawingBuffer:true});const sc=new B.Scene(eng);sc.clearColor=new B.Color4(.55,.6,.65,1);
+new B.HemisphericLight('h',new B.Vector3(0.3,1,0.5),sc).intensity=1.2;
+const cam=new B.ArcRotateCamera('c',Math.PI/2,Math.PI/2.1,3,new B.Vector3(0,0,0),sc);
+window.load=async(url)=>{const r=await B.SceneLoader.ImportMeshAsync('','',url,sc);window.R=r;r.animationGroups.forEach(g=>g.stop());
+ const bb=r.meshes[0].getHierarchyBoundingVectors(true);window.bb=bb;cam.target=bb.min.add(bb.max).scale(.5);cam.radius=(bb.max.y-bb.min.y)*1.4;
+ return {groups:r.animationGroups.map(g=>g.name+':'+g.from+'-'+g.to),meshes:r.meshes.map(m=>m.name)};};
+window.pose=(clip,frame,alpha,beta)=>{R.animationGroups.forEach(g=>g.stop());const g=R.animationGroups.find(g=>g.name==clip);if(g){g.start(false,1,frame,frame);g.goToFrame(frame);g.pause();}
+ if(alpha!==undefined)cam.alpha=alpha; if(beta!==undefined)cam.beta=beta; sc.render(); sc.render();};
+eng.runRenderLoop(()=>sc.render());
+</script></body></html>

@@ -93,3 +93,8 @@ Check every box in order. Do not skip the reading. Do not claim anything is fixe
 
 - 2026-12-04 6:40 PM PT: training song and last-level song locked (no back/next) until played through once; README section 11 = music, credits, ROSIE playthrough reference.
 - 2026-12-04 6:45 PM PT: README now opens with an owner requests log (17 items, each with status).
+
+### 2026-12-04 LIL SYNN re-skin (rig fix)
+- `assets/models/runtime/LIL_SYNN.glb` re-skinned: knees no longer bend backwards in Walk/Run (clips re-authored with proper knee/foot/arm/elbow motion, hip sway, bob), hands no longer weighted to the thighs (Attack sleeve stretch gone), arm/hoodie fused surface cut and capped so arm swings do not tear the flank. Same textures/material/look, same 17 bones and clip names (Idle/Walk/Run/Attack), Idle/Attack keys unchanged. 60.6k tris, 1.05 MB.
+- Tools: `tools/character-pipeline/reskin_*` (see its README). GIRL still has the same knee bug and A-pose arms (next).
+- Remaining: Walk/Run blend phase drift in js/actors.js (different speedRatios).
