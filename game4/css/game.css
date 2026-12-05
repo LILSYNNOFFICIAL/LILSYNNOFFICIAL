@@ -172,6 +172,7 @@ button.chip.on{border-color:var(--cyan);color:#dffaff;box-shadow:inset 0 0 0 1px
 .mbtn{display:grid;place-items:center;width:34px;height:34px;background:none;border:0;color:#fff;font-size:15px;cursor:pointer;border-radius:50%;transition:background var(--t)}
 .mbtn:hover{background:rgba(255,255,255,.1)}
 .mbtn:active{background:rgba(255,0,143,.35)}
+.mbtn.locked,.mbtn:disabled{opacity:.35;cursor:not-allowed}
 /* top-right icon row: 44 px hit areas, 36 px glass discs */
 .hud-tr{position:absolute;right:calc(10px + var(--sar));top:calc(6px + var(--sat));display:flex;gap:2px}
 .tbtn{position:relative;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:none;cursor:pointer;color:#fff;font-size:18px;transition:opacity var(--t),transform var(--t) var(--ease)}

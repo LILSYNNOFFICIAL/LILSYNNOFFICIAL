@@ -209,7 +209,7 @@ export const UI = {
     if (hb._last !== html) { hb.innerHTML = html; hb._last = html; }
     this.updateTouchContext();
   },
-  updateMusic() { const t = Audio.current; $('#mTitle').textContent = t ? t.title : 'Music'; const u = $('#mToggle use'); if (u) u.setAttribute('href', Audio.playing ? '#i-pause' : '#i-play'); },
+  updateMusic() { const t = Audio.current; $('#mTitle').textContent = t ? t.title : 'Music'; const lk = Audio.locked(); document.querySelectorAll('#music .mbtn[data-m=next], #music .mbtn[data-m=prev]').forEach(b => { b.disabled = lk; b.classList.toggle('locked', lk); b.title = lk ? 'Plays through once before you can skip' : ''; }); const u = $('#mToggle use'); if (u) u.setAttribute('href', Audio.playing ? '#i-pause' : '#i-play'); },
   objective(text, sub = 'OBJECTIVE') { $('#objective').innerHTML = text ? `<b>${sub}</b><div class="ot">${text}</div>` : ''; this._obj = [text, sub]; },
   refreshPrompts() { if (this._obj) this.objective(...this._obj); if (this._prompt) this.prompt(this._prompt); if (this.game && this.game.hint) this.game.hint(); },
   prompt(html) { this._prompt = html; const el = $('#prompt'); if (!html) { el.classList.add('hidden'); return; } el.innerHTML = typeof html === 'function' ? html() : html; el.classList.remove('hidden'); },

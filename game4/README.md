@@ -986,19 +986,37 @@ Using a gameplay cheat **marks the save**. A marked save can still finish the ga
 
 ## 11. Music
 
-- **No music is hosted in the game's files or in the GitHub repo.** Tracks must never be re-hosted there. The old game music folder and track list were deleted on purpose and are **not** to be restored.
-- **All 60+ LIL SYNN tracks (over 4 hours)** play from:
-  1. **Preferably a monetized streaming service**, or **YouTube as audio only (no video)**, so every play earns LIL SYNN money. His streaming links are on **[lilsynn.com](https://lilsynn.com)**.
-  2. Otherwise streamed from his Google Drive folder **[LIL SYNN](https://drive.google.com/drive/folders/1eV-ACs7fMOgQIkWJkmkyBkEZQ1zviBH0?usp=drive_link)** (plays from Drive earn nothing, so this is the fallback).
-- **Random play.** Every track in the folders plays **at random**, with no immediate repeats, across the whole game: exploration, combat and bosses.
-- **Two fixed tracks:**
-  - **Opening track:** *to be chosen by LIL SYNN.*
-  - **Ending track:** **"Rescue You (Acoustic)"**, the real recording, for the final concert and credits. It is never part of the random rotation.
-- **The music player** (top of the HUD and in the pause menu): the current song title, **next** (another random song), **pause/play**, **replay**. Music, SFX, dialogue, ambient and master volume each have their own control, in both the main and pause menus, and the choice is remembered.
+Owner rules, 2026-12-04 (these supersede every earlier music note in this file).
+
+- **No music is hosted in the game's files or in the GitHub repo.** Tracks are never committed or re-hosted there. Every song streams from LIL SYNN's Google Drive through the Supabase relay `supabase/functions/drive-audio` (`tracklist.json` → `streamUrlTemplate`). The relay holds no key and serves only ids listed in the live `tracklist.json`.
+- **Which song plays where:**
+
+| Where | Song | `tracklist.json` key | Skip / back |
+|---|---|---|---|
+| Title screen (main menu) | **"After The Cello"** (Drive folder *Pause*) | `titleTrackId` 1Ubi9jjK-caL2hwPTLu3QFo8gMjiSucv2 | starts on the first tap/key (browser autoplay rule), loops |
+| Training (Level 0) | **"I Did It Again"** | `trainingTrackId` 1z4SaeOEA2MJAPRjmUMuQp3GXul4XULHO | **locked until it has played through once**, then loops and can be skipped |
+| Last level (finale concert) | **"Rescue You (Acoustic)"** | `endingTrackId` 1LpsF2miihwWYnqjBlqjw2W1mF6-K-nRs | **locked until it has played through once** |
+| Credits | **"Rescue You"** (original, not acoustic) | `creditsTrackId` | locked for the whole roll |
+| Pause menu | **silence** | (`Audio.silence`) | n/a |
+| Everything else | **random**, every other track, no immediate repeats | pool = all tracks minus the four above | back + next always work |
+
+- **Music player** (top bar, `#music`): shows the **current track name**, **back** (restarts the song if more than 4 s in, otherwise the previous song; history of 50), **play/pause**, **next**. Back/next are greyed out while a song is locked (training and last-level songs until they finish once, and the credits).
+- Skipping a level's own song (after it has played once) drops into the random rotation.
 - **JUNE23 / MESS:** the Song Selector repeats a chosen song until MESS returns to random play (section 10).
 - Music fades under cutscenes and **never interrupts dialogue**; the final concert is never interrupted by the random rotation and respects mute.
 - **Beat bonus** follows the beat of whatever song is playing.
 - **Rights:** before any commercial release LIL SYNN confirms the rights for every track (ownership, songwriting, any AI-tool terms, samples).
+
+### 11.1 Credits
+
+- Rolling credits live in `js/credits.js` (`rollCredits`). Reachable from the title menu (**Credits**). The final level will call `Audio.playEnding()` (Rescue You Acoustic) and, when the concert ends, `rollCredits({ fromEnding: true })`, which switches to "Rescue You". The final level itself is not built yet (only Level 0 and Realm 1 exist).
+- Content (owner's wording kept, every name kept): **a Synova Media game, in partnership with SYNTIENT RECORDS and LIL SYNN. © 2026.** Created by **JP Gainer** (never "Jarred Gainer"). Engines/frameworks: Babylon.js (special thanks to the engine and framework creators). AI and LLMs: Hark AI, ChatGPT, Codex, Google/Gemini. Thanks to God and Jesus Christ; GitHub, Vercel, Cloudflare; Rebekah, Ash, Brit, Rosie, Jami, Ashli; his mother Lucia; his late father Stephen; his late grandmother Evelyn (Dodie); OpenAI, Google/Gemini, Tripo Studio AI, Babylon.js, three.js; fans incl. Ahiru_Ramen17 and Nyxara; SIQA friends (impostor syndrome, VanyaX, Zivra Music, Ava, Liz Maxwell); Jack Righteous, Key Vess Music, geaydog, grittica; Suno, DistroKid, BMI, The MLC, TikTok, Spotify, YouTube; Google Flow/Veo, Kling, Flova AI, Dreamina AI; and his musical inspirations. Full text: `js/credits.js`.
+
+### 11.2 ROSIE playthrough (code ROSIE)
+
+- Entering **ROSIE** (title or pause menu, from anywhere) starts a **separate playthrough as Her** in its own save slot (`rth3_save_rosie_v1`, flag `rth3_rosie_mode`): fresh stats, everything unlocked, starts at training. It never overwrites the normal game.
+- The normal LIL SYNN game, with its old stats, is always reachable from the title menu: **"Back to my game (LIL SYNN)"**.
+- Known: a training lesson line still says to give *her* the bow while playing as Her.
 
 ---
 
@@ -1087,3 +1105,6 @@ These are the places where Broken Hearts and Road To Her disagreed, and how this
 - ROSIE code (title or pause menu, anywhere): separate save slot rth3_save_rosie_v1, reloads into training as Her (player actor GIRL, story companion slot gets LIL SYNN), all unlocked, stats fresh. Normal save untouched; title "Back to my game (LIL SYNN)" returns. Verified headless: actor GIRL, level 1, main save level 4 kept. Known: lesson text still says give *her* the bow.
 - Narrow desktop windows: music controls moved left of the icon row.
 - 6:45 PM PT music rules (owner): title = After The Cello (Drive folder Pause, titleTrackId 1Ubi9jjK-caL2hwPTLu3QFo8gMjiSucv2, starts on first tap/key), training = I Did It Again (trainingTrackId), last level = Rescue You (Acoustic), credits = Rescue You; all else random, no immediate repeats. Pause menu silent (Audio.silence). Back/next work on every in-game song; skipping a level song drops into the random rotation. Top bar shows the track name.
+
+## Status 2026-12-04 6:40 PM PT
+- Training song ("I Did It Again") and last-level song ("Rescue You (Acoustic)") can no longer be skipped or rewound until they have played through once (owner rule). Back/next grey out while locked. README section 11 rewritten as the single source for music, credits and the ROSIE playthrough.

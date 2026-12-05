@@ -4,7 +4,7 @@ import { Store } from './save.js';
 export const Audio = {
   ctx: null, el: null, list: null, bag: [], current: null, playing: false, started: false, repeatId: null,
   analyser: null, data: null, beat: { last: 0, interval: 0.5, onsets: [], energyAvg: 0, phaseT: 0 }, corsOK: true,
-  musicGain: null, sfxGain: null, master: null, duck: 1, onTrack: null, endingMode: false, history: [], fixedId: null,
+  musicGain: null, sfxGain: null, master: null, duck: 1, onTrack: null, endingMode: false, history: [], fixedId: null, heard: new Set(),
 
   async loadList() {
     try { this.list = await (await fetch('tracklist.json', { cache: 'no-cache' })).json(); }
@@ -21,7 +21,7 @@ export const Audio = {
     this.musicGain = this.ctx.createGain(); this.musicGain.connect(this.master);
     this.applyVolumes();
     this.el = new window.Audio(); this.el.crossOrigin = 'anonymous'; this.el.preload = 'auto';
-    this.el.addEventListener('ended', () => { if (this.endingMode) return; const loop = this.fixedId || this.repeatId; loop ? this.playId(loop, true) : this.next(true); });
+    this.el.addEventListener('ended', () => { if (this.current) this.heard.add(this.current.id); this.onTrack && this.onTrack(this.current); if (this.endingMode) { if (!this.creditsOn && this.current && this.current.id === this.list.endingTrackId) { this.playId(this.current.id, true); } return; } const loop = this.fixedId || this.repeatId; loop ? this.playId(loop, true) : this.next(true); });
     this.el.addEventListener('error', () => { console.warn('music stream error; skipping'); this._errCount = (this._errCount || 0) + 1; if (this._errCount < 5) setTimeout(() => this.next(true), 800); });
     this.el.addEventListener('playing', () => { this._errCount = 0; });
     try {
@@ -51,8 +51,10 @@ export const Audio = {
   // a level that owns its song (training, last level): loops it, back/next do nothing until cleared
   setFixed(id) { if (!id || this.fixedId === id) return; this.fixedId = id; this.endingMode = false; if (this.el) this.playId(id, true); },
   clearFixed() { if (!this.fixedId) return; this.fixedId = null; if (this.el) this.next(); },
-  locked() { return !!this.creditsOn; },
-  // the player may skip or go back on ANY in-game song (owner 2026-12-04): skipping a level's own song drops into the random rotation
+  // training song and last-level song cannot be skipped or rewound until they have played through once (owner 2026-12-04)
+  mustFinish() { const c = this.current, L = this.list; return !!(c && L && (c.id === L.trainingTrackId || c.id === L.endingTrackId) && !this.heard.has(c.id)); },
+  locked() { return !!this.creditsOn || this.mustFinish(); },
+  // the player may skip or go back on any other in-game song (owner 2026-12-04): skipping a level's own song (after it played once) drops into the random rotation
   _unfix() { this.fixedId = null; this.endingMode = false; },
   // title screen: After The Cello, looped, before the game starts
   playTitle() { if (!this.el || !this.list || !this.list.titleTrackId || this.started) return; this.fixedId = this.list.titleTrackId; if (!this.current || this.current.id !== this.fixedId) this.playId(this.fixedId, true); },
