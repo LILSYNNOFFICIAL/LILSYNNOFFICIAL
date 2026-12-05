@@ -12,6 +12,8 @@
 
 ## Current build status (2026-12-04, hard stop at 90% daily usage)
 
+> **Reconciled 2026-12-04 8:30 PM PT:** the authoritative done / open list is the "CURRENT STATE" block at the top of [HANDOFF.md](HANDOFF.md). Older notes in this section that say music needs a Drive key, the Girl's arms are out, or sign-in is not wired are out of date (all done; see owner log rows 11-19).
+
 **Live at https://lilsynn.com/game4/** (Babylon.js, WebGL2/WebGPU). Full handoff for the next developer: [HANDOFF.md](HANDOFF.md).
 
 **Top owner requests right now:** 1) redesign the in-game menu buttons (owner: "the menu buttons suck"); 2) fix lag on a weak integrated-GPU PC in Firefox (owner confirmed Dec 4, 2:17 PM PT: the game still lags even with hardware acceleration on, so the game itself is the cause; his GPU is an integrated AMD Radeon(TM) Graphics, 4 GB dedicated, see HANDOFF.md); 3) wire in the new character models in assets/models/next/. Details and everything else in HANDOFF.md.
@@ -410,7 +412,7 @@ In-game sizes: LIL SYNN **1.80 m**, the Girl **1.68 m**, Shadow Man **2.00 m** w
 ### 4.4 The Cat
 - A **black Maine Coon** (big, fluffy, lion ruff, long tufted ears, bushy tail) wearing a **black hoodie on his head** and **the same pink star-and-nebula aviator sunglasses** as LIL SYNN. **Beautiful purple eyes.**
 - An active companion, never decoration: follows LIL SYNN, sits, grooms, plays, naps, gets petted, investigates, **points to secrets and treasure**, finds secret passages, **hisses (with a direction arrow) when enemies are near**, fetches hearts that mobs drop, and helps in some fights.
-- After training he also **picks up loose broken hearts near LIL SYNN** (within about 3.5 m, in sight, one at a time, never straying far).
+- After training he also **picks up loose broken hearts near LIL SYNN** (within 6 m, `CAT_HEART_RADIUS` in `js/cat.js`; pickups fly to him and are credited to the player).
 - Starts the **Lost Kittens** quest in Level 1 and knows where the **lost microphone** is (code PINK).
 - His model must stand and walk on all fours, not only sit.
 

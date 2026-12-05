@@ -8,6 +8,36 @@
 
 4. You are taking over development of **ROAD TO HER**, a 3D single-player action-adventure browser game by the music artist **LIL SYNN** (owner: Jarred Gainer). Read this whole prompt, then `game4/README.md` (the design bible; it wins over any other doc), then `game4/BUILD_NOTES.md`.
 
+## >>> CURRENT STATE — reconciled 2026-12-04 8:30 PM PT against every game4 commit through `ac5dd5a` (READ THIS FIRST)
+Everything further down (STATUS, Done/Half-done, Next steps, dated updates, appendix) is kept **for history only, not as instructions**. Where it disagrees with this block, this block wins. Newest commits: `a58fc4a` Cat + mic, `a1dbee5` music fast start, `478a1a8` sign-in gate, `bc25ae0` Firefox cache-bust/diagnostics, `9fc2a3c` no-repeat songs, `74be163`/`8258768` re-skins.
+
+**Stale items below that are now DONE (do not redo):**
+- "Music silent / Drive API key needed" → no key needed. Songs stream through the Supabase edge function `drive-audio` (`tracklist.json` `streamUrlTemplate`). Title/training/last-level/credits songs, back/next, no repeats, silent pause: done (README §11).
+- "Girl arms out" / "LIL SYNN legs broken, sleeve tears" → both `assets/models/runtime/GIRL.glb` and `LIL_SYNN.glb` were re-skinned in place (knees, arms-down idle, hand/face/skirt weights). `assets/models/next/` is therefore NOT the current plan for the Girl; only wire `next/LIL_SYNN.glb` if the runtime one still fails the owner's eye test (then map `handR` → `mixamorig:RightHand` in `game.js attachWeapon()`).
+- "Low models" → `assets/models/low/` is no longer loaded (it broke UVs). Every preset uses `runtime/`.
+- "Sign-in/cloud save not wired" → sign-in gate before the title is live (`js/auth-gate.js`, `css/online.css`, Supabase email+password, forgot password, Settings → Sign out, cloud save main + ROSIE slot, offline fallback).
+- Credits roll (`js/credits.js`), ROSIE play-as-Her slot, CC0 textures, walkable bridge + stairs, Realm 1 daytime, trimmed touch HUD + bottom 8-slot bar, Cat 0.62 m + 6 m heart magnet + heal, mic only visible while attacking.
+
+**Still open, in priority order (owner's words in README owner log / WORKLIST):**
+1. **Lag** on the owner's AMD Radeon iGPU in Firefox. Not fixed. Need his F3/F4 readings. LOW draw calls (Meadow 124, Realm 1 107) are over the 80 budget → merge/instance props first.
+2. **Firefox: no characters/world** (README log #18). Cache-bust + diagnostics shipped; root cause unknown. Ask owner for the pink "Graphics problem" panel + F3 renderer line after Ctrl+Shift+R.
+3. **Menu buttons redesign** ("the menu buttons suck"), before/after screenshots 1920×1080 + 800×360.
+4. **Desktop can't click the 8-slot bar**: `.hotbar` has no `pointer-events:auto` outside touch (`css/game.css` line ~194 vs 477). One-line fix + test.
+5. **Store**: `online-ui.js` is in the import map but its `.rx-*` styles are missing from `css/online.css` and it is not verified; Stripe TEST checkout end to end. `stripe-webhook` / `shop-buy` source not in repo (download first).
+6. **Supabase Auth → URL Configuration**: add `https://lilsynn.com/game4/` and `https://lilsynn.com/game4/index.html` to Redirect URLs (email confirmation is ON). Confirm with owner that guest SYN merge (max 500) is wanted.
+7. Sign-in gate: reload persistence + Sign out round-trip not tested.
+8. LIL SYNN walk/run phase sync: `tools/character-pipeline/pending_phase_sync_actors.patch` written, NOT applied/tested.
+9. Cat: no rig (needs quadruped skeleton + clips); sitting tilt in `story.js` CatCompanion looks wrong.
+10. Credits: half speed, CAST section, owner's gold signature at the end (asset not committed).
+11. Backpack (move headbutt from B to G, add backpack action/bar button), autorun icon, Girl lighter skin / Shadow Man brighter.
+12. House expansion (upstairs, basement, attic with "Never Known" + adoption letters, backyard pool, garage): design only, nothing in code (WORKLIST 7:40 PM section).
+13. Grand Fantasia bar depth (unlock/level/forge), class choice at level 10, story after training (duck steals the bow), Realms 2–9.
+14. Small: `js/cat.js` is missing from the cache-bust module list in `index.html`; README §4.4 heart radius now says 6 m; title shows "Back to my game (LIL SYNN)" on a fresh profile.
+
+**Waiting on the owner:** F3/F4 readings + CPU model; Firefox diagnostics screenshot; physics feel description (log #4); upstairs room vs cap the stairs; class names; Adobe ID (Mixamo); Stripe live approval (stay TEST); $100 deal end date; final swap into `/game/` (not approved).
+
+**Sign-in for this session (2026-12-04 8:20 PM PT):** Hark browser sessions `supabase` and `stripe` signing in on the owner's request; Stripe stays in TEST mode.
+
 ## Where things are
 - Repo: GitHub `LILSYNNOFFICIAL/LILSYNNOFFICIAL`, branch `main`, deployed automatically by Vercel from main to https://lilsynn.com/ (root .vercelignore; give it ~1-2 min after a push)
 - The game lives ONLY in `game4/` → https://lilsynn.com/game4/ . Do not touch other folders (`game3/` is a separate development; leave it alone). Always `git pull --rebase` before committing; stage `game4/` paths only.
@@ -65,7 +95,7 @@
 - Plan: repose to A-pose → quad retopo 60–80k (+LOD) → bake 4K albedo/normal/roughness from the 1M original → Mixamo-compatible rig (Mixamo needs owner's Adobe ID; Blender auto-weights as fallback) → Mixamo clips (idle, walk, run, sprint, jump, dodge, combo, heavy, hit, death, interact; Girl follow/idle; Shadow Man cast/stagger) → side-by-side quality gate vs original before shipping.
 - Sandbox notes: Blender 4.3 arm64 reinstall script /workspace/work/rth/blender/install.sh (Hark-specific; another environment just needs Blender ≥4.2).
 
-# STATUS (2026-12-04, regenerated at the hard stop)
+# STATUS (2026-12-04, regenerated at the hard stop) — HISTORY ONLY, see CURRENT STATE at the top
 
 - **Base commit before the hard stop:** `ec22346`. The commit that adds this file ("ROAD TO HER: hard stop at 90% daily, README status + HANDOFF.md") is the branch tip on `main`: run `git log -1 -- game4/HANDOFF.md`.
 - **Owner confirmed 2026-12-04 2:17 PM PT: "the game still lags"**, on game4 after hardware acceleration was turned on in Firefox. So the lag is the game, not his browser settings. Treat it as unsolved: profile with F3 and the Babylon Inspector, cut draw calls/triangles/shadows/post-FX/grass on LOW, and have LOW default on weak GPUs.
