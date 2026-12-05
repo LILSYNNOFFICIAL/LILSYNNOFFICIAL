@@ -103,6 +103,7 @@ Check every box in order. Do not skip the reading. Do not claim anything is fixe
 
 ## Owner session 2026-12-04 5 PM PT (latest; wins over older items)
 - [x] ✅ ~~Leads load `assets/models/runtime/` on every preset (low copies broke UVs). Verified by in-game SwiftShader screenshots: Girl brown hair, pink flats, yellow dress; Shadow Man pen, LYRICS book, feather.~~
+- [x] ✅ ~~Document everything that remains: `docs/REMAINING_2026-12-05.md` (2026-12-05 10:50 AM PT).~~
 - [ ] Shadow Man remake (owner 2026-12-05 10:35 AM PT): big pen + book, crisp LYRICS cover, keep gold S, props pinned to hands, rig. NOT IMPLEMENTED. Handed off: `docs/handoff/SHADOW_MAN_REMAKE.md`.
 - [ ] LIL SYNN hoodie sleeve stretches in Attack (re-skin needed, Blender). Girl arms-out idle (use `next/GIRL.glb` clips or re-skin).
 - [x] ✅ ~~Realm 1 daytime. Rule: daytime almost always.~~

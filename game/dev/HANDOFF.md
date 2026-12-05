@@ -10,6 +10,9 @@
 
 > **2026-12-05 3:40 AM PT: handover to a new developer. Read `game/dev/README.md` → START HERE and `game/dev/docs/CREATIVE_DIRECTION.md` first.** Test harnesses: `game/dev/tools/tests/`. NOT in the repo (lived only in the previous agent's sandbox, now unavailable): title-art originals (`work/title-src/`), perf JSON logs, screenshots; title-art originals and cut-outs (31 files, ~70 MB) were uploaded 2026-12-05 to the owner's Google Drive (synovamedia@gmail.com, private): https://drive.google.com/drive/folders/1dLzMJj6GILNl5aPauz3ZqrbUKaO3dsHQ ; the intro video is in Supabase bucket game-media. `work/pw/...` paths below now mean `game/dev/tools/tests/`.
 
+### NEWEST 2026-12-05 10:50 AM PT
+- **Full list of everything still open: `docs/REMAINING_2026-12-05.md`** (owner asked "document everything that remains, be detailed"). Read it first.
+
 ### NEWEST 2026-12-05 10:46 AM PT
 - Girl remake PUBLISHED to /game (owner "push to main" 10:44 AM PT): game/assets/models/{ultra,high,runtime}/GIRL.glb. `low/` is never loaded (actors.js), so nothing to do there.
 
