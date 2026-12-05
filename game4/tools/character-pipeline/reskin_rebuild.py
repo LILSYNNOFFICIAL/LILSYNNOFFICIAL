@@ -141,14 +141,81 @@ WALK = dict(
     hipYaw=4, hipRoll=1.5, chestYaw=6, lean=3,
     bobZ=0.01, bobPh=0.25, bobOff=-0.006)
 
+GIRL_RUN = dict(
+    thigh=[(0.0, 24), (0.12, 6), (0.32, -24), (0.45, -10), (0.6, 18), (0.75, 34), (0.9, 32)],
+    knee=[(0.0, 12), (0.12, 30), (0.32, 15), (0.45, 60), (0.6, 85), (0.75, 60), (0.9, 20)],
+    footw=[(0.0, -6), (0.12, 0), (0.25, 8), (0.36, 30), (0.5, 25), (0.7, 10), (0.9, -4)],
+    arm0=0, armA=26, el0=55, elA=12, abd=-17, wrist=6,
+    hipYaw=6, hipRoll=2.5, chestYaw=8, lean=7,
+    bobZ=0.014, bobPh=0.37, bobOff=-0.01)
+GIRL_WALK = dict(
+    thigh=[(0.0, 18), (0.2, 6), (0.45, -13), (0.6, -10), (0.75, 8), (0.88, 21)],
+    knee=[(0.0, 4), (0.12, 14), (0.35, 5), (0.55, 30), (0.7, 50), (0.85, 18), (0.95, 4)],
+    footw=[(0.0, -6), (0.1, 0), (0.4, 2), (0.55, 24), (0.7, 10), (0.9, -4)],
+    arm0=0, armA=14, el0=12, elA=8, abd=-20, wrist=4,
+    hipYaw=5, hipRoll=2.0, chestYaw=5, lean=2,
+    bobZ=0.008, bobPh=0.25, bobOff=-0.005)
+def girl_idle(p):
+    c = math.sin(2 * math.pi * p); c2 = math.sin(2 * math.pi * p + 1.0)
+    Q = {}
+    for s, sg in (('L', 1), ('R', -1)):
+        Q['upperarm' + s] = rot(pitch=FW(-3 + 1.5 * c2), roll=sg * (21 + 1.0 * c))
+        Q['forearm' + s] = rot(pitch=-(10 + 2 * c2))
+        Q['hand' + s] = rot(pitch=-4)
+    Q['root'] = rot(roll=1.2 * c)
+    Q['chest'] = rot(pitch=-1.2 * c2, roll=-1.0 * c)
+    Q['head'] = rot(pitch=1.0 * c2, yaw=2.0 * math.sin(2 * math.pi * p * 1))
+    Q['thighL'] = rot(roll=-1.2 * c); Q['thighR'] = rot(roll=-1.2 * c)
+    return Q, (0, 0, 0.003 * c2)
+
+def rebake_adducted(act_src, name, add_deg):
+    order = []
+    def walk(b):
+        order.append(b); [walk(c) for c in b.children]
+    for b in rig.data.bones:
+        if b.parent is None: walk(b)
+    rig.animation_data.action = act_src
+    f0, f1 = map(int, act_src.frame_range); frames = {}
+    for f in range(f0, f1 + 1):
+        bpy.context.scene.frame_set(f)
+        frames[f] = {b.name: rig.pose.bones[b.name].matrix.copy() for b in order}
+    new = bpy.data.actions.new(name + '_new'); rig.animation_data.action = new; prevq = {}
+    for f, old in frames.items():
+        posed = {}
+        for b in order:
+            if b.name in ('upperarmL', 'upperarmR'):
+                sg = 1 if b.name.endswith('L') else -1
+                chest = old['chest'].to_3x3() @ rig.data.bones['chest'].matrix_local.to_3x3().inverted()
+                h = old[b.name].translation
+                R = (chest @ Matrix.Rotation(math.radians(sg * add_deg), 3, 'Y') @ chest.inverted()).to_4x4()
+                posed[b.name] = Matrix.Translation(h) @ R @ Matrix.Translation(-h) @ old[b.name]
+            elif b.parent: posed[b.name] = posed[b.parent.name] @ old[b.parent.name].inverted() @ old[b.name]
+            else: posed[b.name] = old[b.name]
+            rest = b.matrix_local
+            basis = ((b.parent.matrix_local.inverted() @ rest).inverted() @ posed[b.parent.name].inverted() @ posed[b.name]) if b.parent else rest.inverted() @ posed[b.name]
+            loc, q, sc = basis.decompose(); pb = rig.pose.bones[b.name]
+            if b.name in prevq and prevq[b.name].dot(q) < 0: q.negate()
+            prevq[b.name] = q.copy()
+            pb.rotation_mode = 'QUATERNION'; pb.location = loc; pb.rotation_quaternion = q; pb.scale = (1, 1, 1)
+            for path in ('location', 'rotation_quaternion', 'scale'): pb.keyframe_insert(path, frame=f)
+    bpy.data.actions.remove(act_src); new.name = name; new.use_fake_user = True
+    return new
+
 # map clip names: importer names actions <clip>_<armature>
 acts = {a.name.split('_')[0]: a for a in bpy.data.actions}
 print('actions in', list(acts))
 nf = {k: int(round(a.frame_range[1])) for k, a in acts.items()}
+rig.animation_data_create()
+if cfg == 'girl':
+    rebake_adducted(acts['Attack'], 'Attack', 21)
 for a in list(bpy.data.actions):
-    if a.name.split('_')[0] in ('Walk', 'Run'): bpy.data.actions.remove(a)
-bake('Run', nf.get('Run', 20), gait(RUN))
-bake('Walk', nf.get('Walk', 32), gait(WALK))
+    if a.name.split('_')[0] in (('Walk', 'Run', 'Idle') if cfg == 'girl' else ('Walk', 'Run')): bpy.data.actions.remove(a)
+if cfg == 'girl':
+    bake('Run', nf.get('Run', 20), gait(GIRL_RUN)); bake('Walk', nf.get('Walk', 32), gait(GIRL_WALK))
+    bake('Idle', nf.get('Idle', 60), girl_idle)
+else:
+    bake('Run', nf.get('Run', 20), gait(RUN))
+    bake('Walk', nf.get('Walk', 32), gait(WALK))
 for a in bpy.data.actions:
     base = a.name.split('_')[0]
     a.name = base; a.use_fake_user = True

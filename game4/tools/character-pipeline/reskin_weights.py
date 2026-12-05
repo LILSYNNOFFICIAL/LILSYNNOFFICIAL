@@ -34,7 +34,7 @@ zsh = H('upperarmL')[2]                     # shoulder height
 zhip = H('thighL')[2]
 zcut = H('forearmL')[2] - 0.0              # arm/body cut only below the elbow-ish height... refined below
 CFG = dict(synn=dict(cutz=0.32, torso_hw=0.11, arm_r=0.07, crotch=-0.17),
-           girl=dict(cutz=None, torso_hw=None, arm_r=None, crotch=None))[cfg]
+           girl=dict(cutz=-9.0, torso_hw=0.12, arm_r=0.06, crotch=-0.2, arm_zmin=-0.25, arm_zmax=0.50, skirt_r=0.07))[cfg]
 cutz = CFG['cutz']
 
 # ---- seeds
@@ -46,7 +46,7 @@ for s, sg in (('L', 1), ('R', -1)):
     dh, _ = seg_dist(P, H('hand' + s), T('hand' + s))
     du, tu = seg_dist(P, H('upperarm' + s), T('upperarm' + s))
     da = np.minimum(np.minimum(dfa, dh), np.where(tu > 0.4, du, 9))
-    seeds['A' + s] = (da < CFG['arm_r']) & (P[:, 0] * sg > CFG['torso_hw'] + 0.06) & (P[:, 2] > 0.0) & (P[:, 2] < cutz)
+    seeds['A' + s] = (da < CFG['arm_r']) & (P[:, 0] * sg > CFG['torso_hw'] + 0.06) & (P[:, 2] > CFG.get('arm_zmin', 0.0)) & (P[:, 2] < CFG.get('arm_zmax', cutz))
     seeds['L' + s] = (P[:, 2] < -0.3) & (P[:, 0] * sg > 0)
 for k in lab_names: print('seeds', k, seeds[k].sum())
 
@@ -119,13 +119,26 @@ x, z = NP[body, 0], NP[body, 2]
 leg = (z < -0.01) & ~((np.abs(x) < 0.035) & (z > CFG['crotch']))
 for s, sg in (('L', 1), ('R', -1)):
     idx = body[leg & (x * sg >= 0)]
-    bb = nearest(idx, ['thigh' + s, 'shin' + s, 'foot' + s])
-    for i, b in zip(idx, bb): W0[i, B[b]] = 1
+    cands = ['thigh' + s, 'shin' + s, 'foot' + s]
+    bb = nearest(idx, cands)
+    if CFG.get('skirt_r'):
+        dl = np.min(np.stack([seg_dist(NP[idx], H(b), T(b))[0] for b in cands], 1), 1)
+        skirt = dl > CFG['skirt_r']
+        for i, b, sk in zip(idx, bb, skirt):
+            if sk: W0[i, B['root']] = 0.5; W0[i, B['thigh' + s]] = 0.5
+            else: W0[i, B[b]] = 1
+    else:
+        for i, b in zip(idx, bb): W0[i, B[b]] = 1
 idx = body[~leg]; zz = NP[idx, 2]; xx = np.abs(NP[idx, 0])
-tb = np.where(zz < 0.15, 'root', np.where(zz < 0.22, 'spine', np.where(zz < 0.50, 'chest',
-     np.where((zz < 0.60) & (xx < 0.12), 'neck', np.where(zz < 0.62, 'chest', 'head')))))
-# hood/head: anything above shoulder height near center line is head; shoulders stay chest
-tb = np.where((zz >= 0.60) & (xx >= 0.16) & (zz < 0.66), 'chest', tb)
+if cfg == 'synn':
+    tb = np.where(zz < 0.15, 'root', np.where(zz < 0.22, 'spine', np.where(zz < 0.50, 'chest',
+         np.where((zz < 0.60) & (xx < 0.12), 'neck', np.where(zz < 0.62, 'chest', 'head')))))
+    # hood/head: anything above shoulder height near center line is head; shoulders stay chest
+    tb = np.where((zz >= 0.60) & (xx >= 0.16) & (zz < 0.66), 'chest', tb)
+else:
+    hz = H('head')[2]; sz = H('spine')[2]; cz = H('chest')[2]
+    tb = np.where(zz < sz, 'root', np.where(zz < cz + 0.02, 'spine', np.where(zz < hz - 0.06, 'chest',
+         np.where(zz < hz, np.where(xx < 0.07, 'neck', 'chest'), 'head'))))
 for i, b in zip(idx, tb): W0[i, B[b]] = 1
 # ---- node graph (from faces through node mapping) and diffusion
 Fn = vnode[newF]
