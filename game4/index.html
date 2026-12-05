@@ -29,7 +29,7 @@ window.__rthMusic = fetch('tracklist.json', { cache: 'no-cache' }).then(function
 // Every page load now asks for one consistent set: the CSS link and every game module get the same ?v=<load id>, the
 // import map below rewrites the modules' relative imports to it, and main.js / icons.js are loaded through it.
 window.RTH_V = String(Date.now());
-(function () { var v = window.RTH_V, mods = ['actors','audio','auth-gate','credits','entities','game','gfx','icons','input','main','meadow','online','online-ui','player','realm1','save','story','ui','world'], im = {};
+(function () { var v = window.RTH_V, mods = ['actors','audio','auth-gate','cat','credits','entities','game','gfx','icons','input','main','meadow','online','online-ui','player','realm1','save','story','ui','world'], im = {};
   mods.forEach(function (m) { im['/game4/js/' + m + '.js'] = '/game4/js/' + m + '.js?v=' + v; });
   document.write('<link rel="stylesheet" href="css/game.css?v=' + v + '"><link rel="stylesheet" href="css/online.css?v=' + v + '">');
   document.write('<script type="importmap">' + JSON.stringify({ imports: im }) + '<\/script>'); })();
@@ -37,6 +37,42 @@ window.RTH_V = String(Date.now());
 <noscript><link rel="stylesheet" href="css/game.css"><link rel="stylesheet" href="css/online.css"></noscript>
 </head>
 <body class="dev-kbm">
+<!-- ACCESS CODE GATE (owner 2026-12-04 8:27 PM PT): testers only. Shown before anything else: no loading, no sign-in, no menu
+     until the code is right. Only the SHA-256 of the code is here (code: ask the owner; documented in HANDOFF.md). The right code
+     is remembered on that device (localStorage rth_access). Turn off by setting ACCESS_HASH to ''. Client-side only: it keeps the
+     public out, it is not real security. -->
+<div id="accessGate" style="position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 30%,#2a0a3f,#07020f 70%);font-family:Rajdhani,system-ui,sans-serif;color:#f6efff;padding:16px">
+  <form id="accessForm" autocomplete="off" style="width:min(420px,100%);text-align:center;padding:28px 24px;border-radius:24px;background:rgba(21,10,42,.86);border:1px solid rgba(255,255,255,.16);box-shadow:0 18px 50px rgba(0,0,0,.5),0 0 30px rgba(154,77,255,.3);position:relative;overflow:hidden">
+    <div style="position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,#ff008f,#9a4dff 55%,#29e0ff)"></div>
+    <div style="font:700 12px Orbitron,system-ui,sans-serif;letter-spacing:.3em;color:#ff4fd8">LIL SYNN</div>
+    <div style="font:900 clamp(26px,6vw,36px)/1.1 Orbitron,system-ui,sans-serif;letter-spacing:.1em;margin:6px 0 4px">ROAD TO HER</div>
+    <div style="color:#d3c4f3;font-size:16px;margin-bottom:18px">Private test build. Enter your access code.</div>
+    <input id="accessCode" type="password" inputmode="text" autocapitalize="characters" spellcheck="false" aria-label="Access code" placeholder="Access code" required
+      style="width:100%;height:54px;padding:0 16px;border-radius:14px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.4);color:#fff;font:700 18px Rajdhani,system-ui,sans-serif;letter-spacing:.14em;text-align:center;outline:none">
+    <div id="accessErr" role="alert" style="min-height:22px;margin:10px 0 6px;color:#ff8fb1;font-size:15px"></div>
+    <button type="submit" style="width:100%;min-height:52px;border:0;border-radius:14px;background:linear-gradient(100deg,#ff1a98,#d4148a 45%,#8f3dff);color:#fff;font:800 16px Rajdhani,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;cursor:pointer;box-shadow:0 0 18px rgba(255,0,143,.45)">Enter</button>
+  </form>
+</div>
+<script>
+(function () {
+  var ACCESS_HASH = '1192218645422bdd03d9c620d95b6b1d4cd777690e37f6d176ffe28d8cd7cc0f';
+  var gate = document.getElementById('accessGate'), ok;
+  window.__rthAccess = new Promise(function (r) { ok = r; });
+  function pass() { gate.remove(); ok(true); }
+  if (!ACCESS_HASH) { pass(); return; }
+  try { if (localStorage.getItem('rth_access') === ACCESS_HASH) { pass(); return; } } catch (e) {}
+  function sha(t) { return crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)).then(function (b) { return Array.from(new Uint8Array(b)).map(function (x) { return x.toString(16).padStart(2, '0'); }).join(''); }); }
+  var inp = document.getElementById('accessCode'), err = document.getElementById('accessErr');
+  setTimeout(function () { try { inp.focus(); } catch (e) {} }, 50);
+  document.getElementById('accessForm').addEventListener('submit', function (e) {
+    e.preventDefault(); var v = inp.value.trim().replace(/\s+/g, ' ').toUpperCase();
+    sha(v).then(function (h) {
+      if (h === ACCESS_HASH) { try { localStorage.setItem('rth_access', h); } catch (e) {} pass(); }
+      else { err.textContent = 'Access denied. That code isn\u2019t valid.'; inp.value = ''; inp.focus(); }
+    });
+  });
+})();
+</script>
 <canvas id="c" touch-action="none" tabindex="0" aria-label="Game view"></canvas>
 
 <!-- Boot / loading -->

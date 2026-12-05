@@ -13,6 +13,7 @@ import { Story, Cutscene } from './story.js';
 import { Player, CameraRig } from './player.js';
 import { FX } from './entities.js';
 import { authGate } from './auth-gate.js';   // sign-in gate: shown first unless a session is saved (owner 2026-12-04)
+import './online-ui.js';   // premium STORE + account overlays (title, pause, Merchant, O key, HUD); styles in css/online.css (wired 2026-12-04)
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
 const $ = s => document.querySelector(s);
@@ -41,6 +42,7 @@ if (B && B.Logger) { const prev = B.Logger.OnNewCacheEntry; B.Logger.OnNewCacheE
 const game = new Game(); window.RTH = game;
 
 async function main() {
+  await window.__rthAccess;   // tester access-code gate in index.html (owner 2026-12-04): nothing loads before the code
   const canvas = $('#c');
   if (!B) { $('#bootMsg').textContent = 'Babylon.js failed to load.'; return; }
   const engine = createEngine(canvas); const scene = setupScene(engine);

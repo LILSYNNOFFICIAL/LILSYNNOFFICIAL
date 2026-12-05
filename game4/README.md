@@ -10,6 +10,8 @@
 
 ---
 
+> **2026-12-04 8:50 PM PT:** tester access-code gate (GOLD MICROPHONE) shows first; in-game Store wired and styled; /game/store redirects to /game/shop; desktop hotbar clickable. Not yet checked on the owner's hardware. See HANDOFF CURRENT STATE.
+
 ## Current build status (2026-12-04, hard stop at 90% daily usage)
 
 > **Reconciled 2026-12-04 8:30 PM PT:** the authoritative done / open list is the "CURRENT STATE" block at the top of [HANDOFF.md](HANDOFF.md). Older notes in this section that say music needs a Drive key, the Girl's arms are out, or sign-in is not wired are out of date (all done; see owner log rows 11-19).

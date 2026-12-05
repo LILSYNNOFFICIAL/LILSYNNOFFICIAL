@@ -18,12 +18,22 @@ Everything further down (STATUS, Done/Half-done, Next steps, dated updates, appe
 - "Sign-in/cloud save not wired" → sign-in gate before the title is live (`js/auth-gate.js`, `css/online.css`, Supabase email+password, forgot password, Settings → Sign out, cloud save main + ROSIE slot, offline fallback).
 - Credits roll (`js/credits.js`), ROSIE play-as-Her slot, CC0 textures, walkable bridge + stairs, Realm 1 daytime, trimmed touch HUD + bottom 8-slot bar, Cat 0.62 m + 6 m heart magnet + heal, mic only visible while attacking.
 
+**Done 2026-12-04 8:30–8:50 PM PT (this session, tested in headless Chromium/SwiftShader only — NOT yet on the owner's Firefox/AMD PC or Moto G):**
+- **Access-code gate** (owner 8:27 PM): `index.html` shows a code box before anything else (no loading, no sign-in, no menu). Only the code **GOLD MICROPHONE** (case/spacing ignored) lets anyone in; anything else shows "Access denied". Only its SHA-256 is in the file (`ACCESS_HASH`); set it to `''` to turn the gate off. Remembered per device (`localStorage rth_access`). `main()` in `js/main.js` awaits `window.__rthAccess`. Client-side only: keeps the public out, not real security.
+- **Store wired in game**: `js/main.js` now imports `js/online-ui.js` (title chip, pause, Merchant, O key, HUD store button) and all `.rx-*` styles are written in `css/online.css` (desktop + 800×360 landscape rules). Verified: Items tab loads the 20 catalogue items from Supabase, SYN Packs tab shows the 16 packs + launch deal, item detail sheet, "Sign in to buy" opens the account sheet. Screenshots in the working sandbox only.
+- **/game/store** → `game/store/index.html` redirects to `/game/shop/` (same store, same wallet). Owner asked for this URL by name.
+- **Desktop hotbar click**: `.hotbar{pointer-events:auto}` + pointer cursor (`css/game.css` line 194).
+- `js/cat.js` added to the cache-bust module list.
+- `syn-checkout` answers `401 not_signed_in` without a token (Stripe key is set; TEST). A full paid test (sign in → pack → Stripe test card 4242… → SYN credited) still needs a signed-in test account.
+
+**Move game4 → /game (owner 8:27 PM: "eventually", wants the code gate first).** Checked: nothing in game4 loads files from `/game/`. `/game/` today = coming-soon `index.html`, `sw.js`, icons, `shop/` (storefront, must stay) and now `store/`. The swap needs: copy game4 into `/game/` keeping `shop/` and `store/`, change `<base href="/game4/">` and the import-map paths `/game4/js/` in `index.html` to `/game/`, `return_url` in syn-checkout allows any lilsynn.com path (OK), Supabase redirect URLs add `/game/`. Waiting on the owner's explicit "do the swap now".
+
 **Still open, in priority order (owner's words in README owner log / WORKLIST):**
 1. **Lag** on the owner's AMD Radeon iGPU in Firefox. Not fixed. Need his F3/F4 readings. LOW draw calls (Meadow 124, Realm 1 107) are over the 80 budget → merge/instance props first.
 2. **Firefox: no characters/world** (README log #18). Cache-bust + diagnostics shipped; root cause unknown. Ask owner for the pink "Graphics problem" panel + F3 renderer line after Ctrl+Shift+R.
 3. **Menu buttons redesign** ("the menu buttons suck"), before/after screenshots 1920×1080 + 800×360.
-4. **Desktop can't click the 8-slot bar**: `.hotbar` has no `pointer-events:auto` outside touch (`css/game.css` line ~194 vs 477). One-line fix + test.
-5. **Store**: `online-ui.js` is in the import map but its `.rx-*` styles are missing from `css/online.css` and it is not verified; Stripe TEST checkout end to end. `stripe-webhook` / `shop-buy` source not in repo (download first).
+4. Desktop 8-slot bar click: CSS fix pushed 2026-12-04 8:50 PM; needs a mouse test on the owner's PC.
+5. **Store**: wired + styled (see Done above); still to do: Stripe TEST checkout end to end with a signed-in test account, owner's look on Moto G. `stripe-webhook` / `shop-buy` source not in repo (download first).
 6. **Supabase Auth → URL Configuration**: add `https://lilsynn.com/game4/` and `https://lilsynn.com/game4/index.html` to Redirect URLs (email confirmation is ON). Confirm with owner that guest SYN merge (max 500) is wanted.
 7. Sign-in gate: reload persistence + Sign out round-trip not tested.
 8. LIL SYNN walk/run phase sync: `tools/character-pipeline/pending_phase_sync_actors.patch` written, NOT applied/tested.

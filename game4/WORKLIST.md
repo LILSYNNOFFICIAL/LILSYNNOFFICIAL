@@ -1,5 +1,8 @@
 # ROAD TO HER — Worklist for the next AI
 
+- [x] 2026-12-04 8:50 PM: access-code gate, store wired + `.rx-*` styles, /game/store redirect, hotbar pointer-events (headless-tested only)
+- [ ] Stripe TEST checkout end to end with signed-in test account · owner hardware check of gate/store/hotbar · /game swap (awaiting owner go)
+
 Status as of 2026-12-04 2:18 PM PT; reconciled 8:30 PM PT. **The current priority list is the CURRENT STATE block at the top of HANDOFF.md**; checklist items below that it marks done are history. Live game: https://lilsynn.com/game4/ . Work in `game4/` ONLY.
 Check every box in order. Do not skip the reading. Do not claim anything is fixed without proof (screenshots you critiqued, measured numbers, deployed file md5 matching your commit).
 
