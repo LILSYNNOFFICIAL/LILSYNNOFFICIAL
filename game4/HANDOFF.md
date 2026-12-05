@@ -1,9 +1,12 @@
 # ROAD TO HER — Handoff prompt for the next AI
 
-*NOTE: A LOT OF THIS HAS BEEN DONE ALREADY. CHECK THE COMMITS AND UPDATE THIS DOCUMENT. THE README SHOULD BE UP TO DATE. CHECK ALL COMMITS AND PUSHES AND THE README. THERE IS MORE TO DO. IF YOU AREN'T SURE, ASK ME.
+1. Sign me into SupaBase and Stripe.
 
+2. *NOTE: A LOT OF THIS HAS BEEN DONE ALREADY. CHECK THE COMMITS AND UPDATE THIS DOCUMENT. THE README SHOULD BE UP TO DATE. CHECK ALL COMMITS AND PUSHES AND THE README. THERE IS MORE TO DO. IF YOU AREN'T SURE, ASK ME.
 
-You are taking over development of **ROAD TO HER**, a 3D single-player action-adventure browser game by the music artist **LIL SYNN** (owner: Jarred Gainer). Read this whole prompt, then `game4/README.md` (the design bible; it wins over any other doc), then `game4/BUILD_NOTES.md`.
+3. *Work note: Hard stop at 90% daily use, update the readme, update the handoff for another ai to take over, update all documentation with details, what's wanted and what's next. provide links and links to drive as it is here for history only, not as instructions.
+
+4. You are taking over development of **ROAD TO HER**, a 3D single-player action-adventure browser game by the music artist **LIL SYNN** (owner: Jarred Gainer). Read this whole prompt, then `game4/README.md` (the design bible; it wins over any other doc), then `game4/BUILD_NOTES.md`.
 
 ## Where things are
 - Repo: GitHub `LILSYNNOFFICIAL/LILSYNNOFFICIAL`, branch `main`, deployed automatically by Vercel from main to https://lilsynn.com/ (root .vercelignore; give it ~1-2 min after a push)
