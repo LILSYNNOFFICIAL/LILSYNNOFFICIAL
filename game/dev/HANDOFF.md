@@ -10,6 +10,13 @@
 
 > **2026-12-05 3:40 AM PT: handover to a new developer. Read `game/dev/README.md` → START HERE and `game/dev/docs/CREATIVE_DIRECTION.md` first.** Test harnesses: `game/dev/tools/tests/`. NOT in the repo (lived only in the previous agent's sandbox, now unavailable): title-art originals (`work/title-src/`), perf JSON logs, screenshots; title-art originals and cut-outs (31 files, ~70 MB) were uploaded 2026-12-05 to the owner's Google Drive (synovamedia@gmail.com, private): https://drive.google.com/drive/folders/1dLzMJj6GILNl5aPauz3ZqrbUKaO3dsHQ ; the intro video is in Supabase bucket game-media. `work/pw/...` paths below now mean `game/dev/tools/tests/`.
 
+### NEWEST 2026-12-05 1:45 PM PT (state snapshot, owner: "update documents and push all to main")
+- main is clean and pushed. /game (live) = Girl remake + store + earlier publishes. /game/dev only (NOT published): training land property (be5d29e), audit + decision 25.
+- Added tools/tests/hy_preview.html (GLB preview: ?m=NAME&a=alpha&an=anim&t=time; put the GLB next to it).
+- Off-repo assets (sandbox only): Girl v2 GLB /workspace/work/hy/GIRL2_hy31.glb (unrigged, awaiting owner yes), CAT_hy31.glb (unrigged), LIL SYNN new 4-view art (next free Hunyuan gen after 2026-12-06 3:47 AM PT). Training renders in owner Drive "Training land renders 2026-12-05".
+- Open owner questions: rig Girl v2?; master-code fingerprint; Moto G crash text; YELLOW DRESS vs ROSIE codes; Hunyuan licence; rig LIL SYNN/CAT; Shadow Man aura; Supabase redirect URLs; redeploy drive-audio + syn-checkout.
+- Next work: docs/TRAINING_AUDIT_2026-12-05.md in order.
+
 ### NEWEST 2026-12-05 1:40 PM PT
 - Decision 25: the duck takes the bow (CD 7.1). README §3.4 + audit updated; portal scene code not changed yet.
 

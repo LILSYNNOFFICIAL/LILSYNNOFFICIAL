@@ -219,6 +219,7 @@ Status words: **done** = in code and live (md5 checked); **verified** = owner co
 | 55 | Girl v2 (yellow dress) generation. | **PARTIALLY IMPLEMENTED:** GLB generated 11:15 AM PT, unrigged, not in repo; awaiting owner OK to rig. |
 | 56 | 11:45 AM PT: "Make sure you follow the readme exactly... I asked for all sorts of things." | **IMPLEMENTED (audit only):** `docs/TRAINING_AUDIT_2026-12-05.md` lists every ask; most items NOT IMPLEMENTED yet. |
 | 57 | 1:36 PM PT: "The duck takes bow, cuz she's chasing the duck at the end of training." | **DECIDED, NOT IMPLEMENTED in code:** §3.4 updated to match CD 7.1. |
+| 58 | 1:37 PM PT: "Just update documents and push all to main." | ✅ ~~Docs updated and pushed; main clean. Not published to /game.~~ |
 
 Standing owner rules: work only in `game/dev/` (publish to `/game/` with `bash game/dev/tools/publish.sh`), root `HANDOFF.md`, `docs/road-to-her/`; `game3/`/`game4/` removed 2026-12-05 (owner, last hash `0b6c74e`); never touch `/Suno/`, `.github/workflows/`, the website root; `vercel.json` only for the owner-approved /game3, /game4 redirects; main only, no force-push; Babylon.js only; no API keys or music in the repo; Stripe test mode only; daytime almost always; never call something fixed without screenshots and F3 numbers from the owner's hardware; moving to `/game/` needs his approval.
 
