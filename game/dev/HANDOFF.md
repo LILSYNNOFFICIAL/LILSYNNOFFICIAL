@@ -10,6 +10,16 @@
 
 > **2026-12-05 3:40 AM PT: handover to a new developer. Read `game/dev/README.md` → START HERE and `game/dev/docs/CREATIVE_DIRECTION.md` first.** Test harnesses: `game/dev/tools/tests/`. NOT in the repo (lived only in the previous agent's sandbox, now unavailable): title-art originals (`work/title-src/`), perf JSON logs, screenshots; title-art originals and cut-outs (31 files, ~70 MB) were uploaded 2026-12-05 to the owner's Google Drive (synovamedia@gmail.com, private): https://drive.google.com/drive/folders/1dLzMJj6GILNl5aPauz3ZqrbUKaO3dsHQ ; the intro video is in Supabase bucket game-media. `work/pw/...` paths below now mean `game/dev/tools/tests/`.
 
+### NEWEST 2026-12-05 3:20 PM PT (owner 3:05 PM: "do models later - proceed to next")
+- Models parked (LIL SYNN 4-view views uploaded on Hunyuan; 0 credits, multi-view is paid-only on that site; owner to choose later).
+- Training redesign step 1 (TRAINING_AUDIT A), /game/dev only, NOT published. New `js/meadow-scenery.js`, wired in `js/meadow.js`:
+  - Named flowers: morning glories (picket fences), passion flowers (arbor), peonies (east garden), jasmine (patio edge), red/pink/yellow/white roses (house beds + arbor rose garden). One atlas, one mesh, 1 draw call; count scales with preset (108 plants on LOW).
+  - Mountain ring: far snow-capped blue range + nearer autumn foothills (rust/gold/evergreen), drawn at the far plane so it shows on every preset (2,576 verts).
+  - Dirt road from the east to the garden gate (wheel ruts) + trails: porch to pool, porch to koi pond, Echo Rock to east hills, well to west hills (terrain vertex colour; trees/grass/flowers keep off them).
+  - Autumn light: lower warmer sun, amber horizon, warm haze (old values in a code comment).
+  - Status: PARTIALLY IMPLEMENTED. Headless SwiftShader LOW 800x360 renders: docs/shots/scenery_phone_2026-12-05.jpg (flowers, mountains, light visible; road not clearly readable from the test angles: NEEDS INVESTIGATION). Not checked on owner hardware.
+- Next: swim/dive pool + Moon Pearl + air meter, crawl passage, vine climb check, stones-and-lever puzzle, separate training areas.
+
 ### NEWEST 2026-12-05 1:55 PM PT
 - Owner asked for admin at game/dev/admin (decision 26). Spec + build plan in README "Admin panel". NOT IMPLEMENTED; usage 85%, start after reset. Check whether publish.sh copies game/dev/admin before publishing.
 

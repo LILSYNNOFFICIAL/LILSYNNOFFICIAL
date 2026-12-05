@@ -12,14 +12,14 @@ checked against the code in `game/dev/js/` (grep + renders). Build in this order
 | Koi pond / water feature | PARTIALLY IMPLEMENTED (pond, koi, lily pads) |
 | Garden | IMPLEMENTED earlier (buildGarden) |
 | Meadows, grassy areas | IMPLEMENTED earlier |
-| Mountains | NOT IMPLEMENTED (no mountain ring on the horizon) |
-| Trails, dirt roads | NOT IMPLEMENTED (only garden paths; need dirt road to the house + trails to training areas) |
+| Mountains | PARTIALLY IMPLEMENTED 2026-12-05 3:20 PM (meadow-scenery.js ring; headless renders only) |
+| Trails, dirt roads | PARTIALLY IMPLEMENTED 2026-12-05 3:20 PM (road + 4 trails painted in terrain; road visibility NEEDS INVESTIGATION; trails to the new training areas come with step 2) |
 | Multiple training areas | NOT IMPLEMENTED (lessons share one meadow; need distinct grounds: combat ring, agility/climb area, water area, puzzle grove) |
 | Ducks wandering | PARTIALLY IMPLEMENTED (3 ambient ducks at the pond) |
-| Morning glories, passion flowers, peonies, jasmine, rose varieties | NOT IMPLEMENTED (generic flowers only) |
+| Morning glories, passion flowers, peonies, jasmine, rose varieties | PARTIALLY IMPLEMENTED 2026-12-05 3:20 PM (all five + 4 rose colours placed; headless renders only) |
 | Weeping willow | PARTIALLY IMPLEMENTED |
 | Japanese maples | PARTIALLY IMPLEMENTED (6) |
-| Autumn foliage + seasonal lighting | PARTIALLY IMPLEMENTED (tree colours done; lighting/sky not changed to autumn yet) |
+| Autumn foliage + seasonal lighting | PARTIALLY IMPLEMENTED (tree colours + autumn sun/sky/haze 2026-12-05 3:20 PM) |
 | Autumn + Logan easter egg, subtle | PARTIALLY IMPLEMENTED (willow carving; close-up render not captured) |
 | Isolated house, no neighbours | IMPLEMENTED (keep) |
 

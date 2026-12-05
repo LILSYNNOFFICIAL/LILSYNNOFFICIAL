@@ -1,6 +1,7 @@
 // Level 0: the big wooden house and the Enchanted Meadow.
 import { World, makeLantern } from './world.js';
 import { buildProperty, propClear } from './meadow-property.js';
+import { ROAD, TRAILS, buildFlowerSpecies, buildMountains } from './meadow-scenery.js';
 import { G, Tex, pbr, glowMat, spriteMat, fbm2, addShadowCaster, setSky, refreshEnv, grade, terrSubdiv } from './gfx.js';
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
@@ -21,6 +22,7 @@ const PATHS = [
   [[0, -18], [0, -10], [0.5, 0], [0, 10], [0, 20], [0.5, 30], [0, 40], [0, 54], [0, 70], [0, 88], [0, 100]],
   [[0, 20], [-10, 21], [-19, 22]], [[1, 10], [12, 13]], [[0.5, 28], [12, 29], [24, 30]], [[0, 44], [-20, 43], [-38, 41], [-44, 40]], [[3, 52], [10, 50]],
 ];
+const ALLPATHS = () => PATHS.concat([ROAD], TRAILS);
 const streamX = x => P.streamZ + Math.sin(x * 0.06) * 3 + Math.sin(x * 0.17) * 0.8;
 
 export function meadowHeight(x, z) {
@@ -49,15 +51,22 @@ export async function buildMeadow(opts = {}) {
     let c = [0.33 + n * 0.12, 0.55 + n * 0.15, 0.22 + n * 0.06];
     const lush = fbm2(x * 0.03, z * 0.03, 6, 2); c[1] += lush * 0.08;
     const pw = 1 - smooth(0.9, 2.0 + n * 0.8, dp); c = c.map((v, i) => v * (1 - pw) + [0.62, 0.5, 0.36][i] * pw);
+    // dirt road to the house (wider, two darker wheel ruts) + narrow trails (2026-12-05, TRAINING_AUDIT A)
+    const dr = distPoly(x, z, ROAD); if (dr < 4.5) { const k = 1 - smooth(1.9, 3.2 + n * 0.9, dr); const rut = (1 - smooth(0.15, 0.45, Math.abs(dr - 0.95))) * 0.22; c = c.map((v, i) => v * (1 - k) + [0.56 - rut, 0.44 - rut, 0.3 - rut * 0.7][i] * k); }
+    const dt = Math.min(...TRAILS.map(p => distPoly(x, z, p))); if (dt < 2.5) { const k = (1 - smooth(0.5, 1.25 + n * 0.5, dt)) * 0.9; c = c.map((v, i) => v * (1 - k) + [0.6, 0.48, 0.33][i] * k); }
     if (y > 8) { const k = smooth(8, 22, y); c = c.map((v, i) => v * (1 - k) + [0.52, 0.5, 0.55][i] * k); }
     const ds = Math.abs(z - streamX(x)); if (ds < 3 && x > -46) { const k = 1 - smooth(1, 3, ds); c = c.map((v, i) => v * (1 - k) + [0.42, 0.4, 0.34][i] * k); }
     return c;
   }, 90);
-  setSky({ zenith: [0.25, 0.42, 0.85], horizon: [1.0, 0.8, 0.74], ground: [0.4, 0.38, 0.32], sunCol: [1.0, 0.86, 0.66], stars: 0.0, cloudCol: [1.0, 0.94, 0.97], clouds: 0.95, bright: 1.0 });
-  s.fogColor = new B.Color3(0.86, 0.78, 0.86); s.fogDensity = 0.0042; G.worldFog = 0.0042; s.fogDensity = Math.max(0.0042, 1.6 / G.P.far);
-  G.sun.direction = V3(-0.45, -0.62, 0.62).normalize(); G.sun.intensity = 2.6; G.sun.diffuse = new B.Color3(1, 0.87, 0.72);
-  G.hemi.diffuse = new B.Color3(1, 0.93, 0.97); G.hemi.groundColor = new B.Color3(0.3, 0.36, 0.2); G.hemi.intensity = 0.6;
-  grade({ exposure: 1.05, contrast: 1.1, sat: 10, hHue: 35, sHue: 285 });
+  // autumn light (DECISIONS #19, TRAINING_AUDIT A, 2026-12-05): lower, warmer late-afternoon sun, amber horizon, warm haze
+  // (was: zenith .25/.42/.85, horizon 1/.8/.74, fog .86/.78/.86 pink, sun y -.62 colour 1/.87/.72)
+  const HAZE = [0.93, 0.78, 0.66];
+  setSky({ zenith: [0.27, 0.42, 0.78], horizon: [1.0, 0.74, 0.55], ground: [0.4, 0.36, 0.3], sunCol: [1.0, 0.8, 0.56], stars: 0.0, cloudCol: [1.0, 0.9, 0.84], clouds: 0.9, bright: 1.0 });
+  s.fogColor = new B.Color3(...HAZE); s.fogDensity = 0.0042; G.worldFog = 0.0042; s.fogDensity = Math.max(0.0042, 1.6 / G.P.far);
+  G.sun.direction = V3(-0.55, -0.48, 0.68).normalize(); G.sun.intensity = 2.6; G.sun.diffuse = new B.Color3(1, 0.8, 0.6);
+  G.hemi.diffuse = new B.Color3(1, 0.9, 0.86); G.hemi.groundColor = new B.Color3(0.34, 0.3, 0.18); G.hemi.intensity = 0.62;
+  grade({ exposure: 1.05, contrast: 1.1, sat: 12, hHue: 32, sHue: 285 });
+  buildMountains(w, { haze: HAZE });
   refreshEnv();
 
   // ---- water: the stream ----
@@ -90,10 +99,12 @@ export async function buildMeadow(opts = {}) {
   buildGarden(w);
   // ---- outside property: patio + pool, koi pond, willow, maples, ducks (CD 11.3) ----
   buildProperty(w, meadowHeight);
+  // ---- named flowers: roses, peonies, morning glories, passion flowers, jasmine (CD 11.3) ----
+  buildFlowerSpecies(w, meadowHeight, P);
   // ---- trees ----
   const tA = w.treeTemplate('A', { h: 10, crown: 4.8, leaf: '#d9902e', leafKey: 'A' }), tB = w.treeTemplate('B', { h: 14, crown: 6, trunk: 0.9, leaf: '#a9552a', leafKey: 'B' }), tC = w.treeTemplate('C', { h: 7, crown: 3.4, leaf: '#e98ab8', leafKey: 'C' });
   tA.parent = tB.parent = tC.parent = w.root;
-  const avoid = (x, z) => Math.hypot(x + 25, z + 15) < 9 || propClear(x, z) || Math.min(...PATHS.map(p => distPoly(x, z, p))) < 6 || (Math.abs(x) < 18 && z > -36 && z < 2) || (Math.abs(x) < 16 && Math.abs(z - 54) < 14) || Math.hypot(x, z - 102) < 14 || Math.abs(z - streamX(x)) < 6 || Math.hypot(x - 24, z - 30) < 8 || Math.hypot(x + 19, z - 22) < 6;
+  const AP = ALLPATHS(); const avoid = (x, z) => Math.hypot(x + 25, z + 15) < 9 || propClear(x, z) || Math.min(...AP.map(p => distPoly(x, z, p))) < 6 || (Math.abs(x) < 18 && z > -36 && z < 2) || (Math.abs(x) < 16 && Math.abs(z - 54) < 14) || Math.hypot(x, z - 102) < 14 || Math.abs(z - streamX(x)) < 6 || Math.hypot(x - 24, z - 30) < 8 || Math.hypot(x + 19, z - 22) < 6;
   const rnd = mulberry(7);
   let placed = 0;
   for (let i = 0; i < 400 && placed < (G.preset === 'LOW' ? 40 : 95); i++) {
@@ -124,8 +135,8 @@ export async function buildMeadow(opts = {}) {
   w.checkpointLamp = lampPost(w, P.checkpoint); w.shrine = heartShrine(w, P.shrine);
   // grass + flowers
   const grassArea = () => { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * 120; const x = Math.cos(a) * r, z = 30 + Math.sin(a) * r;
-    if (Math.min(...PATHS.map(p => distPoly(x, z, p))) < 1.5 || (Math.abs(x) < 8 && z < -16 && z > -31) || Math.abs(z - streamX(x)) < 2.4 || meadowHeight(x, z) > 9 || propClear(x, z)) return null; return { x, z }; };
-  const near = () => { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * 45; const x = Math.cos(a) * r, z = 25 + Math.sin(a) * r * 1.4; if (Math.min(...PATHS.map(p => distPoly(x, z, p))) < 1.3 || (Math.abs(x) < 8 && z < -16) || Math.abs(z - streamX(x)) < 2.4 || propClear(x, z)) return null; return { x, z }; };
+    if (Math.min(...AP.map(p => distPoly(x, z, p))) < 1.5 || (Math.abs(x) < 8 && z < -16 && z > -31) || Math.abs(z - streamX(x)) < 2.4 || meadowHeight(x, z) > 9 || propClear(x, z)) return null; return { x, z }; };
+  const near = () => { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * 45; const x = Math.cos(a) * r, z = 25 + Math.sin(a) * r * 1.4; if (Math.min(...AP.map(p => distPoly(x, z, p))) < 1.3 || (Math.abs(x) < 8 && z < -16) || Math.abs(z - streamX(x)) < 2.4 || propClear(x, z)) return null; return { x, z }; };
   w.grass(G.P.grass * 0.55, near); w.grass(G.P.grass * 0.45, grassArea);
   w.flowers(G.P.flowers, () => Math.random() < 0.6 ? near() : grassArea(), ['#ff7ac8', '#ffd84d', '#ffffff', '#c58bff']);
   // atmosphere: fireflies, pollen, butterflies

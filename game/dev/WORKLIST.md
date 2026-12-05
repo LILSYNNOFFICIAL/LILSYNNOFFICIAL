@@ -81,6 +81,11 @@ Check every box in order. Do not skip the reading. Do not claim anything is fixe
 - [ ] Committed `game/` paths only (dev, and release if published), pushed to `main`, live file md5 matches.
 - [ ] Docs updated. Owner told plainly what was done and what wasn't.
 
+## Session 2026-12-05 3:05 PM PT (owner: models later, proceed)
+- [ ] Training property step 1: flowers, mountains, road + trails, autumn light: PARTIALLY IMPLEMENTED (dev, headless renders; road visibility to check; owner hardware check).
+- [ ] Step 2: swim/dive pool + Moon Pearl + air meter, crawl passage, vine climb, stones-and-lever puzzle, separate training areas: NOT IMPLEMENTED.
+- [ ] Models (LIL SYNN 4-view etc.): parked by owner.
+
 ## Session 2026-12-05 3:49–4:18 AM PT (Hark; newest, wins over older items)
 - [x] ✅ ~~Takeover: read all five docs; report and questions sent.~~
 - [x] ✅ ~~Design questions D1–D9 + 15 more resolved → docs/DECISIONS_2026-12-05.md.~~
