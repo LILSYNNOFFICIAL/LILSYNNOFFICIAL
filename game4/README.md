@@ -75,10 +75,16 @@ Standing owner rules: work only in `game4/`, root `HANDOFF.md`, `docs/road-to-he
 **LIL SYNN's kit.** He is a **mage who can wield a sword and a bow and arrow**. He **throws music notes** at targets and has **various AoE attacks**. New attacks unlock **as he levels up**. The **pink microphone** is never held at rest: it appears only during his melee attack.
 
 **Class choice at level 10.** At level 10 the player picks one of **4 classes**. Proposed by the developer, owner to confirm or rename:
-1. **Bladesinger**: sword-focused melee mage; sword combos charged by on-beat hits.
-2. **Starbow Ranger**: bow and arrow; charged shots, music-note volleys, kiting.
-3. **Maestro**: pure caster; big music AoEs (sound waves, chord bursts), crowd control.
-4. **Echo Guardian**: defensive; shields of sound, taunts, counter-hits.
+Each class gets **its own weapons and its own attacks** (owner, 2026-12-04). Before level 10 everyone shares the base kit above.
+
+| Class | Weapons | Attacks (unlock as he levels past 10) |
+|---|---|---|
+| **Bladesinger** (sword-focused melee mage) | Magic sword (the 369-level forged sword), Duet Blades (twin short swords) | Rhythm Combo (on-beat hits chain longer), Chorus Slash (sword wave), Blade Dash, Crescendo Spin (360° AoE) |
+| **Starbow Ranger** (bow and arrow) | Starbow, Heart Bow, Note Quiver (special arrows) | Charged Shot, Melody Volley (fan of note-arrows), Piercing High Note, Rain of Notes (targeted AoE) |
+| **Maestro** (pure caster) | Conductor's Baton, Cello Staff, Song Tome | Thrown Music Notes (homing), Sound Wave (cone), Chord Burst (circle AoE), Tempo Freeze (crowd control) |
+| **Echo Guardian** (defensive) | Bass Shield, Mic Mace (pink mic as a weapon), Amp Gauntlets | Sound Barrier (shield), Feedback Taunt, Counter Echo (reflect hits), Bass Drop (ground-slam AoE) |
+
+Names and lists are the developer's proposal; the owner confirms or renames.
 
 **The Cat.** He is LIL SYNN's **healer** and **heart collector** (collects hearts within a radius around him). He has **his own missions twice** in the game:
 1. Collect the **sunglasses**.
