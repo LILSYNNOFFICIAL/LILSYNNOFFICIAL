@@ -4,7 +4,8 @@
   "driveFolderId": "1eV-ACs7fMOgQIkWJkmkyBkEZQ1zviBH0",
   "generated": "2026-12-03"
  },
- "streamUrlTemplate": "https://drive.usercontent.google.com/download?id={id}&export=download",
+ "streamUrlTemplate": "https://hmhyfzwxvghagmkqlquh.supabase.co/functions/v1/drive-audio?id={id}",
+ "_streamNote": "Supabase edge function drive-audio relays the public Drive files with CORS (browsers block Drive directly). No key. Serves only ids listed here.",
  "openingTrackId": null,
  "_openingNote": "Opening track is TBD by LIL SYNN: put a track id here.",
  "endingTrackId": "1LpsF2miihwWYnqjBlqjw2W1mF6-K-nRs",

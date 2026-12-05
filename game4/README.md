@@ -22,7 +22,7 @@
 - Characters: runtime 60k models on every device (see below). Known left: LIL SYNN's hoodie sleeve stretches during the Attack clip (17-bone auto-rig weights in the runtime GLB); the Girl's arms-out idle. Both need a Blender re-skin (not in this sandbox).
 - Daytime: Realm 1 changed from a night-teal sky with stars to bright emerald day. Rule: daytime almost always, night rare.
 - HUD: touch shows only joystick, ⚔ melee, JUMP, DASH, plus USE and MIC when needed. Skill/LOCK/headbutt buttons removed; the 8-slot attack bar sits along the bottom on touch and desktop, tap/click a slot to use it, an empty slot opens Cards & Gear. Headbutt lesson: the attack button headbutts on touch; lock-on lesson needs only the dodges on touch.
-- Music: `supabase/functions/drive-audio` relay (no key; serves only ids in the live tracklist.json) so Drive songs can play; client switches to it once deployed and verified.
+- Music: `supabase/functions/drive-audio` relay (no key; serves only ids in the live tracklist.json) so Drive songs can play; deployed and verified by curl (206 audio/mpeg, CORS *); tracklist.json now streams through it.
 
 **What works**
 - Prologue, Level 0 meadow, portal, Realm 1 Level 1 and Whispering Woods Level 2 (game4 base content).
