@@ -9,6 +9,17 @@
 <meta name="mobile-web-app-capable" content="yes">
 <title>LIL SYNN: ROAD TO HER</title>
 <meta name="description" content="LIL SYNN: ROAD TO HER, a 3D single-player adventure. Phase 1 test build.">
+<link rel="preconnect" href="https://hmhyfzwxvghagmkqlquh.supabase.co" crossorigin>
+<link rel="dns-prefetch" href="https://hmhyfzwxvghagmkqlquh.supabase.co">
+<script>
+// Title music starts buffering on page load (owner 2026-12-04): tracklist.json -> <audio preload=auto> for the title song.
+// js/audio.js adopts this element, so the first tap plays it with no extra wait. Music is never stored in the repo.
+window.__rthMusic = fetch('tracklist.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (L) {
+  var id = L.titleTrackId, el = null;
+  if (id) { el = new Audio(); el.crossOrigin = 'anonymous'; el.preload = 'auto'; el.src = (L.streamUrlTemplate || '').replace('{id}', id); try { el.load(); } catch (e) {} }
+  return { list: L, el: el, id: id };
+});
+</script>
 <link rel="icon" href="/favicon.ico">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
 <script>

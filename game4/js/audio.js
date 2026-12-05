@@ -6,11 +6,42 @@ export const Audio = {
   analyser: null, data: null, beat: { last: 0, interval: 0.5, onsets: [], energyAvg: 0, phaseT: 0 }, corsOK: true,
   musicGain: null, sfxGain: null, master: null, duck: 1, onTrack: null, endingMode: false, history: [], fixedId: null, heard: new Set(),
 
+  // Fast start (owner 2026-12-04): index.html starts fetching tracklist.json and buffering the title song on page load
+  // (window.__rthMusic, preload='auto', preconnect to the relay), long before the first tap. Up to two <audio> elements:
+  // the playing one and a primed spare (the title on load; the credits song once the title is playing), swapped instantly.
+  els: [],
   async loadList() {
-    try { this.list = await (await fetch('tracklist.json', { cache: 'no-cache' })).json(); }
-    catch (e) { console.warn('tracklist missing', e); this.list = { tracks: [] }; }
+    const pm = window.__rthMusic; let r = null;
+    if (pm) { try { r = await pm; } catch (e) { r = null; } }
+    if (r && r.list) { this.list = r.list; if (r.el) this._adopt(r.el, r.id); }
+    else {
+      try { this.list = await (await fetch('tracklist.json', { cache: 'no-cache' })).json(); }
+      catch (e) { console.warn('tracklist missing', e); this.list = { tracks: [] }; }
+      if (this.list.titleTrackId) this.prime(this.list.titleTrackId);
+    }
   },
   url(id) { return (this.list.streamUrlTemplate || 'https://drive.usercontent.google.com/download?id={id}&export=download').replace('{id}', id); },
+  _mkEl() { const el = new window.Audio(); el.crossOrigin = 'anonymous'; el.preload = 'auto'; return this._adopt(el, null); },
+  _adopt(el, id) {
+    if (this.els.includes(el)) return el; el._id = id; this.els.push(el);
+    // owner 2026-12-04: a finished song never repeats (training and last level included); it moves on to a random song. Only the title-screen song and the credits song loop. JUNE23 Song Selector still repeats the chosen song.
+    el.addEventListener('ended', () => { if (el !== this.el) return; const c = this.current, L = this.list || {}; if (c) this.heard.add(c.id);
+      if (this.creditsOn || (c && c.id === L.titleTrackId && this.fixedId === L.titleTrackId)) { this.playId(c.id, true); return; }
+      if (this.repeatId) { this.playId(this.repeatId, true); return; }
+      this._unfix(); this.next(true); });
+    el.addEventListener('error', () => { if (el !== this.el) { el._id = null; return; } console.warn('music stream error; skipping'); el._id = null; this._errCount = (this._errCount || 0) + 1; if (this._errCount < 5) setTimeout(() => this.next(true), 800); });
+    el.addEventListener('playing', () => { if (el !== this.el) return; this._errCount = 0; if (this.list && el._id === this.list.titleTrackId) this._primeCreditsSoon(); });
+    el.addEventListener('canplaythrough', () => { if (this.list && el._id === this.list.titleTrackId) this._primeCreditsSoon(); });
+    this._attach(el); return el;
+  },
+  _attach(el) { if (!this.ctx || !this.analyser || el._srcNode) return; try { el._srcNode = this.ctx.createMediaElementSource(el); el._srcNode.connect(this.analyser); } catch (e) { this.corsOK = false; } },
+  // buffer a song in the spare element so it starts the instant it is asked for
+  prime(id) {
+    if (!id || !this.list) return; if (this.els.some(e => e._id === id)) return;
+    let el = this.els.find(e => e !== this.el); if (!el) { if (this.els.length >= 2) return; el = this._mkEl(); }
+    el._id = id; el.src = this.url(id); try { el.load(); } catch (e) {}
+  },
+  _primeCreditsSoon() { if (this._credPrimed || !this.list) return; this._credPrimed = true; const id = this.list.creditsTrackId || this.list.endingTrackId; setTimeout(() => this.prime(id), 3000); },
 
   unlock() {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
@@ -20,19 +51,10 @@ export const Audio = {
     this.sfxGain = this.ctx.createGain(); this.sfxGain.connect(this.master);
     this.musicGain = this.ctx.createGain(); this.musicGain.connect(this.master);
     this.applyVolumes();
-    this.el = new window.Audio(); this.el.crossOrigin = 'anonymous'; this.el.preload = 'auto';
-    // owner 2026-12-04: a finished song never repeats (training and last level included); it moves on to a random song. Only the title-screen song and the credits song loop. JUNE23 Song Selector still repeats the chosen song.
-    this.el.addEventListener('ended', () => { const c = this.current, L = this.list || {}; if (c) this.heard.add(c.id);
-      if (this.creditsOn || (c && c.id === L.titleTrackId && this.fixedId === L.titleTrackId)) { this.playId(c.id, true); return; }
-      if (this.repeatId) { this.playId(this.repeatId, true); return; }
-      this._unfix(); this.next(true); });
-    this.el.addEventListener('error', () => { console.warn('music stream error; skipping'); this._errCount = (this._errCount || 0) + 1; if (this._errCount < 5) setTimeout(() => this.next(true), 800); });
-    this.el.addEventListener('playing', () => { this._errCount = 0; });
-    try {
-      const src = this.ctx.createMediaElementSource(this.el);
-      this.analyser = this.ctx.createAnalyser(); this.analyser.fftSize = 1024; this.data = new Uint8Array(this.analyser.frequencyBinCount);
-      src.connect(this.analyser); this.analyser.connect(this.musicGain);
-    } catch (e) { this.corsOK = false; }
+    try { this.analyser = this.ctx.createAnalyser(); this.analyser.fftSize = 1024; this.data = new Uint8Array(this.analyser.frequencyBinCount); this.analyser.connect(this.musicGain); } catch (e) { this.corsOK = false; }
+    const tid = this.list && this.list.titleTrackId;
+    this.el = this.els.find(e => tid && e._id === tid) || this.els[0] || this._mkEl();
+    this.els.forEach(e => this._attach(e));
   },
   applyVolumes() {
     const S = Store.settings; if (!this.ctx) return;
@@ -85,7 +107,11 @@ export const Audio = {
     if (!this.el) return;
     const t = this.list.tracks.find(x => x.id === id); if (!t) return this.locked() ? null : this.next(true);
     if (!noHistory && this.current && this.current.id !== id) { this.history.push(this.current.id); if (this.history.length > 50) this.history.shift(); }
-    this.current = t; this.el.src = this.url(id);
+    this.current = t;
+    if (this.el._id === id) { try { this.el.currentTime = 0; } catch (e) {} } // same song (loop / title): no reload
+    else { const sp = this.els.find(e => e !== this.el && e._id === id);
+      if (sp) { this.el.pause(); this.el = sp; this._attach(sp); try { sp.currentTime = 0; } catch (e) {} } // primed spare: instant
+      else { this.el._id = id; this.el.src = this.url(id); } }
     const p = this.el.play(); if (p && p.catch) p.catch(e => console.warn('music play blocked', e.message));
     this.playing = true; this.beat.onsets = []; this.beat.interval = 0.5;
     this.onTrack && this.onTrack(t);
@@ -95,7 +121,7 @@ export const Audio = {
   playCredits() { this._preCredits = { fixed: this.fixedId, ending: this.endingMode, id: this.current && this.current.id, t: this.el ? this.el.currentTime : 0 };
     this.fixedId = null; this.endingMode = true; this.creditsOn = true; this.playId(this.list.creditsTrackId || this.list.endingTrackId, true); },
   endCredits() { this.creditsOn = false; const p = this._preCredits; this._preCredits = null; if (!p) return; this.endingMode = p.ending; this.fixedId = p.fixed;
-    if (p.id) { this.playId(p.id, true); const t = p.t; if (this.el) this.el.addEventListener('loadedmetadata', () => { try { this.el.currentTime = t; } catch (e) {} }, { once: true }); } else { this.el.pause(); this.playing = false; this.current = null; } },
+    if (p.id) { this.playId(p.id, true); const t = p.t, el = this.el; if (el.readyState >= 1) { try { el.currentTime = t; } catch (e) {} } else el.addEventListener('loadedmetadata', () => { try { el.currentTime = t; } catch (e) {} }, { once: true }); } else { this.el.pause(); this.playing = false; this.current = null; } },
   toggle() { if (!this.el) return; if (this.el.paused) { this.el.play().catch(() => {}); this.playing = true; } else { this.el.pause(); this.playing = false; } },
   replay() { if (this.el) { this.el.currentTime = 0; this.el.play().catch(() => {}); } },
 
