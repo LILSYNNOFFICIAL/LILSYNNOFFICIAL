@@ -70,6 +70,30 @@ Status words: **done** = in code and live (md5 checked); **verified** = owner co
 
 Standing owner rules: work only in `game4/`, root `HANDOFF.md`, `docs/road-to-her/`; never touch `game3/`, `/Suno/`, `vercel.json`, `.github/workflows/`, the website root; main only, no force-push; Babylon.js only; no API keys or music in the repo; Stripe test mode only; daytime almost always; never call something fixed without screenshots and F3 numbers from the owner's hardware; moving to `/game/` needs his approval.
 
+## Owner design notes, 2026-12-04 evening (canon, from the owner)
+
+**LIL SYNN's kit.** He is a **mage who can wield a sword and a bow and arrow**. He **throws music notes** at targets and has **various AoE attacks**. New attacks unlock **as he levels up**. The **pink microphone** is never held at rest: it appears only during his melee attack.
+
+**Class choice at level 10.** At level 10 the player picks one of **4 classes**. Proposed by the developer, owner to confirm or rename:
+1. **Bladesinger**: sword-focused melee mage; sword combos charged by on-beat hits.
+2. **Starbow Ranger**: bow and arrow; charged shots, music-note volleys, kiting.
+3. **Maestro**: pure caster; big music AoEs (sound waves, chord bursts), crowd control.
+4. **Echo Guardian**: defensive; shields of sound, taunts, counter-hits.
+
+**The Cat.** He is LIL SYNN's **healer** and **heart collector** (collects hearts within a radius around him). He has **his own missions twice** in the game:
+1. Collect the **sunglasses**.
+2. Collect the **letters from the attic**.
+
+**The attic.** The song **"Never Known"** plays in the house attic (Drive id `1gkP5_puUejRdatqgUjj7PG3W3ys2IpJM`, a fixed area song like training). The boxes hold **letters about his adoption**; the game only **hints at this slowly** across the letters. **Near the end of the game** the Cat makes LIL SYNN read them. He says **"she did love me..."** and cries as **the Girl hugs him**.
+
+**Story after training.** Ducks wander the meadow. After training, **a duck steals her yellow bow**; she is **crying again**, chases it, and **falls through the open portal**. That is why LIL SYNN must **collect the broken hearts throughout the land**. Before he may explore, right after he gives her the bow, **Shadow Man goes over all the controls and menus** with him, then **more training** with Shadow Man.
+
+**House.** Stairs in a natural spot; upstairs, basement, pool, backyard, kitchen, living room, den; artwork, flowers, a real home feel; a secret wall to check out; the spooky attic; collectibles, an extra weapon and gear, **permanent +15 stat pickups**; no glitching through objects.
+
+**Credits.** Slower scroll; a cast section with every character including **The Keeper** and **The Shardwright**; the owner's gold **"Lil Synn" signature** at the very end.
+
+**Sign-in.** Sign up / sign in comes **before the main menu**, unless the player is already signed in.
+
 ## Table of contents
 
 1. [The game at a glance](#1-the-game-at-a-glance)

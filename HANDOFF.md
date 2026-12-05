@@ -639,3 +639,4 @@ Characters now load the 60k runtime models on every preset (the 14k low copies b
 
 ### 2026-12-04 GIRL re-skin
 - `assets/models/runtime/GIRL.glb`: same knee-backwards fix (Walk/Run re-authored, gentler for the dress), arms lowered ~20 deg in Idle/Walk/Run/Attack (no more arms-out idle; Idle re-authored with breathing, Attack keeps its keys with arms adducted), face no longer weighted to the neck bone, skirt weighted root+thigh instead of feet (hem no longer whips). Same textures/look, 17 bones, same clip names. 1.42 MB.
+- 2026-12-04 7:30 PM PT: README owner log rows 18-39 + "Owner design notes, 2026-12-04 evening" (kit, 4 classes proposed, cat missions, attic adoption letters, Never Known, duck/bow story).
