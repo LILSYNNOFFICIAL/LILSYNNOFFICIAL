@@ -4,6 +4,7 @@ import { Input, ACTIONS, ACTION_LABEL, DEFAULT_PAD, PAD_LABEL } from './input.js
 import { Store, DEFAULT_SETTINGS } from './save.js';
 import { Audio } from './audio.js';
 import { icon, CARD_ICON, WEAPON_ICON, verbIcon } from './icons.js';
+const isMobileUA = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
 
@@ -18,7 +19,8 @@ export const CARDS = {
   cello: { ic: '🎻', name: 'Cello Wave', desc: 'Pink Cello wave: area at 30% of attack', cd: 600 },
 };
 export const WEAPONS = {
-  mic: { ic: '🎤', name: 'Pink Mic', dmg: 10, range: 1.9, cd: 0.33, kind: 'melee', price: 0 },
+  // owner 2026-12-05 7:32 AM PT: no microphone. Starter = thrown music notes (ranged); melee = headbutt (auto when a foe is close)
+  notes: { ic: '🎵', name: 'Music Notes', dmg: 9, range: 12, cd: 0.35, kind: 'ranged', proj: 'note', price: 0 },
   blade: { ic: '🗡️', name: 'Melody Blade', dmg: 15, range: 2.5, cd: 0.4, kind: 'melee', price: 15 },
   wand: { ic: '🪄', name: 'Star Wand', dmg: 9, range: 14, cd: 0.5, kind: 'ranged', price: 25 },
   hammer: { ic: '🔨', name: 'Bass Hammer', dmg: 24, range: 2.3, cd: 0.8, kind: 'melee', splash: 2, price: 30 },
@@ -28,13 +30,13 @@ export const WEAPONS = {
 // Every touch control is placed from the viewport's SHORT side (u) and the safe-area insets, so the cluster has the same
 // physical feel on an 800×360 phone and a 1024×600 tablet. The HUD editor stores only offsets (in u units) + size + opacity
 // on top of this default, so a saved layout still fits when the screen changes.
-export const HUD_VERSION = 3;   // bump to reset every saved HUD-editor layout to the new default once
+export const HUD_VERSION = 4;   // 4: owner 2026-12-05 7:07 AM PT, controls higher and spread out   // bump to reset every saved HUD-editor layout to the new default once
 const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
 export function touchDefaults(W, H, ins = { t: 0, r: 0, b: 0, l: 0 }, bs = 1) {
   const u = Math.min(W, H), D = Math.PI / 180;
   const A = clampN(u * 0.235, 80, 88) * bs, S = clampN(u * 0.17, 56, 64) * bs, J = clampN(u * 0.19, 64, 72) * bs, M = 48 * Math.max(1, bs * 0.92);
-  const G = clampN(u * 0.045, 14, 18), m = clampN(u * 0.035, 10, 20);
-  const right = W - ins.r - m, bottom = H - ins.b - m;
+  const G = clampN(u * 0.06, 18, 26), m = clampN(u * 0.035, 10, 20), lift = clampN(u * 0.075, 16, 32);
+  const right = W - ins.r - m - lift * 0.5, bottom = H - ins.b - m - lift;
   // JUMP sits in the thumb's resting spot: bottom-right corner, just right of and below the attack button (Genshin style)
   const jx = right - J / 2, jy = bottom - J / 2;
   const dJ = A / 2 + J / 2 + G, aJ = 156 * D;
@@ -54,7 +56,7 @@ export function touchDefaults(W, H, ins = { t: 0, r: 0, b: 0, l: 0 }, bs = 1) {
   // keep everything inside the safe area
   for (const k in out) { const o = out[k]; o.x = clampN(o.x, ins.l + m + o.d / 2, W - ins.r - m - o.d / 2); o.y = clampN(o.y, ins.t + m + o.d / 2, H - ins.b - m - o.d / 2); }
   const RAD = clampN(u * 0.15, 48, 66);
-  return { items: out, u, joyRadius: RAD, joyRest: { x: ins.l + m + RAD + u * 0.12, y: H - ins.b - m - RAD - u * 0.06 }, grid: Math.max(6, Math.round(u / 45)), margin: m };
+  return { items: out, u, joyRadius: RAD, joyRest: { x: ins.l + m + RAD + u * 0.12, y: H - ins.b - m - RAD - u * 0.06 - lift }, grid: Math.max(6, Math.round(u / 45)), margin: m };
 }
 
 const cardIc = c => icon(CARD_ICON[c] || 'sparkle');
@@ -136,7 +138,7 @@ export const UI = {
     this._rowW();
   },
   _rowW() { const row = document.getElementById('iconRow'); if (row && row.offsetWidth) document.documentElement.style.setProperty('--row-w', (row.offsetWidth + 10) + 'px'); },
-  applyTouchVisibility() { const t = Input.device === 'touch' && this.game.state === 'play'; $('#touch').classList.toggle('hidden', !t); this.checkOrientation(); },
+  applyTouchVisibility() { const t = Input.device === 'touch' && this.game.state === 'play' && !this.game.cut && !document.body.classList.contains('cine'); $('#touch').classList.toggle('hidden', !t); this.checkOrientation(); },
   checkOrientation() { const show = Input.device === 'touch' && window.innerHeight > window.innerWidth && !this._portraitOk && this.game && this.game.state === 'play'; $('#rotate').classList.toggle('hidden', !show); },
   // contextual buttons: shown only when they do something right now (called ~10×/s from renderHotbar, writes only on change)
   updateTouchContext() {
@@ -145,7 +147,7 @@ export const UI = {
     const p = g.player.pos; const near = (list, r) => list.some(e => { const q = e.pos || e.base; return q && Math.hypot(q.x - p.x, q.z - p.z) < r; });
     const targets = g.allTargets ? g.allTargets() : [];
     const pinks = g.pickups && g.pickups.items ? g.pickups.items.filter(i => i.kind === 'pink') : [];
-    Input.setTouchVisible('mic', g.micUp || lesson === 'mic' || near(pinks, 12));
+    Input.setTouchVisible('mic', false);   // microphone removed (owner 2026-12-05)
     const multi = Object.keys(s.weapons || {}).length > 1;
     if (this._multiW !== multi) { this._multiW = multi; $('#btnWeapon').classList.toggle('off', !multi); this._rowW(); }
     const lk = !!g.player.lockTarget; if (this._lk !== lk) { this._lk = lk; const el = document.querySelector('#touch .tctl[data-id=lock]'); el && el.classList.toggle('on', lk); }
@@ -240,7 +242,7 @@ export const UI = {
   closeDialog() { $('#dialog').classList.add('hidden'); this.dialogCb = null; this._full = null; this.game.talking = false; },
   dialogOpen() { return !$('#dialog').classList.contains('hidden') && !!this.dialogCb; },
   // ---------- cutscene overlay ----------
-  letterbox(on) { $('#letterbox').classList.toggle('on', on); },
+  letterbox(on) { $('#letterbox').classList.toggle('on', on); document.body.classList.toggle('cine', on); this.applyTouchVisibility(); }, // owner 2026-12-05: cutscenes show no controls
   csLine(name, text) { $('#csName').textContent = name || ''; const t = $('#csText'); t.textContent = ''; let i = 0; clearInterval(this._csType); this._csFull = text;
     this._csType = setInterval(() => { i += 2; t.textContent = text.slice(0, i); if (i >= text.length) { clearInterval(this._csType); this._csType = null; } }, 22); },
   csFinish() { if (this._csType) { clearInterval(this._csType); this._csType = null; $('#csText').textContent = this._csFull; return false; } return true; },
@@ -285,7 +287,7 @@ export const UI = {
     const row = (l, c, d) => `<div class="row"><span class="rl">${l}${d ? `<small>${d}</small>` : ''}</span>${c}</div>`;
     const grp = h => `<h3>${h}</h3>`;
     let body = '';
-    if (t === 'graphics') body = grp('Picture') + row('Graphics quality', seg('quality', ['AUTO', 'LOW', 'MEDIUM', 'HIGH', 'ULTRA']), 'Applies instantly and is saved. Auto benchmarks your device once and picks for you.') + row('Frame-rate target', seg('fpsTarget', ['AUTO', '30', '60'])) + row('Field of view', rng('fov', 60, 90, 1)) + row('Brightness', rng('brightness', 0.7, 1.4, 0.05)) + row('Performance readout', chk('showFps'), 'FPS, frame time, draw calls and triangles in the corner. F3 toggles it anywhere.')
+    if (t === 'graphics') body = grp('Picture') + row('Graphics quality', seg('quality', isMobileUA ? ['AUTO', 'LOW', 'MEDIUM'] : ['AUTO', 'LOW', 'MEDIUM', 'HIGH', 'ULTRA']), 'Applies instantly and is saved. Auto benchmarks your device once and picks for you.') + row('Frame-rate target', seg('fpsTarget', ['AUTO', '30', '60'])) + row('Field of view', rng('fov', 60, 90, 1)) + row('Brightness', rng('brightness', 0.7, 1.4, 0.05)) + row('Performance readout', chk('showFps'), 'FPS, frame time, draw calls and triangles in the corner. F3 toggles it anywhere.')
       + grp('Comfort') + row('Camera shake', chk('shake')) + row('Reduce motion', chk('reduceMotion'), 'Turns menu and HUD animations off');
     if (t === 'camera') body = grp('Mouse') + row('Mouse mode', seg('mouseLook', ['drag', 'lock']), 'Free cursor: click to move, drag to look. Pointer lock: the mouse always turns the camera (Esc frees it).') + grp('Sensitivity') + row('Mouse', rng('sensMouse', 0.2, 3, 0.05)) + row('Controller', rng('sensPad', 0.2, 3, 0.05)) + row('Touch swipe', rng('sensTouch', 0.2, 3, 0.05)) + row('Touch look momentum', rng('touchInertia', 0, 0.95, 0.05))
       + grp('Behaviour') + row('Invert X', chk('invertX')) + row('Invert Y', chk('invertY')) + row('Auto-follow camera', seg('autoTurn', ['off', 'gentle', 'strong']), 'Swings gently behind you while you move') + row('Aim assist', rng('aimAssist', 0, 1, 0.05));

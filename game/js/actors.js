@@ -1,5 +1,5 @@
 // Character models: load, normalise to canon size, animation blending, procedural secondary motion.
-import { G, addShadowCaster, blobShadow } from './gfx.js';
+import { G, addShadowCaster, blobShadow, isMobile } from './gfx.js';
 import { tuneCharacterMaterials, installRimLight } from './materials.js';
 const B = window.BABYLON;
 
@@ -113,13 +113,21 @@ export class Actor {
 
 const cache = {};
 const LOW_MODELS = new Set(['LIL_SYNN', 'GIRL', 'SHADOW_MAN', 'CAT', 'THE_KEEPER']);
+const HI_MODELS = new Set(['LIL_SYNN', 'GIRL', 'SHADOW_MAN']);
 export async function loadActor(name) {
   const spec = MODEL_SPECS[name];
   // Owner 2026-12-04: the leads must look like his originals on every device and preset. The assets/models/low
   // copies (14k tris) destroyed the UVs (Girl rendered solid gold, Shadow Man a black blob) and are no longer loaded.
   // assets/models/runtime (60k, Draco, webp) matches the originals side by side; performance is won elsewhere.
-  const dir = 'assets/models/runtime/'; void LOW_MODELS;
-  const res = await B.SceneLoader.ImportMeshAsync('', dir, name + '.glb', G.scene);
+  // Owner 2026-12-05 6:28 AM PT: "use the original glbs, rig them". The leads' originals (~1M tris, 4K) are rigged with
+  // the runtime skeleton + clips (tools/character-pipeline/rig_originals.mjs) and shipped as two PC tiers:
+  // assets/models/ultra (~250k tris) on ULTRA, assets/models/high (~120k) on HIGH. MEDIUM/LOW/phones keep runtime (60k).
+  void LOW_MODELS;
+  // phones never load these (memory): owner 2026-12-05 7:07 AM PT, game errors above LOW on Moto G
+  const tier = isMobile ? null : G.preset === 'ULTRA' ? 'ultra' : G.preset === 'HIGH' ? 'high' : null;
+  let res = null;
+  if (tier && HI_MODELS.has(name)) { try { res = await B.SceneLoader.ImportMeshAsync('', 'assets/models/' + tier + '/', name + '.glb', G.scene); } catch (e) { console.warn('hi model failed, using runtime', name, e); } }
+  if (!res) res = await B.SceneLoader.ImportMeshAsync('', 'assets/models/runtime/', name + '.glb', G.scene);
   return new Actor(name, res, spec);
 }
 export async function preload(names, onProgress) {

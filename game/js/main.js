@@ -5,6 +5,7 @@ import { Store, newGameState } from './save.js';
 import { Audio } from './audio.js';
 import { rollCredits } from './credits.js';
 import { UI } from './ui.js';
+import { icon } from './icons.js';
 import { Game } from './game.js';
 import { preload } from './actors.js';
 import { buildMeadow, P as MP } from './meadow.js';
@@ -173,12 +174,27 @@ function cullActorAnimations(dt) {
 // ---------------- title screen ----------------
 let titleT = 0;
 function titleCam(dt) { titleT += dt * 0.05; const c = game.cam; c.override = { pos: V3(Math.sin(titleT) * 30, 9, 40 + Math.cos(titleT) * 30), look: V3(0, 2, 60) }; c.update(dt, game.player, game.world); G.time += dt; game.world.update(dt, G.time); }
+// owner 2026-12-05 7:32 AM PT: once, after the access code and before the menu, the player picks graphics.
+// Phones: Low / Medium (High and Ultra are PC-only). Recommended is pre-selected. Changeable later in Settings.
+function graphicsPicker() {
+  if (game.state !== 'title' || Store.settings.gfxChosen) return;
+  const opts = isMobile ? [['LOW', 'Low', 'Smooth on every phone'], ['MEDIUM', 'Medium', 'Bloom, glow and shadows']] : [['LOW', 'Low', 'Older or very small laptops'], ['MEDIUM', 'Medium', 'Most laptops'], ['HIGH', 'High', 'Sharper characters and light'], ['ULTRA', 'Ultra', 'Full-detail characters, 4K textures']];
+  const rec = isMobile ? 'LOW' : (G.softwareGL ? 'LOW' : (Store.settings.autoPreset && Store.settings.autoPreset !== 'LOW' ? Store.settings.autoPreset : 'HIGH'));
+  let pick = rec;
+  const html = () => `${UI.head('Graphics', 'eye', 'Pick what looks best and runs smooth. You can change it anytime in Settings.')}
+    <div class="gfxpick">${opts.map(([k, n, d]) => `<button class="mitem gfxopt ${k === pick ? 'sel' : ''}" data-q="${k}"><b>${n}${k === rec ? ' <small>RECOMMENDED</small>' : ''}</b><span>${d}</span></button>`).join('')}</div>
+    <footer class="pf"><button class="btn sm primary" id="gfxGo">${icon('check')}Continue</button></footer>`;
+  const draw = () => { UI.openModal(html(), null, 'narrow'); $('#panel').querySelectorAll('.gfxopt').forEach(b => b.onclick = () => { pick = b.dataset.q; Audio.sfx('ui'); draw(); });
+    $('#gfxGo').onclick = () => { Store.settings.quality = pick; Store.settings.gfxChosen = 1; Store.saveSettings(); game.onSettings && game.onSettings('quality'); Audio.sfx('uiOk'); UI.closeModal(); }; };
+  draw();
+}
 function showTitle() {
   game.state = 'title'; Input.uiOpen = true; UI.showScreen('boot', false); UI.showScreen('title', true); UI.showHud(false);
   if (window.RTH_intro && !window.RTH_intro.visible && window.RTH_intro.show) window.RTH_intro.show();   // animated art behind the menu
   const saved = Store.loadGame(); const cont = $('#btnContinue'); cont.disabled = !saved; cont.textContent = saved ? 'Continue' : 'Continue (no save yet)';
   const hint = () => { $('#titleHint').innerHTML = Input.device === 'kbm' ? (Input.freeCursor() ? 'WASD or click to move · Drag to look · Click an enemy or J to strike' : `${Input.glyph('move')} move · Mouse look · ${Input.glyph('attack')} strike`) + ` · ${Input.glyph('interact')} interact · Ctrl opens codes` : Input.device === 'touch' ? 'Left thumb moves · right side looks · buttons on the right' : `${Input.glyph('move')} move · ${Input.glyph('look')} look · ${Input.glyph('attack')} strike · ${Input.glyph('jump')} jump`; };
   hint(); Input.on('device', () => { if (game.state === 'title') hint(); });
+  if (!Store.settings.gfxChosen) setTimeout(graphicsPicker, 400);
   $('#titleMenu').onclick = e => { const b = e.target.closest('button'); if (!b) return; Audio.unlock(); Audio.sfx('uiOk'); const a = b.dataset.act;
     if (a === 'continue') startGame(false); if (a === 'new') confirmNew(); if (a === 'settings') UI.openSettings(() => UI.closeModal());
     if (a === 'codes') UI.openCodes(v => game.enterCode(v), () => UI.closeModal()); if (a === 'credits') credits();
