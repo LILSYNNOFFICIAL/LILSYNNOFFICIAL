@@ -36,7 +36,8 @@ const SPECS = { LIL_SYNN: 1.8, GIRL: 1.68, SHADOW_MAN: 2.15, CAT: 0.62, THE_KEEP
 const names = only ? only.split(',') : Object.keys(SPECS); let x = -(names.length - 1) * 1.1; const all = [];
 for (const n of names) {
   const res = await B.SceneLoader.ImportMeshAsync('', '../../assets/models/' + (q.get('dir') || 'runtime') + '/', n + '.glb', scene);
-  res.animationGroups.forEach(g => g.stop()); const root = res.meshes[0]; root.computeWorldMatrix(true);
+  res.animationGroups.forEach(g => g.stop());
+  if (q.get('anim')) { const g = res.animationGroups.find(a => a.name === q.get('anim')); if (g) { g.start(false, 1); g.pause(); g.goToFrame(g.from + (g.to - g.from) * +(q.get('t') || 0.3)); } } const root = res.meshes[0]; root.computeWorldMatrix(true);
   const { min, max } = root.getHierarchyBoundingVectors(true); const s = SPECS[n] / (max.y - min.y); root.scaling.scaleInPlace(s);
   root.position.set(x - (min.x + max.x) / 2 * s, -min.y * s, -(min.z + max.z) / 2 * s); x += 2.2;
   const meshes = res.meshes.filter(m => m.getTotalVertices && m.getTotalVertices() > 0); all.push(...meshes);
@@ -46,6 +47,7 @@ for (const n of names) {
 if (FIX) installRimLight(scene, () => cam, all);
 cam.radius = Math.max(4, names.length * 2.1); cam.target.y = names.length > 2 ? 1.1 : 0.95;
 if (q.get('alpha')) cam.alpha = +q.get('alpha');
+cam.minZ = 0.05; if (q.get('r')) cam.radius = +q.get('r'); if (q.get('ty')) cam.target.y = +q.get('ty');
 engine.runRenderLoop(() => scene.render());
 let frames = 0; scene.onAfterRenderObservable.add(() => { if (++frames === 30) window.__ready = true; });
 window.addEventListener('resize', () => engine.resize());
