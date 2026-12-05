@@ -195,7 +195,7 @@ export class Game {
     let dir; if (target) dir = target.pos.add(V3(0, target.h || 0.8, 0)).subtract(start).normalize();
     else { const f = this.cam.mode === 'fp' ? this.cam.cam.getForwardRay().direction : V3(Math.sin(p.yaw), 0.05, Math.cos(p.yaw)); dir = f.normalize(); }
     const m = B.MeshBuilder.CreatePlane('proj', { size: kind === 'note' ? 0.6 : 0.5 }, G.scene); m.billboardMode = 7; m.position.copyFrom(start);
-    m.material = this._projMat || (this._projMat = {}); m.material = kind === 'note' ? (this._noteMat || (this._noteMat = spriteMat('noteM', Tex.note(G.scene), '#ff4fd8', 2.4))) : (this._starMat || (this._starMat = spriteMat('starM', Tex.sparkle(G.scene), '#ffe26a', 2.6)));
+    m.material = this._projMat || (this._projMat = {}); m.material = kind === 'note' ? (this._noteMat || (this._noteMat = spriteMat('noteM', Tex.note(G.scene), '#3fa9ff', 2.6))) : (this._starMat || (this._starMat = spriteMat('starM', Tex.sparkle(G.scene), '#ffe26a', 2.6)));
     this.projectiles.push({ m, dir, speed: kind === 'note' ? 18 : 22, life: 1.2, dmg, target, kind, onBeat, tag });
     Audio.sfx(kind === 'note' ? 'note' : 'swing');
   }
@@ -205,7 +205,7 @@ export class Game {
       if (pr.target && pr.target.alive !== false && pr.target.pos) { const want = pr.target.pos.add(V3(0, pr.target.h || 0.8, 0)).subtract(pr.m.position).normalize(); pr.dir = B.Vector3.Lerp(pr.dir, want, Math.min(1, dt * 6)).normalize(); }
       pr.m.position.addInPlace(pr.dir.scale(pr.speed * dt)); pr.m.rotation.z += dt * 8;
       let hit = null; for (const e of this.allTargets()) { if (B.Vector3.Distance(pr.m.position, e.pos.add(V3(0, e.h || 0.8, 0))) < (e.r || 0.5) + 0.45) { hit = e; break; } }
-      if (hit) { this.damage(hit, pr.dmg, { onBeat: pr.onBeat, ranged: pr.kind, kb: 4 }); FX.burst(pr.m.position, pr.kind === 'note' ? '#ff4fd8' : '#ffe26a', 16); }
+      if (hit) { this.damage(hit, pr.dmg, { onBeat: pr.onBeat, ranged: pr.kind, kb: 4 }); FX.burst(pr.m.position, pr.kind === 'note' ? '#5bbcff' : '#ffe26a', 16); }
       if (hit || pr.life <= 0) { pr.m.dispose(); this.projectiles.splice(i, 1); }
     }
   }
