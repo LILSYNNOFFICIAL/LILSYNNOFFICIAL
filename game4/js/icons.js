@@ -20,6 +20,7 @@ const P = {
   bag: '<path d="M5 8h14l-1.1 12.5H6.1z"/><path d="M9 10.5V6.5a3 3 0 016 0v4"/>',
   gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v2.8M12 18.7v2.8M2.5 12h2.8M18.7 12h2.8M5.3 5.3l2 2M16.7 16.7l2 2M5.3 18.7l2-2M16.7 7.3l2-2"/>',
   play: '<path d="M7.5 4.8v14.4L19 12z" fill="currentColor"/>',
+  prev: '<path d="M18.5 5.5v13L9 12z" fill="currentColor"/><path d="M5.5 5.5v13"/>',
   next: '<path d="M5.5 5.5v13l9.5-6.5z" fill="currentColor"/><path d="M18.5 5.5v13"/>',
   replay: '<path d="M4.5 12a7.5 7.5 0 107.5-7.5H8"/><path d="M10.5 1.8L7.8 4.5l2.7 2.7"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',

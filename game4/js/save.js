@@ -1,5 +1,8 @@
 // Local persistence: progress, settings, key bindings, touch HUD layout.
-const K = { save: 'rth3_save_v1', settings: 'rth3_settings_v1', binds: 'rth3_binds_v1', hud: 'rth3_hud_v1', codes: 'rth3_codes_v1' };
+// ROSIE mode (owner 2026-12-04): play as Her from training with a fresh save in its own slot; the normal save is never touched.
+const ROSIE_KEY = 'rth3_rosie_mode';
+let rosieOn = false; try { rosieOn = localStorage.getItem(ROSIE_KEY) === '1'; } catch (e) {}
+const K = { save: rosieOn ? 'rth3_save_rosie_v1' : 'rth3_save_v1', settings: 'rth3_settings_v1', binds: 'rth3_binds_v1', hud: 'rth3_hud_v1', codes: 'rth3_codes_v1' };
 
 function read(key, fallback) {
   try { const v = localStorage.getItem(key); if (!v) return fallback; return JSON.parse(v); }
@@ -36,6 +39,10 @@ export const Store = {
   saveHud(h) { write(K.hud, h); },
   codes: read(K.codes, { unlocked: [], toggles: {} }),
   saveCodes() { write(K.codes, this.codes); },
+  rosie: rosieOn,
+  // switch slot and reload; autostart begins a fresh ROSIE run in training, or continues the normal save
+  setRosie(on, autostart) { try { if (on) { localStorage.setItem(ROSIE_KEY, '1'); localStorage.removeItem('rth3_save_rosie_v1'); } else localStorage.removeItem(ROSIE_KEY);
+    if (autostart) sessionStorage.setItem('rth_autostart', on ? 'new' : 'continue'); } catch (e) {} location.reload(); },
 };
 
 export function newGameState() {

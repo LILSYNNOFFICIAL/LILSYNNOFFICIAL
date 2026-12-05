@@ -373,7 +373,7 @@ export class Story {
       { cam: { pos: [pp.x + 2.2, cy + 1.6, pp.z + 1.8], look: [pp.x, cy + 1.1, pp.z] }, dur: 3, line: ['', 'He plays the Pink Cello at the stones.'], act: () => { Audio.sfx('cello'); }, tick: (dt) => { if (Math.random() < dt * 6) FX.notes(cel.position.add(V3(0, 1.2, 0)), 2); } },
       { cam: { pos: [c.x - 8, cy + 3, c.z - 10], look: [c.x, cy + 1, c.z] }, dur: 3, line: ['', 'The portal turns purple.'], act: () => { W.setPortal('purple'); W.portalParticles.emitRate = 120; Audio.sfx('portal'); g.cam.shake(0.15); FX.ring(V3(c.x, cy, c.z), 9, '#c04dff', 1.2); } },
     ]).run();
-    cel.dispose(); s.flags.portalPurple = 1; s.trainingDone = true; g.addXP(15); g.save();
+    cel.dispose(); s.flags.portalPurple = 1; s.trainingDone = true; Audio.clearFixed(); g.addXP(15); g.save();
     UI.objective('Step through the purple portal with the Cat.', 'THE PORTAL');
     g.addInteract('enterPortal', MP.portal, 'Step through the portal', () => this.g.enterRealm1(), { verb: 'Enter', r: 4.5 });
   }

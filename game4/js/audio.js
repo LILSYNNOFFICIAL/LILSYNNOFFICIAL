@@ -4,7 +4,7 @@ import { Store } from './save.js';
 export const Audio = {
   ctx: null, el: null, list: null, bag: [], current: null, playing: false, started: false, repeatId: null,
   analyser: null, data: null, beat: { last: 0, interval: 0.5, onsets: [], energyAvg: 0, phaseT: 0 }, corsOK: true,
-  musicGain: null, sfxGain: null, master: null, duck: 1, onTrack: null, endingMode: false,
+  musicGain: null, sfxGain: null, master: null, duck: 1, onTrack: null, endingMode: false, history: [], fixedId: null,
 
   async loadList() {
     try { this.list = await (await fetch('tracklist.json', { cache: 'no-cache' })).json(); }
@@ -21,7 +21,7 @@ export const Audio = {
     this.musicGain = this.ctx.createGain(); this.musicGain.connect(this.master);
     this.applyVolumes();
     this.el = new window.Audio(); this.el.crossOrigin = 'anonymous'; this.el.preload = 'auto';
-    this.el.addEventListener('ended', () => { if (this.endingMode) return; this.repeatId ? this.playId(this.repeatId) : this.next(); });
+    this.el.addEventListener('ended', () => { if (this.endingMode) return; const loop = this.fixedId || this.repeatId; loop ? this.playId(loop, true) : this.next(); });
     this.el.addEventListener('error', () => { console.warn('music stream error; skipping'); this._errCount = (this._errCount || 0) + 1; if (this._errCount < 5) setTimeout(() => this.next(), 800); });
     this.el.addEventListener('playing', () => { this._errCount = 0; });
     try {
@@ -41,12 +41,24 @@ export const Audio = {
     this.started = true;
     const sel = Store.codes.toggles.songRepeat;
     if (sel) { this.repeatId = sel; return this.playId(sel); }
+    if (this.fixedId) return this.playId(this.fixedId, true);
     if (openingFirst && this.list.openingTrackId) return this.playId(this.list.openingTrackId);
     this.next();
   },
-  pool() { return this.list.tracks.filter(t => t.id !== this.list.endingTrackId); },
+  // random rotation: every track except the ones reserved for training, the last level and the credits
+  reserved() { const L = this.list; return new Set([L.endingTrackId, L.trainingTrackId, L.finaleTrackId].filter(Boolean)); },
+  pool() { const r = this.reserved(); return this.list.tracks.filter(t => !r.has(t.id)); },
+  // a level that owns its song (training, last level): loops it, back/next do nothing until cleared
+  setFixed(id) { if (!id || this.fixedId === id) return; this.fixedId = id; this.endingMode = false; if (this.el) this.playId(id, true); },
+  clearFixed() { if (!this.fixedId) return; this.fixedId = null; if (this.el) this.next(); },
+  locked() { return !!(this.fixedId || this.endingMode); },
+  prev() {
+    if (!this.el || this.locked()) return;
+    if (this.el.currentTime > 4 || !this.history.length) { this.el.currentTime = 0; this.el.play().catch(() => {}); this.playing = true; return; }
+    const id = this.history.pop(); if (this.current) this.bag.push(this.current.id); this.playId(id, true);
+  },
   next() {
-    if (this.endingMode) return;
+    if (this.locked()) return;
     if (this.repeatId) return this.playId(this.repeatId);
     if (!this.bag.length) {
       this.bag = this.pool().map(t => t.id);
@@ -55,15 +67,21 @@ export const Audio = {
     }
     this.playId(this.bag.pop());
   },
-  playId(id) {
+  playId(id, noHistory) {
     if (!this.el) return;
-    const t = this.list.tracks.find(x => x.id === id); if (!t) return this.next();
+    const t = this.list.tracks.find(x => x.id === id); if (!t) return this.locked() ? null : this.next();
+    if (!noHistory && this.current && this.current.id !== id) { this.history.push(this.current.id); if (this.history.length > 50) this.history.shift(); }
     this.current = t; this.el.src = this.url(id);
     const p = this.el.play(); if (p && p.catch) p.catch(e => console.warn('music play blocked', e.message));
     this.playing = true; this.beat.onsets = []; this.beat.interval = 0.5;
     this.onTrack && this.onTrack(t);
   },
-  playEnding() { this.endingMode = true; this.playId(this.list.endingTrackId); },
+  // last level: Rescue You (Acoustic). Credits: Rescue You (the original). Both loop and never enter the rotation.
+  playEnding() { this.fixedId = null; this.endingMode = true; this.playId(this.list.endingTrackId, true); },
+  playCredits() { this._preCredits = { fixed: this.fixedId, ending: this.endingMode, id: this.current && this.current.id, t: this.el ? this.el.currentTime : 0 };
+    this.fixedId = null; this.endingMode = true; this.playId(this.list.creditsTrackId || this.list.endingTrackId, true); },
+  endCredits() { const p = this._preCredits; this._preCredits = null; if (!p) return; this.endingMode = p.ending; this.fixedId = p.fixed;
+    if (p.id) { this.playId(p.id, true); const t = p.t; if (this.el) this.el.addEventListener('loadedmetadata', () => { try { this.el.currentTime = t; } catch (e) {} }, { once: true }); } else { this.el.pause(); this.playing = false; this.current = null; } },
   toggle() { if (!this.el) return; if (this.el.paused) { this.el.play().catch(() => {}); this.playing = true; } else { this.el.pause(); this.playing = false; } },
   replay() { if (this.el) { this.el.currentTime = 0; this.el.play().catch(() => {}); } },
 

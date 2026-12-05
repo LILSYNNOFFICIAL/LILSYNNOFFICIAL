@@ -81,7 +81,7 @@ export const UI = {
     window.addEventListener('resize', onResize); window.addEventListener('orientationchange', onResize);
     document.querySelectorAll('#iconRow .tbtn').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); Audio.sfx('ui'); Input._virtPress(b.dataset.a); }));
     Input.on('autorun', on => $('#btnAuto').classList.toggle('on', !!on));
-    document.querySelectorAll('#music .mbtn').forEach(b => b.onclick = () => { const m = b.dataset.m; if (m === 'next') Audio.next(); if (m === 'toggle') Audio.toggle(); if (m === 'replay') Audio.replay(); this.updateMusic(); });
+    document.querySelectorAll('#music .mbtn').forEach(b => b.onclick = () => { const m = b.dataset.m; if (m === 'next') Audio.next(); if (m === 'toggle') Audio.toggle(); if (m === 'prev') Audio.prev(); if (m === 'replay') Audio.replay(); this.updateMusic(); });
     Audio.onTrack = t => this.updateMusic();
     $('#skipBtn').onclick = () => game.cut && game.cut.skip();
     $('#rotateOk').onclick = () => { this._portraitOk = true; this.checkOrientation(); };

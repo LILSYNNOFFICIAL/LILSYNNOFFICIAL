@@ -405,8 +405,9 @@ export class Game {
   enterCode(raw, pauseMenu = false) {
     const code = String(raw || '').toUpperCase().replace(/\s+/g, '');
     if (!code) return '';
-    if (pauseMenu) { if (code === 'MESS') { if (!Store.codes.unlocked.includes('JUNE23')) return 'MESS works after JUNE23.'; delete Store.codes.toggles.songRepeat; Store.saveCodes(); Audio.repeatId = null; Audio.next(); return '✔ Back to random songs.'; } return 'Only MESS works here. Other codes go in the main menu.'; }
+    if (pauseMenu && code !== 'ROSIE') { if (code === 'MESS') { if (!Store.codes.unlocked.includes('JUNE23')) return 'MESS works after JUNE23.'; delete Store.codes.toggles.songRepeat; Store.saveCodes(); Audio.repeatId = null; Audio.next(); return '✔ Back to random songs.'; } return 'Only MESS works here. Other codes go in the main menu.'; }
     if (code === 'MESS') return 'MESS only works in the pause menu.';
+    if (code === 'ROSIE') { setTimeout(() => Store.setRosie(true, true), 900); return '✔ ROSIE: starting over in training as Her, everything unlocked. Your LIL SYNN save is kept: pick "Back to my game" on the title screen anytime.'; }
     const c = CODES[code]; if (!c) return 'Hmm, that code doesn\'t do anything. Nothing changed.';
     const C = Store.codes; if (!C.unlocked.includes(code)) C.unlocked.push(code);
     let msg = c.msg; if (c.toggle) { C.toggles[code] = !C.toggles[code]; msg += C.toggles[code] ? ' ON' : ' OFF'; }
@@ -414,10 +415,10 @@ export class Game {
     return '✔ ' + msg + (c.mark ? ' <small style="color:#bba7e8">(cheat: this save can\'t earn the True ending)</small>' : '');
   }
   applyCodesToState() {
-    const s = this.s, C = Store.codes; if (C.cheated) s.cheated = true;
+    const s = this.s, C = Store.codes; if (C.cheated && !(C.unlocked.length === 1 && C.unlocked[0] === 'ROSIE')) s.cheated = true; const rosie = Store.rosie; if (rosie) s.cheated = true;
     if (C.unlocked.includes('SHADOWMAN') && !s.flags.shadowDouble) { s.flags.shadowDouble = 1; s.maxHearts *= 2; s.hearts = s.maxHearts; }
-    if (C.unlocked.includes('CELLO') || C.unlocked.includes('ROSIE')) { if (!s.cards.includes('cello')) s.cards.push('cello'); s.flags.celloCode = 1; }
-    if (C.unlocked.includes('ROSIE')) { for (const k of ['blade', 'wand', 'hammer']) s.weapons[k] = s.weapons[k] || 10; for (const k of ['healnote', 'speed', 'bassdrop', 'sonic']) if (!s.cards.includes(k)) s.cards.push(k); s.flags.skipTraining = 1; s.potions = Math.max(s.potions, 9); }
+    if (C.unlocked.includes('CELLO') || rosie) { if (!s.cards.includes('cello')) s.cards.push('cello'); s.flags.celloCode = 1; }
+    if (rosie) { for (const k of ['blade', 'wand', 'hammer']) s.weapons[k] = s.weapons[k] || 10; for (const k of ['healnote', 'speed', 'bassdrop', 'sonic']) if (!s.cards.includes(k)) s.cards.push(k); s.flags.skipTraining = 1; s.potions = Math.max(s.potions, 9); }
     if (C.unlocked.includes('MUSICBOX')) for (const k of ['blade', 'wand', 'hammer']) s.weapons[k] = s.weapons[k] || 1;
   }
   // ---------------- tiny event bus for lessons ----------------

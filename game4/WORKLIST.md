@@ -82,3 +82,10 @@ Check every box in order. Do not skip the reading. Do not claim anything is fixe
 - Meadow footbridge: walkable deck now blends into both banks (old deck started 0.6 m above the bank, over the 0.5 m step, so the player walked under it). Sandbox walk test: feet rise 0.66 -> 1.30 -> 0.24 across.
 - House stairs walkable (per-tread ground heights; blocking box removed). Climb reaches 3.54 m; there is no upstairs floor yet (open: build upstairs room or cap the stairs).
 - Tested in sandbox SwiftShader (render + ground probes only). Not FPS-verified on owner hardware; owner check pending.
+
+
+## Status 2026-12-04 6:35 PM PT
+- Credits: js/credits.js rolling credits (owner text, reworded, every name kept; "JP Gainer"; SYNOVA MEDIA game in partnership with SYNTIENT RECORDS and LIL SYNN; (c) 2026; engine Babylon.js; AI: Hark AI, ChatGPT, Codex, Gemini). Plays "Rescue You" (creditsTrackId). Title menu Credits uses it; the final level should call Audio.playEnding() (Rescue You Acoustic) then rollCredits({fromEnding:true}).
+- Music: back/next buttons (back restarts if >4 s in, else previous track; history 50). Random rotation excludes trainingTrackId (TBD, owner), endingTrackId (Acoustic, last level). Training/last level lock back/next. Streams only from Drive via drive-audio (Chromium canplay verified, 309 s).
+- ROSIE code (title or pause menu, anywhere): separate save slot rth3_save_rosie_v1, reloads into training as Her (player actor GIRL, story companion slot gets LIL SYNN), all unlocked, stats fresh. Normal save untouched; title "Back to my game (LIL SYNN)" returns. Verified headless: actor GIRL, level 1, main save level 4 kept. Known: lesson text still says give *her* the bow.
+- Narrow desktop windows: music controls moved left of the icon row.

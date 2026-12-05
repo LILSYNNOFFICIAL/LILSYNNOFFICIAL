@@ -3,6 +3,7 @@ import { G, createEngine, setupScene, setupShadows, setupPost, createSky, create
 import { Input } from './input.js';
 import { Store, newGameState } from './save.js';
 import { Audio } from './audio.js';
+import { rollCredits } from './credits.js';
 import { UI } from './ui.js';
 import { Game } from './game.js';
 import { preload } from './actors.js';
@@ -42,8 +43,10 @@ async function main() {
   wh.meshes.forEach(m => { m.material = cloudM; }); game.whaleCloud = wh;
   actors.DRAGON.setEnabled(false); wh.setEnabled(G.P.whale);
   G.onPreset = () => { if (game.whaleCloud) game.whaleCloud.setEnabled(G.P.whale && game.s?.area !== 'realm1'); };
-  game.player = new Player(actors.LIL_SYNN, game); game.attachWeapon(); game._chargeGlow(0);
-  game.story = new Story(game, actors);
+  // ROSIE mode: the player is Her; the story's companion slot gets LIL SYNN
+  const cast = Store.rosie ? Object.assign({}, actors, { LIL_SYNN: actors.GIRL, GIRL: actors.LIL_SYNN }) : actors;
+  game.player = new Player(cast.LIL_SYNN, game); game.attachWeapon(); game._chargeGlow(0);
+  game.story = new Story(game, cast);
   G.actorMeshes = ['LIL_SYNN', 'GIRL', 'CAT', 'SHADOW_MAN'].flatMap(n => actors[n].meshes);
   scopeAllLights(); autoScopeNewLights(scene);
   // compile every shader behind the loading screen (no hitches the first time something comes into view)
@@ -135,7 +138,12 @@ function showTitle() {
   hint(); Input.on('device', () => { if (game.state === 'title') hint(); });
   $('#titleMenu').onclick = e => { const b = e.target.closest('button'); if (!b) return; Audio.unlock(); Audio.sfx('uiOk'); const a = b.dataset.act;
     if (a === 'continue') startGame(false); if (a === 'new') confirmNew(); if (a === 'settings') UI.openSettings(() => UI.closeModal());
-    if (a === 'codes') UI.openCodes(v => game.enterCode(v), () => UI.closeModal()); if (a === 'credits') credits(); };
+    if (a === 'codes') UI.openCodes(v => game.enterCode(v), () => UI.closeModal()); if (a === 'credits') credits();
+    if (a === 'leaveRosie') Store.setRosie(false, false); };
+  // ROSIE slot: offer the way back to the normal save; autostart after a code switch
+  const lr = $('#btnLeaveRosie'); if (lr) lr.hidden = !Store.rosie;
+  let auto = null; try { auto = sessionStorage.getItem('rth_autostart'); sessionStorage.removeItem('rth_autostart'); } catch (e) {}
+  if (auto === 'new') setTimeout(() => startGame(true), 300);
   Input.on('rawkey', e => { if (game.state === 'title' && (e.code === 'ControlLeft' || e.code === 'ControlRight') && !UI.modalOpen()) UI.openCodes(v => game.enterCode(v), () => UI.closeModal()); });
   // long-press on the title opens codes on touch
   let lp; $('.logo').addEventListener('touchstart', () => { lp = setTimeout(() => UI.openCodes(v => game.enterCode(v), () => UI.closeModal()), 700); }, { passive: true }); $('.logo').addEventListener('touchend', () => clearTimeout(lp));
@@ -146,17 +154,15 @@ function confirmNew() {
   UI.openModal(`<h2>NEW GAME</h2><p>Start again from breakfast? Your current save will be replaced.</p><div class="row"><button class="btn" id="nNo">Keep my save</button><button class="btn primary" id="nYes">Start new game</button></div>`, () => UI.closeModal());
   $('#nNo').onclick = () => UI.closeModal(); $('#nYes').onclick = () => { UI.closeModal(); startGame(true); };
 }
-function credits() {
-  UI.openModal(`<h2>CREDITS</h2><p><b>LIL SYNN: ROAD TO HER</b><br>Created by Jarred Gainer aka LIL SYNN<br>SYNTIENT RECORDS / SYNOVA MEDIA</p><p>Characters and music by LIL SYNN. Engine: Babylon.js (Apache-2.0).</p><p style="color:#bba7e8">Phase 1 test build · single player</p><div class="row"><span></span><button class="btn sm primary" id="crB">Back</button></div>`, () => UI.closeModal());
-  $('#crB').onclick = () => UI.closeModal();
-}
+function credits() { UI.closeModal(); Input.uiOpen = true; rollCredits().then(() => { Input.uiOpen = game.state === 'title'; }); }
 
 async function startGame(fresh) {
   Audio.unlock(); UI.showScreen('title', false); UI.closeModal(); game.cam.override = null;
   game.s = fresh ? newGameState() : (Store.loadGame() || newGameState()); if (fresh) Store.clearGame();
+  if (fresh && Store.rosie) game.s.flags.prologue = true; // ROSIE drops straight into training
   game.applyCodesToState(); game.attachWeapon(); game.state = 'play'; Input.uiOpen = false; UI.updateHud(); UI.updateMusic();
+  const s = game.s; if (!s.trainingDone && Audio.list && Audio.list.trainingTrackId) Audio.fixedId = Audio.list.trainingTrackId; // training owns its song
   Audio.start(true);
-  const s = game.s;
   if (s.area === 'realm1') { await enterRealm1(true); return; }
   game.story.setupMeadow(); setTimeout(scopeAllLights, 50);
   UI.showHud(true);
@@ -170,7 +176,7 @@ async function startGame(fresh) {
     if (s.flags.portalPurple) { UI.objective('Step through the purple portal with the Cat.', 'THE PORTAL'); game.addInteract('enterPortal', MP.portal, 'Step through the portal', () => game.enterRealm1(), { verb: 'Enter', r: 4.5 }); game.world.portalParticles.emitRate = 120; }
     else { UI.objective('The portal is black. Play the Pink Cello at the stones.', 'THE PORTAL'); game.addInteract('playCello', MP.portal, 'Play the Pink Cello', () => st.playCello(), { verb: 'Play', r: 7 }); }
     game.setMarker(MP.portal); }
-  if (s.flags.skipTraining && !s.trainingDone) UI.toast('ROSIE is active: everything is unlocked. Training still teaches the controls.');
+  if (Store.rosie && !s.trainingDone) UI.toast('ROSIE: you are Her. Everything is unlocked. Back to my game is on the title screen.');
   UI.applyTouchVisibility(); game.refreshContext();
 }
 function placeInMeadow() {
@@ -202,7 +208,7 @@ async function enterRealm1(fromSave) {
   g.enemies.forEach(e => e.root.dispose()); g.enemies = []; g.pickups.clear(); g.interactables = []; g.targets = []; FX.clear(); g.setMarker(null); g.setLock(null);
   g.story.girl.a.setEnabled(false); g.story.sm.a.setEnabled(false); g.story.smoke.stop(); g.story.lesson = null;
   if (g.world) g.world.dispose(); if (g.whaleCloud) g.whaleCloud.setEnabled(false);
-  s.area = 'realm1'; s.trainingDone = true; if (!fromSave) s.checkpoint = null;
+  s.area = 'realm1'; s.trainingDone = true; Audio.clearFixed(); if (!fromSave) s.checkpoint = null;
   g.world = await buildRealm1(g); setupRealm1Entities(g, g.story); setTimeout(scopeAllLights, 50); freezeStaticMaterials();
   const keeper = g.actors.KEEPER || (g.actors.KEEPER = await (await import('./actors.js')).loadActor('THE_KEEPER'));
   keeper.setEnabled(true); keeper.setPos(R1.keeper.x, g.world.groundAt(R1.keeper.x, R1.keeper.z), R1.keeper.z); keeper.setYaw(Math.PI * 0.8);
