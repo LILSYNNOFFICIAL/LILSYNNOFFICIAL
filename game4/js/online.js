@@ -57,6 +57,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 function setSync(state, msg = '') { Net.sync.state = state; Net.sync.msg = msg; if (state === 'synced') Net.sync.at = Date.now(); Net.emit('sync'); }
 
 export function initNet() {
+  if (Net.sb) return;   // idempotent: auth-gate.js starts it before the title; online-ui.js may call it again
   if (!window.supabase || !window.supabase.createClient) { console.warn('[rth] supabase-js missing; online features off'); setSync('offline', 'Online features unavailable'); return; }
   Net.sb = window.supabase.createClient(CFG.url, CFG.key, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: CFG.storageKey, flowType: 'implicit' },
@@ -98,6 +99,7 @@ async function onSignedIn(u) {
   await mergeGuestSyn(u);
   await reconcileSaves(u);
   bindState(true);
+  Net.signedInDone = u.id;
   Net.emit('signedin');
 }
 function onSignedOut() {
@@ -217,7 +219,18 @@ export async function awaitPurchase(sessionId, onTick) {
 }
 
 // ---------------- cloud save ----------------
-function rawWriteLocal(s) { try { localStorage.setItem('rth3_save_v1', JSON.stringify(s)); } catch (e) {} }
+// Two local slots (save.js): the main save and the ROSIE slot. The DB's saves_game_check only allows game 'roadtoher',
+// so ONE cloud row carries both: row.data = the main save, row.data.rosieSlot = the ROSIE save (each its own object).
+const SLOT_KEYS = { main: 'rth3_save_v1', rosie: 'rth3_save_rosie_v1' };
+const activeSlot = () => Store.rosie ? 'rosie' : 'main';
+function readSlot(k) { try { const v = localStorage.getItem(SLOT_KEYS[k]); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+function writeSlot(k, s) { try { localStorage.setItem(SLOT_KEYS[k], JSON.stringify(s)); } catch (e) {} }
+function splitRow(d) {
+  if (!d || typeof d !== 'object') return { main: null, rosie: null };
+  const m = Object.assign({}, d); const r = m.rosieSlot || null; delete m.rosieSlot;
+  return { main: Object.keys(m).length ? m : null, rosie: r };
+}
+function rawWriteLocal(s) { writeSlot(activeSlot(), s); }
 const summary = s => s ? { level: s.level || 1, area: s.area === 'realm1' ? 'Whispering Woods' : (s.trainingDone ? 'The Enchanted Meadow' : 'Home · Training'), at: s.savedAt || 0, hearts: s.brokenTotal || 0 } : null;
 export { summary as saveSummary };
 
@@ -226,9 +239,17 @@ async function pullCloud() {
   if (error) throw error; return data ? data.data : null;
 }
 async function pushCloud(s) {
-  const data = JSON.parse(JSON.stringify(s)); data.acct = Net.user.id;
+  const uid = Net.user.id; const slots = { main: readSlot('main'), rosie: readSlot('rosie') };
+  if (s) slots[activeSlot()] = s;
+  // a slot this device doesn't have keeps the copy already in the cloud
+  for (const k of ['main', 'rosie']) if (!slots[k] && Net.cloud && Net.cloud[k]) slots[k] = Net.cloud[k];
+  if (!slots.main && !slots.rosie) return;
+  const clone = o => { const c = JSON.parse(JSON.stringify(o)); c.acct = uid; delete c.rosieSlot; return c; };
+  const data = slots.main ? clone(slots.main) : {};
+  if (slots.rosie) data.rosieSlot = clone(slots.rosie);
   const { error } = await Net.sb.from('saves').upsert({ user_id: Net.user.id, game: CFG.saveGame, version: data.v || 1, data, updated_at: new Date().toISOString() }, { onConflict: 'user_id,game' });
   if (error) throw error;
+  Net.cloud = { main: slots.main, rosie: slots.rosie };
 }
 let pushTimer = null, lastPush = 0, pushing = false;
 export function pushSoon() {
@@ -238,7 +259,7 @@ export function pushSoon() {
 }
 export async function pushNow(quiet) {
   if (!Net.user || pushing) return; clearTimeout(pushTimer);
-  const s = (game() && game().s && game().state === 'play') ? game().s : Store.loadGame(); if (!s) return;
+  const s = (game() && game().s && game().state === 'play') ? game().s : Store.loadGame(); if (!s && !readSlot('main') && !readSlot('rosie')) return;
   pushing = true; if (!quiet) setSync('saving');
   try { await pushCloud(s); lastPush = Date.now(); setSync('synced'); }
   catch (e) { setSync('offline', 'Couldn\u2019t reach the cloud. Saved on this device; retrying.'); pushTimer = setTimeout(() => pushNow(true), 20000); }
@@ -252,8 +273,14 @@ function hookSave() {
 }
 // Decide what happens to the two copies of progress when an account appears.
 async function reconcileSaves(u) {
-  let cloud = null;
-  try { cloud = await pullCloud(); } catch (e) { setSync('offline', 'Couldn\u2019t reach the cloud.'); return; }
+  let row = null;
+  try { row = await pullCloud(); } catch (e) { setSync('offline', 'Couldn\u2019t reach the cloud.'); return; }
+  const cs = splitRow(row); Net.cloud = cs;
+  // the slot not in use: bring it to this device if only the cloud has it
+  const other = activeSlot() === 'main' ? 'rosie' : 'main';
+  if (cs[other] && !readSlot(other)) { const o = Object.assign({}, cs[other], { acct: u.id }); writeSlot(other, o); }
+  // a brand-new ROSIE run (Store.setRosie autostart 'new') must not be replaced by an older cloud ROSIE save
+  const cloud = Net.freshSlot ? null : cs[activeSlot()];
   const g = game(); const playing = g && g.s && g.state === 'play';
   const local = playing ? g.s : Store.loadGame();
   if (!cloud && !local) { setSync('synced'); return; }

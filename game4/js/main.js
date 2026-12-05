@@ -12,6 +12,7 @@ import { buildRealm1, setupRealm1Entities, ShadowBoss, R1 } from './realm1.js';
 import { Story, Cutscene } from './story.js';
 import { Player, CameraRig } from './player.js';
 import { FX } from './entities.js';
+import { authGate } from './auth-gate.js';   // sign-in gate: shown first unless a session is saved (owner 2026-12-04)
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
 const $ = s => document.querySelector(s);
@@ -92,6 +93,7 @@ async function main() {
   Input.on('tapAt', p => { if (game.state === 'play') game.tapAt(p.x, p.y); });
   Input.on('worldClick', p => { if (game.state === 'play' && !game.paused) { const r = canvas.getBoundingClientRect(); game.clickAt(p.x - r.left, p.y - r.top, p.dbl); } });
   game.onSettings = (k) => { if (k === 'showFps') perfShow(!!Store.settings.showFps); if (k === 'quality' || k === 'fpsTarget') applyQuality(scene); if (k === 'fov') camRig.cam.fov = Store.settings.fov * Math.PI / 180; if (k === 'mouseLook' && Store.settings.mouseLook !== 'lock') Input.releaseLock(); };
+  await authGate();   // the title waits for sign-in (or offline play after a failed connection)
   showTitle();
 }
 

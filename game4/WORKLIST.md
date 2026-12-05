@@ -119,3 +119,12 @@ Nothing below is in code yet. Everything is still open:
 ### 2026-12-04 7:30 PM PT Firefox bug (no characters/world in Firefox, Edge fine)
 - Shipped (tested in sandbox Firefox, llvmpipe; not on owner GPU): module cache-bust (`index.html` import map, `?v=` per load), on-screen graphics diagnostics panel (`js/main.js` diagAdd / `window.RTH_diag`), context-loss save+reload-once (`watchContext`, sessionStorage `rth_ctx_reload` guard, `rth_autostart=continue`).
 - Remaining: real root cause unknown. Owner to hard-refresh Firefox (Ctrl+Shift+R) and retest; if still broken, screenshot the pink "Graphics problem" panel and F3 renderer line. Unrelated issue seen: title shows "Back to my game (LIL SYNN)" on a fresh profile (CSS overrides `hidden`?).
+
+## 2026-12-04 7:35 PM PT sign-in gate (pushed)
+- Done + tested headless: gate before title (1280x720, 800x360 screenshots), wrong-password error, network-blocked error, SDK-fail → Try again / Play offline, test account sign-in → title, cloud save synced (main + ROSIE slot).
+- [ ] Not finished testing: reload-persistence and Settings → Sign out round-trip (browser was OOM-killed in sandbox mid-test). Supabase-js persists the session, so expected to work; check on live.
+- [ ] Owner: add https://lilsynn.com/game4/index.html and https://lilsynn.com/game4/ to Supabase Auth → URL Configuration → Redirect URLs (else confirm/reset links land on lilsynn.com root). Email confirmation is ON (mailer_autoconfirm false).
+- [ ] Note: signing in binds SYN to the account wallet (online.js design, README §8.1): guest SYN merged once (max 500), play earnings capped 1500/24h server-side. Owner should confirm this is wanted.
+- [ ] Store UI (`online-ui.js`) not loaded; its `.rx-*` styles are not written in `css/online.css` yet.
+- [ ] Optional migration: allow saves.game 'roadtoher_rosie' if a separate ROSIE row is preferred.
+- [ ] Upload screenshots (work/pw/auth/*.png in the agent sandbox) to the Drive folder: not done (budget stop).
