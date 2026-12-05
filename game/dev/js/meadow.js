@@ -1,5 +1,6 @@
 // Level 0: the big wooden house and the Enchanted Meadow.
 import { World, makeLantern } from './world.js';
+import { buildProperty, propClear } from './meadow-property.js';
 import { G, Tex, pbr, glowMat, spriteMat, fbm2, addShadowCaster, setSky, refreshEnv, grade, terrSubdiv } from './gfx.js';
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
@@ -87,10 +88,12 @@ export async function buildMeadow(opts = {}) {
   buildHouse(w);
   // ---- garden: picket fence, mailbox, arbor ----
   buildGarden(w);
+  // ---- outside property: patio + pool, koi pond, willow, maples, ducks (CD 11.3) ----
+  buildProperty(w, meadowHeight);
   // ---- trees ----
-  const tA = w.treeTemplate('A', { h: 10, crown: 4.8, leaf: '#78b956', leafKey: 'A' }), tB = w.treeTemplate('B', { h: 14, crown: 6, trunk: 0.9, leaf: '#5f9e4a', leafKey: 'B' }), tC = w.treeTemplate('C', { h: 7, crown: 3.4, leaf: '#e98ab8', leafKey: 'C' });
+  const tA = w.treeTemplate('A', { h: 10, crown: 4.8, leaf: '#d9902e', leafKey: 'A' }), tB = w.treeTemplate('B', { h: 14, crown: 6, trunk: 0.9, leaf: '#a9552a', leafKey: 'B' }), tC = w.treeTemplate('C', { h: 7, crown: 3.4, leaf: '#e98ab8', leafKey: 'C' });
   tA.parent = tB.parent = tC.parent = w.root;
-  const avoid = (x, z) => Math.min(...PATHS.map(p => distPoly(x, z, p))) < 6 || (Math.abs(x) < 18 && z > -36 && z < 2) || (Math.abs(x) < 16 && Math.abs(z - 54) < 14) || Math.hypot(x, z - 102) < 14 || Math.abs(z - streamX(x)) < 6 || Math.hypot(x - 24, z - 30) < 8 || Math.hypot(x + 19, z - 22) < 6;
+  const avoid = (x, z) => Math.hypot(x + 25, z + 15) < 9 || propClear(x, z) || Math.min(...PATHS.map(p => distPoly(x, z, p))) < 6 || (Math.abs(x) < 18 && z > -36 && z < 2) || (Math.abs(x) < 16 && Math.abs(z - 54) < 14) || Math.hypot(x, z - 102) < 14 || Math.abs(z - streamX(x)) < 6 || Math.hypot(x - 24, z - 30) < 8 || Math.hypot(x + 19, z - 22) < 6;
   const rnd = mulberry(7);
   let placed = 0;
   for (let i = 0; i < 400 && placed < (G.preset === 'LOW' ? 40 : 95); i++) {
@@ -121,8 +124,8 @@ export async function buildMeadow(opts = {}) {
   w.checkpointLamp = lampPost(w, P.checkpoint); w.shrine = heartShrine(w, P.shrine);
   // grass + flowers
   const grassArea = () => { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * 120; const x = Math.cos(a) * r, z = 30 + Math.sin(a) * r;
-    if (Math.min(...PATHS.map(p => distPoly(x, z, p))) < 1.5 || (Math.abs(x) < 8 && z < -16 && z > -31) || Math.abs(z - streamX(x)) < 2.4 || meadowHeight(x, z) > 9) return null; return { x, z }; };
-  const near = () => { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * 45; const x = Math.cos(a) * r, z = 25 + Math.sin(a) * r * 1.4; if (Math.min(...PATHS.map(p => distPoly(x, z, p))) < 1.3 || (Math.abs(x) < 8 && z < -16) || Math.abs(z - streamX(x)) < 2.4) return null; return { x, z }; };
+    if (Math.min(...PATHS.map(p => distPoly(x, z, p))) < 1.5 || (Math.abs(x) < 8 && z < -16 && z > -31) || Math.abs(z - streamX(x)) < 2.4 || meadowHeight(x, z) > 9 || propClear(x, z)) return null; return { x, z }; };
+  const near = () => { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * 45; const x = Math.cos(a) * r, z = 25 + Math.sin(a) * r * 1.4; if (Math.min(...PATHS.map(p => distPoly(x, z, p))) < 1.3 || (Math.abs(x) < 8 && z < -16) || Math.abs(z - streamX(x)) < 2.4 || propClear(x, z)) return null; return { x, z }; };
   w.grass(G.P.grass * 0.55, near); w.grass(G.P.grass * 0.45, grassArea);
   w.flowers(G.P.flowers, () => Math.random() < 0.6 ? near() : grassArea(), ['#ff7ac8', '#ffd84d', '#ffffff', '#c58bff']);
   // atmosphere: fireflies, pollen, butterflies
