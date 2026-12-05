@@ -72,3 +72,8 @@ export function newGameState() {
     realm1: { cleared: false, level: 1, level2Intro: false, level2Cleared: false },
   };
 }
+
+// owner 2026-12-05 8:03 AM PT: owner-only MASTER code. Only its SHA-256 fingerprint lives here (made with tools/master-code.html);
+// the plain code is never in the repo. Empty = master code not set yet.
+export const MASTER_HASH = '';
+export async function masterHashOf(raw) { const n = 'RTH-MASTER-v1:' + String(raw || '').toUpperCase().replace(/\s+/g, ''); const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(n)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }

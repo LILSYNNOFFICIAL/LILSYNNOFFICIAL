@@ -184,3 +184,10 @@ Nothing below is in code yet. Everything is still open:
 - [x] ✅ ~~Mic removed; notes starter + headbutt melee (IMPLEMENTED, dev)~~
 - [ ] Shadow Man graphics lesson in pause lesson (NOT IMPLEMENTED)
 - [ ] Training level + house/land redesign per README §3.3, §6.15, CD Part 6/11 (IN PROGRESS)
+
+## 2026-12-05 8:10 AM PT
+- [x] ✅ ~~Store: 500 generated items applied to Supabase (519 active). Neon Visor off.~~
+- [ ] Unique art per generated item (now tinted copies of 19 images). NOT IMPLEMENTED
+- [ ] SYN pack 15/20/30% discounts (needs syn-checkout edge fn). NOT IMPLEMENTED
+- [ ] Master code: owner fingerprint not received; MASTER_HASH empty. PARTIALLY IMPLEMENTED
+- [ ] Character remake via Hunyuan3D free (waiting on owner images). NOT STARTED

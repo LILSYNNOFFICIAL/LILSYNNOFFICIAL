@@ -1,7 +1,7 @@
 // Menus, HUD, dialogue, cutscene overlays, touch layout + HUD editor, settings and rebinding.
 // Design system: css/game.css (tokens + components, see BUILD_NOTES §UI design system). Icons: js/icons.js.
 import { Input, ACTIONS, ACTION_LABEL, DEFAULT_PAD, PAD_LABEL } from './input.js';
-import { Store, DEFAULT_SETTINGS } from './save.js';
+import { Store, DEFAULT_SETTINGS, MASTER_HASH, masterHashOf } from './save.js';
 import { Audio } from './audio.js';
 import { icon, CARD_ICON, WEAPON_ICON, verbIcon } from './icons.js';
 const isMobileUA = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
@@ -320,12 +320,13 @@ export const UI = {
     const rows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM', '123456789'];
     const kb = rows.map((r, i) => `<div class="krow">${r.split('').map(k => `<button data-key="${k}">${k}</button>`).join('')}${i === 2 ? `<button data-key="DEL" class="wide" aria-label="Delete">${icon('back')}</button>` : ''}${i === 3 ? `<button data-key=" " class="wide">SPACE</button>` : ''}</div>`).join('');
     this.openModal(`${this.head('Codes', 'sparkle', pauseOnly ? 'Only MESS works here.' : 'Case and spaces don\'t matter.')}
-      <div class="codebox"><input type="text" id="codeIn" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" placeholder="ENTER A CODE"><i class="caret"></i></div>
+      <div class="codebox"><input type="text" id="codeIn" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="64" placeholder="ENTER A CODE"><i class="caret"></i></div>
       <div class="kbd">${kb}</div><div id="codeMsg" class="codemsg"></div>
       <footer class="pf"><button class="btn sm ghost" id="cBack">${icon('back')}Back</button><button class="btn sm primary" id="cGo">${icon('check')}Enter code</button></footer>`, back, 'narrow');
     const inp = $('#codeIn'); if (Input.device === 'kbm') setTimeout(() => inp.focus(), 50);
-    $('#panel').querySelectorAll('[data-key]').forEach(b => b.onclick = () => { const k = b.dataset.key; inp.value = k === 'DEL' ? inp.value.slice(0, -1) : (inp.value + k).slice(0, 24); Audio.sfx('ui'); });
-    const go = () => { const msg = onSubmit(inp.value); const el = $('#codeMsg'); el.innerHTML = msg; el.className = 'codemsg ' + (/^✔/.test(msg) ? 'ok' : msg ? 'no' : ''); inp.value = ''; };
+    $('#panel').querySelectorAll('[data-key]').forEach(b => b.onclick = () => { const k = b.dataset.key; inp.value = k === 'DEL' ? inp.value.slice(0, -1) : (inp.value + k).slice(0, 64); Audio.sfx('ui'); });
+    const go = async () => { const raw = inp.value; if (MASTER_HASH && raw.replace(/\s+/g, '').length >= 8 && await masterHashOf(raw) === MASTER_HASH) { const el = $('#codeMsg'); el.innerHTML = this.game.masterUnlock(); el.className = 'codemsg ok'; inp.value = ''; return; }
+      const msg = onSubmit(raw); const el = $('#codeMsg'); el.innerHTML = msg; el.className = 'codemsg ' + (/^✔/.test(msg) ? 'ok' : msg ? 'no' : ''); inp.value = ''; };
     $('#cGo').onclick = go; inp.onkeydown = e => { if (e.key === 'Enter') go(); e.stopPropagation(); }; $('#cBack').onclick = () => back();
   },
   // ---------- merchant ----------
