@@ -2,6 +2,17 @@
 
 ### The Design Bible
 
+> ## 🛑 AI DEVELOPERS: MANDATORY READING BEFORE ANY WORK
+> You must read **every one** of these files completely, in this order, before writing code or changing docs. Do not skim. Do not skip one because it is long.
+> 1. [docs/CREATIVE_DIRECTION.md](docs/CREATIVE_DIRECTION.md): the owner's master creative direction (highest authority, all 27 parts).
+> 2. This README in full: START HERE (just below), then the whole Design Bible.
+> 3. [HANDOFF.md](HANDOFF.md): CURRENT STATE, queued requests, "OWNER WANTS, NOT DONE", admin spec.
+> 4. [WORKLIST.md](WORKLIST.md)
+> 5. [BUILD_NOTES.md](BUILD_NOTES.md)
+>
+> Only after reading all five, confirm to the owner what you read and list the open conflicts (START HERE section D) before building.
+
+
 > **ROAD TO HER** is LIL SYNN's 3D single-player adventure game. It merges **LIL SYNN: Broken Hearts** (the "Classic" game) with **LIL SYNN: Road To Her** into one game with one continuous story.
 >
 > This README is the **bible**. The game is built from it. It covers how the game should look, how it should play, what has to be in it, the story, the characters, the realms, the bosses, the store, Syn Coin, mounts, merchants and the cheat codes. Where an older Broken Hearts or Road To Her document disagrees with this one, **this one wins**.
