@@ -27,7 +27,8 @@ export const PRESETS = {
 export const terrSubdiv = (full) => Math.max(48, Math.round(full * G.P.terr));
 export function resolvePreset() {
   const q = Store.settings.quality;
-  if (q !== 'AUTO') return q;
+  // phones: HIGH / ULTRA are PC-only (owner 2026-12-05 7:07 AM PT: Moto G errors above LOW); clamp to MEDIUM
+  if (q !== 'AUTO') return isMobile && (q === 'HIGH' || q === 'ULTRA') ? 'MEDIUM' : q;
   // AUTO: the result of the one-time GPU benchmark (see autoBenchmark), else a safe start
   if (G.softwareGL) return 'LOW';
   if (Store.settings.autoPreset && PRESETS[Store.settings.autoPreset]) return Store.settings.autoPreset;

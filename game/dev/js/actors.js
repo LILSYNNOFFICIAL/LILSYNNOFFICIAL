@@ -1,5 +1,5 @@
 // Character models: load, normalise to canon size, animation blending, procedural secondary motion.
-import { G, addShadowCaster, blobShadow } from './gfx.js';
+import { G, addShadowCaster, blobShadow, isMobile } from './gfx.js';
 import { tuneCharacterMaterials, installRimLight } from './materials.js';
 const B = window.BABYLON;
 
@@ -123,7 +123,8 @@ export async function loadActor(name) {
   // the runtime skeleton + clips (tools/character-pipeline/rig_originals.mjs) and shipped as two PC tiers:
   // assets/models/ultra (~250k tris) on ULTRA, assets/models/high (~120k) on HIGH. MEDIUM/LOW/phones keep runtime (60k).
   void LOW_MODELS;
-  const tier = G.preset === 'ULTRA' ? 'ultra' : G.preset === 'HIGH' ? 'high' : null;
+  // phones never load these (memory): owner 2026-12-05 7:07 AM PT, game errors above LOW on Moto G
+  const tier = isMobile ? null : G.preset === 'ULTRA' ? 'ultra' : G.preset === 'HIGH' ? 'high' : null;
   let res = null;
   if (tier && HI_MODELS.has(name)) { try { res = await B.SceneLoader.ImportMeshAsync('', 'assets/models/' + tier + '/', name + '.glb', G.scene); } catch (e) { console.warn('hi model failed, using runtime', name, e); } }
   if (!res) res = await B.SceneLoader.ImportMeshAsync('', 'assets/models/runtime/', name + '.glb', G.scene);

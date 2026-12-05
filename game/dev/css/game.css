@@ -630,3 +630,15 @@ body.tbg:not(.rth-in) .ag{display:none!important}   /* the sign-in screen waits 
 body.tbg .ag .galaxy,body.tbg .ag-brand{display:none}
 body.tbg .ag{align-items:flex-end}
 body.tbg .ag-wrap{margin:auto auto 0}
+
+/* owner 2026-12-05 7:07 AM PT: a cutscene is only the cutscene, no touch controls or HUD on top */
+body.cine #touch, body.cine #hud{display:none!important}
+/* owner 2026-12-05 7:07 AM PT (Moto G landscape): top items overlapped and hugged the edge; bottom bar too low.
+   Phones: top HUD comes down a little, the lesson text starts below the sign-in pill, the card bar rises. */
+@media (max-height:520px) and (orientation:landscape){
+  body.dev-touch .hud-tl{top:calc(14px + var(--sat))}
+  body.dev-touch .hud-tc{top:calc(14px + var(--sat))}
+  body.dev-touch .hud-tr{top:calc(12px + var(--sat));right:calc(12px + var(--sar))}
+  body.dev-touch .objective{top:calc(122px + var(--sat))}
+  body.dev-touch .hotbar{bottom:calc(26px + var(--sab))}
+}
