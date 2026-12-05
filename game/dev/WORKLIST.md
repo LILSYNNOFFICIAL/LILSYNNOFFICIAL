@@ -188,7 +188,8 @@ Nothing below is in code yet. Everything is still open:
 
 ## 2026-12-05 8:10 AM PT
 - [x] ✅ ~~Store: 500 generated items applied to Supabase (519 active). Neon Visor off.~~
-- [ ] Girl remake (Hunyuan3D, owner GLB) rigged into /game/dev ULTRA/HIGH/runtime: owner check, then LOW tier, then publish. LIL SYNN + Cat remakes to rig next; Shadow Man/Whale/Dragon/Shardwright/Keeper to generate.
+- [x] ✅ ~~Girl remake (Hunyuan3D, owner GLB) rigged ULTRA/HIGH/runtime, published to /game 2026-12-05 10:46 AM PT (LOW tier not loaded by actors.js).~~
+- [ ] LIL SYNN + Cat remakes to rig next; Shadow Man/Whale/Dragon/Shardwright/Keeper to generate.
 - [ ] Unique art per generated item (now tinted copies of 19 images). NOT IMPLEMENTED
 - [ ] SYN pack 15/20/30% discounts (needs syn-checkout edge fn). NOT IMPLEMENTED
 - [ ] Master code: owner fingerprint not received; MASTER_HASH empty. PARTIALLY IMPLEMENTED
