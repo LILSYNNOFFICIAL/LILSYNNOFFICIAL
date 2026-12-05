@@ -92,3 +92,4 @@ Check every box in order. Do not skip the reading. Do not claim anything is fixe
 - 6:45 PM PT music rules (owner): title = After The Cello (Drive folder Pause, titleTrackId 1Ubi9jjK-caL2hwPTLu3QFo8gMjiSucv2, starts on first tap/key), training = I Did It Again (trainingTrackId), last level = Rescue You (Acoustic), credits = Rescue You; all else random, no immediate repeats. Pause menu silent (Audio.silence). Back/next work on every in-game song; skipping a level song drops into the random rotation. Top bar shows the track name.
 
 - 2026-12-04 6:40 PM PT: training song and last-level song locked (no back/next) until played through once; README section 11 = music, credits, ROSIE playthrough reference.
+- 2026-12-04 6:45 PM PT: README now opens with an owner requests log (17 items, each with status).
