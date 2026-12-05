@@ -1,12 +1,12 @@
 # ROAD TO HER — Complete technical handoff (repo root)
 
-Generated 2026-12-04 2:31 PM PT by the previous AI (Hark). The game lives in `game4/`. This file is the master handoff; it embeds and links everything. The deeper game docs are `game4/HANDOFF.md`, `game4/WORKLIST.md`, `game4/README.md` (the Design Bible), `game4/BUILD_NOTES.md`, `game4/tools/character-pipeline/README.md`, `docs/road-to-her/project-notes.md`. Read ALL of them.
+Generated 2026-12-04 2:31 PM PT by the previous AI (Hark). The game's release is `game/` (https://lilsynn.com/game/); development happens in `game/dev/` (https://lilsynn.com/game/dev/), published with `bash game/dev/tools/publish.sh`. **2026-12-05: game3/ and game4/ removed (last commit containing them `0b6c74e`); the current state is the CURRENT STATE block in `game/dev/HANDOFF.md`.** This file is the master handoff; it embeds and links everything. The deeper game docs are `game/dev/HANDOFF.md`, `game/dev/WORKLIST.md`, `game/dev/README.md` (the Design Bible), `game/dev/BUILD_NOTES.md`, `game/dev/tools/character-pipeline/README.md`, `docs/road-to-her/project-notes.md`. Read ALL of them.
 
 ## Prep steps performed (results)
-1. **Git sync:** `git status` clean, nothing uncommitted. Everything is on `main` (the owner forbids new branches: "push to main only", "no new branches!"). No package.json/lockfile exists for the game: it is plain ES modules with vendored libraries (`game4/vendor/`), no build step. Supabase schema committed at `game4/supabase/migrations/`.
-2. **Hark project files exported:** project notes → `docs/road-to-her/project-notes.md`. All other specs were already in the repo (`game4/*.md`). Music audio is deliberately NOT exported (owner rule).
+1. **Git sync:** `git status` clean, nothing uncommitted. Everything is on `main` (the owner forbids new branches: "push to main only", "no new branches!"). No package.json/lockfile exists for the game: it is plain ES modules with vendored libraries (`game/dev/vendor/`), no build step. Supabase schema committed at `game/dev/supabase/migrations/`.
+2. **Hark project files exported:** project notes → `docs/road-to-her/project-notes.md`. All other specs were already in the repo (`game/dev/*.md`). Music audio is deliberately NOT exported (owner rule).
 3. **Audit of recent messages/actions:** last messages were doc-only commits (bd42346, a2b7a08, 28b811d, 7fd93a3, 1c1f816, ca61bec). No unapplied patches, no terminal errors. External changes listed in §9.
-4. **Build/test:** there is no test suite and no build. The only automated check available is a syntax check of every module: `for f in game4/js/*.js; do node --check $f; done` (Node v22.23.5). Result:
+4. **Build/test:** there is no test suite and no build. The only automated check available is a syntax check of every module: `for f in game/dev/js/*.js; do node --check $f; done` (Node v22.23.5). Result:
 ```
 PASS js/actors.js
 PASS js/audio.js
@@ -30,7 +30,7 @@ PASS js/world.js
 
 ---
 ## 1. Project overview & end goal
-- **What:** *LIL SYNN: ROAD TO HER*, a 3D single-player story adventure in the browser (Final Fantasy × Tomb Raider × Grand Fantasia feel; NOT a platformer, NO multiplayer). The player is LIL SYNN (the owner's music-artist persona) travelling through nine realms to rescue the Girl in the Yellow Dress. LIL SYNN's music plays as the soundtrack. Full story, characters, realms, mechanics, store and UI spec: `game4/README.md` (Design Bible, §1–§12).
+- **What:** *LIL SYNN: ROAD TO HER*, a 3D single-player story adventure in the browser (Final Fantasy × Tomb Raider × Grand Fantasia feel; NOT a platformer, NO multiplayer). The player is LIL SYNN (the owner's music-artist persona) travelling through nine realms to rescue the Girl in the Yellow Dress. LIL SYNN's music plays as the soundtrack. Full story, characters, realms, mechanics, store and UI spec: `game/dev/README.md` (Design Bible, §1–§12).
 - **Owner:** Jarred Gainer, independent artist LIL SYNN, label Syntient Records / Synova Media, Fresno CA. Emails synovamedia@gmail.com / contact@lilsynn.com.
 - **User problem / purpose:** a premium interactive fan experience that promotes LIL SYNN's music and earns money through an in-game store (SYN currency, $100 deal, cosmetics) with accounts and cloud saves.
 - **Target users:** LIL SYNN fans on desktop browsers (owner tests on a weak Windows laptop in **Firefox**) and Android phones (touch). PlayStation and Xbox controllers must work.
@@ -40,8 +40,8 @@ PASS js/world.js
 - Repo: https://github.com/LILSYNNOFFICIAL/LILSYNNOFFICIAL (owner account LILSYNNOFFICIAL). Active and ONLY branch to use: **`main`**. Never create branches, never force-push.
 - Latest commit before this file: `ca61bec`. This HANDOFF.md and `docs/road-to-her/` are pushed in the commit right after it (see `git log -1`).
 - Open pull requests: none created by this work.
-- Deploy: Vercel auto-deploys `main` to https://lilsynn.com (config `vercel.json` at root). Game URL: https://lilsynn.com/game4/ . Allow 1–2 minutes after a push.
-- Repo root is the LIL SYNN **website** (index.html, releases, press, etc.). Do not change website files. `game3/` is a separate development: never modify or stage it. `game/` currently shows a coming-soon page plus `/game/shop`.
+- Deploy: Vercel auto-deploys `main` to https://lilsynn.com (config `vercel.json` at root). Game URL: https://lilsynn.com/game/dev/ . Allow 1–2 minutes after a push.
+- Repo root is the LIL SYNN **website** (index.html, releases, press, etc.). Do not change website files. `game/` is the released game (behind the access gate) plus `/game/shop`, `/game/store`; `game/dev/` is the dev copy (formerly `game4/`). `game3/` and `game4/` were removed 2026-12-05 (last commit `0b6c74e`).
 - Recent game4 history:
 ```
 ca61bec ROAD TO HER: document owner's GPU (AMD Radeon integrated) as perf target
@@ -65,11 +65,11 @@ Earlier, not in game4 path log: ec22346 (ported from game3: shadow-caster crash 
 
 ## 3. Tech stack, environment & credentials
 - Language: JavaScript (ES modules, no bundler, no TypeScript), HTML, CSS. Edge function: TypeScript on Deno (Supabase Edge Functions).
-- 3D engine: **Babylon.js** (vendored in `game4/vendor/babylon`, plus glTF loaders and Draco decoder `game4/vendor/draco`). three.js is banned by the owner.
-- Backend: Supabase project **lilsynn-games** (ref `hmhyfzwxvghagmkqlquh`): Auth, Postgres (accounts, wallet, store), Edge Function `syn-checkout`. Client library vendored in `game4/vendor/supabase`.
+- 3D engine: **Babylon.js** (vendored in `game/dev/vendor/babylon`, plus glTF loaders and Draco decoder `game/dev/vendor/draco`). three.js is banned by the owner.
+- Backend: Supabase project **lilsynn-games** (ref `hmhyfzwxvghagmkqlquh`): Auth, Postgres (accounts, wallet, store), Edge Function `syn-checkout`. Client library vendored in `game/dev/vendor/supabase`.
 - Payments: Stripe, **TEST MODE ONLY** (test card 4242 4242 4242 4242, any future date/CVC).
-- Music: Google Drive folder "LIL SYNN" (id `1eV-ACs7fMOgQIkWJkmkyBkEZQ1zviBH0`), list in `game4/tracklist.json`, player `game4/js/audio.js`. Silent in browsers until a Drive API key exists (Google blocks cross-site Drive playback).
-- Tooling: Blender 4.x (headless) for `game4/tools/character-pipeline/*.py`; Node 22 only for `node --check` and `npx serve`.
+- Music: Google Drive folder "LIL SYNN" (id `1eV-ACs7fMOgQIkWJkmkyBkEZQ1zviBH0`), list in `game/dev/tracklist.json`, player `game/dev/js/audio.js`. Silent in browsers until a Drive API key exists (Google blocks cross-site Drive playback).
+- Tooling: Blender 4.x (headless) for `game/dev/tools/character-pipeline/*.py`; Node 22 only for `node --check` and `npx serve`.
 - Vendored files:
 ```
 vendor
@@ -85,33 +85,34 @@ vendor/supabase
 vendor/supabase/LICENSE
 vendor/supabase/supabase.js
 ```
-- **Environment variables** (Supabase Edge Function secrets, set with `supabase secrets set NAME=value --project-ref hmhyfzwxvghagmkqlquh`; read via `Deno.env.get` in `game4/supabase/functions/syn-checkout/index.ts`):
+- **Environment variables** (Supabase Edge Function secrets, set with `supabase secrets set NAME=value --project-ref hmhyfzwxvghagmkqlquh`; read via `Deno.env.get` in `game/dev/supabase/functions/syn-checkout/index.ts`):
   - `SUPABASE_URL` — https URL of the project (`https://hmhyfzwxvghagmkqlquh.supabase.co`).
   - `SUPABASE_SERVICE_ROLE_KEY` — service-role JWT (secret, server only).
   - `STRIPE_SECRET_KEY` — Stripe secret key, must start `sk_test_` (test mode).
   - `RTH_ALLOW_LIVE` — set to allow live keys; leave UNSET (owner has not approved live).
   - `RTH_DEAL_ENDS` — ISO date when the $100 deal ends (owner decision pending).
-- Client config: public Supabase URL + anon key and Stripe publishable key are in `game4/js/online.js` (public by design). No `.env` file exists. No secrets are in the repo and none may be committed. Keys come from the owner (Supabase dashboard → Settings → API; Stripe dashboard in test mode).
+- Client config: public Supabase URL + anon key and Stripe publishable key are in `game/dev/js/online.js` (public by design). No `.env` file exists. No secrets are in the repo and none may be committed. Keys come from the owner (Supabase dashboard → Settings → API; Stripe dashboard in test mode).
 
 ## 4. Local setup, run & test commands
 ```bash
 git clone https://github.com/LILSYNNOFFICIAL/LILSYNNOFFICIAL.git && cd LILSYNNOFFICIAL
-npx serve game4            # open the printed URL in Firefox; press F3 for fps/draw calls/tris/renderer
-for f in game4/js/*.js; do node --check "$f" || echo FAIL $f; done   # syntax "build" check
+npx serve .   # serve the REPO ROOT, open http://localhost:3000/game/dev/ (dev) or /game/ (release) in Firefox; press F3 for fps/draw calls/tris/renderer
+for f in game/dev/js/*.js; do node --check "$f" || echo FAIL $f; done   # syntax "build" check
 # Supabase (needs owner access): 
 npx supabase link --project-ref hmhyfzwxvghagmkqlquh
-npx supabase db push                      # applies game4/supabase/migrations
+npx supabase db push                      # applies game/dev/supabase/migrations
 npx supabase functions deploy syn-checkout
 # Screenshots (manual verification):
 npx playwright install firefox            # then script captures at 1920x1080, 1366x768, 800x360, touch 844x390
-# Production: commit game4/ only, then
-git pull --rebase && git push origin HEAD:main
-curl -s https://lilsynn.com/game4/js/game.js | md5sum ; md5sum game4/js/game.js   # must match = live
+# Production: test in game/dev/, then publish to the release and commit game/ (includes game/dev/)
+bash game/dev/tools/publish.sh
+git add game && git commit -m '...' && git pull --rebase && git push origin HEAD:main
+curl -s https://lilsynn.com/game/index.html | md5sum ; md5sum game/index.html   # must match = live (same for game/dev/index.html)
 ```
 No migrations seeds, no unit tests, no production build step.
 
 ## 5. Architecture & file map
-Entry: `game4/index.html` loads vendored Babylon/Supabase, `css/game.css`, `css/online.css`, then `js/main.js` (ES module). `main.js` → `gfx.createEngine/setupScene/setupShadows/setupPost/createSky/applyQuality` → title screen (`ui.js`) → area flow (`meadow.js` Level 0 → `story.js` portal → `realm1.js`). `game.js` holds state + systems; `player.js` drives LIL SYNN and camera reading `input.js`; `actors.js` loads character GLBs; `entities.js` spawns NPCs/enemies/pickups; `save.js` persists to localStorage; `online.js` syncs account/save/wallet to Supabase; `online-ui.js` hooks store/account screens into menus at runtime; `audio.js` streams music.
+Entry: `game/dev/index.html` loads vendored Babylon/Supabase, `css/game.css`, `css/online.css`, then `js/main.js` (ES module). `main.js` → `gfx.createEngine/setupScene/setupShadows/setupPost/createSky/applyQuality` → title screen (`ui.js`) → area flow (`meadow.js` Level 0 → `story.js` portal → `realm1.js`). `game.js` holds state + systems; `player.js` drives LIL SYNN and camera reading `input.js`; `actors.js` loads character GLBs; `entities.js` spawns NPCs/enemies/pickups; `save.js` persists to localStorage; `online.js` syncs account/save/wallet to Supabase; `online-ui.js` hooks store/account screens into menus at runtime; `audio.js` streams music.
 
 Module one-liners: actors (models, anim blending, secondary motion) · audio (Drive music, synth SFX) · entities (pickups, enemies, NPCs, combat FX) · game (state, combat, cards, codes, saving, `attachWeapon()`) · gfx (engine, `PRESETS`, post-FX, sky, procedural textures/materials) · icons (SVG sprite, `icon(name)`) · input (keyboard/mouse, Xbox, PS, touch → shared `Input`) · main (bootstrap, loading, title, area flow) · meadow (house + Enchanted Meadow) · online (Supabase auth, cloud save, SYN wallet, store data) · online-ui (account + store UI) · player (controller + camera) · realm1 (Whispering Woods L1/L2, Shadow Man test) · save (localStorage keys `rth3_save_v1`, `rth3_settings_v1`, `rth3_binds_v1`, `rth3_hud_v1`, `rth3_codes_v1`) · story (companions, cutscenes, prologue, lessons, portal) · ui (menus, HUD, dialogue, settings, rebinding, touch HUD editor) · world (terrain, colliders, props, particles).
 
@@ -324,9 +325,9 @@ js/world.js:221:export function makeLantern(color = '#ffb347') {
 ```
 
 ## 6. Data models, schemas & API contracts
-Full migration `game4/supabase/migrations/` (verbatim):
+Full migration `game/dev/supabase/migrations/` (verbatim):
 ```sql
--- ROAD TO HER (/game4/): accounts, cloud save and the one SYN wallet (README §8.1, §8.4, §12.5).
+-- ROAD TO HER (/game/dev/): accounts, cloud save and the one SYN wallet (README §8.1, §8.4, §12.5).
 -- Builds on the shared store schema already live on project hmhyfzwxvghagmkqlquh (supabase/migrations/20261202130000_shop.sql:
 -- shop_items, wallets, inventory, purchases, syn_ledger, buy_item, credit_purchase, shop_equip). One wallet per account
 -- for every LIL SYNN game and for lilsynn.com/game/shop. Idempotent: safe to run again.
@@ -460,7 +461,7 @@ grant execute on function public.rth_buy(text) to authenticated;
 grant execute on function public.rth_use_item(text) to authenticated;
 
 ```
-Client calls into Supabase from `game4/js/online.js`:
+Client calls into Supabase from `game/dev/js/online.js`:
 ```
 60:  if (!window.supabase || !window.supabase.createClient) { console.warn('[rth] supabase-js missing; online features off'); setSync('offline', 'Online features unavailable'); return; }
 61:  Net.sb = window.supabase.createClient(CFG.url, CFG.key, {
@@ -530,7 +531,7 @@ Deno.serve(async (req) => {
   try { body = await req.json(); } catch { /* empty */ }
   const pack = packFor(String(body.pack_id ?? ''));
   if (!pack) return json({ error: 'bad_pack' }, 400);
-  const ret = String(body.return_url ?? 'https://lilsynn.com/game4/');
+  const ret = String(body.return_url ?? 'https://lilsynn.com/game/');
   if (!ALLOWED_RETURN.some((r) => r.test(ret)) || ret.length > 300) return json({ error: 'bad_return' }, 400);
   const base = ret.split('#')[0].split('?')[0];
 
@@ -558,12 +559,12 @@ Deno.serve(async (req) => {
 });
 
 ```
-Not in repo: functions `stripe-webhook` and `shop-buy` exist on the Supabase project but their source was never committed; download with `npx supabase functions download stripe-webhook --project-ref hmhyfzwxvghagmkqlquh` (same for `shop-buy`) and commit under `game4/supabase/functions/`.
+Not in repo: functions `stripe-webhook` and `shop-buy` exist on the Supabase project but their source was never committed; download with `npx supabase functions download stripe-webhook --project-ref hmhyfzwxvghagmkqlquh` (same for `shop-buy`) and commit under `game/dev/supabase/functions/`.
 
 ## 7. Current implementation status
 - **Done & verified:** Phase 1 content (prologue, Level 0 house + meadow, training, portal, Realm 1 L1 and L2); shadow-caster crash fix; quality presets; frame governor; click-to-move; centered menus; touch HUD + design system; Supabase schema + `syn-checkout`; all 17 modules pass `node --check`.
-- **Partial:** new models in `game4/assets/models/next/` (LIL_SYNN.glb passes quality gate, GIRL.glb 60k with arms-down clips; both NOT wired); store UI (`online-ui.js`) not wired end to end; character pipeline.
-- **Broken / unsolved:** **LAG** on the owner's PC (integrated AMD Radeon, Firefox, HW accel on) on every preset including LOW. No fix exists yet. 2026-12-04: diagnostic tools landed (F3 CPU split, F4 render-scale test), weight-0 animation groups pause (minor CPU win), and LOW baseline counts were measured: Meadow 124 draws / 115k tris, Realm 1 107 draws / 88k tris (see game4/HANDOFF.md "Lag baseline"). Waiting on owner F3/F4 readings. Girl shows arms-out pose in game (old model). Menu buttons look bad (owner: "the menu buttons suck"). Music silent. Music pill overlaps icons below ~900 px width.
+- **Partial:** new models in `game/dev/assets/models/next/` (LIL_SYNN.glb passes quality gate, GIRL.glb 60k with arms-down clips; both NOT wired); store UI (`online-ui.js`) not wired end to end; character pipeline.
+- **Broken / unsolved:** **LAG** on the owner's PC (integrated AMD Radeon, Firefox, HW accel on) on every preset including LOW. No fix exists yet. 2026-12-04: diagnostic tools landed (F3 CPU split, F4 render-scale test), weight-0 animation groups pause (minor CPU win), and LOW baseline counts were measured: Meadow 124 draws / 115k tris, Realm 1 107 draws / 88k tris (see game/dev/HANDOFF.md "Lag baseline"). Waiting on owner F3/F4 readings. Girl shows arms-out pose in game (old model). Menu buttons look bad (owner: "the menu buttons suck"). Music silent. Music pill overlaps icons below ~900 px width.
 - **Unverified:** 1366×768, touch 844×390, icon-row width sweep, click-marker fix, settings-wrap CSS, Firefox end to end.
 - **Mocked/stubbed:** payments are Stripe test mode only.
 
@@ -602,21 +603,21 @@ Not in repo: functions `stripe-webhook` and `shop-buy` exist on the Supabase pro
 5. **UI verification sweep** — resolutions listed in §7; fix music pill overlap.
 6. **Store** — download missing functions, wire `online-ui.js` purchase flow, test with 4242 card.
 7. **Music** — once owner provides Drive API key.
-8. **Docs** — update this file, `game4/HANDOFF.md`, `game4/WORKLIST.md`, `game4/README.md` status with every commit. Deploy to `/game/` only with owner approval.
+8. **Docs** — update this file, `game/dev/HANDOFF.md`, `game/dev/WORKLIST.md`, `game/dev/README.md` status with every commit. Publish dev → `/game/` with `bash game/dev/tools/publish.sh` (owner-approved workflow).
 
 ## Owner's rules (explicit, from memory)
-Work in `game4/` only; never touch `game3/` or the website root (exception: this HANDOFF.md and `docs/road-to-her/`, which the owner requested). Push to `main` only, no new branches, no force-push. Babylon.js only. No music or secrets in the repo. Stripe test mode only. 3D single-player, not a platformer, no multiplayer, PS + Xbox controllers. Quality bar: "a work of art"; review visuals critically before showing him. Test in Firefox on his integrated AMD Radeon GPU (4 GB dedicated, DX12 FL 12.1, driver 31.0.21927.4000). He is direct and does not want to re-explain anything: read everything first. Pending owner decisions: Drive API key, Mixamo/Adobe ID, Stripe live, opening track, $100 deal end date, final deploy into `/game/`, CPU model.
+Work in `game/dev/` only, publish with `game/dev/tools/publish.sh`; never touch the website root (exception: this HANDOFF.md and `docs/road-to-her/`, which the owner requested). Push to `main` only, no new branches, no force-push. Babylon.js only. No music or secrets in the repo. Stripe test mode only. 3D single-player, not a platformer, no multiplayer, PS + Xbox controllers. Quality bar: "a work of art"; review visuals critically before showing him. Test in Firefox on his integrated AMD Radeon GPU (4 GB dedicated, DX12 FL 12.1, driver 31.0.21927.4000). He is direct and does not want to re-explain anything: read everything first. Pending owner decisions: Drive API key, Mixamo/Adobe ID, Stripe live, opening track, $100 deal end date, final deploy into `/game/`, CPU model.
 
 ## 12. First-prompt onboarding instructions for the next agent
 > Read HANDOFF.md and inspect the referenced config/schema files in the repo completely. Before writing any code or making changes, summarize your understanding of the current architecture and state, list any assumptions, and ask 3 clarifying questions about edge cases.
 
 
 ## Update 2026-12-04 5 PM PT
-Characters now load the 60k runtime models on every preset (the 14k low copies broke UVs: gold Girl, black Shadow Man). Realm 1 is daytime (owner: daytime almost always). Touch HUD is joystick + melee + jump + dash with the 8-slot attack bar along the bottom (desktop same bar, no joystick). Music relay edge function `drive-audio` added (deploy + tracklist switch pending). Next: sign-in/cloud save wiring, Grand Fantasia bar depth, attack sleeve re-skin. Details: game4/WORKLIST.md and game4/HANDOFF.md.
+Characters now load the 60k runtime models on every preset (the 14k low copies broke UVs: gold Girl, black Shadow Man). Realm 1 is daytime (owner: daytime almost always). Touch HUD is joystick + melee + jump + dash with the 8-slot attack bar along the bottom (desktop same bar, no joystick). Music relay edge function `drive-audio` added (deploy + tracklist switch pending). Next: sign-in/cloud save wiring, Grand Fantasia bar depth, attack sleeve re-skin. Details: game/dev/WORKLIST.md and game/dev/HANDOFF.md.
 
 
 ## Status 2026-12-04 5:25 PM PT (commit after 7d15d26)
-- Real CC0 photo textures (ambientCG; game4/assets/textures, CREDITS.md): terrain grass detail, dirt, planks, bark, stone replace the 256 px procedural noise. LOW now draws 2500 grass blades + 400 flowers (was 0/160).
+- Real CC0 photo textures (ambientCG; game/dev/assets/textures, CREDITS.md): terrain grass detail, dirt, planks, bark, stone replace the 256 px procedural noise. LOW now draws 2500 grass blades + 400 flowers (was 0/160).
 - Meadow footbridge: walkable deck now blends into both banks (old deck started 0.6 m above the bank, over the 0.5 m step, so the player walked under it). Sandbox walk test: feet rise 0.66 -> 1.30 -> 0.24 across.
 - House stairs walkable (per-tread ground heights; blocking box removed). Climb reaches 3.54 m; there is no upstairs floor yet (open: build upstairs room or cap the stairs).
 - Tested in sandbox SwiftShader (render + ground probes only). Not FPS-verified on owner hardware; owner check pending.
@@ -642,4 +643,4 @@ Characters now load the 60k runtime models on every preset (the 14k low copies b
 - 2026-12-04 7:30 PM PT: README owner log rows 18-39 + "Owner design notes, 2026-12-04 evening" (kit, 4 classes proposed, cat missions, attic adoption letters, Never Known, duck/bow story).
 - 2026-12-04 7:35 PM PT: songs never repeat after finishing except title and credits.
 
-- 2026-12-04 7:30 PM PT: Firefox no-characters bug: cache-bust + diagnostics panel + context-loss reload shipped (sandbox Firefox only); root cause unconfirmed, see game4/WORKLIST.md.
+- 2026-12-04 7:30 PM PT: Firefox no-characters bug: cache-bust + diagnostics panel + context-loss reload shipped (sandbox Firefox only); root cause unconfirmed, see game/dev/WORKLIST.md.

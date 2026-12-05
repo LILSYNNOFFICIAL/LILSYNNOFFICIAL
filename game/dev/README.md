@@ -1,0 +1,1198 @@
+# LIL SYNN: ROAD TO HER
+
+### The Design Bible
+
+> **ROAD TO HER** is LIL SYNN's 3D single-player adventure game. It merges **LIL SYNN: Broken Hearts** (the "Classic" game) with **LIL SYNN: Road To Her** into one game with one continuous story.
+>
+> This README is the **bible**. The game is built from it. It covers how the game should look, how it should play, what has to be in it, the story, the characters, the realms, the bosses, the store, Syn Coin, mounts, merchants and the cheat codes. Where an older Broken Hearts or Road To Her document disagrees with this one, **this one wins**.
+>
+> Created by **Jarred Gainer aka LIL SYNN** · SYNTIENT RECORDS / SYNOVA MEDIA · played at **lilsynn.com/game**
+
+---
+
+> **2026-12-05 ~2 AM PT:** `/game/` is the only release and `/game/dev/` the dev copy (formerly `/game4/`); `game3/` and `game4/` are gone (last commit `0b6c74e`). Work in `game/dev/`, publish with `bash game/dev/tools/publish.sh`. Owner 2:14 AM: loves the opening; next = real vortex spin + 60–120 s loop. Open list: HANDOFF "OWNER WANTS, NOT DONE".
+
+> **2026-12-05 1:26 AM PT, TOP PRIORITY → built 2:10 AM:** PLAY NOW button → owner's intro video with sound → animated main-menu background (perfect 16 s loop) with the header on top and the access-code box → after the code the menu loads over the same background (owner log row 29). Browsers block audible autoplay on a first visit, so the PLAY NOW click is what lets the intro start with sound.
+
+> **2026-12-04 8:50 PM PT:** tester access-code gate (GOLD MICROPHONE) shows first; in-game Store wired and styled; /game/store redirects to /game/shop; desktop hotbar clickable. Not yet checked on the owner's hardware. See HANDOFF CURRENT STATE.
+
+## Current build status (2026-12-04, hard stop at 90% daily usage)
+
+> **Reconciled 2026-12-04 8:30 PM PT:** the authoritative done / open list is the "CURRENT STATE" block at the top of [HANDOFF.md](HANDOFF.md). Older notes in this section that say music needs a Drive key, the Girl's arms are out, or sign-in is not wired are out of date (all done; see owner log rows 11-19).
+
+**Live at https://lilsynn.com/game/** (release) · dev copy https://lilsynn.com/game/dev/ (Babylon.js, WebGL2/WebGPU). Full handoff for the next developer: [HANDOFF.md](HANDOFF.md).
+
+**Top owner requests right now:** 1) redesign the in-game menu buttons (owner: "the menu buttons suck"); 2) fix lag on a weak integrated-GPU PC in Firefox (owner confirmed Dec 4, 2:17 PM PT: the game still lags even with hardware acceleration on, so the game itself is the cause; his GPU is an integrated AMD Radeon(TM) Graphics, 4 GB dedicated, see HANDOFF.md); 3) wire in the new character models in assets/models/next/. Details and everything else in HANDOFF.md.
+
+**Lag work (2026-12-04 3:40 PM PT):** F3 now shows a CPU split, and F4 runs a render-scale test that tells GPU fill-rate from CPU cost. Weight-0 animation groups pause. Lag NOT fixed yet; waiting on the owner's F3/F4 readings from his AMD iGPU in Firefox. Sandbox counts on LOW: Meadow 124 draws / 115k tris, Realm 1 107 draws / 88k tris.
+
+**Owner fixes (2026-12-04 5 PM PT, commit after 6409da7):**
+- Characters: runtime 60k models on every device (see below). Known left: LIL SYNN's hoodie sleeve stretches during the Attack clip (17-bone auto-rig weights in the runtime GLB); the Girl's arms-out idle. Both need a Blender re-skin (not in this sandbox).
+- Daytime: Realm 1 changed from a night-teal sky with stars to bright emerald day. Rule: daytime almost always, night rare.
+- HUD: touch shows only joystick, ⚔ melee, JUMP, DASH, plus USE and MIC when needed. Skill/LOCK/headbutt buttons removed; the 8-slot attack bar sits along the bottom on touch and desktop, tap/click a slot to use it, an empty slot opens Cards & Gear. Headbutt lesson: the attack button headbutts on touch; lock-on lesson needs only the dodges on touch.
+- Music: `supabase/functions/drive-audio` relay (no key; serves only ids in the live tracklist.json) so Drive songs can play; deployed and verified by curl (206 audio/mpeg, CORS *); tracklist.json now streams through it.
+
+**What works**
+- Prologue, Level 0 meadow, portal, Realm 1 Level 1 and Whispering Woods Level 2 (game4 base content).
+- Characters render on all quality presets (shadow-caster crash fixed); performance presets plus a frame governor. **Since 2026-12-04 5 PM every preset loads the 60k `assets/models/runtime/` leads** (side-by-side they match the owner's ~1M-triangle originals in `game/dev/assets/models/originals/`). The 14k `assets/models/low/` copies destroyed the UVs (Girl solid gold, Shadow Man a black blob) and are no longer loaded; LOW texture cap raised 1024 → 2048.
+- Desktop: WASD, click-to-move, click-drag look, centered menus. Mobile: joystick, drag-to-look, dedicated Jump, Genshin-style button cluster, design system and SVG icons.
+- Supabase accounts, wallet, store and inventory backend (test mode) with client code (`online.js`, `online-ui.js`) and 20 store art images.
+
+**In progress**
+- Port of the game3 fixes onto game4 and a game4-only performance pass for integrated GPUs (F3 FPS/draw-call/triangle/GPU diagnostics, software-renderer detection, Firefox WebGL2). Landed in this commit unverified on a real GPU.
+- New character models are finished outside the repo: LIL SYNN passed the quality gate, the Girl is the current mesh with new arms-down clips (full retopo not done). Not yet integrated.
+- Store UI is built but not fully wired and not verified end to end.
+
+**Next**
+1. Verify real-GPU frame rate on the owner's Firefox on a weak PC; fix what the F3 overlay shows.
+2. Integrate the new LIL SYNN (map weapon bone `handR` to `mixamorig:RightHand`, retune the weapon offset) and the Girl's new clips.
+3. Wire the store UI to the backend and test checkout in Stripe test mode.
+4. Music source (Drive API key, needs Google sign-in), opening track choice.
+5. Realms 2-9 and the remaining content.
+
+---
+
+## Owner requests log, 2026-12-04 (every request, with status)
+
+Status words: **done** = in code and live (md5 checked); **verified** = owner confirmed on his own hardware; **open** = not done yet.
+
+| # | Request (owner's words, condensed) | Status |
+|---|---|---|
+| 1 | Graphics need real texture: grass and every object | done (CC0 ambientCG textures: grass, dirt, planks, bark, rock; LOW draws 2500 grass + 400 flowers). Not verified. |
+| 2 | Bridge: LIL SYNN walks *through* it, not over | done (deck blends into both banks; walk test feet 0.66 → 1.30 → 0.24 m). Not verified. |
+| 3 | LIL SYNN does not climb the house stairs | done (per-tread heights, climbs to 3.54 m). **Open:** stairs lead nowhere; build an upstairs room or cap the stairs (owner to decide). |
+| 4 | Physics feel off | open (needs the owner's description: jump height, speed, sliding, landing). |
+| 5 | Settings must let buttons be adjusted; the default layout must look better | open. On-screen only melee, jump, dash (+ USE/MIC when relevant); everything else on the bottom bar. |
+| 6 | The card bar at the bottom must stay | done (8-slot bar on touch and desktop, tap/click to use). |
+| 7 | Screenshots go to Drive and are linked, not attached | done: Drive folder "ROAD TO HER screenshots" https://drive.google.com/drive/folders/15R9U31gkN7nkmBrRyrELL4yXEj2UXFhD |
+| 8 | Characters still look bad | open (Girl and Shadow Man textures fixed by loading `assets/models/runtime/`; LIL SYNN still needs work). |
+| 9 | LIL SYNN isn't rigged correctly: tears and wobbles running, "legs broken" | open, in progress (re-skin of the runtime GLB; the owner's originals in `game/dev/assets/models/originals/` are never altered). |
+| 10 | Code ROSIE must not drop you into training as Her and replace the game | done: ROSIE is a separate playthrough, own save slot, stats wiped; the normal game with old stats stays on the title menu ("Back to my game (LIL SYNN)"). See 11.2. |
+| 11 | Music forward and back buttons | done (top bar: back, play/pause, next, track name). |
+| 12 | Tracks NOT on GitHub; they play from Drive | done (Supabase `drive-audio` relay; nothing in the repo). |
+| 13 | Title screen "After The Cello"; training "I Did It Again"; last level "Rescue You (Acoustic)"; credits "Rescue You"; pause menu silent; everything else random, no repeats | done. See section 11. |
+| 14 | Training and last-level songs cannot be skipped until they have played once | done (back/next grey out until the song ends once). |
+| 15 | Skip or go back on any other song from a top control, name shown | done. |
+| 16 | Credits: full thank-you list, "JP Gainer", engines and LLMs, "a Synova Media game in partnership with SYNTIENT RECORDS and LIL SYNN, © 2026" | done (`js/credits.js`, title menu → Credits). Plays after the last level once that level exists. See 11.1. |
+| 17 | Document everything in the README | done (this table, sections 11, 11.1, 11.2). |
+| 18 | Firefox (Windows, AMD iGPU): no characters / no world in training, first cutscene glitched; Edge fine | **open, partial**. 7:30 PM PT: root cause NOT reproduced (sandbox Firefox on llvmpipe renders LOW and MEDIUM correctly, cutscene + training). Shipped: (a) one consistent module set per load (JS/CSS were cached 4 h with no version, so Firefox could run a stale mix of deploys; Edge started clean) via `?v=` + import map in `index.html`; (b) on-screen "Graphics problem" panel for shader/context/render/uncaught errors; (c) lost WebGL context -> save, reload once, continue. Tested in Firefox (llvmpipe); NOT tested on the owner's GPU. |
+| 19 | Sign up / sign in BEFORE the main menu; skip if already signed in; sign-out in settings; cloud save | done 2026-12-04 7:35 PM PT: `js/auth-gate.js` + `css/online.css`, Supabase email+password, forgot password, session persisted (`lsbh_auth`), Settings → Account → Sign out, cloud save of main + ROSIE slot in one `saves` row (`data.rosieSlot`, because `saves_game_check` only allows `roadtoher`). Network failure shows Try again + Play offline (no lock-out). Store (`online-ui.js`) still not loaded. Not verified by owner. |
+| 20 | Code gate: also accept SYNITH; move the game to /game with a COMING SOON page + title song | done 2026-12-04 10:25 PM PT: codes GOLD MICROPHONE + SYNITH; `/game` = the game behind the gate; `/game4` = dev copy (since 2026-12-05: `/game/dev`); publish with `tools/publish-to-game.sh`. Not yet seen on owner hardware. |
+| 21 | Phone HUD jam-packed: song name + arrows stuck left, top icons too big, icons overlapping hearts; dialogue box stretched to the left | done 2026-12-04 10:25 PM PT (800×360 headless): pill centred, icons in 2 rows of 4 top-right, dialogue a centred rectangle above the bar. Moto G check pending. |
+| 22 | Bottom attack bar: keep on desktop (Grand Fantasia style); phones need a thumb-friendly version | desktop kept. Phone: proposal = 4 attacks in a ring around the attack button + swap button. **Open, waiting on owner OK.** |
+| 23 | Run animation still looks funny | walk/run phase sync applied 2026-12-04 10:20 PM PT; owner to judge. |
+| 24 | Voice for LIL SYNN in cutscenes without hundreds of Suno generations | **idea, not started**: one Suno speech clip → ElevenLabs voice clone → batch all lines; text stays as subtitles. Needs clip + ElevenLabs account. |
+| 25 | Get paid for music streams in the game (YouTube? BMI/MLC?) | answered: own-site plays don't pay; YouTube hidden audio breaks its rules; option: "Listen on Spotify" button. Owner to register works at the MLC and match ISRCs. |
+| 26 | North star: simple, effective playability; a story players digest and learn to love | canon (owner 10:17 PM). |
+| 27 | Lag is Firefox-only (Windows, AMD Radeon iGPU); Chrome and Edge on the same PC play fine | **done, not verified** 2026-12-04 ~11 PM PT: Firefox-only engine options (no MSAA/stencil, opaque canvas), max 1 device pixel per CSS pixel, calmer governor (fewer canvas resizes), bone matrices as uniforms, no backdrop blur and no title CSS animations in Firefox; plus LOW draw calls cut for all browsers (Meadow 121 → 76, Realm 1 106 → 53). Sandbox Firefox (software GL) 572 → 244 ms/frame Meadow, 490 → 197 ms Realm 1; Chrome/Edge look unchanged. Owner: Ctrl+Shift+R in Firefox, send F3 numbers. Details: HANDOFF CURRENT STATE. |
+| 28 | Title screen: owner sends art via Google Drive (16:9 2560×1440, maybe 9:16 1440×2560, text baked in), animated as a seamless loop behind the title on desktop and phones (both orientations) | **superseded by row 29 (2026-12-05 1:26 AM PT).** Portrait without vertical art: wide image centred with a blurred moving fill. Firefox: transform/opacity animation only, pre-blurred fill. Ask: replace the 3D fly-over? hide the HTML logo? |
+| 29 | **TOP PRIORITY (owner 2026-12-05 1:26 AM PT), before all other items.** Intro video (MP4) https://drive.google.com/file/d/1PQJ2juSRPLu-rVqvORSCM-vLXSWusuoi/view : "TO BE PLAYED UPON GAME LOAD, BEFORE ANYTHING ELSE." Main menu header https://drive.google.com/file/d/1nyaVI8g3UKVlGO7Gapq7djDqaA6EOtT3/view : must be on a transparent background. Main menu background 2560x1440 https://drive.google.com/file/d/1pra_3Q7ouvsp-BfiU5dlGKr2o6K-cl8J/view and 1440x2560 https://drive.google.com/file/d/1838zbbb81YKa5wuDU-xfu_nisfxE6FKJ/view . Reference only (do not ship): folder https://drive.google.com/drive/folders/1wriN-xkd6Bk_7eTIpz_D_0Wlc8VsBm2s . Background animation for BOTH orientations: a PERFECT LOOP, no jumping. The eye looks around slowly; the vortex behind him spins slowly; LIL SYNN stays stationary but slowly looks behind him and slowly reaches out his hand. Order on load: intro video first, before anything loads. Then the animated background with the header at top and the existing access-code box (GOLD MICROPHONE / SYNITH gate) laid on top. On correct code, header and animated background stay; the menu items load in. "FIRST, DOCUMENT THIS IN THE README AND PUSH TO MAIN, THEN BEGIN THE WORK." | **done, not verified** 2026-12-05 ~2:10 AM PT. Owner follow-ups 1:28-1:32 AM: first screen is ONE premium **PLAY NOW** button (owner's gold lettering), no tap-to-start text; the click starts the intro WITH sound (and unlocks the title song); muted + unmute-on-first-touch only if play() still rejects; Skip always. Intro (has music) hosted on Supabase Storage `game-media/rth-intro-1080.mp4`, not in the repo. Header = owner's PNG (real alpha) as WebP. Background = WebGL 16 s perfect loop (vortex swirl, eye drift, slow head turn, slow hand reach; frame 16 s = frame 0, pixel diff 0). Menu = centred row along the bottom over the art. Replaces the old title-art plan (row 28), the 3D fly-over and the HTML logo on the title. Honest: the head turn reads as a slow tilt/turn, not a full look over the shoulder. Tested headless (Chromium + Firefox); not yet on owner hardware. Details: HANDOFF CURRENT STATE. |
+| 30 | 2:10–2:12 AM PT: "do away with /game4 and /game3 … it should just be /game", then: keep a dev copy at /game/dev | **done 2026-12-05 ~2:30 AM PT:** `/game` = release, `/game/dev` = dev copy (game4 moved there with history), publish with `bash game/dev/tools/publish.sh`; `game3/` + `game4/` removed (last commit containing them `0b6c74e`; owner's original source GLBs kept in `game/dev/assets/models/originals/`); `/game4/*` → `/game/dev/*`, `/game3/*` → `/game/` redirects. |
+| 31 | 2:14 AM PT: "loves" the new opening; menu background loop too short; vortex doesn't feel like it's really spinning | **open, next task:** real continuous vortex rotation around the eye, loop 60–120 s, perfect seamless loop, no ~2 s reset softening. See HANDOFF "OWNER WANTS, NOT DONE". |
+
+Standing owner rules: work only in `game/dev/` (publish to `/game/` with `bash game/dev/tools/publish.sh`), root `HANDOFF.md`, `docs/road-to-her/`; `game3/`/`game4/` removed 2026-12-05 (owner, last hash `0b6c74e`); never touch `/Suno/`, `.github/workflows/`, the website root; `vercel.json` only for the owner-approved /game3, /game4 redirects; main only, no force-push; Babylon.js only; no API keys or music in the repo; Stripe test mode only; daytime almost always; never call something fixed without screenshots and F3 numbers from the owner's hardware; moving to `/game/` needs his approval.
+
+## Owner design notes, 2026-12-04 evening (canon, from the owner)
+
+**LIL SYNN's kit.** He is a **mage who can wield a sword and a bow and arrow**. He **throws music notes** at targets and has **various AoE attacks**. New attacks unlock **as he levels up**. The **pink microphone** is never held at rest: it appears only during his melee attack.
+
+**Class choice at level 10.** At level 10 the player picks one of **4 classes**. Proposed by the developer, owner to confirm or rename:
+Each class gets **its own weapons and its own attacks** (owner, 2026-12-04). Before level 10 everyone shares the base kit above.
+
+| Class | Weapons | Attacks (unlock as he levels past 10) |
+|---|---|---|
+| **Bladesinger** (sword-focused melee mage) | Magic sword (the 369-level forged sword), Duet Blades (twin short swords) | Rhythm Combo (on-beat hits chain longer), Chorus Slash (sword wave), Blade Dash, Crescendo Spin (360° AoE) |
+| **Starbow Ranger** (bow and arrow) | Starbow, Heart Bow, Note Quiver (special arrows) | Charged Shot, Melody Volley (fan of note-arrows), Piercing High Note, Rain of Notes (targeted AoE) |
+| **Maestro** (pure caster) | Conductor's Baton, Cello Staff, Song Tome | Thrown Music Notes (homing), Sound Wave (cone), Chord Burst (circle AoE), Tempo Freeze (crowd control) |
+| **Echo Guardian** (defensive) | Bass Shield, Mic Mace (pink mic as a weapon), Amp Gauntlets | Sound Barrier (shield), Feedback Taunt, Counter Echo (reflect hits), Bass Drop (ground-slam AoE) |
+
+Names and lists are the developer's proposal; the owner confirms or renames.
+
+**The Cat.** He is LIL SYNN's **healer** and **heart collector** (collects hearts within a radius around him). He has **his own missions twice** in the game:
+1. Collect the **sunglasses**.
+2. Collect the **letters from the attic**.
+
+**The attic.** The song **"Never Known"** plays in the house attic (Drive id `1gkP5_puUejRdatqgUjj7PG3W3ys2IpJM`, a fixed area song like training). The boxes hold **letters about his adoption**; the game only **hints at this slowly** across the letters. **Near the end of the game** the Cat makes LIL SYNN read them. He says **"she did love me..."** and cries as **the Girl hugs him**.
+
+**Story after training.** Ducks wander the meadow. After training, **a duck steals her yellow bow**; she is **crying again**, chases it, and **falls through the open portal**. That is why LIL SYNN must **collect the broken hearts throughout the land**. Before he may explore, right after he gives her the bow, **Shadow Man goes over all the controls and menus** with him, then **more training** with Shadow Man.
+
+**House.** Stairs in a natural spot; upstairs, basement, pool, backyard, kitchen, living room, den; artwork, flowers, a real home feel; a secret wall to check out; the spooky attic; collectibles, an extra weapon and gear, **permanent +15 stat pickups**; no glitching through objects.
+
+**Credits.** Slower scroll; a cast section with every character including **The Keeper** and **The Shardwright**; the owner's gold **"Lil Synn" signature** at the very end.
+
+**Sign-in.** Sign up / sign in comes **before the main menu**, unless the player is already signed in.
+
+## Table of contents
+
+1. [The game at a glance](#1-the-game-at-a-glance)
+2. [Look and feel](#2-look-and-feel)
+3. [The story](#3-the-story)
+4. [Characters](#4-characters)
+5. [Realms and locations](#5-realms-and-locations)
+6. [How it plays](#6-how-it-plays)
+7. [Enemies and bosses](#7-enemies-and-bosses)
+8. [Syn Coin, merchants, the store and mounts](#8-syn-coin-merchants-the-store-and-mounts)
+9. [Controls (keyboard and mouse, Xbox, PlayStation)](#9-controls)
+10. [Cheat codes](#10-cheat-codes)
+11. [Music](#11-music)
+12. [Menus, HUD and settings](#12-menus-hud-and-settings)
+13. [Merge decisions (how the two games became one)](#13-merge-decisions-how-the-two-games-became-one)
+14. [Open decisions for LIL SYNN](#14-open-decisions-for-lil-synn)
+
+---
+
+## 1. The game at a glance
+
+| | |
+|---|---|
+| **Title** | LIL SYNN: ROAD TO HER |
+| **Genre** | 3D third-person **adventure / exploration action RPG**: *Final Fantasy meets Tomb Raider meets Grand Fantasia* |
+| **Players** | **Single player only. No multiplayer** of any kind (no co-op, no PvP, no shared world). |
+| **NOT a platform game** | This is **not** a platformer. There are no levels built out of jumping between floating platforms, and no level is ever "jump across a billion squares to pass". LIL SYNN can run, jump, climb, swim and glide, but jumping and climbing are **routes and shortcuts**, never the challenge you must survive to get through. Every level is continuous, walkable ground. |
+| **Input** | Keyboard and mouse, **PlayStation controllers** and **Xbox controllers** (full mapping in [section 9](#9-controls)). On-screen prompts switch automatically to whatever the player is using. Touch controls on phones as well. |
+| **Size** | **Nine realms × 41 levels = 369 levels**, plus Level 0 (Home and the Enchanted Meadow), the Pink Whale hub and secret worlds. |
+| **Theme** | **Kindness and patience: with others, and most of all with yourself.** *"True strength isn't about how powerful you are, but about who you choose to be."* |
+| **Tone** | Warm, a little sad, hopeful. Magical, neon-pop and cosmic. Mysterious, never horror. |
+| **Music** | LIL SYNN's own catalogue (60+ tracks, 4+ hours) streamed at random. The game ends on *"Rescue You (Acoustic)"*. |
+
+### Design pillars
+
+1. **Adventure, not platforming.** Broad landscapes and whole worlds to explore: open land, trails, forests, ruins, courtyards, towns and plazas, caves and canyons, bridges, mob camps, hubs that branch and meet again. Landmarks are visible from far away and there are several routes to every exit.
+2. **It feels like a real video game.** Mobs and camps, NPCs and side quests, secrets, puzzles, chests, merchants, leveling, gear, mounts, and **cutscenes for dialogue** at every story beat.
+3. **Music is magic.** LIL SYNN fights with his microphone and musical abilities. Hearts become pink mana. A good hit on the beat hits harder.
+4. **Locked looks.** LIL SYNN, the Girl, the Cat and Shadow Man never change what they look like. Leveling, gear and forging change **stats only**. Only cosmetics the player chooses to equip change a look.
+5. **Award-worthy polish.** Cinematic cutscenes, strong art direction, a great camera, the music, and zero soft-locks.
+6. **Fair.** The whole game can be finished without spending money. Money is a shortcut, never the only way.
+
+---
+
+## 2. Look and feel
+
+### 2.1 Quality bar
+- **Cinematic, premium 3D fantasy.** At minimum the quality of a PS3-era console game, and the **whole game carries the quality of LIL SYNN's own 3D character models** from start to finish.
+- It must **never** look silly, cheap, plastic, cartoony-plastic, placeholder, blocky, "Roblox", "Minecraft" or "Lego".
+- The style sits between **semi-realistic cinematic** and **stylized storybook charm**: match the look of the eight character models (section 4).
+- Soft cinematic light, real materials (fabric, leather, denim, fur, metal, crystal, water), rich atmosphere (fog, god rays, particles), smooth animation.
+
+### 2.2 Palette and visual language
+- The game's core colours: **pink, gold, purple, magical blue and lush greens**, with warm sunlight.
+- **Purple cosmic energy** (Shadow Man, portals), **gold celestial magic** (The Keeper's lantern, golden memories), the **Purple Dragon's vivid magenta**, and LIL SYNN's **pink** music magic.
+- **The Shardwright adds a new visual language: icy blue, silver, glass and refraction.**
+- Only genuinely bright magic glows: pink notes, the portal, cello waves, the aviator lenses, the lantern. Walls and ground do not glow.
+- Every realm has its own palette, sky, fog and colour grade (section 5.3), so each one is instantly recognisable.
+
+### 2.3 Characters on screen
+- The four leads (LIL SYNN, the Girl, the Cat, Shadow Man) always look exactly like their canon description (section 4). This is their **default look**: what every new game starts with and what an "Unequip all / Canon look" button restores.
+- **Gear, levels, forging and magic change stats and effects only**, never the look.
+- **Cosmetics** (clothing, sunglasses, accessories, outfits) that the player has bought or unlocked and **equipped** show everywhere, **cutscenes included**.
+- **LIL SYNN's eyes are never shown**, with one exception (Play as Her, section 3.10).
+- Secondary motion makes them feel alive: the hood lags when he turns, the wallet chain swings, the Girl's dress and hair sway, the Cat's tail moves, Shadow Man's coat tail and smoke drift, The Shardwright's shards orbit, The Keeper's lantern drips golden particles.
+
+### 2.4 The world
+- **Broad, open, walkable landscapes** with vistas from lookouts, landmarks visible from far away (towers, giant hearts, the portal glow) and secrets off the main path.
+- Atmosphere everywhere: height fog, light shafts, fireflies in the meadow, embers in cities, petals on high places, dust and sparks elsewhere, animated water, grass moving in the wind.
+- Enemies are **gentle corrupted creatures**, cute rather than scary; when defeated they burst into sparkles and a flower blooms where they stood.
+
+### 2.5 Cutscenes
+- Letterboxed, in-engine, using the real character models: speaker name with typed text, slow push-ins, hard cuts, silent beats, close-ups on faces and props.
+- Every story moment gets one: the opening, training, the portal, the first visit to each realm, before and after every boss, discoveries, character introductions, revelations, the ending.
+- NPC and story conversations are short framed cutscenes (camera cuts, names, portraits), not just pop-up text.
+- Any cutscene can be skipped. A **Cutscene Gallery** replays every scene the player has seen.
+
+### 2.6 Menus and UI
+- **Sleek dark neon matching lilsynn.com**: layered dark glass panels with a magenta → violet → cyan neon edge, hot pink (#ff008f / #ff4fd8), violet (#9a4dff) and cyan (#29e0ff), **Orbitron** for titles and **Rajdhani** for UI text, magenta-gradient main buttons, glow on hover, a cyan focus ring for keyboard and controller navigation.
+- An **animated galaxy** behind the title logo, or a **looping background video** on the menus (one for phones in portrait, one for desktop in landscape). It loops forever, has no sound and no controls, and stops once gameplay starts.
+- Big, readable buttons that are easy to hit on a phone. Smooth transitions. A "reduce motion" option turns animations off.
+
+### 2.7 Performance target
+- **60 fps on desktop, 30+ fps on phones**, with no visible "cheats" that look broken. Graphics presets **AUTO / LOW / MEDIUM / HIGH / ULTRA** let each player trade detail for speed.
+
+---
+
+## 3. The story
+
+### 3.1 The story in one breath
+Breakfast in the big wooden house in the Enchanted Meadow: she gives him a golden cross → he goes to work in his studio → the fight: **"That's why you're stupid!"** → she runs off crying, dropping broken hearts → **Shadow Man** rises from the floor and gives LIL SYNN **the yellow bow** to calm her → training together around the house and the meadow → a **magical duck** leads her to the old portal stones, the **bow slips off**, the portal turns **black** and pulls her in; **Shadow Man** follows her and the **Purple Dragon** dives through after them → LIL SYNN cries all over again, keeps the bow, finds the **Pink Cello**, and the portal turns **purple** → he steps through and the **broken hearts scatter through every level** → **nine realms** of lessons, each ending with Shadow Man wearing one of LIL SYNN's own flaws → along the way, **The Keeper** and **The Shardwright** guide him (or seem to), and the **Pink Whale** carries him between worlds → he must gather **every broken heart** → in the **Dragon's Realm** he climbs to her tower, defeats the **Purple Dragon**, receives the **crown necklace**, and faces the final boss: **himself** → the reunion → the concert: **"Rescue You (Acoustic)"**.
+
+### 3.2 Prologue: Home
+**Breakfast.** Morning in the big wooden house in the Enchanted Meadow. At the kitchen table the Girl in the Yellow Dress gives LIL SYNN a small box: a **golden cross on a chain**. He puts it on. A quiet, warm moment; nothing is said about religion, the image of the cross is enough. Then he heads to his **music studio** to work.
+
+**The fight.** Later she walks into the studio and asks to hear the **sunrise song**. He brushes her off. She says she just wants to be part of it.
+- LIL SYNN: *"Part of it? You don't even get what I'm doing in here!"*
+- The Girl: *"Then explain it to me. I'm trying."*
+- LIL SYNN: **"That's why you're stupid!"**
+
+A silent beat on her face. *"...Okay."* She **runs off crying**, down the hall and out of the front door, **dropping broken hearts** with every step. LIL SYNN is alone, his hand on the cross she just gave him: *"...What did I just do?"*
+
+**Shadow Man rises.** The studio lights dim and **Shadow Man rises out of the floor** (red eyes, fedora with the neon feather, giant fountain pen, LYRICS book):
+- *"There's a lesson to be learned from hurting someone."*
+- *"You must become kind and patient with others, and most importantly, yourself."*
+- *"The fate of you two is now in jeopardy. I must train you if you want to win her heart back."*
+
+**The bow.** Outside, she stands crying in the garden among broken hearts. LIL SYNN runs out: **"Wait!"** Shadow Man appears on the porch: *"Not like that. The only way to calm her is a yellow bow."* He hands over **the yellow bow**: *"Take it. Go to her gently. Then we begin."*
+
+### 3.3 Level 0: Training at home and in the Enchanted Meadow
+LIL SYNN walks to her and ties the bow in her hair.
+- LIL SYNN: *"I'm sorry. I didn't mean it. I brought you something."*
+- The Girl: *"...Okay. I'll stay close. But you have to show me you mean it."*
+- Shadow Man: *"Sorry is a start, not an ending. Now, train. She'll follow you."*
+
+From then on **she follows LIL SYNN** through training, wearing the bow. Along the way she picks up **bows for her hair** and turns them into **mana** for him. **Shadow Man** walks ahead to each lesson station, waits if LIL SYNN falls behind and speaks each lesson; the **Cat** stays at LIL SYNN's side. Every control in the game is taught here (full list in section 6.15).
+
+**Foreshadowing** (never explained in Level 0): a pink music note briefly turns black; a shadowy figure stands between distant trees while the cat stares at it; a flower wilts near Shadow Man; a strange, slightly out-of-tune melody drifts by; a **dragon-shaped constellation** shimmers in the sky; a **whale-shaped cloud** drifts overhead; the old portal stones flicker.
+
+**Free roam is required.** When the lessons are done, the player can roam the meadow freely and **must explore**, because the portal will not open until LIL SYNN finds his secondary weapon, the **Pink Cello**, hidden somewhere in the meadow. The cat hints at where it is.
+
+### 3.4 The portal
+Near the end of training a **magical, glowing duck** waddles out by the old portal stones. The Girl laughs for the first time since the fight and **chases it**. The duck hops through the stones; she follows, and **the yellow bow slips off her hair**. Her touch wakes the portal, it **turns black**, and it pulls her in. She reaches back: *"Synn!"*
+
+**Shadow Man** steps out of the shadows beside the stones: *"If you want her back... follow the music."* He walks into the black portal after her, and the **Purple Dragon** dives through behind them. The portal seals, black and silent.
+
+LIL SYNN reaches the stones too late. He **starts crying all over again**. He picks the **yellow bow** up off the grass and keeps it. Shadow Man's voice from the dark: *"Nine worlds. Three hundred and sixty-nine steps. Every piece of what was broken is out there. Gather them all, or you won't be whole enough to face what waits at the end."*
+
+LIL SYNN: *"I'll find you. And this time I'll be someone who deserves you."*
+
+The portal stays black until LIL SYNN plays the **Pink Cello** at the stones. Then it **turns purple**, and only then can he and the Cat step through. As they do, the **broken hearts scatter through every level of every realm**. She is not seen again, except in glimpses, until the end.
+
+To the player, Shadow Man looks like the villain who took her. He isn't (see 3.8).
+
+### 3.5 The nine realms
+
+Each realm has 41 levels. The **41st level of every realm is a boss**: Shadow Man wearing one part of LIL SYNN (a teacher in a scary form). Each realm opens with a short cutscene, its levels carry Shadow Man's lesson lines, and each realm ends with a story revelation.
+
+| # | Realm | Levels | First-visit beat | Boss · lesson | What is revealed |
+|---|---|---|---|---|---|
+| 1 | **Whispering Woods** | 1-41 | Broken hearts glow on the forest path like breadcrumbs. LIL SYNN: *"These are hers. Every one is something I said."* | **Fear** · don't lash out when you're afraid | The forest creatures have become corrupted (gloom). |
+| 2 | **Lost Kingdom** | 42-82 | The words he said to her are carved across an ancient kingdom wall. *"It looks worse written down."* Shadow Man: *"Words stay longer than the moment."* | **Pride** · stop needing to be right | Ancient inscriptions reveal that music has magical properties. |
+| 3 | **Skybound Isles** | 83-123 | Sunrise over floating islands. Far ahead, a flash of yellow. Shadow Man: *"You want to rush to her. Rushing is how you fell last time."* | **Impatience** · wait for the right moment | The corruption is spreading to other worlds. |
+| 4 | **Shadow City** | 124-164 | A thousand neon windows, and in one of them, for a second, her face. *"Say it to her, not to the city. When you're ready."* | **The Crowd** · being seen is easy; seeing someone is the skill | Shadow Man already knows every one of LIL SYNN's abilities. |
+| 5 | **Sunken World** | 165-205 | A storm on the surface; below, her footprints show only in reflections. *"Anger is a storm. It passes. What you say during it does not."* | **Anger** · feel it without hurting anyone | The underwater guardian: Shadow Man is collecting ancient fragments of power. |
+| 6 | **Forgotten Realm** | 206-246 | Overgrown temples where every mistake he ever made is carved in stone. *"I can't fix all of these."* / *"You don't have to. You have to forgive the one who made them. That's you."* | **Shame** · be kind to yourself | Evidence that Shadow Man may not be the ultimate threat. |
+| 7 | **Cosmic Frontier** | 247-287 | Crystal walkways over nothing, railed in light. Her voice from far away: *"...LIL SYNN? Is that you?"* *"I hear you! I'm coming, and I'm sorry!"* | **The Void** · trust grows slowly; be honest | More about the Purple Dragon and the origins of musical energy. |
+| 8 | **Shadow Dimension** | 288-328 | An archive of every word he ever said. One tape is labelled **THE DAY I HURT HER**. *"Listen to it. All of it. Then decide who you'll be next time."* | **The Record** · you can't unsay it; say better things after | The truth: the "fragments" Shadow Man collected are the parts of LIL SYNN he has been wearing. Prepare for the end. |
+| 9 | **Dragon's Realm** | 329-369 | A pink-gold sky. At the centre, a tower inside the old portal, humming the sunrise song he never played for her. *"Last world. She's at the center. So is the last lesson."* *"Then I'll learn it."* | **Level 369:** the Purple Dragon, then **The Mirror** (himself) | Rescue, reunion, the concert. |
+
+**Level 1** is a hand-made prologue clearing at the edge of the Whispering Woods, ending in **Shadow Man's first test**:
+- Before: *"You made it through the portal. Most people turn back the moment it goes dark."*
+- After: *"Not bad. But strength isn't the lesson. Kindness is. 368 more steps, LIL SYNN."*
+
+**Shadow Man softens across the realms**, from stern teacher to open friend. His shared boss line: *"Show me what you learned. Not how hard you hit: how you treat what's in front of you."*
+
+#### Boss lines, realm by realm
+| Boss | Before the fight | After the fight |
+|---|---|---|
+| Fear | *"Show me what you do when you're afraid. Do you lash out?"* | *"You didn't lash out. That's the first lesson. She'd be proud."* |
+| Pride | *"I'm your pride. Go on, prove you're right."* | *"You stopped needing to be right. You walked around me instead of through me. Good."* |
+| Impatience | *"I'm your impatience. Can you wait for the right moment?"* | *"You waited. You didn't force it. That's what she needed from you."* |
+| The Crowd | *"A thousand eyes. Do you shrink, or do you show off?"* | *"You did neither. You were just kind. That's rarer than shining."* |
+| Anger | *"I'm your anger. Let's see you dance in it without drowning anyone."* | *"You felt it and you didn't hurt anyone with it. That's control. That's kindness."* |
+| Shame | *"I am every time you hated yourself. Fight me kindly."* | *"You forgave yourself in there. That's the hardest hit you'll ever land."* |
+| The Void | *"The void is honest. Are you?"* | *"Bring her your kindness, not your strength."* |
+| The Record | *"Let's play the tape you're most afraid of."* | *"You listened to all of it. You didn't make excuses. You're ready to say sorry properly."* |
+| The Mirror | *"Last lesson. Show me everything I taught you: not how to win, but how to love."* | *"That's it. That's who you are now."* |
+
+#### Lesson lines on the level cards (rotating, per realm)
+- **Whispering Woods (Fear):** "Patience starts with your own feet. One step, then the next." · "Every heart you pick up is one thing you can make right." · "Fear makes people sharp. Notice when it happens to you." · "Nobody is kind by accident. It takes practice. You are practising." · "Breathe before you answer. Even the shadows."
+- **Lost Kingdom (Pride):** "Words are paint. They stay on the wall long after you leave." · "Pride says 'they started it'. Kindness asks 'what do they need?'" · "Say less. Mean more." · "The loudest wall in the kingdom is still just a wall." · "Repaint what you broke, one heart at a time."
+- **Skybound Isles (Impatience):** "Impatience jumps before it looks." · "Waiting is not weakness. It is aim." · "The sun rises slowly and nobody calls it late." · "Be patient with the climb. Be patient with yourself." · "She needed you to slow down. So slow down."
+- **Shadow City (The Crowd):** "A thousand eyes, and the only ones that matter are hers." · "Kindness to strangers is practice for kindness at home." · "Shine, but not so bright you blind the people next to you." · "Being seen is easy. Seeing someone else is the skill." · "Gold light, soft voice."
+- **Sunken World (Anger):** "Let the storm pass before you speak." · "Anger is loud. Love is louder if you let it be." · "You can feel it without throwing it at someone." · "Count the raindrops. Then decide." · "Even storms run out of rain."
+- **Forgotten Realm (Shame):** "Be as kind to yourself as you are learning to be to her." · "Shame says 'I am bad'. Truth says 'I did something bad, and I can do better'." · "You are allowed to be unfinished." · "Old mistakes are teachers, not sentences." · "Patience with yourself is still patience."
+- **Cosmic Frontier (The Void):** "Trust grows slowly, like light reaching across space." · "Patience is believing she is worth the wait." · "Gentle is not the same as weak." · "Every kind thing you do is a star. Look how many there are now." · "Almost there. Stay soft."
+- **Shadow Dimension (The Record):** "You can't unsay it. You can say better things after." · "Listen to understand, not to answer." · "Every apology is a promise. Keep it." · "The record shows who you were. You decide who you are." · "She remembers how you made her feel. Make it good from now on."
+- **Dragon's Realm (The Mirror):** "Everything you learned, you learned for her and for you." · "Be kind. Be patient. Be brave enough to say sorry." · "The last steps are the slowest. Take them anyway." · "Love is a choice you keep making." · "She is waiting. Go gently."
+
+### 3.6 The Pink Whale (after Level 15)
+After **Level 15** a short cutscene introduces the **Pink Whale**: a giant, gentle, ancient pink whale that swims from the ocean up into the sky and into space. From then on it is LIL SYNN's **home base and airship**, like the airship in Final Fantasy. He rides on its back or inside its mouth, and it can take him back to any level he has already unlocked, so no broken heart, chest, memory or kitten is ever lost for good. Inside it is a world of its own (section 5.4).
+
+### 3.7 The Keeper and The Shardwright
+Two mysterious figures appear on the road between realms. Neither is a villain, and the player should never be sure how far to trust either one.
+
+- **The Keeper** stands at thresholds: realm gates, hidden doors, the edges of secret worlds. He opens his golden lantern, and **a memory becomes visible**: the lantern holds no light, only memories. He reveals hidden passages, unlocks forgotten memories, gives cryptic clues and opens portals to alternate worlds. He **never tells the whole truth**: sometimes he helps LIL SYNN, and sometimes he deliberately sends him the wrong way. He knows something about **ROSIE** that he refuses to explain. He may be central to the mystery of the whole game.
+- **The Shardwright, Architect of Broken Worlds,** appears where worlds are cracked: the Skybound Isles, the Cosmic Frontier, the Shadow Dimension, secret worlds. He **reconstructs broken memories**, reveals hidden pathways and opens portals between fractured dimensions. But **he cannot restore anything without changing it slightly**: a memory he mends comes back a little different from how LIL SYNN remembered it. His whole existence asks the game's central question: ***If you could put something broken back together, would it ever be the same again?*** The ending answers it: not the same. Better, if you are kind.
+
+### 3.8 The finale: Level 369
+- **Every broken heart.** LIL SYNN must have **picked up every broken heart in the game** to win the final fight. Hearts are never required to finish an individual level; they are required **in total** for the end. The final fight can be entered any time, but its last phase only breaks when the count is complete. The journal shows **"Broken hearts: X / total"** and the world map marks every level that still has hearts missing. The Pink Whale flies him back to collect them.
+- **The tower.** At the heart of the Dragon's Realm, inside the old portal, the Girl is held in a tower, a cage of crystal. *("I'll show up and rescue you from your tower... I'll lead you past the dragon to my land." from "Rescue You".)*
+- **The Purple Dragon** guards it: majestic, never grotesque, **80,000,000 HP**, aerial phases, pink fireballs, energy waves, crystals, hazards, telegraphed attacks and weaknesses the player discovers. Leveled weapons and gear are enough to beat it.
+- **The crown necklace.** When the Dragon falls, Shadow Man gives LIL SYNN the **crown necklace**. He keeps the golden cross on too.
+- **The final boss: himself.** **The Mirror** is LIL SYNN's own shadow self, him at his worst, the voice that said "That's why you're stupid". It mirrors his moves and his weapons. He does not win by out-hitting it, but by what Shadow Man taught him: to love and respect **himself first**. The last blow is not an attack; it is forgiveness, and it only lands with every broken heart collected.
+- **Reunion.** The cage cracks like ice in the sun.
+  - The Girl: *"You came. All this way."*
+  - LIL SYNN: *"I'm sorry. For what I said, and for how long it took me to learn how to say this. I'm sorry."*
+  - He holds out **the yellow bow** she lost chasing the duck.
+- **The reveal.** Shadow Man's shadows fall away. Underneath there is no monster, only a soft light shaped like a man: *"I was never your enemy, LIL SYNN. I was the patient part of you. The part that never gave up on you. Every lesson was yours. Kindness for her. Patience for you."*
+- She ties the bow back in her hair: *"I forgive you. Let's go home."*
+- **The concert.** The adventure becomes a concert: a stage, the lights rise, and the real recording of **"Rescue You (Acoustic)"** plays. The Girl reacts, LIL SYNN performs, and Shadow Man watches from a distance, his purpose understood. Credits.
+- **Final line:** ***"Be kind. Be patient. And when you hurt someone, be brave enough to make it right."***
+
+### 3.9 Endings
+| Ending | How to get it |
+|---|---|
+| **Standard** | Finish the game. |
+| **True** | Finish the game **without using cheat codes**. Also unlocks New Game+ with the Secret Opening and The Wish (3.11). |
+| **Completionist** | Every kitten, every memory, every secret, every side quest. |
+| **Secret Shadow Man lore ending** | Find all of Shadow Man's hidden lore pieces. |
+
+No ending needs a full replay to see.
+
+### 3.10 Play as Her (code YELLOW DRESS)
+Unlocked **only** with the code **YELLOW DRESS** (also `YELLOWDRESS`). PLAY then shows a character select. As **the Girl in the Yellow Dress** the same story plays with the roles reversed:
+- At breakfast **he** gives **her** the small silver heart locket.
+- She is busy in the studio, LIL SYNN wants to play her the sunrise song, and **she** says "That's why you're stupid!". **He** runs out dropping broken hearts and **leaves his pink sunglasses behind**, so for the first time he is seen with his **strikingly beautiful blue eyes** (the only time his eyes are ever shown; the black cloth still covers the rest of his face).
+- Shadow Man: *"The only way to calm him is his glasses."* She gives them back in training, and his eyes are hidden again.
+- At the portal **he** chases the magical duck, the glasses slip off, and he falls through. She cries, keeps the glasses and follows; the broken hearts scatter through the levels.
+- She crosses the nine realms, the Purple Dragon, and a final fight against **herself**. At the end she holds out his glasses. Her story converges with the main ending.
+- She is a **mage** with her own movement and combat animations, dialogue, weapons (Heart Bow, Moon Staff, Star Orb) and abilities (Arcane Arrow, Star Burst, Moon Heal, **Sonic Singing Blast, Musical Healing, Harmony Shield, AoE Singing Attack, Ultimate Vocal Ability**). Her unarmed move is a **shove**.
+- **Her look never changes.** The mage feel comes from weapons and spell effects only.
+- A save that already finished training can **SKIP TRAINING** as her.
+
+### 3.11 New Game+: the Secret Opening and "The Wish"
+A **True** clear (no cheat codes, section 10.4) unlocks a New Game+ that starts differently.
+
+**The Secret Opening**
+1. Cutscene: LIL SYNN and the Girl are about to kiss.
+2. The **Purple Dragon**, ridden by **Shadow Man**, swoops in, stops the kiss and drops her in the training meadow. Training begins.
+3. **Chase phase** during training: she really wants to kiss him and chases LIL SYNN. If she reaches him it **damages his health**. He **cannot attack or damage her** in any way. The only answer: throw **yellow bows** into her hair.
+4. Enough yellow bows and she sits on a **bench and screams at the water** (a flashback to an old LIL SYNN music video), then she is calm.
+5. When she turns bows into mana on this path, it unlocks **The Wish**.
+6. Training ends as usual: the portal turns black, she and the Dragon go through, and LIL SYNN enters when it turns purple.
+
+**The Wish**
+- An area attack that deals **over 99,000,000 damage** to any target.
+- **3 uses per playthrough.** It never refills.
+- The Purple Dragon has 80,000,000 HP, so The Wish can end it, but the Dragon is beatable without it. The Wish is the reward for a true clear.
+
+### 3.12 Memories
+Golden picture frames tell the couple's story. Picking one up plays a short card, and it is kept in the **Journal → MEMORIES**. The Keeper's lantern reveals some of them; some are found **cracked**, and The Shardwright restores them, a little changed.
+- **At home (8, behind the secret doors):** the Cellar, the Hearth Room, the Library, the Pantry, the Studio Vault, the Wardrobe, the Song Room, the Attic, the Rooftop.
+- **Across the realms (18, two per realm, on the 9th and 27th level of each realm, at a landmark):**
+
+| Realm | Memory 1 | Memory 2 |
+|---|---|---|
+| Whispering Woods | **The First Swing**: two sets of initials carved into an old swing seat. *"First date, she pushed me higher than I wanted to go."* | **The Slide**: a cassette in her writing: *"songs you play when you think I'm asleep."* |
+| Lost Kingdom | **The Mural**: a half-finished painting of a girl in a yellow dress, his tag in the corner, and in pink: *"you're the best thing I ever painted over."* | **The Words on the Wall**: someone painted flowers over a cruel word. He wonders if words can be painted over. He knows they can't. |
+| Skybound Isles | **Sunrise**: the two of them wrapped in one blanket at dawn. On the back: *"this is the song."* | **The Waiting**: *"I waited for you until the sun came up. I'll wait again."* |
+| Shadow City | **The Crowd**: a ticket stub from his first real show. *"I was the one screaming loudest. Look for me."* | **Golden Hour**: a polaroid of her laughing at the sunset; he is in the corner, looking at her instead. |
+| Sunken World | **The Umbrella**: a yellow umbrella with a broken spoke; he held it over her and got soaked, and was happy. | **The Thunder**: a voice memo, thunder and rain, and her: *"it's okay to be angry. Just don't be angry at me."* |
+| Forgotten Realm | **The Buried Letter**: *"I'm sorry I'm hard to love some days."* addressed to himself. | **The Small Light**: the tiny lamp she bought for his studio because he hated working in the dark. It still turns on. |
+| Cosmic Frontier | **The Pink Star**: a star chart with one pink star circled: *"ours. don't tell anyone."* | **Slow Light**: *"light from the stars takes years to arrive. Trust is like that. Be patient."* |
+| Shadow Dimension | **The Recording**: a tape of the fight. He can't press play. He puts it down gently. | **The Better Things**: a list in his handwriting, "things I should have said". It is very long. |
+| Dragon's Realm | **The Mirror**: in a cracked mirror he sees himself, tired and sorry, and for the first time doesn't look away. | **Home**: the wooden house with every window lit. *"come home. I'll leave the porch light on."* |
+
+**Musical memories** (a separate collectible set) tell the origin of musical magic.
+
+### 3.13 Lore still to be confirmed by LIL SYNN
+- **The Purple Dragon's** identity, history and motives come from the original **"Rescue You"** music video and must be confirmed before they are written into dialogue. Until then the game only shows what the song says: a rescue from a tower, past a dragon. The Dragon is never explained beyond that.
+- What The Keeper knows about **ROSIE**, and whose side he is really on.
+
+---
+
+## 4. Characters
+
+### 4.1 The eight 3D models
+Every main character has a finished 3D model by LIL SYNN. The models are **.glb files** in his Google Drive:
+**[GAME](https://drive.google.com/drive/folders/1gBdEvdNzIkVmV_cKcMQDefoQmycc5CzX?usp=drive_link) → [FINAL_GLBs](https://drive.google.com/drive/folders/1Y0IHdpMjNf7pYNa2WYDtt4s12Gt_acLn?usp=drive_link)**
+
+| Character | Model |
+|---|---|
+| LIL SYNN | [LIL_SYNN.glb](https://drive.google.com/file/d/1D7ONrVKUGreczheDeIMGRg0BXNYVAGB7/view?usp=drive_link) |
+| The Girl | [GIRL.glb](https://drive.google.com/file/d/14F9Ia96ZAGaS_FfHzGBN3baHaePVsA2m/view?usp=drive_link) |
+| The Cat | [CAT.glb](https://drive.google.com/file/d/1t_uplqwhZlzDGaOwAfsnW_4F8CJiy4uV/view?usp=drive_link) |
+| Shadow Man | [SHADOW_MAN.glb](https://drive.google.com/file/d/1m5IxzOKgCS984-k9ozlSZCjDOyfYVTho/view?usp=drive_link) |
+| The Keeper | [THE_KEEPER.glb](https://drive.google.com/file/d/18EupaAzgRqBrgH1VvLhGxjgj8feR6Ab2/view?usp=drive_link) |
+| The Purple Dragon | [DRAGON.glb](https://drive.google.com/file/d/1mc-gFSYgkHkJZCUS9QOjjuDe-7sO8n6Q/view?usp=drive_link) |
+| The Pink Whale | [WHALE.glb](https://drive.google.com/file/d/1YO7fabwW6tklPL52L8bDAXyanW_au3jz/view?usp=drive_link) |
+| The Shardwright | [THE SHARDWRIGHT.glb](https://drive.google.com/file/d/1x7psIev88qej43BkRxjBbNaWVOIHOd3Y/view?usp=drive_link) |
+
+> **Requirement: these models are NOT rigged yet. Every one of them must be rigged before it can be used in gameplay**, and the game uses these models for the characters in play and in cutscenes. Their look is locked: they may be resized, rigged and animated, never redesigned.
+
+In-game sizes: LIL SYNN **1.80 m**, the Girl **1.68 m**, Shadow Man **2.00 m** with his hat, the Cat about **30 cm at the shoulder** standing, the Purple Dragon about **6 m tall** standing, the Pink Whale about **10 m tall and 40 m long**.
+
+### 4.2 LIL SYNN (the player)
+- **Black hoodie** (oversized pullover, kangaroo pocket, ribbed cuffs and hem, drawstrings), **hood always up**, deep.
+- His face and head are completely covered by a **thin black cloth**: no facial features, no skin, no nose, mouth or eyes ever show.
+- **Pink aviator sunglasses** (aviator shape, never round) whose lenses **reflect stars, nebulas and supernovas**, with a subtle pink glow.
+- **Black leather gloves**: no skin or wrists ever show.
+- **Dark blue jeans with a silver chain**, black belt, **black lace-up combat boots**.
+- **Golden Christian cross** necklace from breakfast: a symbol of the faith in him. The **crown necklace** (gold, with jewelled tips) comes only at the end, after the Purple Dragon; he keeps the cross on too.
+- **Eyes never shown**, except in Play as Her before she returns his glasses (strikingly beautiful blue eyes).
+- Pink energy gathers around his hands when he charges magic. His **microphone** absorbs hearts into pink mana.
+- Never a ninja, superhero, soldier or Viking. Tall, lean, long legs, head small against the big hoodie.
+- He is the fighter: microphone, blades, hammers, wands, the Pink Cello and the 369-level magic sword.
+
+### 4.3 The Girl in the Yellow Dress
+- **Flowy long yellow high-low dress** (V-neck, spaghetti straps, ruched waist, a ruffle cascade down the front, short in front and floor-length behind), **long wavy brown hair**, **hazel eyes**, **pink flats**, a **small silver heart locket**.
+- The **yellow bow** is LIL SYNN's gift (through Shadow Man). She wears it from the bow scene until she loses it chasing the duck, and again at the very end.
+- In training she follows LIL SYNN, gathers bows and turns them into mana for him.
+- Playable with the code YELLOW DRESS as a mage (section 3.10).
+
+### 4.4 The Cat
+- A **black Maine Coon** (big, fluffy, lion ruff, long tufted ears, bushy tail) wearing a **black hoodie on his head** and **the same pink star-and-nebula aviator sunglasses** as LIL SYNN. **Beautiful purple eyes.**
+- An active companion, never decoration: follows LIL SYNN, sits, grooms, plays, naps, gets petted, investigates, **points to secrets and treasure**, finds secret passages, **hisses (with a direction arrow) when enemies are near**, fetches hearts that mobs drop, and helps in some fights.
+- After training he also **picks up loose broken hearts near LIL SYNN** (within 6 m, `CAT_HEART_RADIUS` in `js/cat.js`; pickups fly to him and are credited to the player).
+- Starts the **Lost Kittens** quest in Level 1 and knows where the **lost microphone** is (code PINK).
+- His model must stand and walk on all fours, not only sit.
+
+### 4.5 Shadow Man
+- A man made of **shadow and drifting smoke**, with **long razor-sharp teeth** and **red eyes**, a faint purple glow.
+- **Fedora with a long neon feather** in the band.
+- **Weapon: a very large fountain pen. Shield: a large book with "LYRICS" on the front.**
+- **Elegant Gothic boots** and an **elegant long coat that ends in a triangle tail**, like a tailcoat at a wedding reception.
+- He looks scary and he is a boss, but he is **mysterious and playful, never horror**. He seems to be the villain (he follows her into the portal and rides the Dragon in the Secret Opening), but he is LIL SYNN's **mentor**: he teaches **love, kindness, respect, courage and strength**, and most of all **how to love and respect himself first**, so he can love and respect her.
+- He is the tutorial guide, every realm boss (wearing one of LIL SYNN's flaws), and in the end revealed as **"the patient part of you"**.
+- Example lines: *"Not ready yet, little star... but you will be."* · *"If you want her back... follow the music."*
+
+### 4.6 The Keeper: the mysterious guide between worlds
+- **Appearance:** tall, slender, ancient-looking. A **weathered black cloak with intricate gold embroidery**. His face is hidden behind an **elaborate dark mask**, with **one glowing golden eye** visible through the darkness. He carries an **enormous antique golden lantern** containing a **miniature swirling galaxy**; small golden particles drift from it. Purple and gold cosmic details tie him to the game's universe.
+- **Personality:** quiet, cryptic, seemingly all-knowing. **Never tells the entire truth.** Sometimes helps LIL SYNN, sometimes deliberately sends him in the wrong direction. He is **not a villain**; players should question whether to trust him.
+- **In play:** reveals hidden passages, unlocks forgotten memories, gives cryptic clues, opens portals to alternate worlds (secret worlds). Has knowledge of **ROSIE** that he refuses to explain.
+- **Twist:** the lantern doesn't contain light. **It contains memories.** Every time he opens it, a piece of someone's past becomes visible.
+- He brings something the game didn't have: an ancient, almost supernatural guide.
+
+### 4.7 The Purple Dragon
+- The final guardian of the Dragon's Realm and the boss before the final fight. **Majestic and beautiful, never grotesque.** Purple, with the Dragon's **vivid magenta** energy. Four legs, great spread wings, a long tail, sharp teeth.
+- About **6 m tall** standing. **80,000,000 HP.**
+- Foreshadowed from the very first meadow as a constellation in the sky. Dives through the black portal after the Girl. In the Secret Opening, Shadow Man rides it.
+- Its lore comes from "Rescue You" and is pending LIL SYNN's confirmation (3.13). There is **no pink dragon**; the pink creature is the Whale.
+
+### 4.8 The Pink Whale
+- A giant **pink** whale: gentle, ancient, glowing. About 10 m tall and 40 m long. **No teeth.** It swims from the ocean up into the sky and into space.
+- LIL SYNN's **home base and airship** from Level 15 (section 5.4). He rides on its back or inside its mouth.
+- Foreshadowed from Level 0 as a whale-shaped cloud.
+
+### 4.9 The Shardwright: Architect of Broken Worlds
+- **Appearance:** a mysterious humanoid made of **obsidian, translucent crystal and fragments of shattered glass**. A **faceless head with a brilliant crystalline core**. **Floating shards orbit his body.** **Long, elegant robes of fractured reflective material.** **Glowing icy-blue and silver energy.** A **staff made from a fractured crystal**. **Tiny galaxies trapped inside some of his crystal fragments.**
+- **In play:** reconstructs broken memories, reveals hidden pathways, opens portals between fractured dimensions.
+- **Twist:** he **cannot restore something without changing it slightly.**
+- **His question, and the game's:** *If you could put something broken back together, would it ever be the same again?*
+- He introduces the game's icy blue, silver, glass and refraction.
+
+### 4.10 Supporting cast
+- **The Merchant:** a hooded traveler with a lantern (a plain merchant's lantern; not The Keeper). Found in training by the Combat Yard and near the first checkpoint of every level (section 8.3).
+- **The Wanderer** (Level 0): *"Morning. I heard shouting from the house, then crying. Then quiet. Quiet is the loudest sound."* · *"I walk these roads talking to people. Most of them just want to be heard for one minute."* · *"You'll meet travelers like me out there. Help them. Kindness to strangers is practice for kindness at home. Here, for the road."* (gives 2 SYN)
+- **The travelers** (one per realm, side quests on the 3rd, 14th, 25th and 36th level of each realm, marked with a gold **!**). They all greet him with *"Oh! A kind face. I hope it's a kind face."* and thank him with *"You came back. People don't always come back. Thank you, truly."*
+
+| Realm | Traveler | What they lost |
+|---|---|---|
+| Whispering Woods | Rosa the Swing Keeper | glowing marbles |
+| Lost Kingdom | Dez the Painter | spray cans |
+| Skybound Isles | Pip the Pigeon Keeper | lost feathers |
+| Shadow City | Marisol of the Market | golden coins |
+| Sunken World | Old Man Theo | umbrella charms (one for every year of his marriage) |
+| Forgotten Realm | Iris the Relic Hunter | carved relics |
+| Shadow Dimension | Archivist Noor | lost pages |
+| Cosmic Frontier | Stargazer Vega | fallen stars |
+| Dragon's Realm | The Mirror Child | mirror shards |
+
+- **The magical duck:** a glowing duck that leads the Girl to the portal.
+- **The kittens:** several lost kittens, each a little different and with its own personality (Lost Kittens quest).
+- **The underwater guardian** (Sunken World): an ancient ally figure who tells LIL SYNN about Shadow Man's fragments.
+- **Tiny creatures** inside the Pink Whale, villagers and other NPCs in towns.
+- **JARRED costumes** (code JARRED): gold-and-pink legendary, black-and-gold creator, SYNOVA MEDIA, crown-themed and secret premium outfits for LIL SYNN. They always keep the black cloth face, the pink aviators and his silhouette.
+
+---
+
+## 5. Realms and locations
+
+### 5.1 Home and the Enchanted Meadow (Level 0)
+- **The big wooden house:** basement pool hall, wine cellar and secret tunnel; ground floor with living room, kitchen and **music studio**; upstairs bedrooms and balcony; attic; rooftop stargazing deck; **7 hidden doors** (the fireplace, the red book, the kitchen lever...) leading to secret rooms with chests and the 8 home memories.
+- **The garden:** picket fence, an arbor with a chest, the mailbox with her letter.
+- **The Enchanted Meadow:** warm sun, lush green, pink flowers, giant trees, a stream with a wooden footbridge, a waterfall, rolling hills, distant mountains, butterflies and pollen. The **old well** behind a hedge, the **Wanderer**, a **stepping-stone and lever puzzle gate**, a checkpoint lamp and heart shrine, the **Combat Yard**, the **Merchant**, a vine wall, a deep pool, the tall Echo Rock, and the **old portal stones** (a standing stone ring; the energy inside swirls black or purple).
+- Enemies: **gloomlings** and **shadow blobs**, gentle and few.
+
+### 5.2 How every level is built
+- **Continuous walkable ground.** Every level can be crossed **on foot without jumping**. Climbing and jumping open optional routes, shortcuts and secrets only.
+- Each level: an open start → a **fork** where the path splits → a series of areas → a **rest stop** every few areas (checkpoint lamp + heart shrine, with the Merchant near the first) and a **side pocket** with a landmark obelisk, a chest and often a guard → a final hub where three lanes meet at the exit portal or the boss arena.
+- **Building blocks:** meadows and boulders; stone trails with lookouts; ruined courtyards with alcoves; wide railed bridges over rivers, lava or light streams; caves and canyons; ridges with **mob camps**, **lever vaults** or quiet caches; **town plazas** with a fountain, market stalls, houses you can walk into and an NPC; **shadow camps** (sometimes the gate stays shut until the camp is cleared); **pressure plates**; **levers** (one hidden); **statues** to turn toward a door; **key doors** (key in a walled garden); **wisp arenas** (the gate opens when the wisps are gone); groves; hazard pools to walk around (one lane always clear); pillared halls.
+- **Hazards** are ground zones (stream, shadow pool, toxic paint, tar, lava, corrupted light): stepping in costs half a heart and puts you back on safe ground.
+- On high or floating realms the floors are solid crystal or stone with **glowing rails** at the edges. There are no gaps to fall through.
+- **Broken hearts are optional per level.** A level is passed without collecting every heart.
+- Every level is different: layout, weather, and objectives (rescue, race, puzzle, arena, stealth, chase, music rhythm). **Owner rule (2026-12-04): daytime almost always; night is rare and only where a level truly needs it.**
+
+### 5.3 The nine realms
+
+| # | Realm | Look | What you do there | Enemies | Realm guardian |
+|---|---|---|---|---|---|
+| 1 | **Whispering Woods** | Deep emerald, god rays, glowing plants, mist | Magical plants, hidden paths, secret caves, the first big fights, swinging on vines, riding creatures; Lost Kittens begins | Moss sprites, thorn foxes, shadow blobs | An ancient corrupted tree spirit |
+| 2 | **Lost Kingdom** | Golden-hour stone, banners, ivy, purple dusk | Towers, ruins, climbing routes, ziplines, inscriptions, magical mechanisms, environmental puzzles | Animated armor and statue guardians (cute but stern) | The Gate Golem |
+| 3 | **Skybound Isles** | Pastel sky, huge clouds, floating islands, waterfalls into the void | Gliding, magical air currents, aerial combat, sky puzzles, panoramas, riding creatures | Storm sprites, gloom gulls, wisp-bats | The Thunder Kite |
+| 4 | **Shadow City** | Neon pink and purple on wet streets, rooftops, lanterns, a thousand windows | **Driving** and vehicle chases, urban exploration, hidden alleys and rooftops, town plazas | Shade drivers, graffiti wisps, hulking brutes | A chase, then a rooftop duel |
+| 5 | **Sunken World** | Ocean blues, light shafts, coral glow, a storm on the surface | **Swimming** with an air meter, underwater ruins and combat, water currents, hidden chambers | Gloom jellies, crab knights | The **underwater guardian** (an ally, not a fight) |
+| 6 | **Forgotten Realm** | Ancient teal and gold, overgrown temples, starlit sky | Ancient puzzles, secret chambers, lost civilizations, hidden artifacts, tougher enemies, **optional bosses** | Rune sentinels | Optional bosses |
+| 7 | **Cosmic Frontier** | Deep-space purples, nebulae, ringed planets, crystal walkways | Space travel, planets and asteroids, **gravity zones**, cosmic musical puzzles | Comet critters, wisp-bats | The Constellation Beast |
+| 8 | **Shadow Dimension** | Inverted colours, floating geometry, soft violet dark (never horror) | Harder challenges, strange rules, Shadow Man encounters, story revelations, the archive of every word | Mirror-shades | (Shadow Man's trial is the boss) |
+| 9 | **Dragon's Realm** | Spectacular pink-gold sky, crystal spires, sunset clouds, the tower in the portal | Multi-stage exploration up to the tower, the Purple Dragon, the final fight, the rescue, the concert | Everything, at its strongest | The Purple Dragon |
+
+**Hidden climbing routes** run through every realm. **Foreshadowing returns in new forms** in each one: the dragon constellation, whale-shaped clouds and shadows, black notes near Shadow Man, the cat staring at secrets.
+
+### 5.4 The Pink Whale (hub, unlocks after Level 15)
+- **Get there any time** from the menu or the world map after it unlocks. It meets LIL SYNN at the start of each realm.
+- **The deck: fast travel.** A world map of every realm and level, showing per level the broken hearts, chests, memories, side quests and cat missions still missing. Travel to **any unlocked level** to replay it, finish what was missed and earn extra stats, then return to the whale. Hearts collected on a revisit count toward the final total. The whale never blocks progress.
+- **Inside the whale** (the Dreaming Whale adventure): floating gardens, waterfalls and glowing chambers. Talk to the whale, help tiny creatures, solve musical puzzles, find treasure and **a lost kitten**, help the whale through music, and travel between dimensions. Side quests: fight little **starfish** and other creatures to level up weapons and gear. A possible hiding place of the lost microphone.
+- **The Forge table:** forge items, add stats to weapons and gear, and make them **more durable** so they need fewer repairs (section 6.9).
+- **The Magic Book:** unlocks once **all equipped gear is level 30 at the same time**. Use it to raise stats or increase weapon and gear durability.
+- **Look never changes:** forging and leveling change stats only.
+- Forging, repairs and upgrades are paid in **SYN** (section 8).
+
+### 5.5 Secret worlds
+Reached by secret routes, hidden 3-6-9-note melodies, and the portals of **The Keeper** and **The Shardwright**. Each holds something meaningful: rare items, weapons, lore, characters, abilities, quests, achievements.
+- **Cloud Kingdom**
+- **Giant Garden**
+- **Crystal Symphony**
+- **Sweet Kingdom**
+- **Musical Dimensions**
+- **Hidden Concert Stages** (the secret concert level opens with the code HEADLINER)
+- **Magical Kitten Sanctuaries**
+- **The SYNTIENT room** (code SYNTIENT): a cozy studio with SYNTIENT RECORDS / SYNOVA MEDIA touches and notes from the creator.
+
+---
+
+## 6. How it plays
+
+### 6.1 The core loop
+Explore a level → find broken hearts, chests, memories, secrets and kittens → help travelers → fight gloom and shadow creatures with weapons and musical cards → absorb hearts into pink mana with the microphone → trade broken hearts for **SYN** at the Merchant → level up, upgrade and forge gear → beat the realm's boss and learn its lesson → ride the Pink Whale back for anything missed → reach her.
+
+### 6.2 Movement and traversal
+- **Walk** is the default (an easy, natural pace; a light stick push walks slowly). **Run** is a dedicated control (hold on keyboard, click-to-toggle on the stick). Running feels fast; walking reads as walking. Smooth starts, stops and turns, and feet never slide.
+- **Dash / dodge roll:** short burst, untouchable while rolling, passes through attacks.
+- **Jump**, **double jump** and **ledge grab**: used for logs, rocks, lookouts and shortcuts, never required.
+- **Climb:** cliff faces, vine walls, ladders, ruined towers. Press toward the surface, climb in four directions, pull up at the top, leap off or let go.
+- **Crawl:** through low passages and hidden gaps.
+- **Grab / pick up:** objects in the world.
+- **Swim and dive:** surface swimming, diving, an **air meter** (running out costs hearts), climbing out of water. Code UNDERWATER gives unlimited air.
+- **Glide:** on the Skybound Isles and where currents allow. Code WINGS unlocks flight where supported.
+- **Vehicles and driving** in Shadow City. Code FAST LANE unlocks vehicles.
+- **Mounts** move faster than running; some attack (section 8.5).
+- **Click / tap to move** also works on desktop and phones (double-click or hold to run).
+
+### 6.3 Camera and view modes
+A smooth third-person action camera, Tomb Raider / Final Fantasy style:
+- **NORMAL (default):** a comfortable follow distance, framed slightly over the shoulder. It **turns with LIL SYNN** on its own, so players don't have to drag the camera every time he turns, but only after he has really changed direction (small strafes don't swing it). Manual orbit is always allowed, then it eases back behind him. Pulls back a little when running, settles closer when standing or talking. It never goes inside walls or inside LIL SYNN; if it must come close, his body fades instead.
+- **FIRST PERSON:** his own view at eye height. His body, hood and glasses are hidden. A small centre reticle highlights things you can interact with.
+- **OVERHEAD:** a high, slightly angled view of the surroundings for orientation, puzzles and exploration, with zoom, roofs and canopies cut away, a marker ring under LIL SYNN and quest arrows on the ground. North-up or rotate-with-player.
+- **VIEW** button cycles NORMAL → FIRST PERSON → OVERHEAD. **RECENTER** snaps the camera behind him.
+- Settings: sensitivity, invert Y, **auto-turn** off/gentle/strong, **FOV** 60-90°, camera shake on/off, reduce motion, optional **SMART VIEW** (closer indoors, wider in boss arenas, offers OVERHEAD for puzzle rooms).
+- Boss fights keep the boss in frame. Cutscenes use their own cameras.
+
+### 6.4 Combat
+- **The attack bar (hotbar):** 8 card slots along the bottom of the screen, Grand Fantasia style, each with a cooldown sweep. Default: **1 Strike, 2 Shockwave, 3 Heart Potion** (as the Girl: Strike, Arcane Arrow, Star Burst, Moon Heal, Heart Potion). The **Cards & Gear** panel lets the player drag cards onto slots, swap them and clear them. Strike can't be removed. Each character keeps their own hotbar.
+- **Strike:** the equipped weapon's hit; ranged weapons shoot.
+- **Headbutt (unarmed melee):** when LIL SYNN can't use his weapon (none equipped, a ranged weapon with the enemy too close, a weapon broken or taken away by a scene), he **headbutts**: short reach, small damage, knock-back and a short stun, its own animation and a "BONK!" impact. Works on mobs, wisps and a staggered boss. The Girl **shoves**.
+- **Lock-on:** lock onto a target and cycle targets; a red ring marks it. Strike and combos go to the locked target.
+- **Combos** (within 3 seconds): Strike → Strike → Strike = **Triple Verse** (bonus hit ×1.5). Strike → Strike → any area card = **Encore** (extra ring ×2).
+- **Beat bonus:** a hit landed on the beat of the current song does **×1.25** (♪ ON BEAT).
+- **Dodge / dash** through attacks.
+- **Mounted combat:** attacking mounts add their own attack card while ridden.
+- **Never needs a jump:** every attack in the game can be beaten on foot.
+- Soft auto-aim at the nearest target in front on controllers and phones; on mouse, a small crosshair appears only while the mouse moves.
+
+### 6.5 Hearts, the microphone and mana
+- **Broken hearts** are scattered through every level (the pieces of what was broken). Each one goes into the **heart bank** and counts toward **Broken hearts X / total** for the finale. Mobs also drop them.
+- **Pink hearts** dropped by defeated creatures are absorbed by the **microphone**: raise the mic and the hearts spiral into it with notes and light, **+20 pink mana each**. A big, rewarding moment every time.
+- In training the Girl turns **bows** into mana for him.
+- **Mana** fuels the musical abilities (Sonic Blast and the other musical cards).
+
+### 6.6 Health
+- Health is shown as **hearts** that crack and break as LIL SYNN takes hits (5 to start; more from the Neon Hoodie, cat-token rewards, level-ups and some store gear). Code SHADOW MAN doubles max hearts.
+- **Heart Potions** and **health packs** are collected, bought and used from the hotbar or a quick button. **Heart shrines** beside checkpoints mend every heart once per level.
+- **Checkpoint lamps** are where you start again after fading.
+
+### 6.7 Weapons
+Weapons level up (Lv 1-10 at the Merchant, more at the Pink Whale forge), each level about **+16% damage**. Upgrading costs SYN (level × 3 SYN at the Merchant). Weapons never change LIL SYNN's look.
+
+**LIL SYNN (fighter):**
+| Weapon | Price | Style |
+|---|---|---|
+| 🎤 **Pink Mic** (the magic microphone) | starter | Quick swings; also absorbs hearts into mana |
+| 🗡️ **Melody Blade** | 15 SYN | Longer reach, cleaner cuts (the gift equipped in training) |
+| 🔨 **Bass Hammer** | 30 SYN | Slow and heavy; hits splash |
+| 🪄 **Star Wand** | 25 SYN | Ranged: shoots a star at the nearest foe (found in a chest in training) |
+| 🎻 **Pink Cello** | found in free roam (Level 0) | Secondary weapon: **area damage at 30% of his attack, 10-minute cooldown**. Required to open the portal. Code CELLO unlocks it early. |
+| ⚔️ **The magic sword (369 levels)** | forged | Collect materials, forge, and level it from 1 to **369**. Every 9 levels adds a small effect; at **36, 69, 123, 246 and 369** it visibly changes stage (new glow, new wave attack, new swing). Real gameplay value at every step. Code LIL SYNN gives level 5; ROSIE or 369 gives level 369. |
+
+**The Girl (mage):**
+| Weapon | Price | Style |
+|---|---|---|
+| 🏹 **Heart Bow** | starter | Ranged arrows of light |
+| 🌙 **Moon Staff** | 15 SYN | Moonlight bolts that burst in a small ring |
+| 🔮 **Star Orb** | 30 SYN | Slow, heavy star blasts with splash |
+
+**More musical weapons, found and earned across the realms:** Heart Hammer, Crystal Bow, Bubble Blaster, Melody Sword, Plushie Launcher, Note Storm, Butterfly Wand, Rainbow Boomerang, Shooting Star Launcher, Pink Crystal Staff, Golden Bell, Candy Comet, Dreamcatcher Staff, and the Magical Microphone (a special skin from the Lost Microphone quest). Code MUSIC BOX unlocks all musical weapons.
+
+**Premium store weapons** (section 8.4): Thunder Mic, Heartsteal Blade, Supernova Bow.
+
+### 6.8 Cards and musical abilities
+| Card | Kind | Cooldown | Effect | How to get it |
+|---|---|---|---|---|
+| ⚔️ Strike | attack | weapon | Your weapon's hit | Always |
+| 💥 Shockwave | area 4.5 m, ×1.4 | 6 s | Pink rings | Start |
+| 🎵 Sonic Blast | magic shot (mana) | short | Pink musical notes with trails and impact rings; LIL SYNN's first magic | Training |
+| 🔊 Bass Drop | area 6.5 m, ×2.4 | 12 s | Huge purple ring | Merchant, 12 SYN |
+| 🎵 Healing Note | heal | 18 s | Mends 1 heart, no potion needed | Merchant, 6 SYN |
+| ⏩ Speed Tempo | buff | 20 s | +50% speed for 6 s | Merchant, 8 SYN |
+| 🎻 Cello Wave | area | 10 min | The Pink Cello's wave | Pink Cello |
+| 💬 Kind Word | heal + shield | 25 s | Mends 1 heart, shield for 3 s | Side-quest reward |
+| ⏳ Patience | calm | 30 s | Every foe nearby stops still for 4 s | Side-quest reward |
+| 🧪 Heart Potion | item | 1 s | Mends 2 hearts, uses a potion | Merchant 2 SYN, drops, chests |
+| ✴️ Arcane Arrow | magic shot ×2.2 | 4 s | Heavy arrow up to 10 m | Her starter |
+| 🌟 Star Burst | area 5.5 m, ×1.9 | 9 s | Star ring | Her starter |
+| 🌕 Moon Heal | heal | 22 s | Mends 2 hearts | Her starter |
+| 🛡️ Shield Chorus | buff | 24 s | Blocks every hit for 5 s | Boss loot, Fear |
+| 🎨 Graffiti Burst | area 5 m, ×1.8 | 9 s | Paint-green ring | Boss loot, Pride |
+| 🌅 Skyline Dive | area 5.5 m, ×2 | 10 s | Golden ring | Boss loot, Impatience |
+| 🌇 Golden Hour | heal | 40 s | Mends 3 hearts | Boss loot, The Crowd |
+| ⚡ Thunder Verse | area 6 m, ×2.2 | 11 s | Lightning ring | Boss loot, Anger |
+| 🏺 Relic Echo | area 6 m, ×2.6 | 12 s | Ancient ring, heavy damage | Boss loot, Shame |
+| 🌌 Nebula Nova | area 7.5 m, ×3 | 14 s | Huge violet nova | Boss loot, The Void |
+| 🔁 Archive Loop | reset | 45 s | Resets every other card's cooldown | Boss loot, The Record |
+| 🪞 Mirror Chorus | area 9 m, ×3.6 | 16 s | The biggest ring of all | Boss loot, The Mirror |
+
+**More musical abilities** (spend mana, with upgrade paths): Bass Shockwave, Piano Strike, Drum Blast, Musical Note Storm, Harmony Shield, Pink Energy Burst. The Girl's: Sonic Singing Blast, Musical Healing, Harmony Shield, AoE Singing Attack, Ultimate Vocal Ability.
+
+### 6.9 Gear, durability and forging
+- **Neon Hoodie** (LIL SYNN's hoodie as armor), Lv 1-10 at the Merchant (cost level × 4 SYN): **+5.5% block chance per level** (max 50%), **+1 max heart at Lv 4, 7 and 10**. Defense and health.
+- **Pink Aviators** (his sunglasses as gear): crit chance, aim assist, mana regeneration.
+- Both level up with stats; **the look never changes**.
+- **Durability:** weapons and gear wear and need **repairs** (paid in SYN).
+- **The Forge** (Pink Whale): forge items, add stats, raise durability, and push weapons and gear past the Merchant's cap, up to **Lv 30**. The magic sword is forged up to 369.
+- **The Magic Book** (Pink Whale): unlocks when all equipped gear is Lv 30 at the same time; raises stats and durability further.
+- **Special items:** artifacts, accessories, cat accessories, quest items.
+- **Inventory / Backpack:** weapons, health packs, potions, mana items, forging materials, collectibles, keys, quest items, artifacts, accessories, consumables, cards, cat tokens, memories. View, equip, use and inspect.
+
+### 6.10 Progression
+- **Adventurer level:** XP from mobs (blob or bat 2, brute 5, more as difficulty rises), chests 8, memories 10, side quests 15. Each new level gives **+1 SYN**, **+3% damage** and more health, with a LEVEL UP moment. Shown as ✦ on the HUD.
+- **Stars:** up to **3 ★ per level**: all hearts, the cat mission, and finishing under par time.
+- **Achievements:** every kitten, every secret, all weapons, the sword at 369, all bosses, all musical memories, the Pink Whale adventure, the PINK quest, every playable character, finishing without cheats, every secret world, the True ending.
+- **Unlocks:** each realm's first visit, boss loot cards, costumes and modes from codes (section 10).
+
+### 6.11 Exploration
+- **Chests** (1-3 per level and more off the path): SYN, potions, hearts, materials.
+- **Landmark obelisks** at forks and side pockets: touch one for +3 broken hearts, a carved lesson line, and every chest in the level marked on the map.
+- **Interactables:** letters, the well, levers, statues, keys, books, paintings, fireplaces, speakers (next song).
+- **Puzzles:** pressure plates, levers, statues, key doors, wisp arenas, cosmic and musical puzzles, hidden 3/6/9-note melodies that open secret doors.
+- **Side quests** from the travelers: **find** keepsakes in the level, **hunt** shadows, or **clear a camp**. Reward: SYN (more in later realms), a Heart Potion, XP, and the first quest in each realm also gives a card (Healing Note, Speed Tempo, Kind Word, Bass Drop, Patience...).
+- **The Journal:** QUESTS (current objective, side quest, adventurer level), MEMORIES, CHESTS (this level and total), BACKPACK, and **Broken hearts X / total**.
+- **Minimap** in the corner (walls, hearts, enemies, chests, merchant, objective) and a **gold quest arrow** at LIL SYNN's feet.
+- **Checkpoint lamps** and **heart shrines** at every rest stop.
+
+### 6.12 The Cat: missions, Lost Kittens and cat tokens
+- **Cat missions** in every level: find lost kittens, collect floating music notes, or sniff out hidden gold crowns. Each earns a **cat token**.
+- **Lost Kittens quest** (from Level 1, from the cat's menu): glowing pawprints lead to kittens that are hidden, trapped or guarded, each with its own personality. Rewards: accessories, health and mana upgrades, items, weapons, achievements and abilities. Finding every kitten earns a special reward. Code LOST KITTENS reveals their locations.
+- **Cat-token rewards:** 3 tokens: +1 max heart · 8: cyan dash trail · 15: +1 max heart · 25: gold crown dash trail · 40: +1 max heart · 60: **Cat Dash** (dashing also stuns nearby wisps) · 100: +1 max heart · 150: nebula dash trail.
+- **The 🐾 cat shop:** spend cat tokens on effects (dash trails, pickup sparkles).
+
+### 6.13 PINK: The Lost Microphone quest
+Code **PINK** (main menu) **activates** the quest; it never just hands over the reward. Find the Cat; he knows where the microphone is. Follow pawprints and clues through hidden areas and puzzles (forest caves, ruins, underwater chambers, the kitten hideout, inside the Pink Whale) to a recovery cutscene: the microphone is restored with a **special skin** and an upgrade, an achievement, and a moment with the Cat.
+
+### 6.14 Daily challenge
+One level is picked each day. Best times are kept. It never changes story progress.
+
+### 6.15 Training lessons (Level 0)
+Shadow Man teaches every control with a real check, his line shown as dialogue and subtitles. Hints match the player's input (keyboard, PlayStation, Xbox, touch).
+
+| # | Lesson | Shadow Man / the check |
+|---|---|---|
+| 1 | **Move** | *"First, go to her. Slowly. Nobody calms down because you rushed at them."* Walk to her in the garden. |
+| 2 | **The yellow bow** | *"Give her the yellow bow. Gently."* (bow scene; she follows from now on) |
+| 3 | **Look and view modes** | *"Look around: this is the home you almost broke. Take it in."* Turn the camera, try VIEW. |
+| 4 | **Run** | Run down the garden path. |
+| 5 | **Examine** | *"She left you a letter this morning. Read it."* The mailbox letter. |
+| 6 | **Explore** | *"This house keeps secrets, like you do. Fire, books, levers: try things."* Open a hidden door. |
+| 7 | **Chest** | *"Not every treasure is gold. Open one anyway."* |
+| 8 | **Map and quest arrow** | *"Follow the light, not the noise."* Follow the gold arrow to the old well. |
+| 9 | **Jump** | Clear the fallen log; double jump and ledge grab to the top of the Echo Rock (optional route). |
+| 10 | **Climb** | Climb the vine wall. |
+| 11 | **Crawl** | Crawl through a low passage. |
+| 12 | **Swim and dive** | Swim the deep pool, dive for the **Moon Pearl** (watch the air meter), climb out. |
+| 13 | **Broken hearts** | *"She dropped these when she ran. Pick up the pieces, every one."* Collect 3. |
+| 14 | **The Cat** | *"The cat notices what you miss. Follow where it looks."* Find a hidden kitten. |
+| 15 | **Talk** | *"Strangers are only people you haven't listened to yet."* Talk to the Wanderer. |
+| 16 | **Journal** | *"Patience remembers what anger forgets."* |
+| 17 | **Puzzle** | *"Two stones and a lever. No rushing."* |
+| 18 | **Checkpoint** | *"Even when you fall, there's a place to start again."* |
+| 19 | **Pause and settings** | *"Rest is allowed."* Pause, see settings and the music player, resume. |
+| 20 | **Strike** | Thump three practice drums with the mic. |
+| 21 | **Headbutt** | Unarmed melee. |
+| 22 | **Hotbar** | *"A card does nothing in your pocket."* Put a card on the bar. |
+| 23 | **Sonic Blast and area cards** | *"When everything crowds in at once, answer with one clear note."* Ring three golden bells from range, use Shockwave. |
+| 24 | **Weapon switch** | Open the chest the cat found (**Star Wand**), ring the last bell with it. |
+| 25 | **Lock-on and dodge** | Lock onto a target, dodge-roll twice. |
+| 26 | **Combat** | *"These shadows feed on unkind words. Clear them out of her meadow."* Free the gloomlings, defeat the shadow blobs. |
+| 27 | **Microphone** | Absorb the hearts they leave into pink mana. |
+| 28 | **Health** | Pick up and use a health pack. |
+| 29 | **Trade and buy** | *"Broken hearts are heavy. The merchant turns them into SYN coin."* Trade, then buy a potion or upgrade. |
+| 30 | **Equip** | *"A gift: the Melody Blade. Use it to protect, never to hurt."* |
+| 31 | **Free roam: the Pink Cello** | Explore until you find the Pink Cello. |
+| 32 | **The portal** | *"Walk her to the portal. Together."* → the portal scene. |
+
+Training never changes level progress. A save that has finished training can skip it.
+
+---
+
+## 7. Enemies and bosses
+
+### 7.1 Creatures
+All enemies are **gentle corrupted creatures** (the gloom), cute rather than scary. They roam the open levels, wander near home, chase when you come close and give up when you run far, guard **camps** (tents and campfires) and side pockets. They show an HP bar once hit, flash white, burst into sparkles, leave a flower, **drop hearts** (sometimes a Heart Potion), and give XP. Numbers and toughness grow with each realm. The Cat warns when one is near.
+
+| Creature | Look | Behaviour |
+|---|---|---|
+| **Gloomlings** | Small gentle gloom creatures | Training and everywhere; music washes them clean |
+| **Shadow Blob** | Spiky dark blob with glowing eyes | Hops toward you and bites in reach |
+| **Wisp-Bat** | Neon-winged flyer | Fast, swoops at head height; most common in sky and space realms |
+| **Hulking Brute** | Big, slow, heavy arms | Lunges; leads camps |
+| **Shadow wisps** | Shadow Man's floating sparks | Orbit a spot and hurt to touch; break them with any attack or a dash |
+| **Realm creatures** | One family per realm | Moss sprites, thorn foxes, armor guardians, storm sprites, gloom gulls, shade drivers, graffiti wisps, gloom jellies, crab knights, rune sentinels, comet critters, mirror-shades; **starfish** inside the Pink Whale |
+
+### 7.2 How boss fights work
+- An **open circular arena** at the end of each realm's 41st level, reached through the final hub. A barrier rises when the fight starts; a checkpoint sits at the gate.
+- **No attack ever needs a jump.** Every attack is telegraphed on the ground and is beaten by walking out of it, finding its gap, getting close, or dashing through.
+- Intro cutscene (boss name, the boss's line, LIL SYNN: *"Where is she?"*, Shadow Man's shared taunt) → phases. In each phase the boss runs its attack sequence, then **staggers** (gold stars circle his head). While staggered, hit him with Strike, an area card, a ranged shot, or a dash. Enough hits → the next phase. After the last phase he kneels and dissolves, and the lesson line plays.
+- First win drops the realm's **boss loot card**.
+
+### 7.3 Shadow Man's attacks
+| Attack | Telegraph | How to beat it |
+|---|---|---|
+| Shadow orbs | Thrown from his raised hand; later phases home in | Keep moving or dash through |
+| Ink fan | Fan of **ink slashes from the fountain pen**; the danger wedge glows red on the ground | Step into a gap, or dash through |
+| Shock ring | A ring expands from him with **green gaps** (3 gaps, then 1 in later phases) | Walk to a green gap, or dash through |
+| Shadow hands | Red circles under you, spikes a moment later | Walk off the circles |
+| Sweeping beam | The beam fades in, then rotates; starts 3 m out | Stand close to him (the safe eye), or dash through |
+| Wisp summon | Wisps spawn and chase you | Strike, area card, or dash into them |
+| Shadow rain | Red circles; orbs fall from the sky | Walk out of the circles |
+| Charge | A flashing red line from him to you | Side-step the line |
+
+His **LYRICS book** can block and reflect.
+
+### 7.4 Boss roster
+| Boss | Where | Phases → attacks | First-win loot |
+|---|---|---|---|
+| Shadow Man (first test) | Level 1 | orbs + fan · orbs + fan · orbs + ring + fan | — |
+| **Fear** | Level 41 | orbs + fan · orbs + ring + fan · hands + orbs + fan + ring | 🛡️ Shield Chorus |
+| **Pride** | Level 82 | orbs + hands · ring + hands + fan · summon + orbs + hands + ring | 🎨 Graffiti Burst |
+| **Impatience** | Level 123 | fan + ring · charge + fan + orbs · charge + ring + charge + fan | 🌅 Skyline Dive |
+| **The Crowd** | Level 164 | orbs + sweep · sweep + hands + orbs · rain + sweep + fan + charge | 🌇 Golden Hour |
+| **Anger** | Level 205 | rain + ring · rain + sweep + charge · rain + hands + sweep + orbs | ⚡ Thunder Verse |
+| **Shame** | Level 246 | summon + hands · hands + ring + fan + orbs · summon + sweep + hands + charge | 🏺 Relic Echo |
+| **The Void** | Level 287 | charge + ring + orbs · sweep + rain + hands · summon + charge + sweep + fan + ring | 🌌 Nebula Nova |
+| **The Record** | Level 328 | orbs + rain + fan · sweep + charge + hands · rain + ring + sweep + orbs + fan | 🔁 Archive Loop |
+| **The Purple Dragon** | Level 369 | Aerial phases, pink fireballs, energy waves, crystals, hazards, telegraphed attacks, discoverable weaknesses · **80,000,000 HP** | the crown necklace |
+| **The Mirror** (LIL SYNN himself, final boss) | Level 369 | 4 phases, everything, mirroring his moves and weapons; last phase needs every broken heart | 🪞 Mirror Chorus + the rescue |
+| Realm guardians | Inside each realm | See 5.3 (tree spirit, Gate Golem, Thunder Kite, rooftop duel, optional bosses, Constellation Beast) | rare drops, earnable store-grade gear |
+
+Code **BOSS MASTER** opens every boss for replay.
+
+---
+
+## 8. Syn Coin, merchants, the store and mounts
+
+### 8.1 SYN (Syn Coin)
+- **SYN is the game's one currency.** Gold = SYN. It looks like a **gold coin with a blue music note** on it.
+- It buys potions, cards, weapons, upgrades, repairs, forging and materials, and everything in the premium store.
+- It is **earned in play** and can also be **bought with real money** (SYN packs).
+- One wallet per player account, so SYN and items follow the player to any device they sign in on.
+
+### 8.2 Earning SYN in play
+| Source | SYN |
+|---|---|
+| Trading broken hearts at the Merchant | **10 💔 = 1 SYN** (trade one batch or all) |
+| The Wanderer (training) | 2 |
+| Every adventurer level-up | 1 |
+| Side quests | 4 + 2 × realm number, plus a potion and XP |
+| Chests | varies |
+| Realm completions, rare boss drops, achievements | including earnable versions of store gear |
+
+### 8.3 Merchants in the game
+**The Merchant** (hooded traveler with a lantern). In training by the Combat Yard and near the first checkpoint of every level (or near the start). Tabs:
+| Tab | What it sells |
+|---|---|
+| **TRADE** | 10 💔 = 1 SYN |
+| **ITEMS** | Heart Potion **2 SYN** · Healing Note card **6** · Speed Tempo card **8** · Bass Drop card **12** |
+| **WEAPONS** | Buy, equip and upgrade the current character's line: Melody Blade **15**, Star Wand **25**, Bass Hammer **30** (her: Moon Staff **15**, Star Orb **30**); upgrades cost **level × 3 SYN**, up to Lv 10 |
+| **ARMOR** | Neon Hoodie upgrades, **level × 4 SYN**, up to Lv 10 |
+| **🛒 STORE** | A button that opens the premium store |
+
+**The Pink Whale Forge and Magic Book** (section 5.4): forging, repairs, durability, upgrades past Lv 10 up to Lv 30, the magic sword to 369. Paid in SYN.
+
+**The 🐾 cat shop**: cosmetic effects bought with cat tokens.
+
+**Travelers** pay in SYN, potions and cards for side quests.
+
+### 8.4 The premium store
+The **🛒 STORE** is a separate, premium catalogue from the Merchant. It opens from the title screen, the pause menu, the Merchant and its own button, and the same store is also on the web at **lilsynn.com/game/shop**. One login, one wallet: anything bought on the website is in the game, and the reverse. Signed-out visitors can browse; buying asks them to sign in. The storefront shows **What's hot**, **On sale**, **New** and **Available now**, with tabs **SYN PACKS · ITEMS · MY ITEMS**.
+
+**What players can buy:** SYN packs (with real money), and with SYN: **mounts**, special **weapons**, **clothing**, full **outfits**, **sunglasses**, **accessories**, and **items and boosts** (potions, keys, revives). SYN packs are the only thing bought directly with real money.
+
+#### SYN packs
+Regular rate **500 SYN per $1**, plus a bonus that grows with the pack.
+
+| Price | Bonus | SYN |
+|---|---|---|
+| $5 | — | **2,500** |
+| $10 | +2% | **5,100** |
+| $20 | +5% | **10,500** |
+| $30 | +8% | **16,000** |
+| $50 | +12% | **28,000** |
+| $60 | +15% | **34,500** |
+| $100 | +20% | **60,000** · **Launch deal: 100,000 SYN, 40% OFF** |
+| $150 | +24% | **93,000** |
+| $200 | +27% | **127,000** |
+| $250 | +30% | **162,500** |
+| $300 | +33% | **199,500** |
+| $325 | +35% | **219,500** |
+| $400 | +38% | **276,000** |
+| $450 | +42% | **319,500** |
+| $500 | +45% | **362,500** |
+| $700 | +50% | **525,000** |
+
+The **$100 launch deal** gives 100,000 SYN instead of 60,000 and carries a "40% OFF" badge while it runs. It needs a real end date, and afterwards the pack really sells at 60,000, so the discount stays truthful.
+
+#### Store price bands (in SYN)
+Premium prices, so packs feel worth buying:
+| Category | SYN |
+|---|---|
+| Items and boosts | 1,000 - 10,000 |
+| Sunglasses and small accessories | 5,000 - 25,000 |
+| Clothing pieces | 15,000 - 50,000 |
+| Full outfits | 60,000 - 150,000 |
+| Special weapons | 40,000 - 150,000 |
+| Speed mounts | 80,000 - 250,000 |
+| Mounts that attack | 250,000 - 750,000 |
+| Legendary sets | 1,000,000+ |
+
+So the $100 deal buys one speed mount or one full outfit; an attacking mount takes roughly $300-$700 of SYN.
+
+#### The launch catalogue
+| Item | Kind | SYN | Stats and effect |
+|---|---|---|---|
+| 🕶 **Gold Nebula Aviators** | Sunglasses | 12,000 | Gold-rimmed aviators with a living nebula in the lenses. +5% crit |
+| 🥽 **Neon Visor** | Sunglasses | 8,000 | Wraparound cyan visor that glows in the dark. +10% pickup radius |
+| 😎 **Heart-Frame Shades** | Sunglasses | 5,000 | Pink heart frames. +5% SYN from hearts |
+| 👑 **Crown Chain** | Accessory | 25,000 | Heavy gold chain with a small jewelled crown. +8% crit, card cooldowns -5% |
+| ✨ **Star Earring** | Accessory | 15,000 | A silver star that catches the neon. Card cooldowns -8% |
+| 🧥 **Galaxy Hoodie** | Clothing | 35,000 | Oversized hoodie printed with a slow-turning galaxy. +1 max heart, +5% block |
+| 🧥 **Chrome Bomber** | Clothing | 45,000 | Mirror-chrome bomber jacket. +8% block |
+| 🥾 **Neon Combat Boots** | Clothing | 20,000 | Chunky boots with pink light-strip soles. +6% move speed |
+| 🌆 **Synthwave Set** | Outfit | 100,000 | Hoodie, jeans and boots in synthwave pink and cyan. Set bonus +10% damage, block cap 65%, +1 max heart |
+| 🌙 **Midnight Prince Set** | Outfit | 150,000 | Velvet coat, crown pin and silver boots. Set bonus: dash cooldown -20%, block cap 65%, +2 max hearts |
+| 🧪 **Guardian Elixir** | Boost | 3,000 | Full heal plus a 10-second shield |
+| 💞 **Double Hearts (10 min)** | Boost | 5,000 | Every broken heart counts twice for 10 minutes |
+| 🔆 **Revive Token** | Boost | 8,000 | Get back up where you fell, once |
+| 🗝 **Skeleton Key** | Boost | 1,500 | Opens one locked gate or chest |
+| 🎤 **Thunder Mic** | Weapon (LIL SYNN) | 60,000 | About 1.6× the best Merchant weapon, Lv 15 cap, **chain lightning** to two nearby foes. Also a rare drop from the realm 3 boss |
+| 🗡 **Heartsteal Blade** | Weapon (LIL SYNN) | 90,000 | About 1.8×, Lv 15 cap, **lifesteal hearts**. Also earned by clearing realm 5 |
+| 🏹 **Supernova Bow** | Weapon (the Girl) | 120,000 | Her bow reforged in starfire, about 1.9×, Lv 15 cap, arrows **burn**. Also a rare drop from the realm 7 boss |
+| 🛹 **Neon Hoverboard** | Mount | 80,000 | Pink underglow. **1.4×** running speed |
+| 🐺 **Pink Wolf** | Mount | 150,000 | A loyal neon wolf. **1.8×** running speed |
+| 🦌 **Star Stag** | Mount | 250,000 | A stag made of starlight. **2.2×** running speed |
+
+Still to add: **mounts that attack** and **legendary sets**.
+
+#### What store gear must be like
+- **Clearly better than Merchant gear** at the same point in the game, so it is worth buying:
+  - **Weapons:** base damage about **1.5-2× the best Merchant weapon at Lv 1**, upgrade cap **Lv 15** at the Merchant (Merchant gear caps at Lv 10), **one unique effect** each (lifesteal, chain lightning, beat-synced crits, knockback, burn, freeze) and their own attack animation and effects.
+  - **Armor and clothing:** a higher block cap (up to **65%** vs 50%), extra max hearts earlier, and a **set bonus** for a full outfit.
+  - **Accessories and sunglasses:** small passive stats (crit, more SYN from hearts, pickup radius, faster card cooldowns) on top of the look.
+  - **Mounts:** **1.4-2.2×** running speed by tier; attacking mounts add a mount-only attack card stronger than any Merchant card.
+  - **Boosts:** stronger than Merchant potions (full heal + shield, double hearts, revive).
+- The store shows stats side by side with the player's current gear ("+48% damage vs your Bass Hammer").
+
+#### Fairness: "not pay to win, but can be"
+- The game is **beatable with Merchant gear only**. Story, levels, bosses and the True ending never require a purchase.
+- **Every combat item in the store has an earnable version in play** (a rare boss drop, a realm completion or an achievement) with the same stats, just slower to get. Money is the fast route, play is the slow one. Cosmetics can be store-only.
+- Buying SYN never blocks the True ending or New Game+ (only cheat codes do).
+
+#### Cosmetics and the locked looks
+Bought or unlocked cosmetics that are **equipped** show everywhere, cutscenes included. The canon look is the default and can always be restored with **Unequip all / Canon look**.
+
+#### Store terms (shown in the store before checkout)
+> **All sales are final. There are no refunds** on SYN purchases or on items bought with SYN, except where the law requires otherwise. SYN and in-game items are a limited, non-transferable license to use them inside the game; they have no cash value, can't be exchanged for money, and can't be sold or moved to another account. Under 18: a parent or guardian's permission is needed. Purchase didn't arrive? Email contact@lilsynn.com with your account email and receipt. Full terms: lilsynn.com/terms#game-store.
+
+#### Launch promo
+The **first 5 players** who sign up and reach **Level 5** can be sent **100,000,000 SYN** by LIL SYNN.
+
+### 8.5 Mounts
+- Mounts move **faster than running** and are summoned and dismissed with one button (section 9).
+- **Speed mounts:** Neon Hoverboard (1.4×), Pink Wolf (1.8×), Star Stag (2.2×).
+- **Attacking mounts** (store, 250,000-750,000 SYN, still to design): while mounted they add their own attack card, such as a **charge**, a **stomp** or a **ranged blast**, stronger than any Merchant card. Each one also has an earnable route in play.
+- **Creature riding** in the Whispering Woods and the Skybound Isles, **vehicles** in Shadow City (code FAST LANE).
+- **The Pink Whale** is the great travelling mount: LIL SYNN rides it between realms and levels.
+
+---
+
+## 9. Controls
+
+Full support for **keyboard and mouse**, **Xbox controllers**, **PlayStation controllers** and **touch**. The game detects the device in use and switches every on-screen prompt and button icon automatically (PlayStation pads get ✕ ◯ □ △ glyphs, Xbox pads A B X Y). Keys and controller buttons can be remapped in Settings.
+
+### 9.1 Keyboard and mouse
+| Action | Input |
+|---|---|
+| Move | **W A S D** / arrow keys |
+| Camera | **Mouse** (click the game to lock the mouse) · wheel zooms |
+| Sprint | Hold **Shift** (can be set to toggle in Settings) |
+| Walk (toggle) | **Alt** |
+| Auto-run | **U** |
+| Jump / double jump | **Space** (again in the air) |
+| Dodge / dash | **Ctrl**, **X** or **mouse button 4** |
+| Crouch | **C** |
+| Attack | **Left click** (or **J**): tap for a combo, hold for a charged attack |
+| Lock-on | **Right click** or **Tab** · flick the mouse left/right while locked to switch target |
+| Quick skills | **Q** (hotbar slot 2) and **F** (hotbar slot 4) |
+| Interact / talk / open / pick up | **E** |
+| Hotbar cards | **1 - 8** |
+| Headbutt (her: shove) | **B** |
+| Raise the microphone (absorb hearts into mana) | **R** |
+| Quick Heart Potion | **H** |
+| Switch weapon | **T** |
+| View mode | **V** |
+| Recenter camera | **Z** |
+| Cards & Gear (inventory) | **I** |
+| Journal | **L** |
+| World map / Pink Whale | **M** |
+| Store | **O** |
+| Next random song | **N** |
+| Pause | **Esc** (or **P**) |
+| Cutscenes | Space / Enter / click to advance · Esc skips |
+| Secret codes | **Ctrl** on the title screen, or the ✦ CODES button |
+
+### 9.2 Xbox controller
+| Action | Button |
+|---|---|
+| Move (light push walks, full push runs) | **Left stick** |
+| Sprint (toggle, until the stick is released) | **L3** (left stick click) |
+| Camera | **Right stick** |
+| Lock-on (tap) · switch target: flick the right stick left/right while locked · hold: cycle view mode | **R3** (right stick click) |
+| Jump / double jump · confirm · advance cutscene | **A** |
+| Dodge / dash · back / cancel | **B** |
+| Attack (tap combo, hold charged) | **X** |
+| Interact / talk / open / pick up | **Y** |
+| Skill wheel: hold, aim with the right stick, release to cast | Hold **LB** |
+| Raise the microphone (hold) | **RB** |
+| Hotbar slots 1-4 | Hold **RT** + **X / Y / B / A** |
+| Hotbar slots 5-8 | Hold **LT** + **X / Y / B / A** |
+| Switch weapon | **D-pad up** |
+| Journal | **D-pad down** |
+| Quick Heart Potion | **D-pad left** |
+| Headbutt (her: shove) | **D-pad right** |
+| Cards & Gear (inventory) | **View** |
+| Pause | **Menu** |
+
+### 9.3 PlayStation controller (DualShock 4 / DualSense)
+| Action | Button |
+|---|---|
+| Move (light push walks, full push runs) | **Left stick** |
+| Sprint (toggle, until the stick is released) | **L3** |
+| Camera | **Right stick** |
+| Lock-on (tap) · switch target: flick the right stick left/right while locked · hold: cycle view mode | **R3** |
+| Jump / double jump · confirm · advance cutscene | **✕ Cross** |
+| Dodge / dash · back / cancel | **◯ Circle** |
+| Attack (tap combo, hold charged) | **□ Square** |
+| Interact / talk / open / pick up | **△ Triangle** |
+| Skill wheel: hold, aim with the right stick, release to cast | Hold **L1** |
+| Raise the microphone (hold) | **R1** |
+| Hotbar slots 1-4 | Hold **R2** + **□ / △ / ◯ / ✕** |
+| Hotbar slots 5-8 | Hold **L2** + **□ / △ / ◯ / ✕** |
+| Switch weapon | **D-pad up** |
+| Journal | **D-pad down** |
+| Quick Heart Potion | **D-pad left** |
+| Headbutt (her: shove) | **D-pad right** |
+| Cards & Gear (inventory) | **Share / Create** or **touchpad press** |
+| Pause | **Options** |
+
+**Menus on either controller:** D-pad or left stick moves the focus, A / ✕ chooses, B / ◯ goes back. On the main menu, **CODES** opens the secret code box with an on-screen keyboard.
+
+### 9.4 Touch (phones and tablets)
+- **Floating joystick:** put your thumb anywhere on the left half of the screen; the stick appears under it and follows your thumb. Push it to the edge to sprint.
+- **Look:** swipe on the right half (the camera keeps a little momentum). **Zoom:** two-finger pinch.
+- **Lock-on:** tap an enemy (attacks auto-face the nearest target).
+- **Owner rule (2026-12-04): the only fixed on-screen action buttons are ⚔ melee (tap combo, hold charged), JUMP and DASH.** Every other ability lives on the **attack bar along the bottom** (section 6, Grand Fantasia style): tap a slot to use its card, tap an empty slot to open Cards & Gear and arrange, unlock, level and forge. Two context buttons appear only when they do something right now and vanish otherwise: **USE / CRAWL / DIVE / DROP** and **MIC** (near pink hearts). Desktop shows the same bottom bar (click or keys 1-8) with no joystick. Controller support is wired later. **AUTO**-run, **👁** view, **⇄** weapon, **📖** journal and **II** pause sit top right.
+- **HUD editor** (Settings › Touch › Open HUD editor): move, resize and fade every touch button; the layout is saved.
+- Fills the screen in landscape or portrait, respects notches, never scrolls or zooms the page, and buzzes lightly on hits where the phone supports vibration.
+
+### 9.5 Control settings
+Mouse, controller and touch sensitivity; invert X / Y; controller deadzone and response curve; sprint hold or toggle (keyboard); aim assist strength; auto-turn; FOV; remapping for keys and controller buttons; touch button size, HUD scale and the HUD editor; vibration on/off; subtitles on/off and size. The controls hint on the title screen always shows the current device's layout.
+
+---
+
+## 10. Cheat codes
+
+### 10.1 Rules
+- Entered from the **MAIN MENU**: the **CODES** button (Ctrl on keyboard, the CODES button or a long-press on the title on touch, the CODES menu item on a controller). **Never** in gameplay or combat.
+- **One exception:** **MESS** works only in the **pause menu** code box.
+- **Case-insensitive**, spaces ignored. A wrong code shows a friendly message and changes nothing.
+- Codes **never delete or damage progress**. Unlocked codes are saved.
+- A code that starts a quest **activates the quest**; it does not hand over the reward (PINK).
+- **ROSIE is always spelled ROSIE.**
+
+### 10.2 Main codes
+| Code | Effect |
+|---|---|
+| **ROSIE** | Unlock everything: all 369 levels, all items, every cat-token reward and the **magic sword at level 369** |
+| **LIL SYNN** | Magic sword **level 5**, and a blade dash that breaks wisps from further away |
+| **YELLOW DRESS** / **YELLOWDRESS** | **Play as Her**: the Girl becomes playable (character select on PLAY) |
+| **SHADOW MAN** | **Double max hearts** for the whole game |
+| **CELLO** | Unlock the **Pink Cello** early (area attack at 30% of attack, 10-minute cooldown) |
+| **PINK** | **Activates** the Lost Microphone quest with the Cat |
+| **JARRED** | Exclusive LIL SYNN **costumes** (Wardrobe); they keep the black cloth face, the pink aviators and his identity |
+| **JUNE23** | **Song Selector**: 🎵 SONGS in the main and pause menus; the chosen song plays on repeat (saved), great for recording gameplay with one song |
+| **MESS** | Pause menu only, after JUNE23: back to random songs |
+| **HEADLINER** | Unlock the **secret concert level** (Hidden Concert Stages) |
+| **GOD MODE** | Invincibility (toggle) |
+| **INFINITE HEARTS** | Unlimited health: the last half-heart never breaks (toggle) |
+| **BOSS MASTER** | Every boss open for replay |
+| **LOST KITTENS** | Reveal kitten locations; the Cat points to cat-mission items first |
+
+### 10.3 Bonus codes
+| Code | Effect | | Code | Effect |
+|---|---|---|---|---|
+| **PINK MAGIC** | Unlimited mana | | **GOLDEN TICKET** | Unlock bonus areas |
+| **SONIC BOOM** | Maximum Sonic Blast | | **STAGE LIGHTS** | Concert outfit |
+| **CROWN** | Royal golden outfit | | **ACOUSTIC** | Acoustic performance mode |
+| **BLACK CAT** | Special cat abilities | | **SHADOW HUNTER** | Shadow Man-inspired outfit |
+| **CAT DAD** | Tiny crown for the Cat | | **PURPLE RAIN** | Pink and purple magical particles and a purple dash trail |
+| **MEOW** | Temporarily giant Cat | | **ENCORE** | Replay the final performance |
+| **GALAXY** | Cosmic outfit | | **SYNTIENT** | The secret developer-themed room |
+| **WINGS** | Flight where supported | | **LIL LEGEND** | Legendary gold-and-pink outfit |
+| **UNDERWATER** | Unlimited air | | **369** | Maximum magic sword level |
+| **FAST LANE** | Unlock vehicles | | **PINK STORM** | A powerful area ability |
+| **MUSIC BOX** | Unlock all musical weapons | | | |
+
+### 10.4 Cheats and the True ending
+Using a gameplay cheat **marks the save**. A marked save can still finish the game, but it does not get the **True ending**, the **"Finish without cheats"** achievement, or **New Game+ with The Wish**. Marking cheats: ROSIE, BOSS MASTER, GOD MODE, INFINITE HEARTS, SHADOW MAN, CELLO, LIL SYNN, PINK MAGIC, SONIC BOOM, 369, PINK STORM, MUSIC BOX, UNDERWATER, WINGS. Cosmetic and music codes (JARRED, JUNE23, MESS, PURPLE RAIN, CAT DAD, MEOW, the outfit codes) and **YELLOW DRESS** do not mark the save. Buying SYN never marks it.
+
+---
+
+## 11. Music
+
+Owner rules, 2026-12-04 (these supersede every earlier music note in this file).
+
+- **No music is hosted in the game's files or in the GitHub repo.** Tracks are never committed or re-hosted there. Every song streams from LIL SYNN's Google Drive through the Supabase relay `supabase/functions/drive-audio` (`tracklist.json` → `streamUrlTemplate`). The relay holds no key and serves only ids listed in the live `tracklist.json`.
+- **Which song plays where:**
+
+| Where | Song | `tracklist.json` key | Skip / back |
+|---|---|---|---|
+| Title screen (main menu) | **"After The Cello"** (Drive folder *Pause*) | `titleTrackId` 1Ubi9jjK-caL2hwPTLu3QFo8gMjiSucv2 | starts on the first tap/key (browser autoplay rule), loops |
+| Training (Level 0) | **"I Did It Again"** | `trainingTrackId` 1z4SaeOEA2MJAPRjmUMuQp3GXul4XULHO | **locked until it has played through once**, then moves on to a random song (never repeats) |
+| Last level (finale concert) | **"Rescue You (Acoustic)"** | `endingTrackId` 1LpsF2miihwWYnqjBlqjw2W1mF6-K-nRs | **locked until it has played through once**, then moves on to a random song |
+| Credits | **"Rescue You"** (original, not acoustic) | `creditsTrackId` | locked for the whole roll, **loops** |
+| Pause menu | **silence** | (`Audio.silence`) | n/a |
+| Everything else | **random**, every other track, no immediate repeats | pool = all tracks minus the four above | back + next always work |
+
+- **Music player** (top bar, `#music`): shows the **current track name**, **back** (restarts the song if more than 4 s in, otherwise the previous song; history of 50), **play/pause**, **next**. Back/next are greyed out while a song is locked (training and last-level songs until they finish once, and the credits).
+- **No song repeats once it finishes** (training and last level included): it moves on to the next random song. **Only the title-screen song and the credits song loop.** (Exception: a song the player picks with the JUNE23 Song Selector repeats until MESS.)
+- Skipping a level's own song (after it has played once) drops into the random rotation.
+- **JUNE23 / MESS:** the Song Selector repeats a chosen song until MESS returns to random play (section 10).
+- Music fades under cutscenes and **never interrupts dialogue**; the final concert is never interrupted by the random rotation and respects mute.
+- **Beat bonus** follows the beat of whatever song is playing.
+- **Rights:** before any commercial release LIL SYNN confirms the rights for every track (ownership, songwriting, any AI-tool terms, samples).
+
+### 11.1 Credits
+
+- Rolling credits live in `js/credits.js` (`rollCredits`). Reachable from the title menu (**Credits**). The final level will call `Audio.playEnding()` (Rescue You Acoustic) and, when the concert ends, `rollCredits({ fromEnding: true })`, which switches to "Rescue You". The final level itself is not built yet (only Level 0 and Realm 1 exist).
+- Content (owner's wording kept, every name kept): **a Synova Media game, in partnership with SYNTIENT RECORDS and LIL SYNN. © 2026.** Created by **JP Gainer** (never "Jarred Gainer"). Engines/frameworks: Babylon.js (special thanks to the engine and framework creators). AI and LLMs: Hark AI, ChatGPT, Codex, Google/Gemini. Thanks to God and Jesus Christ; GitHub, Vercel, Cloudflare; Rebekah, Ash, Brit, Rosie, Jami, Ashli; his mother Lucia; his late father Stephen; his late grandmother Evelyn (Dodie); OpenAI, Google/Gemini, Tripo Studio AI, Babylon.js, three.js; fans incl. Ahiru_Ramen17 and Nyxara; SIQA friends (impostor syndrome, VanyaX, Zivra Music, Ava, Liz Maxwell); Jack Righteous, Key Vess Music, geaydog, grittica; Suno, DistroKid, BMI, The MLC, TikTok, Spotify, YouTube; Google Flow/Veo, Kling, Flova AI, Dreamina AI; and his musical inspirations. Full text: `js/credits.js`.
+
+### 11.2 ROSIE playthrough (code ROSIE)
+
+- Entering **ROSIE** (title or pause menu, from anywhere) starts a **separate playthrough as Her** in its own save slot (`rth3_save_rosie_v1`, flag `rth3_rosie_mode`): fresh stats, everything unlocked, starts at training. It never overwrites the normal game.
+- The normal LIL SYNN game, with its old stats, is always reachable from the title menu: **"Back to my game (LIL SYNN)"**.
+- Known: a training lesson line still says to give *her* the bow while playing as Her.
+
+---
+
+## 12. Menus, HUD and settings
+
+### 12.1 Main menu
+**PLAY / Continue** (full width) · **New game** · **Load** · **Character select** (after YELLOW DRESS) · **World map** · **Daily challenge** · **Inventory** · **Upgrades** · **Achievements** · **Cutscene gallery** · **🛒 Store** · **✦ Codes** · **Sign in / Account** · **Settings** (graphics, camera, controls, audio, subtitles, brightness) · **Credits**.
+
+### 12.2 Pause menu
+**Resume** · **Journal** · **Cards & Gear** · **Inventory / Character & Equipment** · **World map** · **Pink Whale** · **Restart area** · **🛒 Store** · **Settings** (graphics, camera, view, invert Y, audio) · **Now playing** (next, pause/play, replay) · **Save** · **Load** · **Main menu**. The code box here accepts only MESS.
+
+### 12.3 HUD
+Hearts and the adventurer level (top left), the **📖 journal button at the top** next to the pause button, the music player (top centre), the **minimap** (top right), the mana bar, the SYN balance, the **hotbar** along the bottom, the boss bar in fights, the gold quest arrow at LIL SYNN's feet, and training hints in Shadow Man's dialogue box. Everything hides during cutscenes.
+
+### 12.4 Other screens
+World map (nine realms along a winding road, progress x/41 per realm, a 👑 when the boss is beaten, then each realm's level grid with stars and missing hearts), level card, Cards & Gear, Merchant, Journal, Codes, Account, "You faded", Level complete, story cards, the ending.
+
+### 12.5 Saves and accounts
+- Autosave after every lesson and level, plus **three manual save slots**. Saves never break and recover from damage.
+- **Sign in** with Google or email to keep progress, SYN and purchases on every device. The game plays fully without signing in.
+
+### 12.6 Accessibility and comfort
+Subtitles (on/off, size), brightness, remappable controls, camera sensitivity, invert Y, FOV, camera shake off, reduce motion, auto-turn strength, colour-blind-friendly telegraphs (red danger zones also have a shape), graphics presets.
+
+---
+
+## 13. Merge decisions (how the two games became one)
+
+These are the places where Broken Hearts and Road To Her disagreed, and how this bible settles them. LIL SYNN's newest instructions win; otherwise the newest decision wins.
+
+1. **One game, one name:** ROAD TO HER. Broken Hearts' home opening, nine lessons, 369 levels, card combat, Merchant and store join Road To Her's meadow training, fantasy realms, microphone and mana, Pink Cello, magic sword, Pink Whale and concert ending.
+2. **The realms:** Road To Her's eight realms plus the Dragon's Realm make nine realms of 41 levels each (369 total, which is also how LIL SYNN first described it). Each realm carries one of Broken Hearts' lessons and Shadow Man boss forms, its scene beats, memories and traveler. Broken Hearts' neon world names (Neon Playground, Graffiti Alley, Sunrise Rooftops, Sunset City, Rainy Neon Street, Underground Relics, Archive Vault, Nebula Path, Cosmic Portal) are retired; their best moments live on inside the matching realms. To fit the settings, Road To Her's realm order changed (Skybound Isles 3rd, Shadow City 4th, Sunken World 5th) and two lessons swapped (The Void now comes before The Record).
+3. **369 means both:** 369 playable levels **and** a magic sword with 369 levels.
+4. **The portal:** both versions combined. The magical duck and the lost bow (Broken Hearts) lead her to the portal; it turns black and takes her, with Shadow Man and the Dragon following (Road To Her); it turns purple only after LIL SYNN finds the Pink Cello. Shadow Man no longer takes the bow.
+5. **The ending:** Broken Hearts' Purple Dragon → crown necklace → final fight against himself (the heart-gated "Mirror") → reunion, followed by Road To Her's concert to "Rescue You (Acoustic)". The Mirror and "himself" are now the same final boss.
+6. **The Secret Opening and The Wish** used to unlock by clearing Broken Hearts. With one game, they unlock on a **New Game+** after a **True** (no-cheat) clear.
+7. **The house** is the big wooden house in the Enchanted Meadow (an older summary called it a little brick house).
+8. **The Girl** follows LIL SYNN in training (not Shadow Man, as an earlier Road To Her prototype had it).
+9. **Shadow Man's look:** Broken Hearts' canon wins (red eyes, razor teeth, neon feather in the fedora, fountain pen, LYRICS book, tailcoat). The older "white grin and peacock-feather wand" is retired; his ink fan replaces the feather fan.
+10. **LIL SYNN's necklace:** the golden cross from the start, the crown necklace only at the end (Road To Her's description had the crown from the start).
+11. **The Cat** wears the same pink aviators as LIL SYNN and has purple eyes (an older description had pink/purple aviators and a gold crown chain).
+12. **The whale is pink, the dragon is purple.** There is no pink dragon. The Pink Whale replaces the "Dreaming Whale" name; its inner world keeps the Dreaming Whale adventure.
+13. **The Pink Whale unlocks after Level 15** (an earlier plan said Level 30).
+14. **One currency:** SYN (Gold = SYN). The "new currency name" question is closed.
+15. **SYN packs:** the $5-$700 tiers with fixed SYN amounts replace the earlier $10-$500 list.
+16. **Pink Cello:** area damage at 30% of attack with a 10-minute cooldown (not the older 75% area damage).
+17. **Not a platformer:** Road To Her's "platforming", "moving platforms" and "wall jumps" are removed; those realms use climbing routes, gliding and puzzles instead. Every level stays walkable.
+18. **Hearts:** level-placed broken hearts count toward the finale and trade for SYN; the pink hearts creatures drop are absorbed into mana.
+19. **Gear levels:** Merchant gear caps at Lv 10, store gear at Lv 15; the Pink Whale forge takes any gear to Lv 30, which is what the Magic Book needs.
+20. **Cheat code entry:** main menu only (Road To Her's rule), with MESS as the single pause-menu code. Broken Hearts had allowed codes in the pause menu.
+21. **Codes with two meanings combined:** ROSIE (all levels and rewards + sword 369), LIL SYNN (sword level 5 + blade dash), CELLO (unlock the Cello early).
+22. **Music:** nothing hosted in the repo; streamed and random. Broken Hearts' fixed boss track and per-world jukebox are dropped in favour of random play.
+23. **Controls:** one layout for keyboard and mouse, Xbox and PlayStation. Interact is E (Road To Her used F); the old V melee became the VIEW key; dodge is X/quick Shift (Road To Her used C, which is now crawl/dive).
+
+---
+
+## 14. Open decisions for LIL SYNN
+
+1. **Opening track** for the start of the game.
+2. **Purple Dragon lore** from the "Rescue You" video: who it is, why it guards her tower, how it ends.
+3. **ROSIE:** what The Keeper knows about it, and whether ROSIE is the Girl's name.
+4. **The Keeper's** final allegiance and payoff.
+5. **The bench scene:** which LIL SYNN music video is the "screaming at the water" flashback, and how many yellow bows calm her.
+6. **Balance for the Purple Dragon's 80,000,000 HP**: how high forged weapons and the magic sword should hit so the Dragon is "easy with leveled gear".
+7. **"23 realms":** LIL SYNN once mentioned 23 realms. This bible uses 9 realms + the meadow + the Pink Whale + 7 secret worlds + the SYNTIENT room. Name the rest if 23 is wanted.
+8. **The $100 launch deal's end date.**
+9. **Attacking mounts and legendary sets** for the store.
+10. **One SYN wallet** shared across everything (assumed here) or anything separate.
+11. **The Girl's unarmed move:** shove (current) or a hair flip.
+12. Whether the final GLB models differ from the written looks in any detail (for example Shadow Man's feather or the necklace); the models show the look, so tell us which wins.
+13. Music rights confirmation before commercial release.
+
+**Next AI: start with [WORKLIST.md](WORKLIST.md), then [HANDOFF.md](HANDOFF.md).**
+
+
+## Status 2026-12-04 5:25 PM PT (commit after 7d15d26)
+- Real CC0 photo textures (ambientCG; game/dev/assets/textures, CREDITS.md): terrain grass detail, dirt, planks, bark, stone replace the 256 px procedural noise. LOW now draws 2500 grass blades + 400 flowers (was 0/160).
+- Meadow footbridge: walkable deck now blends into both banks (old deck started 0.6 m above the bank, over the 0.5 m step, so the player walked under it). Sandbox walk test: feet rise 0.66 -> 1.30 -> 0.24 across.
+- House stairs walkable (per-tread ground heights; blocking box removed). Climb reaches 3.54 m; there is no upstairs floor yet (open: build upstairs room or cap the stairs).
+- Tested in sandbox SwiftShader (render + ground probes only). Not FPS-verified on owner hardware; owner check pending.
+
+
+## Status 2026-12-04 6:35 PM PT
+- Credits: js/credits.js rolling credits (owner text, reworded, every name kept; "JP Gainer"; SYNOVA MEDIA game in partnership with SYNTIENT RECORDS and LIL SYNN; (c) 2026; engine Babylon.js; AI: Hark AI, ChatGPT, Codex, Gemini). Plays "Rescue You" (creditsTrackId). Title menu Credits uses it; the final level should call Audio.playEnding() (Rescue You Acoustic) then rollCredits({fromEnding:true}).
+- Music: back/next buttons (back restarts if >4 s in, else previous track; history 50). Random rotation excludes trainingTrackId (TBD, owner), endingTrackId (Acoustic, last level). Training/last level lock back/next. Streams only from Drive via drive-audio (Chromium canplay verified, 309 s).
+- ROSIE code (title or pause menu, anywhere): separate save slot rth3_save_rosie_v1, reloads into training as Her (player actor GIRL, story companion slot gets LIL SYNN), all unlocked, stats fresh. Normal save untouched; title "Back to my game (LIL SYNN)" returns. Verified headless: actor GIRL, level 1, main save level 4 kept. Known: lesson text still says give *her* the bow.
+- Narrow desktop windows: music controls moved left of the icon row.
+- 6:45 PM PT music rules (owner): title = After The Cello (Drive folder Pause, titleTrackId 1Ubi9jjK-caL2hwPTLu3QFo8gMjiSucv2, starts on first tap/key), training = I Did It Again (trainingTrackId), last level = Rescue You (Acoustic), credits = Rescue You; all else random, no immediate repeats. Pause menu silent (Audio.silence). Back/next work on every in-game song; skipping a level song drops into the random rotation. Top bar shows the track name.
+
+## Status 2026-12-04 6:40 PM PT
+- Training song ("I Did It Again") and last-level song ("Rescue You (Acoustic)") can no longer be skipped or rewound until they have played through once (owner rule). Back/next grey out while locked. README section 11 rewritten as the single source for music, credits and the ROSIE playthrough.
+
+### 2026-12-04 LIL SYNN re-skin (rig fix)
+- `assets/models/runtime/LIL_SYNN.glb` re-skinned: knees no longer bend backwards in Walk/Run (clips re-authored with proper knee/foot/arm/elbow motion, hip sway, bob), hands no longer weighted to the thighs (Attack sleeve stretch gone), arm/hoodie fused surface cut and capped so arm swings do not tear the flank. Same textures/material/look, same 17 bones and clip names (Idle/Walk/Run/Attack), Idle/Attack keys unchanged. 60.6k tris, 1.05 MB.
+- Tools: `tools/character-pipeline/reskin_*` (see its README). GIRL still has the same knee bug and A-pose arms (next).
+- Remaining: Walk/Run blend phase drift in js/actors.js (different speedRatios).
+
+### 2026-12-04 GIRL re-skin
+- `assets/models/runtime/GIRL.glb`: same knee-backwards fix (Walk/Run re-authored, gentler for the dress), arms lowered ~20 deg in Idle/Walk/Run/Attack (no more arms-out idle; Idle re-authored with breathing, Attack keeps its keys with arms adducted), face no longer weighted to the neck bone, skirt weighted root+thigh instead of feet (hem no longer whips). Same textures/look, 17 bones, same clip names. 1.42 MB.
+- 2026-12-04 7:35 PM PT: finished songs never repeat (training/last level included), they move on to random; only title and credits loop.

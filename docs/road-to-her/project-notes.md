@@ -3,7 +3,7 @@
 # ROAD TO HER (LIL SYNN game)
 - Repo github.com/LILSYNNOFFICIAL/LILSYNNOFFICIAL, deployed to lilsynn.com via Vercel from main. Game lives at lilsynn.com/game.
 - Dec 3, 2026: Broken Hearts ("Classic") merged with Road To Her into one game called ROAD TO HER. Design bible = /game3/README.md (the owner's direction doc says the README is the bible). Old /game2/, /game/classic, game images and plot removed; /game/ shows a coming-soon page; /game/shop kept.
-- Game now lives in /game4/ (lilsynn.com/game4); game3 is a separate development, never touch. Handoff for other AIs: game4/HANDOFF.md.
+- Dec 5, 2026: release at /game/ (lilsynn.com/game), dev copy at /game/dev/ (formerly /game4/), publish with game/dev/tools/publish.sh. game3/ and game4/ removed from the repo (last commit 0b6c74e); /game4/* redirects to /game/dev/*, /game3/* to /game/. Handoff for other AIs: game/dev/HANDOFF.md.
 - Owner's rules: 3D single-player adventure (Final Fantasy x Tomb Raider x Grand Fantasia), not a platformer, no multiplayer, PS + Xbox controllers, no three.js. Build only in /game3/, then swap /game3/ into /game/ when done.
 - Music: never host tracks on GitHub; stream from Drive folder "LIL SYNN" or preferably monetized streaming/YouTube audio-only; random order, ending track "Rescue You (Acoustic)", opening track TBD. Nightly sync-music workflow removed Dec 3 for that reason.
 - 8 GLB models (Drive GAME > FINAL_GLBs) are unrigged and need rigging.
