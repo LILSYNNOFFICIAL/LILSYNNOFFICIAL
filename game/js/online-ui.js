@@ -6,6 +6,7 @@ import { Net, CFG, PACKS, TERMS, initNet, signIn, signUp, magicLink, resetPasswo
 import { Input } from './input.js';
 import { UI, WEAPONS } from './ui.js';
 import { Audio } from './audio.js';
+import { Store } from './save.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -47,8 +48,9 @@ const coin = (cls = '') => `<img class="rx-coin ${cls}" src="${ART}syn_coin.webp
 const KIND = { mount: 'Mount', weapon: 'Weapon', clothing: 'Clothing', outfit: 'Full outfit', sunglasses: 'Sunglasses', accessory: 'Accessory', boost: 'Boost', item: 'Item', armor: 'Armor', bundle: 'Bundle' };
 const FILTERS = [['all', 'All'], ['mount', 'Mounts'], ['weapon', 'Weapons'], ['outfit', 'Outfits'], ['clothing', 'Clothing'], ['sunglasses', 'Shades'], ['accessory', 'Accessories'], ['boost', 'Boosts']];
 const tier = p => p >= 1000000 ? ['legendary', 'Legendary'] : p >= 150000 ? ['mythic', 'Mythic'] : p >= 60000 ? ['epic', 'Epic'] : p >= 15000 ? ['rare', 'Rare'] : ['common', 'Classic'];
-const artOf = it => `${ART}${it.id}.webp`;
-const owned = id => { const o = Net.items.get(id); return o && o.qty > 0 ? o : null; };
+// generated catalogue items (g5_*) borrow an existing art file (stats.art) tinted by stats.hue until they get their own art
+const artOf = it => { const st = it.stats || {}; return st.art ? `${ART}${st.art}.webp" style="filter:hue-rotate(${(+st.hue || 0) - 300}deg) saturate(1.15)` : `${ART}${it.id}.webp`; };
+const owned = id => { const o = Net.items.get(id); if (o && o.qty > 0) return o; return Store.codes && Store.codes.master ? { qty: 1, equipped: false, master: true } : null; };   // MASTER code: every store item shows as owned (local only)
 const STAT = {
   crit_pct: v => ['spark', `+${v}% crit chance`], pickup_radius_pct: v => ['spark', `+${v}% pickup radius`], syn_from_hearts_pct: v => ['heart', `+${v}% SYN from hearts`],
   card_cooldown_pct: v => ['bolt', `Card cooldowns ${v}%`], max_hearts: v => ['heart', `+${v} max heart${v > 1 ? 's' : ''}`], block_pct: v => ['shield', `+${v}% block`],

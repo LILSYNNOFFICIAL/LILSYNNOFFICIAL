@@ -407,6 +407,8 @@ export class Game {
     document.querySelectorAll('[data-song]').forEach(b => b.onclick = () => { Store.codes.toggles.songRepeat = b.dataset.song; Store.saveCodes(); Audio.repeatId = b.dataset.song; Audio.playId(b.dataset.song); UI.toast('On repeat: ' + b.parentElement.querySelector('b').textContent); });
     document.getElementById('sgBack').onclick = () => { this.paused = false; this.pause(); };
   }
+  masterUnlock() { const C = Store.codes; C.master = 1; for (const k of Object.keys(CODES)) if (!CODES[k].toggle && !C.unlocked.includes(k)) C.unlocked.push(k); Store.saveCodes(); if (this.s) { this.applyCodesToState(); UI.updateHud && UI.updateHud(); }
+    return '✔ MASTER: everything in the game is unlocked on this device.'; }
   enterCode(raw, pauseMenu = false) {
     const code = String(raw || '').toUpperCase().replace(/\s+/g, '');
     if (!code) return '';
@@ -424,6 +426,14 @@ export class Game {
     if (C.unlocked.includes('SHADOWMAN') && !s.flags.shadowDouble) { s.flags.shadowDouble = 1; s.maxHearts *= 2; s.hearts = s.maxHearts; }
     if (C.unlocked.includes('CELLO') || rosie) { if (!s.cards.includes('cello')) s.cards.push('cello'); s.flags.celloCode = 1; }
     if (rosie) { for (const k of ['blade', 'wand', 'hammer']) s.weapons[k] = s.weapons[k] || 10; for (const k of ['healnote', 'speed', 'bassdrop', 'sonic']) if (!s.cards.includes(k)) s.cards.push(k); s.flags.skipTraining = 1; s.potions = Math.max(s.potions, 9); }
+    if (C.master) {   // MASTER: absolutely everything (owner-only)
+      for (const k of Object.keys(WEAPONS)) s.weapons[k] = 15;
+      for (const k of Object.keys(CARDS)) if (!s.cards.includes(k)) s.cards.push(k);
+      s.maxHearts = Math.max(s.maxHearts, 20); s.hearts = s.maxHearts; s.maxMana = Math.max(s.maxMana, 300); s.mana = s.maxMana;
+      s.potions = Math.max(s.potions, 99); s.syn = Math.max(s.syn, 999999); s.level = Math.max(s.level, 99);
+      s.flags.skipTraining = 1; s.flags.allLevels = 1; s.flags.celloCode = 1; s.flags.shadowDouble = 1;
+      s.realm1 = Object.assign(s.realm1 || {}, { cleared: true, level2Intro: true, level2Cleared: true });
+    }
     if (C.unlocked.includes('MUSICBOX')) for (const k of ['blade', 'wand', 'hammer']) s.weapons[k] = s.weapons[k] || 1;
   }
   // ---------------- tiny event bus for lessons ----------------
