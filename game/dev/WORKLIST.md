@@ -84,7 +84,7 @@ Check every box in order. Do not skip the reading. Do not claim anything is fixe
 ## Session 2026-12-05 3:49–4:18 AM PT (Hark; newest, wins over older items)
 - [x] Takeover: read all five docs; report and questions sent.
 - [x] Design questions D1–D9 + 15 more resolved → docs/DECISIONS_2026-12-05.md.
-- [~] Queue #1 character materials: PARTIALLY IMPLEMENTED (js/materials.js, rim light). Needs owner check on Firefox/AMD + Moto G. Detail normal: not started.
+- [~] Queue #1 character materials: PARTIALLY IMPLEMENTED (js/materials.js, rim light). Needs owner check on Firefox/AMD + Moto G. Detail normal: not started. **v2 2026-12-05 5:40 AM PT** after owner compared with concept art ('waxy and dark'): v1 was too glossy on skin/cloth. Now rough skin/cloth, lower specular, brighter base colour, soft self-fill, Girl dress sheen, and Khronos PBR Neutral tone mapping on characters only (keeps lemon/purple/gold). Shots docs/shots/*_v2_compare.png. Shadow Man's purple energy aura from the art is NOT in his texture (needs VFX, NOT IMPLEMENTED).
 - [ ] Queue #2 training music once ever (save data). [ ] #3 vortex 60–120 s seamless. [ ] #4 /game/admin.
 - [ ] Implement canon from DECISIONS: ending order (himself → Dragon, both playable), heart-song unlocks, studio necklace opening, mic out of combat, etc.
 - Rule: hard stop at 90% daily usage; update docs and push first.

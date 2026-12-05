@@ -8,7 +8,9 @@
 <script src="../../vendor/babylon/babylon.glTFFileLoader.min.js"></script>
 </head><body><canvas id="c"></canvas>
 <script type="module">
-import { tuneCharacterMaterials, installRimLight } from '../../js/materials.js';
+import { tuneCharacterMaterials, installRimLight, MATERIAL_TUNING } from '../../js/materials.js';
+if (q0().get('tune')) Object.assign(MATERIAL_TUNING, JSON.parse(q0().get('tune')));
+function q0(){ return new URLSearchParams(location.search); }
 const B = window.BABYLON, q = new URLSearchParams(location.search), FIX = q.get('fix') === '1';
 const only = q.get('only');
 B.DracoCompression.Configuration = { decoder: { wasmUrl: '../../vendor/draco/draco_wasm_wrapper_gltf.js', wasmBinaryUrl: '../../vendor/draco/draco_decoder_gltf.wasm', fallbackUrl: '../../vendor/draco/draco_decoder_gltf.js' } };
@@ -33,7 +35,7 @@ const ip = scene.imageProcessingConfiguration; ip.toneMappingEnabled = true; ip.
 const SPECS = { LIL_SYNN: 1.8, GIRL: 1.68, SHADOW_MAN: 2.15, CAT: 0.62, THE_KEEPER: 2.2, THE_SHARDWRIGHT: 2.4, DRAGON: 3.0, WHALE: 2.6 };
 const names = only ? only.split(',') : Object.keys(SPECS); let x = -(names.length - 1) * 1.1; const all = [];
 for (const n of names) {
-  const res = await B.SceneLoader.ImportMeshAsync('', '../../assets/models/runtime/', n + '.glb', scene);
+  const res = await B.SceneLoader.ImportMeshAsync('', '../../assets/models/' + (q.get('dir') || 'runtime') + '/', n + '.glb', scene);
   res.animationGroups.forEach(g => g.stop()); const root = res.meshes[0]; root.computeWorldMatrix(true);
   const { min, max } = root.getHierarchyBoundingVectors(true); const s = SPECS[n] / (max.y - min.y); root.scaling.scaleInPlace(s);
   root.position.set(x - (min.x + max.x) / 2 * s, -min.y * s, -(min.z + max.z) / 2 * s); x += 2.2;

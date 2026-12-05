@@ -11,12 +11,15 @@
 const B = window.BABYLON;
 
 export const MATERIAL_TUNING = {
-  LIL_SYNN:        { rough: 0.68, metal: 1.0, env: 1.0,  spec: 1.15 },   // 0.79 -> ~0.54
-  GIRL:            { rough: 0.66, metal: 1.0, env: 1.0,  spec: 1.15 },   // 0.80 -> ~0.53
-  SHADOW_MAN:      { rough: 0.62, metal: 1.0, env: 1.05, spec: 1.2  },   // 0.83 -> ~0.51 (glossier, more sinister)
-  CAT:             { rough: 0.72, metal: 0.6, env: 0.95, spec: 1.1  },   // 0.91 -> ~0.66 (fur stays soft)
-  THE_KEEPER:      { rough: 0.68, metal: 1.0, env: 1.0,  spec: 1.1  },   // 0.90 -> ~0.61
-  THE_SHARDWRIGHT: { rough: 0.62, metal: 1.0, env: 1.1,  spec: 1.2  },   // 0.91 -> ~0.56 (crystal maker)
+  // v2 2026-12-05 5:40 AM PT after owner compared with concept art ("waxy and dark"): v1 made skin/cloth too glossy
+  // (waxy). Now people stay rough (cloth/skin), specular down, base colour brighter, soft self-fill, and Khronos
+  // PBR Neutral tone mapping on characters so concept colours (lemon dress, purple tie, gold) are not muddied by ACES.
+  LIL_SYNN:        { rough: 0.9,  metal: 1.0, env: 1.1,  spec: 0.9,  albedo: 1.1,  lift: 0.12, neutral: 1 },
+  GIRL:            { rough: 1.0,  metal: 1.0, env: 1.1,  spec: 0.45, albedo: 1.1,  lift: 0.2,  sheen: 0.5, neutral: 1 },
+  SHADOW_MAN:      { rough: 0.85, metal: 1.0, env: 1.05, spec: 0.85, albedo: 1.1,  lift: 0.08, neutral: 1 },
+  CAT:             { rough: 0.95, metal: 0.6, env: 1.0,  spec: 0.6,  albedo: 1.08, lift: 0.12, neutral: 1 },
+  THE_KEEPER:      { rough: 0.85, metal: 1.0, env: 1.0,  spec: 0.8,  albedo: 1.08, lift: 0.1,  neutral: 1 },
+  THE_SHARDWRIGHT: { rough: 0.75, metal: 1.0, env: 1.1,  spec: 1.0,  albedo: 1.08, lift: 0.1,  neutral: 1 },
   DRAGON:          { rough: 1.0,  metal: 1.0, env: 1.0,  spec: 1.0  },   // already 0.35: only the env fix
   WHALE:           { rough: 1.0,  metal: 1.0, env: 1.0,  spec: 1.0  },   // already 0.32: only the env fix
 };
@@ -34,6 +37,19 @@ export function tuneCharacterMaterials(name, meshes) {
     mt.enableSpecularAntiAliasing = true; // no sparkle on the phone's small screen
     mt.useRadianceOcclusion = true; mt.useHorizonOcclusion = true;
     mt.backFaceCulling = true;
+    // v2 (owner 5:29 AM PT: "waxy and dark" vs the concept art): brighter base colour, soft fill from the
+    // character's own colours (fakes skin/cloth light bounce so shadows are not black), optional cloth sheen.
+    if (t.albedo) mt.albedoColor = new B.Color3(t.albedo, t.albedo, t.albedo);
+    if (t.lift && mt.albedoTexture) {
+      mt.emissiveTexture = mt.albedoTexture;
+      mt.emissiveColor = t.liftColor ? new B.Color3(...t.liftColor) : new B.Color3(t.lift, t.lift, t.lift);
+    }
+    if (t.neutral) {  // characters keep their concept-art colours: Khronos PBR Neutral instead of ACES (ACES turns lemon yellow to mustard)
+      if (!B._charIP) { const ip = new B.ImageProcessingConfiguration(); ip.toneMappingEnabled = true;
+        ip.toneMappingType = B.ImageProcessingConfiguration.TONEMAPPING_KHR_PBR_NEUTRAL ?? 2; ip.exposure = 1.0; ip.contrast = 1.05; B._charIP = ip; }
+      mt.imageProcessingConfiguration = B._charIP;
+    }
+    if (t.sheen) { mt.sheen.isEnabled = true; mt.sheen.intensity = t.sheen; mt.sheen.color = new B.Color3(1, 0.97, 0.9); mt.sheen.roughness = 0.5; }
   }
 }
 
