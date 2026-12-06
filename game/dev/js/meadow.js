@@ -4,6 +4,7 @@ import { buildProperty, propClear } from './meadow-property.js';
 import { buildTraining, TRAIN_CLEAR } from './meadow-training.js';
 const trainClear = (x, z) => TRAIN_CLEAR.some(([a, b, c, d]) => x > a && x < c && z > b && z < d);
 import { buildHouse } from './meadow-house.js';
+import { buildRooms } from './meadow-rooms.js';
 import { ROAD, TRAILS, buildFlowerSpecies, buildMountains, pineTemplate, buildLeafCarpet, buildStonePath, buildPathLanterns, buildFallingLeaves, buildLightShafts, buildDoorTree, buildTreeline } from './meadow-scenery.js';
 import { G, Tex, pbr, glowMat, spriteMat, fbm2, addShadowCaster, setSky, refreshEnv, grade, terrSubdiv } from './gfx.js';
 const B = window.BABYLON;
@@ -104,6 +105,7 @@ export async function buildMeadow(opts = {}) {
 
   // ---- the house ----
   buildHouse(w, P);
+  buildRooms(w); // hidden doors + the 9 secret rooms (README 3.12 / 6.15 lesson 6)
   // ---- garden: picket fence, mailbox, arbor ----
   buildGarden(w);
   // ---- outside property: patio + pool, koi pond, willow, maples, ducks (CD 11.3) ----
