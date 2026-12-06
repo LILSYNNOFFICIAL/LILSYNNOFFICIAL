@@ -170,20 +170,33 @@ export function buildMountains(w, o = {}) {
 // and a hollow "door tree" off the west trail (decor only, no story; owner to decide if it ever opens).
 // =====================================================================================================================
 
-// dark conifer: trunk + stacked cones, 2 sub-meshes, instanced like the broadleaf templates
+// dark conifer: trunk + stacked cones, 2 sub-meshes, instanced like the broadleaf templates.
+// Map art pass 2026-12-05 (Hark): each tier's lower rim is star-shaped and drooping (branch tips, not a smooth cone), more
+// sides, baked vertex AO (dark under each tier, lighter tips) and the leaf-bed texture; plus a cheap LOD past 45/70 m.
 export function pineTemplate(key, o = {}) {
-  const s = G.scene; const h = o.h || 13;
-  const trunk = B.MeshBuilder.CreateCylinder('ptrunk', { height: h * 0.5, diameterTop: 0.3, diameterBottom: 0.8, tessellation: 8 }, s); trunk.position.y = h * 0.25;
-  trunk.material = pbr('barkMat', { tex: Tex.bark(s), uv: 1, bump: Tex.normalNoise(s, 'tNrmB', 60), bumpLevel: 1, rough: 0.95 });
-  const cones = [];
-  for (let i = 0; i < 4; i++) { const c = B.MeshBuilder.CreateCylinder('pcone', { height: h * 0.36, diameterTop: 0, diameterBottom: (o.r || 4.2) * (1 - i * 0.2), tessellation: G.preset === 'LOW' ? 7 : 10, subdivisions: 2 }, s);
-    const p = c.getVerticesData('position'); for (let j = 0; j < p.length; j += 3) { const n = fbm2(p[j] + i * 4, p[j + 2] + p[j + 1], 31, 2); p[j] *= 0.85 + n * 0.3; p[j + 2] *= 0.85 + n * 0.3; } c.setVerticesData('position', p); c.createNormals(true);
-    c.position.y = h * 0.3 + i * h * 0.18; cones.push(c); }
-  const strip = m => { for (const k of m.getVerticesDataKinds()) if (![B.VertexBuffer.PositionKind, B.VertexBuffer.NormalKind, B.VertexBuffer.UVKind].includes(k)) m.removeVerticesData(k); };
-  cones.forEach(strip); strip(trunk);
-  const canopy = B.Mesh.MergeMeshes(cones, true, true); canopy.material = pbr('pineMat' + key, { color: o.leaf || '#2c3a2a', tex: Tex.leaves(s), uv: 2, rough: 0.95 });
-  strip(canopy); const tree = B.Mesh.MergeMeshes([trunk, canopy], true, true, undefined, false, true); tree.name = 'pine_' + key; tree.isVisible = false;
-  tree.metadata = Object.assign(tree.metadata || {}, { instancedTemplate: true }); tree.addLODLevel(G.preset === 'LOW' ? 90 : 150, null); return tree;
+  const s = G.scene; const h = o.h || 13; const lite = G.preset === 'LOW';
+  const barkM = pbr('barkMat', { tex: Tex.bark(s), uv: 1, bump: Tex.normalNoise(s, 'tNrmB', 60), bumpLevel: 1, rough: 0.95 });
+  const needleM = pbr('pineMat' + key, { color: o.leaf || '#34452f', tex: Tex.leafClump(s), uv: 3, rough: 0.95, unique: true });
+  const strip = m => { for (const k of m.getVerticesDataKinds()) if (![B.VertexBuffer.PositionKind, B.VertexBuffer.NormalKind, B.VertexBuffer.UVKind, B.VertexBuffer.ColorKind].includes(k)) m.removeVerticesData(k); };
+  const build = (lod) => {
+    const trunk = B.MeshBuilder.CreateCylinder('ptrunk', { height: h * 0.5, diameterTop: 0.3, diameterBottom: 0.8, tessellation: lod ? 6 : 8 }, s); trunk.position.y = h * 0.25; trunk.bakeCurrentTransformIntoVertices();
+    trunk.setVerticesData(B.VertexBuffer.ColorKind, new Float32Array(trunk.getTotalVertices() * 4).fill(0.8)); trunk.material = barkM;
+    const cones = []; const tess = lod ? 8 : (lite ? 12 : 16), tips = Math.round(tess / 2);
+    for (let i = 0; i < 4; i++) { const ch = h * 0.36; const c = B.MeshBuilder.CreateCylinder('pcone', { height: ch, diameterTop: 0, diameterBottom: (o.r || 4.2) * (1 - i * 0.2), tessellation: tess, subdivisions: lod ? 1 : 2 }, s);
+      const p = c.getVerticesData('position'); const cc = new Float32Array(p.length / 3 * 4);
+      for (let j = 0, v = 0; j < p.length; j += 3, v++) { const ang = Math.atan2(p[j + 2], p[j]); const rim = p[j + 1] < -ch / 2 + 0.01; const n = fbm2(p[j] + i * 4, p[j + 2] + p[j + 1], 31, 2);
+        let k = 0.88 + n * 0.24; if (rim) { const tip = 0.5 + 0.5 * Math.cos(ang * tips + i); k *= 0.84 + tip * 0.26; p[j + 1] -= tip * ch * 0.08; }
+        p[j] *= k; p[j + 2] *= k; const t = (p[j + 1] + ch / 2) / ch; const ao = rim ? 0.62 : 0.62 + 0.38 * Math.min(1, t * 1.4);
+        cc.set([ao * 0.97, ao, ao * 0.97, 1], v * 4); }
+      c.setVerticesData('position', p); c.createNormals(true); c.setVerticesData(B.VertexBuffer.ColorKind, cc);
+      c.position.y = h * 0.3 + i * h * 0.18; c.bakeCurrentTransformIntoVertices(); cones.push(c); }
+    cones.forEach(strip); strip(trunk);
+    const canopy = B.Mesh.MergeMeshes(cones, true, true); canopy.material = needleM;
+    const tree = B.Mesh.MergeMeshes([trunk, canopy], true, true, undefined, false, true); tree.isVisible = false; tree.isPickable = false; return tree; };
+  const tree = build(false); tree.name = 'pine_' + key; tree.metadata = Object.assign(tree.metadata || {}, { instancedTemplate: true });
+  const far = build(true); far.name = 'pine_' + key + '_lod1'; far.metadata = { instancedTemplate: true };
+  tree.addLODLevel(lite ? 45 : 70, far); tree.addLODLevel(lite ? 90 : 150, null); tree.onDisposeObservable.addOnce(() => { if (!far.isDisposed()) far.dispose(); });
+  return tree;
 }
 
 // leaf carpet: flat maple-leaf quads on the ground in 4 autumn colours, one mesh / one draw call
@@ -205,7 +218,7 @@ export function buildLeafCarpet(w, H, areaFn, count) {
     I.push(k, k + 2, k + 1, k, k + 3, k + 2); k += 4; n++; }
   if (!k) return null;
   const m = new B.Mesh('leafCarpet', s); const vd = new B.VertexData(); vd.positions = P; vd.normals = N; vd.uvs = U; vd.indices = I; vd.applyToMesh(m, false);
-  const mat = new B.StandardMaterial('leafCarpetMat', s); mat.diffuseTexture = leafTex(s); mat.diffuseTexture.hasAlpha = true; mat.backFaceCulling = false; mat.specularColor = B.Color3.Black(); mat.emissiveColor = new B.Color3(0.12, 0.06, 0.04); mat.zOffset = -1;
+  const mat = new B.StandardMaterial('leafCarpetMat', s); mat.diffuseTexture = leafTex(s); mat.diffuseTexture.hasAlpha = true; mat.backFaceCulling = false; mat.specularColor = B.Color3.Black(); mat.emissiveColor = new B.Color3(0.07, 0.035, 0.025); mat.diffuseColor = new B.Color3(0.86, 0.8, 0.78); mat.zOffset = -1; // softer, less sticker-like (map art pass 2026-12-05)
   m.material = mat; m.isPickable = false; m.receiveShadows = true; m.freezeWorldMatrix(); m.metadata = { noCull: true }; w.own(m); return m;
 }
 
@@ -233,7 +246,7 @@ export function buildStonePath(w, H, poly, o = {}) {
 // lantern posts along a path (glow only, no point lights: free on phones)
 export function buildPathLanterns(w, H, poly, every = 11, o = {}) {
   const s = G.scene; const post = pbr('lanternPost', { color: '#1f1714', rough: 0.6, metal: 0.3 });
-  const warm = glowMat('pathLanternWarm', '#ffb45a', 2.6), purple = glowMat('pathLanternPurple', '#c04dff', 2.6);
+  const gi = G.P.lite ? 1.05 : 2.6; const warm = glowMat('pathLanternWarm', '#ffb45a', gi), purple = glowMat('pathLanternPurple', '#c04dff', G.P.lite ? 1.2 : 2.6); // LOW has no glow layer: x2.6 clamped the orange to white boxes (map art pass 2026-12-05)
   let acc = every * 0.5, side = 1, idx = 0; const out = [];
   for (let i = 0; i < poly.length - 1; i++) { const [ax, az] = poly[i], [bx, bz] = poly[i + 1]; const L = Math.hypot(bx - ax, bz - az); const dx = (bx - ax) / L, dz = (bz - az) / L;
     for (let d = acc; d < L; d += every) { const cx = ax + dx * d - dz * side * 1.9, cz = az + dz * d + dx * side * 1.9; side = -side; acc = 0;
@@ -274,20 +287,20 @@ export function buildDoorTree(w, H, x, z, yaw = 0) {
   const p = trunk.getVerticesData('position'); for (let i = 0; i < p.length; i += 3) { const k = 0.8 + fbm2(p[i] * 0.8 + p[i + 1] * 0.2, p[i + 2] * 0.8, 41, 3) * 0.45; p[i] *= k; p[i + 2] *= k; } trunk.setVerticesData('position', p); trunk.createNormals(true);
   trunk.position.y = 4.5; trunk.parent = n; trunk.material = pbr('barkMat', { tex: Tex.bark(s), uv: 1, bump: Tex.normalNoise(s, 'tNrmB', 60), bumpLevel: 1, rough: 0.95 });
   for (let i = 0; i < 5; i++) { const a = i / 5 * 6.28 + 0.4; const root = B.MeshBuilder.CreateCylinder('dtRoot', { height: 3.2, diameterTop: 0.2, diameterBottom: 1.1, tessellation: 8 }, s); root.position.set(Math.cos(a) * 2.3, 0.6, Math.sin(a) * 2.3); root.rotation.z = Math.cos(a) * 1.15; root.rotation.x = -Math.sin(a) * 1.15; root.parent = n; root.material = pbr('barkMat', { tex: Tex.bark(s), uv: 1, bump: Tex.normalNoise(s, 'tNrmB', 60), bumpLevel: 1, rough: 0.95 }); }
-  const crownMat = pbr('leafMatA'); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28; const c = B.MeshBuilder.CreateIcoSphere('dtLeaf', { radius: 3.2 + (i % 3) * 0.6, subdivisions: G.P.treeSub }, s); c.position.set(Math.cos(a) * 3, 10 + (i % 2), Math.sin(a) * 3); c.parent = n; c.material = crownMat; }
-  const door = B.MeshBuilder.CreatePlane('dtDoor', { width: 1.2, height: 1.9 }, s); door.position.set(0, 1.25, 1.95); door.parent = n; door.material = pbr('dtDoorMat', { tex: Tex.planks(s), color: '#4a3a30', rough: 0.8, backface: false });
-  const arch = B.MeshBuilder.CreateTorus('dtArch', { diameter: 1.3, thickness: 0.14, tessellation: 20 }, s); arch.position.set(0, 1.85, 2.0); arch.parent = n; arch.material = pbr('barkMat', { tex: Tex.bark(s), uv: 1, bump: Tex.normalNoise(s, 'tNrmB', 60), bumpLevel: 1, rough: 0.95 });
-  const win = B.MeshBuilder.CreateDisc('dtWin', { radius: 0.32, tessellation: 18 }, s); win.position.set(0, 3.6, 1.7); win.parent = n; win.material = glowMat('dtWinGlow', '#ffb45a', 2.2);
-  for (const sx of [-1, 1]) { const g = B.MeshBuilder.CreateBox('dtLantern', { width: 0.26, height: 0.36, depth: 0.26 }, s); g.position.set(sx * 2.8, 4.6, 2.8); g.parent = n; g.material = glowMat('pathLanternWarm', '#ffb45a', 2.6);
+  const crownMat = pbr('leafMatA'); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28; const c = B.MeshBuilder.CreateIcoSphere('dtLeaf', { radius: 3.2 + (i % 3) * 0.6, subdivisions: G.P.treeSub + 1, flat: false }, s); c.position.set(Math.cos(a) * 3, 10 + (i % 2), Math.sin(a) * 3); c.parent = n; c.material = crownMat; }
+  const door = B.MeshBuilder.CreatePlane('dtDoor', { width: 1.2, height: 1.9 }, s); door.position.set(0, 1.25, 2.38); door.parent = n; door.material = pbr('dtDoorMat', { tex: Tex.planks(s), color: '#4a3a30', rough: 0.8, backface: false });
+  const arch = B.MeshBuilder.CreateTorus('dtArch', { diameter: 1.3, thickness: 0.14, tessellation: 20 }, s); arch.position.set(0, 1.85, 2.42); arch.parent = n; arch.material = pbr('barkMat', { tex: Tex.bark(s), uv: 1, bump: Tex.normalNoise(s, 'tNrmB', 60), bumpLevel: 1, rough: 0.95 });
+  const win = B.MeshBuilder.CreateDisc('dtWin', { radius: 0.32, tessellation: 18 }, s); win.position.set(0, 3.6, 2.08); win.parent = n; win.material = glowMat('dtWinGlow', '#ffb45a', G.P.lite ? 1.05 : 2.2);
+  for (const sx of [-1, 1]) { const g = B.MeshBuilder.CreateBox('dtLantern', { width: 0.26, height: 0.36, depth: 0.26 }, s); g.position.set(sx * 2.8, 4.6, 2.8); g.parent = n; g.material = glowMat('pathLanternWarm', '#ffb45a', G.P.lite ? 1.05 : 2.6);
     const ch = B.MeshBuilder.CreateBox('dtChain', { width: 0.02, height: 1.6, depth: 0.02 }, s); ch.position.set(sx * 2.8, 5.6, 2.8); ch.parent = n; ch.material = pbr('lanternPost'); }
   w.addCircle(x, z, 2.2); w.cam(trunk); return n;
 }
 
 // ---------- far treeline: a ring of silhouette cards in autumn colours behind the real trees ----------
 // one dynamic texture, one mesh (1 draw call, ~200 tris), fogged so it melts into the dawn haze (owner 2026-12-05: density via lighting/shading, not cuts)
-export function buildTreeline(w, R = 150, cx = 0, cz = 30) {
-  const s = G.scene; const W = 1024, Hh = 256; const tx = new B.DynamicTexture('tTreeline', { width: W, height: Hh }, s, true); const c = tx.getContext(); c.clearRect(0, 0, W, Hh);
-  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+export function buildTreeline(w, R = 150, cx = 0, cz = 30, o = {}) {
+  const s = G.scene; const W = 1024, Hh = 256; const tx = new B.DynamicTexture('tTreeline' + (o.seed || ''), { width: W, height: Hh }, s, true); const c = tx.getContext(); c.clearRect(0, 0, W, Hh);
+  let seed = o.seed || 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const cols = ['#6e2a2a', '#8a3a22', '#7a5a2a', '#4a2a3a', '#2e3330'];
   for (let layer = 0; layer < 2; layer++) for (let x = -30; x < W + 30; x += 14 + rnd() * 22) {
     const h = (layer ? 120 : 160) + rnd() * 80, col = cols[Math.floor(rnd() * cols.length)]; c.fillStyle = layer ? col : '#3a2630';
@@ -298,8 +311,8 @@ export function buildTreeline(w, R = 150, cx = 0, cz = 30) {
   const m = new B.StandardMaterial('treelineMat', s); m.diffuseTexture = tx; m.diffuseTexture.hasAlpha = true; m.useAlphaFromDiffuseTexture = false; m.backFaceCulling = false;
   m.specularColor = B.Color3.Black(); m.emissiveColor = new B.Color3(0.32, 0.24, 0.3); m.diffuseColor = new B.Color3(0.75, 0.62, 0.66);
   const N = 40, segs = []; const H = w.heightFn ? w.heightFn.bind(w) : () => 0;
-  for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2; const p = B.MeshBuilder.CreatePlane('tl', { width: 2 * Math.PI * R / N * 1.08, height: 26 }, s);
-    const x = cx + Math.cos(a) * R, z = cz + Math.sin(a) * R; p.position.set(x, H(x, z) + 11, z); p.rotation.y = -a - Math.PI / 2; segs.push(p); }
+  for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2; const TH = o.height || 26; const p = B.MeshBuilder.CreatePlane('tl', { width: 2 * Math.PI * R / N * 1.08, height: TH }, s);
+    const x = cx + Math.cos(a) * R, z = cz + Math.sin(a) * R; p.position.set(x, H(x, z) + TH * 0.42, z); p.rotation.y = -a - Math.PI / 2; segs.push(p); }
   const ring = B.Mesh.MergeMeshes(segs, true); ring.name = 'treeline'; ring.material = m; ring.isPickable = false; ring.parent = w.root; ring.metadata = { noCull: true }; w.own && w.own(ring); ring.freezeWorldMatrix();
   return ring;
 }
