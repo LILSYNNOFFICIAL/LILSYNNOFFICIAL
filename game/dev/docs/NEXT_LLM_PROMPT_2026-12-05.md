@@ -64,4 +64,4 @@ You are continuing development of ROAD TO HER, LIL SYNN's (Jarred Gainer) 3D sin
 - Setting uScale on a shared Tex.* changes every user; some cloned procedural textures render blank. Create named textures.
 - pbr(name, opts) caches by name unless unique: true.
 - Anything that moves must be excluded from the static-mesh merge, or it bakes in place.
-- Headless boot: click #rthPlayBtn, then #rthIntro .ri-skip, then [data-offline] or the access gate (#accessCode, "gold microphone"). New Game: [data-act=new] then #nYes; remove #authGate if it blocks.
+- Headless boot: click #rthPlayBtn, then #rthIntro .ri-skip, then [data-offline] or the access gate (#accessCode; ask the owner for the code). New Game: [data-act=new] then #nYes; remove #authGate if it blocks.
