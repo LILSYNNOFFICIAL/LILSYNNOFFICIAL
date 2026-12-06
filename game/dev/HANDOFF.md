@@ -57,6 +57,24 @@
 ### NEWEST 2026-12-05 8:10 AM PT
 - 500-item catalogue migration applied to Supabase (519 active). Client tints generated items (online-ui.js artOf). Master code tooling in (hash empty). Next: training-level redesign; Hunyuan3D character remake when owner sends images.
 
+## Art pass: training pieces + pool (dev-art), 2026-12-05 ~7:20 PM PT (Hark worker)
+
+Branch dev-art, commit 7bd4063. Files: game/dev/js/meadow-training.js, game/dev/js/meadow-property.js only. MERGED to main 2026-12-05 7:22 PM PT after contact sheet review + sims (climb, crawl, puzzle, swim pass). Phone LOW 688 meshes / 202 active / 609k verts. Not published to /game/.
+
+- IMPLEMENTED: Vine wall is now a faceted rock outcrop (layered strata, rounded back masses, tall crags at the back corners, slanted buttresses beside the face, a mossy sod cap, rubble). The ivy face is a hand-drawn green ivy texture (hanging strands with gaps), two offset layers, leaf clusters, a lip spilling over the top and side strands. The top has grass, leaf litter and a small lookout (sitting stone + cairn). The climb face contract is unchanged (x0..x1, z = V.z - hd, top).
+  New colliders: 2 buttress circles at x = V.x ± 2.85, outside the climb x-range, and 3 standable crag circles at the back.
+- IMPLEMENTED: Crawl culvert is an old stone culvert: a dark stone pipe, a voussoir arch + headwall + lintel at both ends, an earth/sod bank and cap with grass tufts and leaves, and glowing mushrooms inside. The dark opening reads from both ends. Collision boxes, .crawl flag and crawlZones are unchanged.
+- IMPLEMENTED: Grove. The stones are rune-carved faceted boulders (still 0.95 m pushables) with amber runes that brighten on a plate. The plates are engraved stone discs with a glowing ring. The lever is wood with iron bands and knob, on a stone plinth with an iron bracket. The two lantern posts have iron cages and glow cores that light on solve. Dressing: a broken ring of standing stones (gaps N/S, small colliders) and leaf-litter patches that follow the terrain.
+- IMPLEMENTED: Pool. Own 'poolTileTex' grid with UVs projected from world position (floor + walls share one material), dark waterline band, subtle round floor lights. The water is darker teal (alpha 0.8). The underwater fog is deep teal (0.03, 0.24, 0.31). While under, the water surface reflection is damped. The Moon Pearl stays clearly visible.
+- IMPLEMENTED: Loungers. Wood frame with rails, legs, cross slats and a raised back, taupe seat + back cushion, rust pillow and towel. Two side tables.
+- Gotcha handled: every texture I tint or re-UV is my own named DynamicTexture (artTex) or a clone of the file texture Tex.stone. Shared Tex.* (moss, grassBlade, dot) are used with no uv changes. Everything that moves (stones, rune overlays, lever arm + iron, plate rings, lamp cores) is metadata.dynamic, so world.mergeStatic never bakes it.
+  The old pushStone boxes shared the cliff material and were not flagged dynamic, so mergeStatic probably baked them into the static mesh (visual no longer followed the push).
+- Sims (phone LOW, same as before): climb, crawl (no crouch blocked / crouch / touch auto), puzzle solved, swim/dive/pearl/air/climb out all match.
+- Counts at spawn, phone LOW: meshes 679 -> 688, active 193 -> 202, verts 598,330 -> 609,434.
+- PARTIALLY IMPLEMENTED: the vine wall front still reads a bit rectangular head-on, because the ivy curtain is a rectangle.
+  Next step if wanted: a ragged top edge / irregular cap.
+- Contact sheet (before|after, 800x360): /workspace/work/wt/art-contact-sheet.jpg. Harness copies: /workspace/work/pw/art/ (lessons.mjs takes PORT env and VIEWS env).
+
 ## >>> CURRENT STATE — reconciled 2026-12-04 8:30 PM PT against every game4 (now game/dev) commit through `ac5dd5a` (READ THIS FIRST)
 Everything further down (STATUS, Done/Half-done, Next steps, dated updates, appendix) is kept **for history only, not as instructions**. Where it disagrees with this block, this block wins. Newest commits: `a58fc4a` Cat + mic, `a1dbee5` music fast start, `478a1a8` sign-in gate, `bc25ae0` Firefox cache-bust/diagnostics, `9fc2a3c` no-repeat songs, `74be163`/`8258768` re-skins.
 
