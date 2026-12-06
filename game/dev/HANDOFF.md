@@ -60,7 +60,12 @@
 ## >>> CURRENT STATE — reconciled 2026-12-04 8:30 PM PT against every game4 (now game/dev) commit through `ac5dd5a` (READ THIS FIRST)
 Everything further down (STATUS, Done/Half-done, Next steps, dated updates, appendix) is kept **for history only, not as instructions**. Where it disagrees with this block, this block wins. Newest commits: `a58fc4a` Cat + mic, `a1dbee5` music fast start, `478a1a8` sign-in gate, `bc25ae0` Firefox cache-bust/diagnostics, `9fc2a3c` no-repeat songs, `74be163`/`8258768` re-skins.
 
-### NEWEST 2026-12-05 6:20 PM PT (Hark) — lessons 10, 11, 17
+### NEWEST 2026-12-05 6:55 PM PT (Hark) — work in flight (owner: "PUSH TO MAIN NOW")
+- main = everything verified so far (through 1fd5b1b). Daily usage 63%.
+- IN PROGRESS, not on main yet (unverified, saved to GitHub branches so nothing is lost): `wip-map` (whole-map art pass: canopies, ground, broken props, sky — gfx.js, meadow.js, meadow-scenery.js, world.js), `wip-art` (vine wall / culvert / grove / pool / loungers art — meadow-training.js, meadow-property.js), `wip-rooms` (9 secret rooms + hidden doors + lesson 6 — new meadow-rooms.js, meadow-house.js). Each is merged to main only after its phone renders and gameplay sims pass.
+- UNRESOLVED (owner): README lists 9 secret rooms, '8 home memories' and '7 hidden doors'. Building all 9 rooms; memory frames are empty placeholders (owner writes the memories).
+
+### 2026-12-05 6:20 PM PT (Hark) — lessons 10, 11, 17
 - IMPLEMENTED (/game/dev, not published): new `js/meadow-training.js` (TRAIN positions, TRAIN_CLEAR kept free of trees/grass). Vine wall at (19.5, 23.5): 3.4 m cliff, push into the south face to climb (`w.climbFaces`, `player.climbCount`). Crawl culvert at (14, 20): 0.9 m clearance; keyboard holds C, touch/pad crouch by themselves at the mouth (`w.crawlZones`, box `.crawl` skipped in `collide` while `w.crouching`). Stones-and-lever grove at (−13, 11): walk into a stone to push it, both plates lit → lever lights the grove lamps (`w.puzzle`, flag `puzzle1`). Lessons `climb`, `crawl` after `jump`; `puzzle` after `journal` (README 6.15 order). Save migration: old saves (no `lessonV`) shift +3 from index 8, +4 from 12; new saves use `lessonId`.
 - Measured headless (60 Hz sim): climb reaches the top; crawl blocked at x 11.45 without crouch, passes with C, passes automatically on touch; puzzle stones pushed onto both plates, lever pulls, solved. Phone LOW: 679 meshes, 194 active, ~598k verts.
 - Rough (art pass needed, PROPOSED): vine wall and culvert are box shapes with textures; vines read olive; underwater tint pale. Pool tile no longer shares the stone texture (shared textures: setting uScale on one changes every user — clone before scaling).
