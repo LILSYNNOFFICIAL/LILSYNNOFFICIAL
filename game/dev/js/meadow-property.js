@@ -2,6 +2,7 @@
 // patio + pool beside the house, koi pond with a weeping willow, Japanese maples, wandering ducks, and the
 // hidden Autumn + Logan carving (subtle easter egg on the willow trunk, facing away from every path).
 import { G, Tex, pbr, glowMat, addShadowCaster } from './gfx.js';
+import { artTex, rng } from './meadow-training.js';
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
 
@@ -16,7 +17,7 @@ export const propClear = (x, z) => PROP_CLEAR.some(([a, b, c, d]) => x > a && x 
 export function buildProperty(w, H) {
   const s = G.scene; const root = new B.TransformNode('property', s); root.parent = w.root;
   const stone = pbr('patioStone', { tex: Tex.stone(s), uv: 3, rough: 0.85, color: '#d8cbbb' });
-  const water = pbr('poolWater', { color: '#1f86ad', metal: 0.1, rough: 0.03, alpha: 0.93, env: 1.4, unique: true }); water.backFaceCulling = false; // seen from below while diving
+  const water = pbr('poolWater', { color: '#0a4a55', metal: 0.1, rough: 0.06, alpha: 0.8, env: 0.7, unique: true }); // art pass: deeper teal, see-through water.backFaceCulling = false; // seen from below while diving
   const koiWater = pbr('koiWater', { color: '#2f6b5a', metal: 0.1, rough: 0.04, alpha: 0.85, env: 1.2, unique: true });
   const box = (n, wd, h, d, m, x, y, z, p = root) => { const b = B.MeshBuilder.CreateBox(n, { width: wd, height: h, depth: d }, s); b.position.set(x, y, z); b.material = m; b.parent = p; b.receiveShadows = true; return b; };
 
@@ -29,10 +30,23 @@ export function buildProperty(w, H) {
   const pool = B.MeshBuilder.CreateGround('pool', { width: pw - 0.3, height: pd - 0.3 }, s); pool.position.set(P0.x, py + rimH - 0.08, P0.z); pool.material = water; pool.parent = root; pool.isPickable = false; pool.metadata = { dynamic: true };
   // ---- deep basin: swim + dive (lesson 12; owner brief 2026-12-05). 2.6 m deep, tiled walls and floor, Moon Pearl on the bottom ----
   const SURF = py + rimH - 0.08, DEPTH = 2.6, FLOOR = SURF - DEPTH, iw = pw - 0.3, id = pd - 0.3;
-  const tile = pbr('poolTile', { color: '#4fa9c4', rough: 0.3 }); // plain glazed tile, no shared texture
-  box('poolFloor', iw, 0.1, id, tile, P0.x, FLOOR - 0.05, P0.z);
-  for (const [x, z, wd, d] of [[P0.x, P0.z - id / 2, iw, 0.1], [P0.x, P0.z + id / 2, iw, 0.1], [P0.x - iw / 2, P0.z, 0.1, id], [P0.x + iw / 2, P0.z, 0.1, id]]) box('poolWall', wd, DEPTH + 0.3, d, tile, x, FLOOR + (DEPTH + 0.3) / 2 - 0.1, z);
-  for (let i = 0; i < 4; i++) { const l = B.MeshBuilder.CreateBox('poolLight', { width: 0.3, height: 0.14, depth: 0.04 }, s); l.position.set(P0.x - iw / 2 + 0.06, FLOOR + 1.0, P0.z - id / 2 + 1.2 + i * 1.9); l.rotation.y = Math.PI / 2; l.material = glowMat ? glowMat('poolLed', '#7ff0ff', 1.6) : tile; l.parent = root; }
+  // glazed tile: own canvas grid (8x8 tiles per 2 m), UVs projected from world position so floor + walls share one material
+  const tileTex = artTex('poolTileTex', 256, (c, S) => { const Q = rng(17); const n = 8, t = S / n; c.fillStyle = '#6f979b'; c.fillRect(0, 0, S, S);
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const v = Q(); const col = v < 0.12 ? [32, 120, 150] : v < 0.2 ? [70, 170, 190] : [44, 142, 170]; const k = 0.9 + Q() * 0.2;
+      c.fillStyle = `rgb(${col[0] * k | 0},${col[1] * k | 0},${col[2] * k | 0})`; c.fillRect(i * t + 1.5, j * t + 1.5, t - 3, t - 3);
+      c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(i * t + 2, j * t + 2, t - 4, 3); } });
+  const tile = pbr('poolTileArt', { tex: tileTex, rough: 0.45, env: 0.6 });
+  const worldUV = (m) => { m.computeWorldMatrix(true); const P = m.getVerticesData('position'), N = m.getVerticesData('normal'), uv = []; const o = m.position;
+    for (let i = 0; i < P.length; i += 3) { const x = P[i] + o.x, y = P[i + 1] + o.y, z = P[i + 2] + o.z, ax = Math.abs(N[i]), ay = Math.abs(N[i + 1]);
+      if (ay > 0.5) uv.push(x / 2, z / 2); else if (ax > 0.5) uv.push(z / 2, y / 2); else uv.push(x / 2, y / 2); }
+    m.setVerticesData('uv', uv); return m; };
+  worldUV(box('poolFloor', iw, 0.1, id, tile, P0.x, FLOOR - 0.05, P0.z));
+  for (const [x, z, wd, d] of [[P0.x, P0.z - id / 2, iw, 0.1], [P0.x, P0.z + id / 2, iw, 0.1], [P0.x - iw / 2, P0.z, 0.1, id], [P0.x + iw / 2, P0.z, 0.1, id]]) worldUV(box('poolWall', wd, DEPTH + 0.3, d, tile, x, FLOOR + (DEPTH + 0.3) / 2 - 0.1, z));
+  // dark waterline band (tile trim)
+  const trim = pbr('poolTrim', { color: '#123f52', rough: 0.4 });
+  for (const [x, z, wd, d] of [[P0.x, P0.z - id / 2 + 0.06, iw - 0.1, 0.02], [P0.x, P0.z + id / 2 - 0.06, iw - 0.1, 0.02], [P0.x - iw / 2 + 0.06, P0.z, 0.02, id - 0.1], [P0.x + iw / 2 - 0.06, P0.z, 0.02, id - 0.1]]) box('poolBand', wd, 0.18, d, trim, x, SURF - 0.12, z);
+  const led = glowMat('poolLed', '#8ff2ff', 0.7);
+  for (let i = 0; i < 4; i++) { const l = B.MeshBuilder.CreateCylinder('poolLight', { diameter: 0.18, height: 0.03, tessellation: 12 }, s); l.rotation.z = Math.PI / 2; l.position.set(P0.x - iw / 2 + 0.065, FLOOR + 0.9, P0.z - id / 2 + 1.2 + i * 1.9); l.material = led; l.parent = root; }
   // ladder (visual) on the house side; climbing out is jump at any edge
   for (const dz of [-0.35, 0.35]) box('ladderRail', 0.06, 1.6, 0.06, pbr('chrome', { color: '#d8dde3', metal: 1, rough: 0.2 }), P0.x - iw / 2 + 0.18, SURF - 0.3, P0.z + 2.5 + dz);
   w.swimZones.push({ x0: P0.x - iw / 2, x1: P0.x + iw / 2, z0: P0.z - id / 2, z1: P0.z + id / 2, surface: SURF, floor: FLOOR });
@@ -47,10 +61,20 @@ export function buildProperty(w, H) {
   const fog0 = {}; let wasUnder = false;
   w.updaters.push((dt, t) => { pearl.position.y = FLOOR + 0.25 + Math.sin(t * 2) * 0.04; pearl.rotation.y += dt;
     const c = G.scene.activeCamera; if (!c) return; const cp = c.globalPosition || c.position; const under = !!(w.swimAt(cp.x, cp.z) && cp.y < SURF);
-    if (under !== wasUnder) { const sc = G.scene; if (under) { fog0.c = sc.fogColor.clone(); fog0.d = sc.fogDensity; sc.fogColor = new B.Color3(0.12, 0.42, 0.55); sc.fogDensity = 0.22; } else if (fog0.c) { sc.fogColor = fog0.c; sc.fogDensity = fog0.d; } wasUnder = under; } });
-  // loungers
-  const cushion = pbr('lounger', { color: '#f2e6d0', rough: 0.9, sheen: 0.5 }); const frame = pbr('houseWoodDark');
-  for (const dz of [-2.5, 0.5, 3.5]) { const lx = P0.x - 4.2, ly = py + 0.12; box('lf', 0.8, 0.25, 1.9, frame, lx, ly + 0.2, P0.z + dz); const back = box('lb', 0.8, 0.08, 0.9, cushion, lx, ly + 0.6, P0.z + dz - 0.9); back.rotation.x = -0.9; box('lc', 0.76, 0.1, 1.8, cushion, lx, ly + 0.38, P0.z + dz); w.addBox(lx, P0.z + dz, 0.4, 0.95, 0, null); }
+    if (under !== wasUnder) { const sc = G.scene; if (under) { fog0.c = sc.fogColor.clone(); fog0.d = sc.fogDensity; sc.fogColor = new B.Color3(0.03, 0.24, 0.31); sc.fogDensity = 0.2; water.environmentIntensity = 0.15; water.albedoColor.set(0.03, 0.22, 0.26); } else if (fog0.c) { sc.fogColor = fog0.c; sc.fogDensity = fog0.d; water.environmentIntensity = 0.7; water.albedoColor = B.Color3.FromHexString('#0a4a55'); } wasUnder = under; } });
+  // loungers: dark wood frame (rails, legs, raised back), taupe cushion seat + angled back, rust pillow and a folded towel
+  const cushion = pbr('loungerCushion', { color: '#3f342b', rough: 0.95 }); const frame = pbr('houseWoodDark'); const accent = pbr('loungerAccent', { color: '#5e1e12', rough: 0.9 });
+  for (const dz of [-2.5, 0.5, 3.5]) { const lx = P0.x - 4.2, ly = py + 0.12, z0 = P0.z + dz;
+    for (const sx of [-0.36, 0.36]) { box('lf', 0.06, 0.07, 1.95, frame, lx + sx, ly + 0.3, z0); for (const sz of [-0.85, 0.85]) box('lf', 0.07, 0.3, 0.07, frame, lx + sx, ly + 0.15, z0 + sz); }
+    for (const sz of [-0.6, 0, 0.6]) box('lf', 0.72, 0.04, 0.05, frame, lx, ly + 0.3, z0 + sz);
+    box('lc', 0.68, 0.11, 1.2, cushion, lx, ly + 0.39, z0 + 0.35);
+    const bk = box('lf', 0.74, 0.05, 0.85, frame, lx, ly + 0.58, z0 - 0.62); bk.rotation.x = -0.75;
+    const bc = box('lc', 0.68, 0.1, 0.8, cushion, lx, ly + 0.63, z0 - 0.58); bc.rotation.x = -0.75;
+    const pl = box('lp', 0.46, 0.12, 0.24, accent, lx, ly + 0.88, z0 - 0.82); pl.rotation.x = -0.75;
+    box('lp', 0.5, 0.05, 0.32, accent, lx, ly + 0.47, z0 + 0.75);
+    w.addBox(lx, z0, 0.4, 0.95, 0, null); }
+  // little side tables between the loungers
+  for (const dz of [-1.0, 2.0]) { box('lf', 0.42, 0.04, 0.42, frame, P0.x - 4.2, py + 0.55, P0.z + dz); box('lf', 0.06, 0.42, 0.06, frame, P0.x - 4.2, py + 0.33, P0.z + dz); }
   w.updaters.push((dt, t) => { if (water.bumpTexture) water.bumpTexture.uOffset += dt * 0.02; });
 
   // ---- koi pond (west of the garden) ----
