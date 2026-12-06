@@ -12,8 +12,9 @@ const V3 = (x, y, z) => new B.Vector3(x, y, z);
 const flat = v => V3(v.x, 0, v.z);
 
 export const CODES = {
-  ROSIE: { mark: true, msg: 'ROSIE: everything unlocked.' }, LILSYNN: { mark: true, msg: 'Magic sword set to level 5 (forged in a later build) + blade dash.' },
-  YELLOWDRESS: { mark: false, msg: 'Play as Her unlocked. Character select arrives with her story in Phase 2.' }, SHADOWMAN: { mark: true, msg: 'Max hearts doubled.' },
+  // ROSIE and MESS RETIRED by owner 2026-12-05 4:53 PM PT ("until I know what I want it to do"); YELLOW DRESS is the Play as Her code.
+  LILSYNN: { mark: true, msg: 'Magic sword set to level 5 (forged in a later build) + blade dash.' },
+  YELLOWDRESS: { mark: false, msg: 'Play as Her.' }, SHADOWMAN: { mark: true, msg: 'Max hearts doubled.' },
   CELLO: { mark: true, msg: 'The Pink Cello is unlocked early.' }, PINK: { mark: false, msg: 'The Lost Microphone quest is active. The Cat knows where it is.' },
   JARRED: { mark: false, msg: 'JARRED costumes added to the Wardrobe (later build).' }, JUNE23: { mark: false, msg: 'Song Selector unlocked: 🎵 in the pause menu.' },
   HEADLINER: { mark: false, msg: 'Secret concert level unlocked (later build).' }, GODMODE: { mark: true, toggle: true, msg: 'God mode' }, INFINITEHEARTS: { mark: true, toggle: true, msg: 'Infinite hearts' },
@@ -52,7 +53,7 @@ export class Game {
     G.time += dt; Audio.update(dt);
     if (this.state !== 'play') { UI.navUpdate(); return; }
     if (UI.modalOpen()) { UI.navUpdate(); if (I.pressed.pause || (I.padNav && I.padNav.start)) { UI.modalBack && UI.modalBack(); } return; }
-    if (this.cut) { this.cut.update(dt); if (I.pressed.jump || I.pressed.interact || (I.padNav && I.padNav.ok)) this.cut.advance(); if (I.pressed.pause || (I.padNav && I.padNav.back) || I.pressed.dodge) this.cut.skip(); this.world.update(dt, G.time); this.updateActors(dt); FX.update(dt); return; }
+    if (this.cut) { this.cut.update(dt); if (this.cut && (I.pressed.jump || I.pressed.interact || (I.padNav && I.padNav.ok))) this.cut.advance(); if (this.cut && (I.pressed.pause || (I.padNav && I.padNav.back) || I.pressed.dodge)) this.cut.skip(); this.world.update(dt, G.time); this.updateActors(dt); FX.update(dt); return; } // this.cut can end inside update() (2026-12-05 fix: TypeError on the last frame of a cutscene)
     if (I.pressed.pause) { this.pause(); return; }
     if (UI.dialogOpen() && (I.pressed.interact || I.pressed.jump || (I.padNav && I.padNav.ok))) { UI.advanceDialog(); I.pressed.jump = false; I.pressed.interact = false; }
     dt *= this.timeScale;
@@ -388,12 +389,11 @@ export class Game {
     const mi = (id, ic, l, cls = '') => `<button class="mitem ${cls}" id="${id}">${I(ic)}<span>${l}</span></button>`;
     const songs = Store.codes.unlocked.includes('JUNE23') ? mi('pSongs', 'note', 'Songs') : '';
     UI.openModal(`${UI.head('Paused', 'pause', this.s ? `Level ${this.s.level} · ${this.s.syn} SYN` : '')}<div class="pause-grid"><nav class="menu pmenu">${mi('pRes', 'play', 'Resume', 'primary')}${mi('pJ', 'book', 'Journal')}${mi('pC', 'cards', 'Cards &amp; Gear')}
-      ${mi('pSet', 'gear', 'Settings')}${mi('pHud', 'grid', 'Edit touch HUD')}${songs}${mi('pCode', 'sparkle', 'Codes (MESS)')}${mi('pSave', 'save', 'Save')}${mi('pRestart', 'replay', 'Restart from checkpoint')}${mi('pMain', 'home', 'Main menu', 'quiet')}</nav></div>
+      ${mi('pSet', 'gear', 'Settings')}${mi('pHud', 'grid', 'Edit touch HUD')}${songs}${mi('pSave', 'save', 'Save')}${mi('pRestart', 'replay', 'Restart from checkpoint')}${mi('pMain', 'home', 'Main menu', 'quiet')}</nav></div>
       `, () => this.resume(), 'narrow');
     const q = s => document.querySelector(s);
     q('#pRes').onclick = () => this.resume(); q('#pJ').onclick = () => this.openJournal(); q('#pC').onclick = () => this.openCards();
     q('#pSet').onclick = () => UI.openSettings(() => { this.paused = false; this.pause(); }); q('#pHud').onclick = () => { this.paused = false; UI.openHudEditor(); };
-    q('#pCode').onclick = () => UI.openCodes(v => this.enterCode(v, true), () => { this.paused = false; this.pause(); }, true);
     q('#pSave').onclick = () => { this.save(); UI.toast('Saved'); };
     q('#pRestart').onclick = () => { this.resume(); this.faded(); }; q('#pMain').onclick = () => { this.save(); location.reload(); };
     if (songs) q('#pSongs').onclick = () => this.openSongs();
@@ -403,18 +403,19 @@ export class Game {
   openCards() { this.paused = true; UI.openCards(); this.emit('cards'); }
   openSongs() {
     const list = Audio.list.tracks.filter(t => t.id !== Audio.list.endingTrackId);
-    UI.openModal(`<h2>🎵 SONG SELECTOR</h2><p style="color:#bba7e8">The chosen song plays on repeat. Enter MESS in the pause-menu code box to go back to random.</p>${list.map(t => `<div class="item"><div class="nm"><b>${t.title}</b><small>${t.folder}</small></div><button class="btn sm" data-song="${t.id}">Play</button></div>`).join('')}<div class="row"><span></span><button class="btn sm primary" id="sgBack">Back</button></div>`, () => { this.paused = false; this.pause(); });
+    UI.openModal(`<h2>🎵 SONG SELECTOR</h2><p style="color:#bba7e8">The chosen song plays on repeat. Tap Random songs to go back to random play.</p>${list.map(t => `<div class="item"><div class="nm"><b>${t.title}</b><small>${t.folder}</small></div><button class="btn sm" data-song="${t.id}">Play</button></div>`).join('')}<div class="row"><span></span><button class="btn sm" id="sgRandom">Random songs</button><button class="btn sm primary" id="sgBack">Back</button></div>`, () => { this.paused = false; this.pause(); });
     document.querySelectorAll('[data-song]').forEach(b => b.onclick = () => { Store.codes.toggles.songRepeat = b.dataset.song; Store.saveCodes(); Audio.repeatId = b.dataset.song; Audio.playId(b.dataset.song); UI.toast('On repeat: ' + b.parentElement.querySelector('b').textContent); });
     document.getElementById('sgBack').onclick = () => { this.paused = false; this.pause(); };
+    document.getElementById('sgRandom').onclick = () => { delete Store.codes.toggles.songRepeat; Store.saveCodes(); Audio.repeatId = null; Audio.next(); UI.toast('Back to random songs.'); };
   }
   masterUnlock() { const C = Store.codes; C.master = 1; for (const k of Object.keys(CODES)) if (!CODES[k].toggle && !C.unlocked.includes(k)) C.unlocked.push(k); Store.saveCodes(); if (this.s) { this.applyCodesToState(); UI.updateHud && UI.updateHud(); }
     return '✔ MASTER: everything in the game is unlocked on this device.'; }
   enterCode(raw, pauseMenu = false) {
     const code = String(raw || '').toUpperCase().replace(/\s+/g, '');
     if (!code) return '';
-    if (pauseMenu && code !== 'ROSIE') { if (code === 'MESS') { if (!Store.codes.unlocked.includes('JUNE23')) return 'MESS works after JUNE23.'; delete Store.codes.toggles.songRepeat; Store.saveCodes(); Audio.repeatId = null; Audio.next(); return '✔ Back to random songs.'; } return 'Only MESS works here. Other codes go in the main menu.'; }
-    if (code === 'MESS') return 'MESS only works in the pause menu.';
-    if (code === 'ROSIE') { setTimeout(() => Store.setRosie(true, true), 900); return '✔ ROSIE: starting over in training as Her, everything unlocked. Your LIL SYNN save is kept: pick "Back to my game" on the title screen anytime.'; }
+    if (code === 'ROSIE' || code === 'MESS') return 'That code is retired for now. Nothing changed.';
+    if (pauseMenu) return 'Codes go in the main menu.';
+    if (code === 'YELLOWDRESS') { const C = Store.codes; if (!C.unlocked.includes(code)) C.unlocked.push(code); Store.saveCodes(); setTimeout(() => Store.setRosie(true, true), 900); return '✔ YELLOW DRESS: starting over in training as Her. Your LIL SYNN save is kept: pick "Back to my game" on the title screen anytime.'; }
     const c = CODES[code]; if (!c) return 'Hmm, that code doesn\'t do anything. Nothing changed.';
     const C = Store.codes; if (!C.unlocked.includes(code)) C.unlocked.push(code);
     let msg = c.msg; if (c.toggle) { C.toggles[code] = !C.toggles[code]; msg += C.toggles[code] ? ' ON' : ' OFF'; }
@@ -422,7 +423,7 @@ export class Game {
     return '✔ ' + msg + (c.mark ? ' <small style="color:#bba7e8">(cheat: this save can\'t earn the True ending)</small>' : '');
   }
   applyCodesToState() {
-    const s = this.s, C = Store.codes; if (C.cheated && !(C.unlocked.length === 1 && C.unlocked[0] === 'ROSIE')) s.cheated = true; const rosie = Store.rosie; if (rosie) s.cheated = true;
+    const s = this.s, C = Store.codes; if (C.cheated) s.cheated = true; const rosie = false; // Her mode (YELLOW DRESS, internal slot name 'rosie') no longer unlocks everything or marks the save (owner 2026-12-05)
     if (C.unlocked.includes('SHADOWMAN') && !s.flags.shadowDouble) { s.flags.shadowDouble = 1; s.maxHearts *= 2; s.hearts = s.maxHearts; }
     if (C.unlocked.includes('CELLO') || rosie) { if (!s.cards.includes('cello')) s.cards.push('cello'); s.flags.celloCode = 1; }
     if (rosie) { for (const k of ['blade', 'wand', 'hammer']) s.weapons[k] = s.weapons[k] || 10; for (const k of ['healnote', 'speed', 'bassdrop', 'sonic']) if (!s.cards.includes(k)) s.cards.push(k); s.flags.skipTraining = 1; s.potions = Math.max(s.potions, 9); }

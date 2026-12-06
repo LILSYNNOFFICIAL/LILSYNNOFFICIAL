@@ -9,6 +9,17 @@ const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
+// air meter: a thin bubble bar above the hotbar (thumb-safe, out of the way); null hides it
+let airEl = null;
+function airMeter(f) {
+  if (f == null) { if (airEl) airEl.style.opacity = '0'; return; }
+  if (!airEl) { airEl = document.createElement('div'); airEl.id = 'airMeter'; airEl.innerHTML = '<span>AIR</span><i><b></b></i>';
+    airEl.style.cssText = 'position:fixed;left:50%;bottom:86px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;font:600 11px/1 Rajdhani,system-ui;letter-spacing:2px;color:#dff6ff;z-index:30;pointer-events:none;transition:opacity .3s;text-shadow:0 1px 3px #0008';
+    const i = airEl.querySelector('i'); i.style.cssText = 'display:block;width:160px;height:8px;border-radius:5px;background:#0b2233aa;border:1px solid #9fe3ff88;overflow:hidden';
+    i.firstChild.style.cssText = 'display:block;height:100%;background:linear-gradient(90deg,#5ad1ff,#c8f3ff);transition:width .15s'; document.body.appendChild(airEl); }
+  airEl.style.opacity = '1'; airEl.querySelector('b').style.width = Math.round(f * 100) + '%'; airEl.querySelector('b').style.background = f < 0.25 ? '#ff5a7a' : 'linear-gradient(90deg,#5ad1ff,#c8f3ff)';
+}
+
 export class Player {
   constructor(actor, game) {
     this.a = actor; this.game = game; this.pos = actor.pivot.position; this.vel = V3(0, 0, 0); this.vy = 0;
@@ -56,16 +67,36 @@ export class Player {
     if (I.device === 'kbm' && walking) speed = 2.1;
     speed *= this.game.speedMul();
     if (w.water && w.water(this.pos.x, this.pos.z) && this.pos.y < 0.3) speed *= 0.6;
+    // ---- deep water (lesson 12, owner brief 2026-12-05): float at the surface, hold dodge/crouch to dive, jump to rise / climb out ----
+    const sz = w.swimAt ? w.swimAt(this.pos.x, this.pos.z) : null;
+    this.swimming = !!(sz && this.pos.y < sz.surface - 0.85);
+    if (this.swimming) speed *= 0.55;
     if (this.game.attacking > 0 && this.onGround) speed *= 0.35;
     const want = mag > 0.05 ? move.normalize().scale(speed * Math.min(1, mag * 1.4)) : V3(0, 0, 0);
     // dash
-    if (I.pressed.dodge && !this.frozen && this.dashCd <= 0 && (this.onGround || this.airDash)) {
+    if (I.pressed.dodge && !this.frozen && !this.swimming && this.dashCd <= 0 && (this.onGround || this.airDash)) {
       this.dashT = 0.24; this.dashCd = 0.5; this.inv = Math.max(this.inv, 0.32); if (!this.onGround) this.airDash = false;
       this.dashDir = mag > 0.1 ? move.normalize() : V3(Math.sin(this.a.yaw), 0, Math.cos(this.a.yaw)); this.dashCount++;
       Audio.sfx('dash'); this.game.onDash && this.game.onDash(); this._dashTrail();
     }
     if (this.dashT > 0) { this.dashT -= dt; this.vel.copyFrom(this.dashDir.scale(13.5)); }
     else { const k = this.onGround ? 12 : 3.5; this.vel.x += (want.x - this.vel.x) * Math.min(1, k * dt); this.vel.z += (want.z - this.vel.z) * Math.min(1, k * dt); }
+    if (this.swimming) return this._swim(dt, sz, want, cam, I);
+    // ---- crawl (lesson 11): hold crouch to fit through low passages; on touch / pad the crouch happens by itself at the mouth ----
+    const cz = (w.crawlZones || []).find(c => this.pos.x > c.x0 - 0.6 && this.pos.x < c.x1 + 0.6 && this.pos.z > c.z0 && this.pos.z < c.z1);
+    const crouchHeld = !this.frozen && I.held.crouch;
+    this.crouching = this.onGround && (crouchHeld || (cz && I.device !== 'kbm') || (cz && this.crouching && this.pos.x > cz.x0 && this.pos.x < cz.x1));
+    w.crouching = this.crouching; if (this.crouching) { want.x *= 0.4; want.z *= 0.4; }
+    if (cz && !this.crouching && !this._crawlTold) { this._crawlTold = 1; this.game.onCrawlBlocked && this.game.onCrawlBlocked(); }
+    // ---- climb (lesson 10): push into a vine face to climb it; at the top step onto the ledge ----
+    const cf = (w.climbFaces || []).find(f => this.pos.x > f.x0 && this.pos.x < f.x1 && Math.abs(this.pos.z - (f.z - f.dir * this.radius)) < 0.5 && this.pos.y < f.top - 0.05);
+    const pushing = cf && mag > 0.3 && (cf.dir > 0 ? move.z : -move.z) > 0.45 * mag;
+    if (pushing && !this.frozen) {
+      this.climbing = true; this.vel.x = 0; this.vel.z = 0; this.vy = 0; this.onGround = false; this.pos.y += 2.3 * dt; this.a.yawTarget = cf.dir > 0 ? 0 : Math.PI;
+      if (this.pos.y >= cf.top - 0.15) { this.pos.y = cf.top; this.pos.z = cf.z + cf.dir * 0.7; this.onGround = true; this.climbing = false; this.climbCount = (this.climbCount || 0) + 1; this.game.onClimbTop && this.game.onClimbTop(); }
+      this.a.update(dt, 0.35, { turnRate: 13, pitch: -0.15, yOff: 0 }); G.playerPos = this.pos; updateShadowFrustum(this.pos); return;
+    }
+    this.climbing = false;
     // jump (coyote + buffer), double jump
     this.jumpBuf = I.pressed.jump && !this.frozen ? 0.13 : Math.max(0, this.jumpBuf - dt);
     if (this.jumpBuf > 0) {
@@ -100,8 +131,35 @@ export class Player {
     this.speedN = this.onGround ? clamp(hs / 6.0, 0, 1) : 0.3;
     this.a.update(dt, this.dashT > 0 ? 1 : this.speedN, { turnRate: this.dashT > 0 ? 20 : 13, pitch: this.dashT > 0 ? 0.25 : 0, yOff: 0 });
     this.distRun += hs * dt;
+    if (this.air != null && this.air < (this.airMax || 14)) { this.air = Math.min(this.airMax || 14, this.air + dt * 6); airMeter(this.air / (this.airMax || 14)); } else if (this.air != null) { airMeter(null); this.air = null; }
+    this.underwater = false;
     G.playerPos = this.pos; updateShadowFrustum(this.pos);
     if (this.game.micUp) this.a.body.rotation.x = -0.12;
+    this._crouchK = (this._crouchK ?? 1) + ((this.crouching ? 0.55 : 1) - (this._crouchK ?? 1)) * Math.min(1, 12 * dt); if (this._crouchK < 0.999) { this.a.body.scaling.y *= this._crouchK; this.a.body.scaling.x *= 1 + (1 - this._crouchK) * 0.3; }
+  }
+  // swimming: no gravity; buoyancy holds the head just above the surface; dive with dodge / crouch held, rise with jump.
+  // Air drains while the head is under; at zero it costs half a heart every 2 s (code UNDERWATER = unlimited air).
+  _swim(dt, sz, want, cam, I) {
+    const w = this.game.world; const k = 4; this.vel.x += (want.x - this.vel.x) * Math.min(1, k * dt); this.vel.z += (want.z - this.vel.z) * Math.min(1, k * dt);
+    const down = !this.frozen && (I.held.dodge || I.held.crouch), up = !this.frozen && I.held.jump; const rest = sz.surface - 1.25;
+    let tv = down ? -2.6 : up ? 2.8 : (rest - this.pos.y) * 2.2; tv = clamp(tv, -2.8, 2.8); this.vy += (tv - this.vy) * Math.min(1, 5 * dt);
+    // climbing out: jump pressed at the surface next to the edge
+    const nearEdge = Math.min(this.pos.x - sz.x0, sz.x1 - this.pos.x, this.pos.z - sz.z0, sz.z1 - this.pos.z) < 0.9;
+    if (I.pressed.jump && !this.frozen && this.pos.y > rest - 0.3 && nearEdge) { this.vy = 7.4; this.pos.y = sz.surface - 0.8; this.swimming = false; this.onGround = false; this.jumps = 1; Audio.sfx('jump'); FX.burst(this.pos.add(V3(0, 1, 0)), '#bfeaff', 14, { up: 1, g: 4 }); }
+    let nx = this.pos.x + this.vel.x * dt, nz = this.pos.z + this.vel.z * dt; const m = 0.35;
+    if (this.swimming) { nx = clamp(nx, sz.x0 + m, sz.x1 - m); nz = clamp(nz, sz.z0 + m, sz.z1 - m); }
+    this.pos.x = nx; this.pos.z = nz; this.pos.y = clamp(this.pos.y + this.vy * dt, sz.floor, sz.surface + 1);
+    this.onGround = this.pos.y <= sz.floor + 0.02; this.jumps = 0; this.airDash = true;
+    // air
+    const S = this.game.s; const unlimited = this.game.cheats && this.game.cheats.UNDERWATER || (Store.codes && Store.codes.unlocked.includes('UNDERWATER'));
+    const under = this.pos.y + 1.5 < sz.surface; this.airMax = 14; if (this.air == null) this.air = this.airMax;
+    if (under && !unlimited) { this.air = Math.max(0, this.air - dt); if (this.air <= 0) { this._drown = (this._drown || 0) - dt; if (this._drown <= 0) { this._drown = 2; this.game.hurt(0.5); } } }
+    else this.air = Math.min(this.airMax, this.air + dt * 6);
+    this.underwater = under; airMeter(this.swimming || this.air < this.airMax ? this.air / this.airMax : null);
+    const hs = Math.hypot(this.vel.x, this.vel.z); if (hs > 0.3) this.a.yawTarget = Math.atan2(this.vel.x, this.vel.z);
+    this.speedN = clamp(hs / 4, 0, 1) * 0.5;
+    this.a.update(dt, this.speedN, { turnRate: 8, pitch: down ? 0.5 : up ? -0.2 : 0.15, yOff: 0 });
+    G.playerPos = this.pos; updateShadowFrustum(this.pos);
   }
   _dashTrail() {
     const col = this.game.dashColor ? this.game.dashColor() : '#ff4fd8';

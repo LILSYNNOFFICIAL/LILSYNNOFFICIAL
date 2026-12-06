@@ -20,8 +20,8 @@ const FF_DPR = isFirefox ? 1 : 0;
 export const PRESETS = {
   LOW: { scale: 1.0, minScale: 0.75, shadows: 0, bloom: false, glow: false, post: false, grass: 2500, flowers: 400, dpr: 1, fx: false, sharpen: false, msaa: 1, particles: 0.25, far: 220, glowRatio: 0, whale: false, texCap: 2048, terr: 0.45, treeSub: 1, rockSub: 1, lite: true },
   MEDIUM: { scale: 1.0, minScale: 0.75, shadows: 1024, bloom: true, glow: true, post: true, grass: 6000, flowers: 900, dpr: FF_DPR || 1.25, fx: false, sharpen: true, msaa: 1, particles: 0.6, far: 340, glowRatio: 0.25, whale: true, texCap: 2048, terr: 0.7, treeSub: 2, rockSub: 2, lite: false },
-  HIGH: { scale: 1.0, minScale: 0.75, shadows: 2048, bloom: true, glow: true, post: true, grass: 14000, flowers: 2000, dpr: FF_DPR || 1.5, fx: true, sharpen: true, msaa: isFirefox ? 1 : 4, particles: 1, far: 520, glowRatio: 0.35, whale: true, texCap: 2048, terr: 1, treeSub: 3, rockSub: 3, lite: false },
-  ULTRA: { scale: 1.0, minScale: 0.8, shadows: 2048, bloom: true, glow: true, post: true, grass: 24000, flowers: 3200, dpr: FF_DPR || 2, fx: true, sharpen: true, msaa: 4, particles: 1.3, far: 800, glowRatio: 0.45, whale: true, texCap: 4096, terr: 1, treeSub: 3, rockSub: 3, lite: false },
+  HIGH: { scale: 1.0, minScale: 0.75, shadows: 2048, bloom: true, glow: true, post: true, grass: 14000, flowers: 2000, dpr: FF_DPR || 1.5, fx: true, sharpen: true, msaa: isFirefox ? 1 : 4, particles: 1, far: 520, glowRatio: 0.35, whale: true, texCap: 2048, terr: 1, treeSub: 3, rockSub: 3, lite: false, treeShadows: true },
+  ULTRA: { scale: 1.0, minScale: 0.8, shadows: 2048, bloom: true, glow: true, post: true, grass: 24000, flowers: 3200, dpr: FF_DPR || 2, fx: true, sharpen: true, msaa: 4, particles: 1.3, far: 800, glowRatio: 0.45, whale: true, texCap: 4096, terr: 1, treeSub: 3, rockSub: 3, lite: false, treeShadows: true },
 };
 // terrain subdivisions for a level, scaled by preset (HIGH = the level's full value)
 export const terrSubdiv = (full) => Math.max(48, Math.round(full * G.P.terr));
@@ -232,6 +232,12 @@ export function addShadowCaster(m, children = true, character = false) {
     c.onDisposeObservable.addOnce(() => G.casters.delete(c)); }
 }
 export const addCharacterCaster = (m) => addShadowCaster(m, true, true);
+// 2026-12-05 (owner yes, 11:23 PM PT): trees cast real shadows on HIGH/ULTRA. The instanced template goes in the
+// shadow map once and every placed instance draws into it; LOW/MEDIUM keep the baked blob under each tree.
+export function addSceneryCaster(tpl) {
+  if (!tpl || !G.P || !G.P.treeShadows) return;
+  G.casters.add(tpl); if (G.shadow) G.shadow.addShadowCaster(tpl, false); tpl.onDisposeObservable.addOnce(() => G.casters.delete(tpl));
+}
 // soft round contact shadow under a character (LOW) or baked under static scenery (all presets); one draw call each
 export function blobShadow(parent, radius = 0.45, isStatic = false) {
   const s = G.scene; if (G._blobMat && G._blobMat._rthDead) G._blobMat = null; if (!G._blobMat) { const m = new B.StandardMaterial('blobM', s); m.diffuseColor = B.Color3.Black(); m.specularColor = B.Color3.Black(); m.emissiveColor = B.Color3.Black();
@@ -377,6 +383,8 @@ export const Tex = {
   bark(scene) { return fileTex('tf_bark', 'bark.webp', scene); },
   stone(scene) { return fileTex('tf_stone', 'stone.webp', scene); },
   moss(scene) { return pixelTex('tMoss', 256, (u, v) => { const n = tnoise(u, v, 26, 11), m = tnoise(u, v, 80, 12, 2); const t = 0.6 + n * 0.5 + m * .2; return [60 * t, 110 * t, 70 * t]; }, scene); },
+  // neutral grey-warm leaf grain: the material colour sets the hue (autumn canopies; green tLeaves × orange read brown)
+  leavesN(scene) { return pixelTex('tLeavesN', 256, (u, v) => { const n = tnoise(u, v, 34, 13), m = tnoise(u, v, 120, 14, 2); const t = 0.6 + n * 0.55 + m * 0.25; return [215 * t, 205 * t, 195 * t]; }, scene); },
   leaves(scene) { return pixelTex('tLeaves', 256, (u, v) => { const n = tnoise(u, v, 34, 13), m = tnoise(u, v, 120, 14, 2); const t = 0.55 + n * 0.6 + m * 0.25; return [70 * t, 135 * t, 62 * t]; }, scene); },
   normalNoise(scene, name = 'tNrm', f = 30) { return pixelTex(name, 256, (u, v) => { const e = 1 / 256; const h0 = tnoise(u, v, f, 21), hx = tnoise((u + e) % 1, v, f, 21), hy = tnoise(u, (v + e) % 1, f, 21); const dx = (h0 - hx) * 6, dy = (h0 - hy) * 6; const l = Math.hypot(dx, dy, 1); return [(dx / l * .5 + .5) * 255, (dy / l * .5 + .5) * 255, (1 / l * .5 + .5) * 255]; }, scene); },
   dot(scene) { return canvasTex('tDot', 64, (c, s) => { const g = c.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, 'rgba(255,255,255,.8)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, s, s); }, scene, { alpha: true }); },
@@ -391,6 +399,26 @@ export const Tex = {
   flower(scene, name, col) { return canvasTex(name, 64, (c, s) => { c.clearRect(0, 0, s, s); c.strokeStyle = '#3f7a2e'; c.lineWidth = 3; c.beginPath(); c.moveTo(s / 2, s); c.lineTo(s / 2, s * 0.35); c.stroke(); c.fillStyle = col; for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; c.beginPath(); c.ellipse(s / 2 + Math.cos(a) * 8, s * 0.3 + Math.sin(a) * 8, 7, 5, a, 0, Math.PI * 2); c.fill(); } c.fillStyle = '#ffe27a'; c.beginPath(); c.arc(s / 2, s * 0.3, 4, 0, Math.PI * 2); c.fill(); }, scene, { alpha: true }); },
   ray(scene) { return canvasTex('tRay', 128, (c, s) => { const g = c.createLinearGradient(0, 0, s, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, s, s); const g2 = c.createLinearGradient(0, 0, 0, s); g2.addColorStop(0, 'rgba(0,0,0,0)'); g2.addColorStop(0.3, 'rgba(0,0,0,0)'); g2.addColorStop(1, 'rgba(0,0,0,1)'); c.globalCompositeOperation = 'destination-out'; c.fillStyle = g2; c.fillRect(0, 0, s, s); }, scene, { alpha: true }); },
   ring(scene) { return canvasTex('tRing', 128, (c, s) => { c.clearRect(0, 0, s, s); const g = c.createRadialGradient(s / 2, s / 2, s * 0.3, s / 2, s / 2, s / 2); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.75, 'rgba(255,255,255,.9)'); g.addColorStop(0.85, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, s, s); }, scene, { alpha: true }); },
+  // ---- map art pass 2026-12-05 (Hark): leafy canopy textures. Neutral grey-warm so the material colour sets the hue. ----
+  // leafClump: an opaque, tileable bed of overlapping leaves with dark gaps between them (canopy blob surface: reads as foliage, not a smooth ball)
+  leafClump(scene) { return canvasTex('tLeafClump', 512, (c, S) => { let sd = 91; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    c.fillStyle = 'rgb(58,52,50)'; c.fillRect(0, 0, S, S);
+    const leaf = (x, y, L, a, v) => { for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) { const X = x + ox, Y = y + oy; if (X < -L || X > S + L || Y < -L || Y > S + L) continue;
+      c.save(); c.translate(X, Y); c.rotate(a); const g = c.createLinearGradient(-L, 0, L, 0); g.addColorStop(0, `rgb(${v * 0.78 | 0},${v * 0.74 | 0},${v * 0.7 | 0})`); g.addColorStop(1, `rgb(${Math.min(255, v * 1.08) | 0},${Math.min(255, v * 1.04) | 0},${v | 0})`);
+      c.fillStyle = g; c.beginPath(); c.moveTo(-L, 0); c.quadraticCurveTo(0, -L * 0.55, L, 0); c.quadraticCurveTo(0, L * 0.55, -L, 0); c.fill();
+      c.strokeStyle = `rgba(40,30,25,0.35)`; c.lineWidth = 1.2; c.beginPath(); c.moveTo(-L * 0.9, 0); c.lineTo(L * 0.85, 0); c.stroke(); c.restore(); } };
+    for (let i = 0; i < 1400; i++) { const t = i / 1400; leaf(r() * S, r() * S, 9 + r() * 10, r() * 6.28, 110 + t * 110 + r() * 35); } }, scene); },
+  // leafCard: alpha-cutout cluster of leaves on transparent (fringe cards around canopies break the blob silhouette)
+  leafCard(scene) { return canvasTex('tLeafCard', 256, (c, S) => { let sd = 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647; c.clearRect(0, 0, S, S);
+    for (let i = 0; i < 150; i++) { const a = r() * 6.28, d = Math.pow(r(), 0.7) * S * 0.42; const x = S / 2 + Math.cos(a) * d, y = S / 2 + Math.sin(a) * d * 0.85; const L = 8 + r() * 9, v = 120 + (1 - d / (S * 0.42)) * 70 + r() * 50;
+      c.save(); c.translate(x, y); c.rotate(r() * 6.28); c.fillStyle = `rgb(${Math.min(255, v) | 0},${Math.min(255, v * 0.96) | 0},${Math.min(255, v * 0.92) | 0})`; c.beginPath(); c.moveTo(-L, 0); c.quadraticCurveTo(0, -L * 0.6, L, 0); c.quadraticCurveTo(0, L * 0.6, -L, 0); c.fill(); c.restore(); } }, scene, { alpha: true }); },
+  // groundBreak: PBR detail map (R albedo detail around 0.5, G/A flat normal, B roughness) at a different scale than the grass photo, so its repeat stops reading
+  groundBreak(scene) { return pixelTex('tGroundBreak', 256, (u, v) => { const n = tnoise(u, v, 9, 61, 4), m = tnoise(u, v, 31, 62, 3); const a = 128 + (n - 0.5) * 150 + (m - 0.5) * 70; return [Math.max(30, Math.min(225, a)), 128, 128, 128]; }, scene); },
+  // waterfall sheet: vertical white-blue streaks, alpha fading at the lip and the base
+  fallStreaks(scene) { return canvasTex('tFallStreaks', 256, (c, S) => { c.clearRect(0, 0, S, S); let sd = 3; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    c.fillStyle = 'rgba(150,200,230,0.55)'; c.fillRect(0, 0, S, S);
+    for (let i = 0; i < 220; i++) { const x = r() * S, w = 1 + r() * 4, y = r() * S, h = S * (0.2 + r() * 0.6), a = 0.25 + r() * 0.6; const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, `rgba(240,250,255,${a})`); g.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = g; c.fillRect(x, y, w, h); if (y + h > S) c.fillRect(x, y - S, w, h); } }, scene, { alpha: true }); },
   disc(scene) { return canvasTex('tDisc', 128, (c, s) => { c.clearRect(0, 0, s, s); const g = c.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); g.addColorStop(0, 'rgba(255,255,255,.35)'); g.addColorStop(0.85, 'rgba(255,255,255,.55)'); g.addColorStop(0.93, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, s, s); }, scene, { alpha: true }); },
 };
 
@@ -457,6 +485,23 @@ export function scopeLight(l, actorMeshes = G.actorMeshes || []) {
   for (const m of sc.meshes) { if (m instanceof B.InstancedMesh || (m.instances && m.instances.length) || m.hasThinInstances) continue; if (!m.getTotalVertices || !m.getTotalVertices()) continue; m.computeWorldMatrix(true); const bs = m.getBoundingInfo().boundingSphere; if (bs.radiusWorld > r * 2.5) continue; if (B.Vector3.Distance(bs.centerWorld, p) - bs.radiusWorld < r) list.push(m); }
   for (const m of actorMeshes) if (!list.includes(m)) list.push(m);
   l.includedOnlyMeshes = list;
+}
+// Light cap (2026-12-05, Hark). Babylon's glTF loader raises EVERY scene material's maxSimultaneousLights to the scene's light
+// count after each GLB load (measured: character PrincipledMaterials at 28, compiling with 10-13 lights). Each light is one
+// uniform block, and phones allow ~12-16 per shader (SwiftShader 14): "VERTEX shader uniform block count exceeds
+// GL_MAX_VERTEX_UNIFORM_BUFFERS", Babylon then retries with fewer lights (black frames, the "Graphics problem" box).
+// Cap: characters 6 (rim, hemi, sun + 3 local), everything else 4. The rim light is moved to the front of scene.lights so a
+// character always keeps it (Babylon fills a mesh's light slots in scene.lights order).
+export const LIGHT_CAP = { actor: 6, world: 4 };
+export function capMaterialLights(scene = G.scene) {
+  if (!scene) return; const actorMats = new Set(); for (const m of (G.actorMeshes || [])) if (m && m.material) { actorMats.add(m.material); if (m.material.subMaterials) m.material.subMaterials.forEach(x => x && actorMats.add(x)); }
+  const pri = ['charRim', 'hemi', 'sun']; const L = scene.lights; const front = pri.map(n => L.find(l => l.name === n)).filter(Boolean);
+  if (front.length && L.slice(0, front.length).some((l, i) => l !== front[i])) { for (const l of front) L.splice(L.indexOf(l), 1); L.unshift(...front); }
+  for (const mat of scene.materials) { if (mat.maxSimultaneousLights === undefined) continue; const cap = actorMats.has(mat) ? LIGHT_CAP.actor : LIGHT_CAP.world; if (mat.maxSimultaneousLights > cap) mat.maxSimultaneousLights = cap; }
+}
+export function installLightCap(scene) {
+  B.SceneLoader.OnPluginActivatedObservable.add(pl => { if (pl.name !== 'gltf' || !pl.onLoaderStateChangedObservable) return; pl.onLoaderStateChangedObservable.add(st => { if (st >= 1) capMaterialLights(scene); }); });
+  capMaterialLights(scene);
 }
 export function scopeAllLights() { for (const l of G.scene.lights) if (l instanceof B.PointLight && !l.metadata?.global) scopeLight(l); }
 export function autoScopeNewLights(scene) { scene.onNewLightAddedObservable.add(l => { setTimeout(() => { if (!l.isDisposed()) scopeLight(l); }, 0); }); }

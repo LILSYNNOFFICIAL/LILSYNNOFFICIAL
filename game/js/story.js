@@ -5,6 +5,8 @@ import { Audio } from './audio.js';
 import { UI, CARDS } from './ui.js';
 import { FX, Enemy, makeChest, makeHooded, makeDuck, makeKitten, makePinkCello } from './entities.js';
 import { P as MP } from './meadow.js';
+import { PROP } from './meadow-property.js';
+import { TRAIN } from './meadow-training.js';
 import { lerpAngle } from './actors.js';
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
@@ -133,6 +135,7 @@ export class Story {
     for (const [id, x, z] of hearts) { if (s.collected[id]) continue; let y = W.groundAt(x, z) + 0.6; if (id === 'm1_4') y = MP.echoTop.y + 0.6; g.pickups.add('broken', V3(x, y, z), { id }); }
     // bows for her hair (she turns them into mana for him)
     for (const [x, z] of [[3, 10], [-3, 16], [6, 33], [-4, 46], [10, 60], [-8, 62], [4, 88], [-12, 30]]) g.pickups.add('bow', V3(x, W.groundAt(x, z) + 0.35, z));
+    if (W.rooms) W.rooms.setup(g); // hidden doors + secret-room chests (meadow-rooms.js)
     g.mmPoints = [{ pos: MP.merchant, col: '#ffcf5a' }, { pos: MP.portal, col: '#c04dff', r: 5 }, { pos: MP.house, col: '#ffffff', r: 4 }];
   }
 
@@ -150,25 +153,25 @@ export class Story {
       { cam: { pos: [hx - 3, 1.7, hz + 1.6], look: [hx - 4.6, 1.4, hz] }, line: ['THE GIRL', 'I got you something. Open it.'], dof: 1.8 },
       { cam: { pos: [hx - 2.6, 1.5, hz - 0.8], look: [hx - 3.3, 1.2, hz + 0.1], pos2: [hx - 2.9, 1.4, hz - 0.4] }, dur: 3, line: ['', 'A small box. Inside: a golden cross on a chain.'], act: () => { if (g.world.gift) g.world.gift.scaling.y = 0.5; } },
       { cam: { pos: [hx - 2.4, 1.9, hz + 1.2], look: [hx - 1.5, 1.5, hz] }, dur: 2.8, line: ['', 'He puts it on. Nothing needs to be said.'], dof: 1.2 },
-      { cam: { pos: [hx + 1, 2.1, hz + 3], look: [hx + 3.6, 1.4, hz - 2.6] }, dur: 2.4, line: ['', 'Then he heads to his music studio to work.'], act: () => { A.LIL_SYNN.setPos(hx + 3.6, 0.37, hz - 2.9); A.LIL_SYNN.setYaw(Math.PI); g.player.teleport(V3(hx + 3.6, 0.37, hz - 2.9), Math.PI); } },
-      { cam: { pos: [hx + 1.2, 1.7, hz - 1.2], look: [hx + 3.6, 1.3, hz - 3], pos2: [hx + 1.8, 1.6, hz - 1.6] }, dur: 3, line: ['', 'Later, she walks into the studio.'], act: () => { this.girl.place(V3(hx + 2.3, 0.37, hz - 1)); A.GIRL.setYaw(Math.PI * 0.8); } },
-      { cam: { pos: [hx + 3.9, 1.6, hz - 1.6], look: [hx + 2.3, 1.5, hz - 1] }, line: ['THE GIRL', 'Can I hear the sunrise song?'], dof: 1.7 },
-      { cam: { pos: [hx + 2.4, 1.6, hz - 2.2], look: [hx + 3.6, 1.5, hz - 2.9] }, line: ['LIL SYNN', 'Not now.'] },
-      { cam: { pos: [hx + 3.9, 1.6, hz - 1.6], look: [hx + 2.3, 1.5, hz - 1] }, line: ['THE GIRL', 'I just want to be part of it.'], dof: 1.7 },
-      { cam: { pos: [hx + 2.4, 1.6, hz - 2.2], look: [hx + 3.6, 1.5, hz - 2.9] }, line: ['LIL SYNN', "Part of it? You don't even get what I'm doing in here!"], act: () => { A.LIL_SYNN.setYaw(-Math.PI * 0.75); } },
-      { cam: { pos: [hx + 3.9, 1.6, hz - 1.6], look: [hx + 2.3, 1.5, hz - 1] }, line: ['THE GIRL', "Then explain it to me. I'm trying."], dof: 1.7 },
-      { cam: { pos: [hx + 2.1, 1.7, hz - 2.4], look: [hx + 3.6, 1.6, hz - 2.9], pos2: [hx + 2.6, 1.65, hz - 2.6] }, line: ['LIL SYNN', "That's why you're stupid!"], act: () => { this.g.cam.shake(0.1); Audio.sfx('hurt'); } },
-      { cam: { pos: [hx + 3.3, 1.6, hz - 1.6], look: [hx + 2.3, 1.55, hz - 1], pos2: [hx + 3.0, 1.58, hz - 1.4] }, dur: 2.6, line: ['', '…'], dof: 1 },
-      { cam: { pos: [hx + 3.3, 1.6, hz - 1.6], look: [hx + 2.3, 1.55, hz - 1] }, line: ['THE GIRL', '…Okay.'], dof: 1 },
-      { cam: { pos: [hx - 2, 2.2, hz + 3.5], look: [hx, 1, hz + 5] }, dur: 3.2, line: ['', 'She runs off crying, down the hall and out of the front door, dropping broken hearts with every step.'],
+      { cam: { pos: [hx + 2.9, 5.7, hz - 2.5], look: [hx + 5.5, 5.0, hz - 8.1] }, dur: 2.4, line: ['', 'Then he heads to his music studio to work.'], act: () => { A.LIL_SYNN.setPos(hx + 5.5, 3.97, hz - 8.4); A.LIL_SYNN.setYaw(Math.PI); g.player.teleport(V3(hx + 5.5, 3.97, hz - 8.4), Math.PI); } },
+      { cam: { pos: [hx + 3.1, 5.3, hz - 6.7], look: [hx + 5.5, 4.9, hz - 8.5], pos2: [hx + 3.7, 5.2, hz - 7.1] }, dur: 3, line: ['', 'Later, she walks into the studio.'], act: () => { this.girl.place(V3(hx + 4.2, 3.97, hz - 6.5)); A.GIRL.setYaw(Math.PI * 0.8); } },
+      { cam: { pos: [hx + 5.8, 5.2, hz - 7.1], look: [hx + 4.2, 5.1, hz - 6.5] }, line: ['THE GIRL', 'Can I hear the sunrise song?'], dof: 1.7 },
+      { cam: { pos: [hx + 4.3, 5.2, hz - 7.7], look: [hx + 5.5, 5.1, hz - 8.4] }, line: ['LIL SYNN', 'Not now.'] },
+      { cam: { pos: [hx + 5.8, 5.2, hz - 7.1], look: [hx + 4.2, 5.1, hz - 6.5] }, line: ['THE GIRL', 'I just want to be part of it.'], dof: 1.7 },
+      { cam: { pos: [hx + 4.3, 5.2, hz - 7.7], look: [hx + 5.5, 5.1, hz - 8.4] }, line: ['LIL SYNN', "Part of it? You don't even get what I'm doing in here!"], act: () => { A.LIL_SYNN.setYaw(-Math.PI * 0.75); } },
+      { cam: { pos: [hx + 5.8, 5.2, hz - 7.1], look: [hx + 4.2, 5.1, hz - 6.5] }, line: ['THE GIRL', "Then explain it to me. I'm trying."], dof: 1.7 },
+      { cam: { pos: [hx + 4.0, 5.3, hz - 7.9], look: [hx + 5.5, 5.2, hz - 8.4], pos2: [hx + 4.5, 5.25, hz - 8.1] }, line: ['LIL SYNN', "That's why you're stupid!"], act: () => { this.g.cam.shake(0.1); Audio.sfx('hurt'); } },
+      { cam: { pos: [hx + 5.2, 5.2, hz - 7.1], look: [hx + 4.2, 5.15, hz - 6.5], pos2: [hx + 4.9, 5.18, hz - 6.9] }, dur: 2.6, line: ['', '…'], dof: 1 },
+      { cam: { pos: [hx + 5.2, 5.2, hz - 7.1], look: [hx + 4.2, 5.15, hz - 6.5] }, line: ['THE GIRL', '…Okay.'], dof: 1 },
+      { cam: { pos: [hx - 2, 2.2, hz + 3.5], look: [hx, 1, hz + 5] }, dur: 3.2, line: ['', 'She runs off crying, down the stairs and out of the front door, dropping broken hearts with every step.'],
         act: () => { this.tears.emitRate = 20; this.girl.mode = 'goto'; this.girl.target = V3(hx, 0, hz + 8); this.girl.runGoto = true; this.girl.onArrive = null; }, tick: (dt, t) => { if (Math.random() < dt * 5) FX.burst(this.girl.pos.add(V3(0, 0.6, 0)), '#ff2d7a', 4, { g: -6 }); } },
-      { cam: { pos: [hx + 2.2, 1.5, hz - 1.6], look: [hx + 3.6, 1.3, hz - 2.9], pos2: [hx + 2.8, 1.45, hz - 2.1] }, line: ['LIL SYNN', '…What did I just do?'], act: () => { this.girl.place(MP.girlGarden, Math.PI); g.world.studioLight.intensity = 0.3; g.world.interiorLight.intensity = 0.4; } },
-      { cam: { pos: [hx + 1.5, 1.2, hz - 0.5], look: [hx + 2.4, 1.1, hz - 2.2] }, dur: 3.0, line: ['', 'The studio lights dim. Something rises out of the floor.'],
-        act: () => { const s = this.sm; s.a.setEnabled(true); s.place(V3(hx + 2.2, 0.37, hz - 1.4)); s.a.setYaw(Math.PI * 0.85); s.a.pivot.position.y = -2.2; this.smoke.start(); Audio.sfx('portal'); },
-        tick: (dt, t) => { this.sm.a.pivot.position.y = Math.min(0.37, -2.2 + t * 0.9); }, end: () => { this.sm.a.pivot.position.y = 0.37; } },
-      { cam: { pos: [hx + 3.4, 1.9, hz - 2.4], look: [hx + 2.2, 1.9, hz - 1.4] }, line: ['SHADOW MAN', "There's a lesson to be learned from hurting someone."], dof: 1.6 },
-      { cam: { pos: [hx + 3.6, 1.6, hz - 2.0], look: [hx + 2.2, 2.0, hz - 1.4], pos2: [hx + 3.2, 1.7, hz - 1.9] }, line: ['SHADOW MAN', 'You must become kind and patient with others, and most importantly, yourself.'] },
-      { cam: { pos: [hx + 3.1, 1.8, hz - 2.8], look: [hx + 2.2, 1.9, hz - 1.4] }, line: ['SHADOW MAN', 'The fate of you two is now in jeopardy. I must train you if you want to win her heart back.'] },
+      { cam: { pos: [hx + 4.1, 5.1, hz - 7.1], look: [hx + 5.5, 4.9, hz - 8.4], pos2: [hx + 4.7, 5.05, hz - 7.6] }, line: ['LIL SYNN', '…What did I just do?'], act: () => { this.girl.place(MP.girlGarden, Math.PI); g.world.studioLight.intensity = 0.3; g.world.interiorLight.intensity = 0.4; } },
+      { cam: { pos: [hx + 3.4, 4.8, hz - 6.0], look: [hx + 4.3, 4.7, hz - 7.7] }, dur: 3.0, line: ['', 'The studio lights dim. Something rises out of the floor.'],
+        act: () => { const s = this.sm; s.a.setEnabled(true); s.place(V3(hx + 4.1, 3.97, hz - 6.9)); s.a.setYaw(Math.PI * 0.85); s.a.pivot.position.y = 1.4; this.smoke.start(); Audio.sfx('portal'); },
+        tick: (dt, t) => { this.sm.a.pivot.position.y = Math.min(3.97, 1.4 + t * 0.9); }, end: () => { this.sm.a.pivot.position.y = 3.97; } },
+      { cam: { pos: [hx + 5.3, 5.5, hz - 7.9], look: [hx + 4.1, 5.5, hz - 6.9] }, line: ['SHADOW MAN', "There's a lesson to be learned from hurting someone."], dof: 1.6 },
+      { cam: { pos: [hx + 5.5, 5.2, hz - 7.5], look: [hx + 4.1, 5.6, hz - 6.9], pos2: [hx + 5.1, 5.3, hz - 7.4] }, line: ['SHADOW MAN', 'You must become kind and patient with others, and most importantly, yourself.'] },
+      { cam: { pos: [hx + 5.0, 5.4, hz - 8.3], look: [hx + 4.1, 5.5, hz - 6.9] }, line: ['SHADOW MAN', 'The fate of you two is now in jeopardy. I must train you if you want to win her heart back.'] },
       { cam: { pos: [MP.girlGarden.x + 4, 2.2, MP.girlGarden.z + 5], look: [MP.girlGarden.x, 1.1, MP.girlGarden.z] }, dur: 3, line: ['', 'Outside, she stands crying in the garden among broken hearts.'],
         act: () => { g.world.studioLight.intensity = 0.9; g.world.interiorLight.intensity = 1.2; A.LIL_SYNN.setPos(0, 0.43, hz + 6.5); g.player.teleport(V3(0, 0.43, hz + 6.6), 0); this.sm.place(V3(3, 0.43, hz + 6.3)); this.sm.a.setYaw(Math.PI * 0.1); } },
       { cam: { pos: [-1.5, 1.9, hz + 9.5], look: [0, 1.4, hz + 6.6] }, line: ['LIL SYNN', 'Wait!'] },
@@ -186,6 +189,8 @@ export class Story {
   lessons() {
     const g = this.g, s = g.s, W = g.world, me = this;
     const near = (a, b, r) => B.Vector3.Distance(flat(a), flat(b)) < r;
+    if (W.moonPearl && !W._pearlHook) { W._pearlHook = 1; if (s.flags.moonPearl) W.moonPearl.setEnabled(false);
+      W.updaters.push(() => { if (!s.flags.moonPearl && W.moonPearl.isEnabled() && B.Vector3.Distance(g.player.pos.add(V3(0, 0.6, 0)), W.moonPearl.getAbsolutePosition()) < 1.0) { s.flags.moonPearl = 1; W.moonPearl.setEnabled(false); Audio.sfx('pickup'); UI.toast('✦ The Moon Pearl'); FX.burst(W.moonPearl.getAbsolutePosition(), '#e8dcff', 24, { up: 1, g: 1 }); g.save(); } }); }
     return [
       { id: 'move', obj: 'Go to her in the garden. Slowly.', sm: 'First, go to her. Slowly. Nobody calms down because you rushed at them.', at: V3(3.5, 0, -12), marker: () => this.girl.pos,
         hint: () => Input.freeCursor() ? `${Input.glyph('move')} or <span class="glyph">Click</span> to move · <span class="glyph">Drag</span> to look` : `${Input.glyph('move')} move · ${Input.glyph('look')} look`, check: () => near(g.player.pos, this.girl.pos, 2.6) },
@@ -198,12 +203,29 @@ export class Story {
         start: () => { this.tmp = { d: 0 }; }, tick: (dt) => { if (g.player.speedN > 0.95 && g.player.onGround) this.tmp.d += Math.hypot(g.player.vel.x, g.player.vel.z) * dt; }, check: () => this.tmp.d > 14, marker: () => V3(0, 0, 8) },
       { id: 'letter', obj: 'Read the letter in the mailbox.', sm: 'She left you a letter this morning. Read it.', at: V3(6.5, 0, -1), marker: () => MP.mailbox,
         start: () => g.addInteract('mailbox', MP.mailbox, 'Read the letter', () => { g.removeInteract('mailbox'); UI.say('HER LETTER', '"Good morning, star. Breakfast is on the table. I\'ll be in the garden if you want to show me the sunrise song later. I love you. Even when you\'re grumpy."', () => { s.flags.letter = 1; }); }, { verb: 'Read' }), check: () => s.flags.letter },
+      // lesson 6 (README 6.15 "Explore"), added 2026-12-05 (Hark): Shadow Man's line is the README's own; any hidden door counts (meadow-rooms.js)
+      { id: 'secret', obj: 'Open a hidden door.', sm: 'This house keeps secrets, like you do. Fire, books, levers: try things.', at: V3(-2.5, 0, -13.2),
+        marker: () => { const p = g.player.pos; return (Math.abs(p.x - MP.house.x) < 10.2 && p.z > MP.house.z - 10.5 && p.z < MP.house.z + 5.5) ? null : MP.door; },
+        check: () => !!(W.rooms && W.rooms.names.some(n => s.flags['door_' + n])) },
       { id: 'chest', obj: 'Open the chest under the garden arbor.', sm: 'Not every treasure is gold. Open one anyway.', at: V3(-5.5, 0, -6), marker: () => MP.arborChest,
         start: () => { const c = this.arborChest; g.addInteract('chestA', MP.arborChest, 'Open the chest', () => { g.removeInteract('chestA'); c.open(); Audio.sfx('chest'); s.chestsOpened.arbor = 1; s.syn += 3; s.potions += 1; g.addXP(8); UI.toast('Chest: +3 SYN · +1 Heart Potion'); UI.updateHud(); }, { verb: 'Open' }); },
         check: () => s.chestsOpened.arbor },
       { id: 'well', obj: 'Follow the gold arrow to the old well.', sm: 'Follow the light, not the noise.', at: V3(-14, 0, 19), marker: () => MP.well, check: () => near(g.player.pos, MP.well, 3.6) },
       { id: 'jump', obj: 'Clear the fallen log on the path (or walk around its end).', sm: 'Jumping is a shortcut, never the only way. Echo Rock is yours to climb if you want the view.', hint: () => `${Input.glyph('jump')} jump · again in the air to double jump`, at: V3(4, 0, 15), marker: () => MP.log,
         start: () => { this.tmp = { side: Math.sign(g.player.pos.z - MP.log.z) }; }, check: () => { const sd = Math.sign(g.player.pos.z - MP.log.z); return sd !== this.tmp.side && Math.abs(g.player.pos.z - MP.log.z) > 1 && Math.abs(g.player.pos.x) < 6; } },
+      // lessons 10 + 11 (README 6.15), added 2026-12-05 (Hark): lines are the README's own instructions
+      { id: 'climb', obj: 'Climb the vine wall.', sm: 'Climb the vine wall.', at: V3(19.5, 0, 21), marker: () => TRAIN.vine,
+        hint: () => Input.device === 'touch' ? 'Push the stick into the vines to climb' : `Walk into the vines and keep pushing ${Input.device === 'kbm' ? 'W' : 'forward'} to climb`,
+        start: () => { this.tmp = { c: g.player.climbCount || 0 }; }, check: () => (g.player.climbCount || 0) > this.tmp.c },
+      { id: 'crawl', obj: 'Crawl through the low passage.', sm: 'Crawl through a low passage.', at: V3(11.5, 0, 20), marker: () => TRAIN.crawl,
+        hint: () => Input.device === 'kbm' ? `Hold ${Input.glyph('crouch')} to crawl` : 'Walk in: you crouch by yourself',
+        start: () => { const c = TRAIN.crawl; this.tmp = { side: Math.sign(g.player.pos.x - c.x) || -1, inside: false }; },
+        check: () => { const c = TRAIN.crawl, p = g.player.pos; if (Math.abs(p.z - c.z) < 0.9 && Math.abs(p.x - c.x) < 1.2) this.tmp.inside = true; const sd = Math.sign(p.x - c.x); if (!this.tmp.inside) this.tmp.side = sd || this.tmp.side; return this.tmp.inside && sd !== this.tmp.side && Math.abs(p.x - c.x) > 2.4; } },
+      // lesson 12 (README 6.15): swim the deep pool, dive for the Moon Pearl, watch the air meter, climb out. Added 2026-12-05 (Hark); Shadow Man's line is the README's instruction, no new story.
+      { id: 'swim', obj: 'Swim the deep pool and dive for the Moon Pearl. Then climb out.', sm: 'Swim the deep pool. Dive for the Moon Pearl. Watch your air.', at: V3(14, 0, -18), marker: () => s.flags.moonPearl ? null : PROP.moonPearl,
+        hint: () => Input.device === 'touch' ? 'Hold DODGE to dive · JUMP to rise · JUMP at the edge to climb out' : `${Input.glyph('dodge')} / ${Input.glyph('crouch')} hold to dive · ${Input.glyph('jump')} rise · ${Input.glyph('jump')} at the edge to climb out`,
+        start: () => { this.tmp = { got: !!s.flags.moonPearl }; },
+        check: () => s.flags.moonPearl && !g.player.swimming && !W.swimAt(g.player.pos.x, g.player.pos.z) },
       { id: 'hearts', obj: 'Pick up the broken hearts she dropped (3).', sm: 'She dropped these when she ran. Pick up the pieces, every one.', at: V3(4, 0, 24), marker: () => { const h = g.pickups.items.find(i => i.kind === 'broken' && i.id && i.id.startsWith('m0_')); return h ? h.base : MP.checkpoint; },
         start: () => { this.tmp = { n: 0 }; this.off = g.on('broken', it => { if (it.id && it.id.startsWith('m0_')) this.tmp.n++; }); }, check: () => this.tmp.n >= 3 || ['m0_1', 'm0_2', 'm0_3'].every(k => s.collected[k]), done: () => this.off() },
       { id: 'cat', obj: 'The Cat noticed something. Follow where it looks.', sm: 'The cat notices what you miss. Follow where it looks.', at: V3(8, 0, 9),
@@ -213,6 +235,10 @@ export class Story {
       { id: 'talk', obj: 'Talk to the Wanderer.', sm: "Strangers are only people you haven't listened to yet.", at: V3(9, 0, 15), marker: () => MP.wanderer,
         start: () => g.addInteract('wanderer', MP.wanderer, 'Talk to the Wanderer', () => this.wandererTalk(), { verb: 'Talk' }), check: () => s.flags.wanderer },
       { id: 'journal', obj: 'Open your journal.', sm: 'Patience remembers what anger forgets.', hint: () => `${Input.glyph('journal')} journal`, start: () => { this.off = g.on('journal', () => s.flags.journal = 1); }, check: () => s.flags.journal && !g.paused, done: () => this.off() },
+      // lesson 17 (README 6.15), added 2026-12-05 (Hark)
+      { id: 'puzzle', obj: 'Two stones and a lever: set both stones on the plates, then pull the lever.', sm: 'Two stones and a lever. No rushing.', at: V3(-13, 0, 11), marker: () => W.puzzle && W.puzzle.ready() ? TRAIN.lever : TRAIN.grove,
+        hint: () => 'Walk into a stone to push it', start: () => { g.addInteract('lever', TRAIN.lever, 'Pull the lever', () => { if (W.puzzle.pull()) { g.removeInteract('lever'); Audio.sfx('bell'); UI.toast('✦ The grove lamps are lit'); s.flags.puzzle1 = 1; g.save(); } else { Audio.sfx('warn'); UI.toast('The lever won\'t move. The stones aren\'t set.'); } }, { verb: 'Pull' }); },
+        check: () => W.puzzle && W.puzzle.solved },
       { id: 'checkpoint', obj: 'Light the checkpoint lamp by the heart shrine.', sm: "Even when you fall, there's a place to start again.", at: V3(8, 0, 27), marker: () => MP.checkpoint,
         start: () => g.addInteract('cp', MP.checkpoint, 'Light the checkpoint lamp', () => { g.removeInteract('cp'); W.checkpointLamp.light(); s.checkpoint = { x: MP.checkpoint.x + 1, z: MP.checkpoint.z + 1 }; Audio.sfx('bell'); UI.toast('✦ Checkpoint'); g.save(); }, { verb: 'Light' }), check: () => s.checkpoint },
       { id: 'pause', obj: 'Pause, look at the settings and the music player, then resume.', sm: 'Rest is allowed.', hint: () => `${Input.glyph('pause')} pause`, start: () => { this.tmp = { p: false }; this.off = g.on('pause', () => this.tmp.p = true); }, check: () => this.tmp.p && !g.paused, done: () => this.off() },
@@ -250,10 +276,14 @@ export class Story {
     ];
   }
   startTraining(index) {
-    this.list = this.lessons(); this.go(index || 0);
+    this.list = this.lessons();
+    // saves keep the lesson id too, so inserting a lesson never shifts an old save. Old saves without an id or version (pre lessonV): +1 from index 5
+    // (lesson 6 'secret', 2026-12-05) on top of the older shifts (+3 from 8 for climb/crawl/swim, +1 more from 12 for puzzle). lessonV 3 saves always carry an id.
+    const sv = this.g.s; let k = index || 0; const byId = sv.lessonId ? this.list.findIndex(x => x.id === sv.lessonId) : -1;
+    if (byId >= 0) k = byId; else if (!sv.lessonV) { if (k >= 12) k += 5; else if (k >= 8) k += 4; else if (k >= 5) k += 1; } sv.lessonV = 4; this.go(k);
   }
   go(i) {
-    const g = this.g; this.idx = i; g.s.lesson = i; const L = this.list[i]; this.lesson = L; if (!L) return;
+    const g = this.g; this.idx = i; g.s.lesson = i; const L = this.list[i]; if (L) g.s.lessonId = L.id; this.lesson = L; if (!L) return;
     if (L.start) L.start(); this.refreshObjective();
     if (L.sm) { this.smSay(L.sm); }
     if (L.at) this.smStation(L.at);
@@ -336,29 +366,40 @@ export class Story {
     const g = this.g, s = g.s, W = g.world, A = this.A; const c = MP.portal; const cy = c.y;
     const duck = makeDuck(); duck.position.set(c.x - 9, g.world.groundAt(c.x - 9, c.z - 6), c.z - 6); this.duck = duck;
     const girl = this.girl; girl.mode = 'idle';
+    if (!W.tripRock) { const r = B.MeshBuilder.CreateIcoSphere('tripRock', { radius: 0.28, subdivisions: 2 }, G.scene); r.scaling.set(1.3, 0.6, 1); r.position.set(c.x + 0.25, W.groundAt(c.x + 0.25, c.z - 1.75) + 0.08, c.z - 1.75); r.material = pbr('rockMat'); r.isPickable = false; W.tripRock = r; } // the rock she trips on (decision 30)
     const dragon = A.DRAGON; dragon.setEnabled(false);
     await new Cutscene(g, [
       { cam: { pos: [c.x - 4, cy + 2, c.z - 14], look: [duck.position.x, duck.position.y + 0.3, duck.position.z], pos2: [c.x - 6, cy + 1.4, c.z - 11] }, dur: 3, line: ['', 'A magical, glowing duck waddles out by the old portal stones.'], act: () => { Audio.sfx('quack'); } },
       { cam: { pos: [girl.pos.x + 1.5, girl.pos.y + 1.7, girl.pos.z + 2], look: [girl.pos.x, girl.pos.y + 1.5, girl.pos.z] }, dur: 2.6, line: ['', 'She laughs, for the first time since the fight.'], dof: 2, act: () => { girl.a.faceTowards(duck.position, 100, 1); } },
       { cam: { pos: [c.x + 9, cy + 3, c.z - 8], look: [c.x, cy + 1, c.z] }, dur: 3.6, line: ['', 'She chases it. The duck hops through the stones.'],
         act: (sk) => { girl.goto(V3(c.x, cy, c.z - 1.5), true); this._duckRun = true; }, tick: (dt) => { if (this._duckRun) { const d = V3(c.x, cy, c.z).subtract(duck.position); d.y = 0; if (d.length() > 0.2) { duck.position.addInPlace(d.normalize().scale(dt * 4.5)); duck.rotation.y = Math.atan2(d.x, d.z); } duck.position.y = g.world.groundAt(duck.position.x, duck.position.z) + Math.abs(Math.sin(G.time * 12)) * 0.15; } } },
-      { cam: { pos: [c.x + 1.2, cy + 1.1, c.z - 5.2], look: [c.x + 0.6, cy + 0.3, c.z - 3] }, dur: 2.4, line: ['', 'The yellow bow slips off her hair.'],
-        act: () => { this._duckRun = false; duck.dispose(); FX.burst(V3(c.x, cy + 0.5, c.z), '#fff2a8', 30); girl.place(V3(c.x, cy, c.z - 1.5)); const b = this.yBow; b.setParent(null); b.position.set(c.x + 0.8, cy + 0.1, c.z - 3.2); b.rotation.set(Math.PI / 2, 0.4, 0); this.droppedBow = b; } },
-      { cam: { pos: [c.x - 7, cy + 3, c.z - 9], look: [c.x, cy + 1, c.z] }, dur: 2.6, line: ['', 'Her touch wakes the portal. It turns black.'], act: () => { W.setPortal('black'); Audio.sfx('portal'); g.cam.shake(0.2); grade({ exposure: 0.9, sat: 0 }); } },
-      { cam: { pos: [c.x + 0.6, cy + 1.6, c.z - 4.0], look: [c.x, cy + 1.45, c.z - 1.5] }, line: ['THE GIRL', 'Synn!'], dof: 2.5, act: () => { girl.a.setYaw(Math.PI); } },
+      // decisions 25 + 30 (owner 2026-12-05 1:36 PM / 4:53 PM PT): the duck takes the bow; Shadow Man activates the portal, she trips on a rock, the black portal pulls her in
+      { cam: { pos: [c.x + 1.2, cy + 1.1, c.z - 5.2], look: [c.x + 0.6, cy + 0.6, c.z - 2.4] }, dur: 2.6, line: ['', 'The duck snatches the yellow bow from her hair and runs.'],
+        act: (sk) => { this._duckRun = false; girl.place(V3(c.x, cy, c.z - 2.0)); duck.position.set(c.x + 0.5, g.world.groundAt(c.x + 0.5, c.z - 2.3), c.z - 2.3); FX.burst(V3(c.x + 0.4, cy + 1.6, c.z - 2.1), '#fff2a8', 24);
+          const b = this.yBow; b.setParent(null); b.parent = duck; b.scaling.set(2, 1, 1); b.position.set(0, 0.5, 0.36); b.rotation.set(0, 0, 0); this._duckFlee = true; s.flags.bowDuck = 1; if (sk) { this._duckFlee = false; this.yBow.setParent(null); this.yBow.setEnabled(false); duck.dispose(); this.duck = null; } },
+        tick: (dt) => { if (!this._duckFlee) return; const to = V3(c.x + 14, cy, c.z - 6); const d = to.subtract(duck.position); d.y = 0; if (d.length() > 0.3) { duck.position.addInPlace(d.normalize().scale(dt * 5.5)); duck.rotation.y = Math.atan2(d.x, d.z); } duck.position.y = g.world.groundAt(duck.position.x, duck.position.z) + Math.abs(Math.sin(G.time * 14)) * 0.18; },
+        end: () => { if (duck.isDisposed()) return; this._duckFlee = false; this.yBow.setParent(null); this.yBow.setEnabled(false); duck.dispose(); this.duck = null; } },
+      { cam: { pos: [c.x + 1.6, cy + 1.7, c.z - 4.6], look: [c.x + 4.4, cy + 1.5, c.z - 2.2] }, dur: 2.8, line: ['', 'Shadow Man steps out of the shadows and raises a hand. The portal wakes, black.'], dof: 3,
+        act: (sk) => { this.sm.a.setEnabled(true); this.sm.place(V3(c.x + 4.4, cy, c.z - 2.2)); this.sm.a.setYaw(-Math.PI / 2); this.smoke && this.smoke.start(); if (sk) { W.setPortal('black'); grade({ exposure: 0.9, sat: 0 }); } },
+        tick: (dt, t) => { if (t > 1.2 && !this._smOpen) { this._smOpen = true; W.setPortal('black'); Audio.sfx('portal'); g.cam.shake(0.2); grade({ exposure: 0.9, sat: 0 }); } }, end: () => { this._smOpen = false; } },
+      { cam: { pos: [c.x + 2.2, cy + 1.3, c.z - 5.0], look: [c.x, cy + 0.6, c.z - 1.8] }, dur: 2.0, line: ['', 'She runs after the duck, trips on a rock, and falls toward the stones.'],
+        act: () => { girl.a.setYaw(0); }, tick: (dt, t) => { const k = Math.min(1, t / 1.1); girl.a.pivot.position = B.Vector3.Lerp(V3(c.x, cy, c.z - 2.0), V3(c.x, cy, c.z - 1.3), k); girl.a.pivot.rotation.x = Math.min(1.1, k * 1.3); },
+        end: () => { girl.a.pivot.rotation.x = 1.1; } },
+      { cam: { pos: [c.x + 0.6, cy + 1.2, c.z - 4.0], look: [c.x, cy + 0.6, c.z - 1.3] }, line: ['THE GIRL', 'Synn!'], dof: 2.5 },
       { cam: { pos: [c.x - 6, cy + 2.5, c.z - 8], look: [c.x, cy + 1, c.z] }, dur: 2.2, line: ['', 'It pulls her in.'],
-        tick: (dt, t) => { const k = Math.min(1, t / 2); girl.a.pivot.position = B.Vector3.Lerp(V3(c.x, cy, c.z - 1.5), V3(c.x, cy + 2.4, c.z), k); girl.a.pivot.scaling.setAll(1 - k * 0.95); }, end: () => { girl.a.setEnabled(false); girl.a.pivot.scaling.setAll(1); } },
-      { cam: { pos: [c.x + 5, cy + 1.9, c.z - 5], look: [c.x + 6, cy + 1.6, c.z - 1] }, line: ['SHADOW MAN', 'If you want her back… follow the music.'], dof: 3, act: () => { this.sm.place(V3(c.x + 6.5, cy, c.z - 1.5)); this.sm.a.setYaw(-Math.PI / 2); } },
-      { cam: { pos: [c.x - 5, cy + 2.4, c.z - 9], look: [c.x, cy + 1.4, c.z] }, dur: 2.8, line: ['', 'He walks into the black portal after her.'], act: () => { this.sm.goto(V3(c.x, cy, c.z), false); },
+        act: (sk) => { if (sk) { girl.a.setEnabled(false); girl.a.pivot.scaling.setAll(1); girl.a.pivot.rotation.x = 0; } },
+        tick: (dt, t) => { const k = Math.min(1, t / 2); girl.a.pivot.position = B.Vector3.Lerp(V3(c.x, cy, c.z - 1.3), V3(c.x, cy + 2.4, c.z), k); girl.a.pivot.scaling.setAll(1 - k * 0.95); }, end: () => { girl.a.setEnabled(false); girl.a.pivot.scaling.setAll(1); girl.a.pivot.rotation.x = 0; } },
+      { cam: { pos: [c.x + 1.6, cy + 1.7, c.z - 4.6], look: [c.x + 4.4, cy + 1.6, c.z - 2.2] }, line: ['SHADOW MAN', 'If you want her back… follow the music.'], dof: 3, act: () => { this.sm.a.setYaw(-Math.PI / 2); } },
+      { cam: { pos: [c.x - 5, cy + 2.4, c.z - 9], look: [c.x, cy + 1.4, c.z] }, dur: 2.8, line: ['', 'He walks into the black portal after her.'], act: (sk) => { if (sk) { this.sm.a.setEnabled(false); this.smoke.stop(); return; } this.sm.goto(V3(c.x, cy, c.z), false); },
         tick: (dt, t) => { if (t > 1.6) this.sm.a.pivot.scaling.setAll(Math.max(0.05, 1 - (t - 1.6))); }, end: () => { this.sm.a.setEnabled(false); this.smoke.stop(); this.sm.a.pivot.scaling.setAll(1); } },
       { cam: { pos: [c.x - 14, cy + 3, c.z - 20], look: [c.x, cy + 12, c.z] }, dur: 3.4, line: ['', 'And the Purple Dragon dives through behind them.'],
         act: () => { dragon.setEnabled(true); dragon.pivot.scaling.setAll(1); dragon.setPos(c.x + 40, cy + 40, c.z + 30); Audio.sfx('boom'); },
         tick: (dt, t) => { const k = Math.min(1, t / 3.2); const from = V3(c.x + 40, cy + 40, c.z + 30), to = V3(c.x, cy + 1, c.z); const p = B.Vector3.Lerp(from, to, k * k); dragon.pivot.position.copyFrom(p); const d = to.subtract(from); dragon.pivot.rotation.y = Math.atan2(d.x, d.z); dragon.pivot.rotation.x = 0.5; dragon.pivot.scaling.setAll(k > 0.85 ? Math.max(0.05, (1 - k) / 0.15) : 1); },
         end: () => { dragon.setEnabled(false); g.cam.shake(0.3); } },
       { cam: { pos: [c.x - 5, cy + 2.5, c.z - 9], look: [c.x, cy + 1, c.z] }, dur: 2.2, line: ['', 'The portal seals, black and silent.'], act: () => { W.setPortal('black'); W.portal.power = 0.05; } },
-      { cam: { pos: [c.x + 1.5, cy + 1.4, c.z - 6.5], look: [c.x + 0.8, cy + 0.3, c.z - 3.2] }, dur: 3.2, line: ['', 'He reaches the stones too late, and starts crying all over again.'], dof: 2,
+      { cam: { pos: [c.x - 1.2, cy + 1.5, c.z - 6.6], look: [c.x + 0.6, cy + 0.6, c.z - 3.6] }, dur: 3.2, line: ['', 'He reaches the stones too late, and starts crying all over again.'], dof: 2,
         act: () => { g.player.teleport(V3(c.x + 0.2, cy, c.z - 4.2), 0); this.tearsP = this.tearsP || this.makeTears(A.LIL_SYNN); this.tearsP.emitRate = 14; this.cat.place(V3(c.x - 1.2, cy, c.z - 4.6), 0); this.cat.mode = 'idle'; } },
-      { cam: { pos: [c.x + 1.8, cy + 1.0, c.z - 4.6], look: [c.x + 0.8, cy + 0.2, c.z - 3.2] }, dur: 2.4, line: ['', 'He picks the yellow bow up off the grass and keeps it.'], act: () => { if (this.droppedBow) this.droppedBow.setEnabled(false); s.flags.bowKept = 1; UI.toast('🎀 Kept: the yellow bow'); } },
+      // (removed 2026-12-05 8:55 PM PT: 'He picks the yellow bow up off the grass and keeps it.' The duck took the bow (decision 25); decision 4: he recovers it from the duck in the final realm. UNRESOLVED: owner to confirm.)
       { cam: { pos: [c.x - 3, cy + 2.4, c.z - 9], look: [c.x, cy + 1.2, c.z], pos2: [c.x - 2, cy + 2, c.z - 7] }, line: ['SHADOW MAN (from the dark)', 'Nine worlds. Three hundred and sixty-nine steps. Every piece of what was broken is out there. Gather them all, or you won\'t be whole enough to face what waits at the end.'] },
       { cam: { pos: [c.x + 1.4, cy + 1.7, c.z - 2.4], look: [g.player.pos.x, cy + 1.55, g.player.pos.z] }, line: ['LIL SYNN', "I'll find you. And this time I'll be someone who deserves you."], act: () => { if (this.tearsP) this.tearsP.emitRate = 0; grade({ exposure: 1.05, sat: 10 }); } },
     ]).run();

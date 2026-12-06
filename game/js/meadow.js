@@ -1,5 +1,11 @@
 // Level 0: the big wooden house and the Enchanted Meadow.
 import { World, makeLantern } from './world.js';
+import { buildProperty, propClear } from './meadow-property.js';
+import { buildTraining, TRAIN_CLEAR } from './meadow-training.js';
+const trainClear = (x, z) => TRAIN_CLEAR.some(([a, b, c, d]) => x > a && x < c && z > b && z < d);
+import { buildHouse } from './meadow-house.js';
+import { buildRooms } from './meadow-rooms.js';
+import { ROAD, TRAILS, buildFlowerSpecies, buildMountains, pineTemplate, buildLeafCarpet, buildStonePath, buildPathLanterns, buildFallingLeaves, buildLightShafts, buildDoorTree, buildTreeline } from './meadow-scenery.js';
 import { G, Tex, pbr, glowMat, spriteMat, fbm2, addShadowCaster, setSky, refreshEnv, grade, terrSubdiv } from './gfx.js';
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
@@ -20,6 +26,7 @@ const PATHS = [
   [[0, -18], [0, -10], [0.5, 0], [0, 10], [0, 20], [0.5, 30], [0, 40], [0, 54], [0, 70], [0, 88], [0, 100]],
   [[0, 20], [-10, 21], [-19, 22]], [[1, 10], [12, 13]], [[0.5, 28], [12, 29], [24, 30]], [[0, 44], [-20, 43], [-38, 41], [-44, 40]], [[3, 52], [10, 50]],
 ];
+const ALLPATHS = () => PATHS.concat([ROAD], TRAILS);
 const streamX = x => P.streamZ + Math.sin(x * 0.06) * 3 + Math.sin(x * 0.17) * 0.8;
 
 export function meadowHeight(x, z) {
@@ -47,16 +54,32 @@ export async function buildMeadow(opts = {}) {
     const n = fbm2(x * 0.1, z * 0.1, 5, 3);
     let c = [0.33 + n * 0.12, 0.55 + n * 0.15, 0.22 + n * 0.06];
     const lush = fbm2(x * 0.03, z * 0.03, 6, 2); c[1] += lush * 0.08;
+    // autumn leaf litter over the grass (owner reference board 2026-12-05): rust, orange and gold patches, some green left near home
+    { const lf = fbm2(x * 0.05, z * 0.05, 14, 3), hue = fbm2(x * 0.11, z * 0.11, 15, 2); const home = 1 - smooth(10, 26, Math.hypot(x, z + 10));
+      const leaf = hue > 0.58 ? [0.62, 0.2, 0.09] : hue > 0.44 ? [0.7, 0.36, 0.1] : [0.66, 0.5, 0.16];
+      const k = smooth(0.32, 0.62, lf) * (0.85 - home * 0.45); c = c.map((v, i) => v * (1 - k) + leaf[i] * (0.85 + n * 0.3) * k); c[1] *= 0.92; }
+    { const mv = fbm2(x * 0.075 + 9, z * 0.075, 27, 3); if (mv > 0.6) { const k = smooth(0.6, 0.75, mv) * 0.55; c = c.map((v, i) => v * (1 - k) + [0.17, 0.24, 0.12][i] * k); } else if (mv < 0.36) { const k = smooth(0.36, 0.24, mv) * 0.45; c = c.map((v, i) => v * (1 - k) + [0.6, 0.55, 0.32][i] * k); } } // map art pass 2026-12-05
     const pw = 1 - smooth(0.9, 2.0 + n * 0.8, dp); c = c.map((v, i) => v * (1 - pw) + [0.62, 0.5, 0.36][i] * pw);
-    if (y > 8) { const k = smooth(8, 22, y); c = c.map((v, i) => v * (1 - k) + [0.52, 0.5, 0.55][i] * k); }
+    // dirt road to the house (wider, two darker wheel ruts) + narrow trails (2026-12-05, TRAINING_AUDIT A)
+    const dr = distPoly(x, z, ROAD); if (dr < 4.5) { const k = 1 - smooth(1.9, 3.2 + n * 0.9, dr); const rut = (1 - smooth(0.15, 0.45, Math.abs(dr - 0.95))) * 0.22; c = c.map((v, i) => v * (1 - k) + [0.56 - rut, 0.44 - rut, 0.3 - rut * 0.7][i] * k); }
+    const dt = Math.min(...TRAILS.map(p => distPoly(x, z, p))); if (dt < 2.5) { const k = (1 - smooth(0.5, 1.25 + n * 0.5, dt)) * 0.9; c = c.map((v, i) => v * (1 - k) + [0.6, 0.48, 0.33][i] * k); }
+    if (y > 6) { const k = smooth(6, 18, y); const hn = fbm2(x * 0.045, z * 0.045, 23, 3); const hc = hn > 0.56 ? [0.42, 0.17, 0.12] : hn > 0.44 ? [0.46, 0.28, 0.12] : [0.2, 0.22, 0.16]; // forested autumn hills: rust, gold, pine (map art pass 2026-12-05; was pale grey [0.52,0.5,0.55])
+      c = c.map((v, i) => v * (1 - k) + hc[i] * (0.8 + n * 0.4) * k); }
     const ds = Math.abs(z - streamX(x)); if (ds < 3 && x > -46) { const k = 1 - smooth(1, 3, ds); c = c.map((v, i) => v * (1 - k) + [0.42, 0.4, 0.34][i] * k); }
     return c;
   }, 90);
-  setSky({ zenith: [0.25, 0.42, 0.85], horizon: [1.0, 0.8, 0.74], ground: [0.4, 0.38, 0.32], sunCol: [1.0, 0.86, 0.66], stars: 0.0, cloudCol: [1.0, 0.94, 0.97], clouds: 0.95, bright: 1.0 });
-  s.fogColor = new B.Color3(0.86, 0.78, 0.86); s.fogDensity = 0.0042; G.worldFog = 0.0042; s.fogDensity = Math.max(0.0042, 1.6 / G.P.far);
-  G.sun.direction = V3(-0.45, -0.62, 0.62).normalize(); G.sun.intensity = 2.6; G.sun.diffuse = new B.Color3(1, 0.87, 0.72);
-  G.hemi.diffuse = new B.Color3(1, 0.93, 0.97); G.hemi.groundColor = new B.Color3(0.3, 0.36, 0.2); G.hemi.intensity = 0.6;
-  grade({ exposure: 1.05, contrast: 1.1, sat: 10, hHue: 35, sHue: 285 });
+  { const gm = w.ground && w.ground.material; if (gm && gm.detailMap) { gm.detailMap.texture = Tex.groundBreak(s); gm.detailMap.texture.uScale = gm.detailMap.texture.vScale = 21; gm.detailMap.isEnabled = true; gm.detailMap.diffuseBlendLevel = 0.55; gm.detailMap.normalBlendLevel = 0; gm.detailMap.roughnessBlendLevel = 0; } } // map art pass 2026-12-05: break the grass tiling
+  // autumn light (DECISIONS #19, TRAINING_AUDIT A, 2026-12-05): lower, warmer late-afternoon sun, amber horizon, warm haze
+  // (was: zenith .25/.42/.85, horizon 1/.8/.74, fog .86/.78/.86 pink, sun y -.62 colour 1/.87/.72)
+  // TWILIGHT AT DAWN (owner 2026-12-05 4:53 PM PT): sun just over the eastern ridge, rose-gold horizon, violet-blue sky,
+  // lavender mist, cool violet shadows. Previous golden-hour values: haze [0.9,0.66,0.56], sun dir (-0.6,-0.38,0.7) col (1,0.74,0.5) 2.7.
+  const HAZE = [0.8, 0.62, 0.68];
+  setSky({ zenith: [0.2, 0.22, 0.5], horizon: [1.0, 0.56, 0.46], ground: [0.3, 0.24, 0.3], sunCol: [1.0, 0.62, 0.42], stars: 0.12, cloudCol: [1.0, 0.66, 0.7], clouds: 0.85, bright: 0.92 });
+  s.fogColor = new B.Color3(...HAZE); s.fogDensity = 0.0066; G.worldFog = 0.0066; s.fogDensity = Math.max(0.0066, 1.6 / G.P.far);
+  G.sun.direction = V3(-0.78, -0.2, 0.6).normalize(); G.sun.intensity = 2.4; G.sun.diffuse = new B.Color3(1, 0.66, 0.46);
+  G.hemi.diffuse = new B.Color3(0.82, 0.78, 1); G.hemi.groundColor = new B.Color3(0.32, 0.22, 0.26); G.hemi.intensity = 0.66;
+  grade({ exposure: 1.08, contrast: 1.1, sat: 14, hHue: 26, sHue: 268 });
+  buildMountains(w, { haze: HAZE });
   refreshEnv();
 
   // ---- water: the stream ----
@@ -84,22 +107,37 @@ export async function buildMeadow(opts = {}) {
   w.addBox(1.75, bz, 0.08, 4, 0, null); w.addBox(-1.75, bz, 0.08, 4, 0, null);
 
   // ---- the house ----
-  buildHouse(w);
+  buildHouse(w, P);
+  buildRooms(w); // hidden doors + the 9 secret rooms (README 3.12 / 6.15 lesson 6)
   // ---- garden: picket fence, mailbox, arbor ----
   buildGarden(w);
+  // ---- outside property: patio + pool, koi pond, willow, maples, ducks (CD 11.3) ----
+  buildProperty(w, meadowHeight);
+  // ---- training pieces: vine wall, crawl culvert, stones-and-lever grove (README 6.15 #10, #11, #17) ----
+  buildTraining(w, meadowHeight);
+  // ---- named flowers: roses, peonies, morning glories, passion flowers, jasmine (CD 11.3) ----
+  buildFlowerSpecies(w, meadowHeight, P);
   // ---- trees ----
-  const tA = w.treeTemplate('A', { h: 10, crown: 4.8, leaf: '#78b956', leafKey: 'A' }), tB = w.treeTemplate('B', { h: 14, crown: 6, trunk: 0.9, leaf: '#5f9e4a', leafKey: 'B' }), tC = w.treeTemplate('C', { h: 7, crown: 3.4, leaf: '#e98ab8', leafKey: 'C' });
-  tA.parent = tB.parent = tC.parent = w.root;
-  const avoid = (x, z) => Math.min(...PATHS.map(p => distPoly(x, z, p))) < 6 || (Math.abs(x) < 18 && z > -36 && z < 2) || (Math.abs(x) < 16 && Math.abs(z - 54) < 14) || Math.hypot(x, z - 102) < 14 || Math.abs(z - streamX(x)) < 6 || Math.hypot(x - 24, z - 30) < 8 || Math.hypot(x + 19, z - 22) < 6;
+  // autumn forest (owner reference board 2026-12-05): orange, red, gold, crimson broadleaf + dark pines for depth, much denser
+  const tA = w.treeTemplate('A', { h: 10, crown: 4.8, leaf: '#e0661c', leafKey: 'A', leafTex: Tex.leavesN }), tB = w.treeTemplate('B', { h: 14, crown: 6, trunk: 0.9, leaf: '#b8281e', leafKey: 'B', leafTex: Tex.leavesN }), tC = w.treeTemplate('C', { h: 8, crown: 3.8, leaf: '#d9821a', leafKey: 'C', leafTex: Tex.leavesN });
+  const tD = w.treeTemplate('D', { h: 12, crown: 5, trunk: 0.75, leaf: '#8e1730', leafKey: 'D', leafTex: Tex.leavesN }), tP = pineTemplate('P', { h: 15, r: 4.4 });
+  tA.parent = tB.parent = tC.parent = tD.parent = tP.parent = w.root;
+  const DOOR_TREE = [-50, 11.5];
+  const AP = ALLPATHS(); const avoid = (x, z) => Math.hypot(x + 25, z + 15) < 9 || propClear(x, z) || trainClear(x, z) || Math.min(...AP.map(p => distPoly(x, z, p))) < 5 || (Math.abs(x) < 18 && z > -38 && z < 2) || (Math.abs(x) < 16 && Math.abs(z - 54) < 14) || Math.hypot(x, z - 102) < 14 || Math.abs(z - streamX(x)) < 6 || Math.hypot(x - 24, z - 30) < 8 || Math.hypot(x + 19, z - 22) < 6 || Math.hypot(x - DOOR_TREE[0], z - DOOR_TREE[1]) < 7;
   const rnd = mulberry(7);
-  let placed = 0;
-  for (let i = 0; i < 400 && placed < (G.preset === 'LOW' ? 40 : 95); i++) {
-    const a = rnd() * Math.PI * 2, r = 22 + rnd() * 110; const x = Math.cos(a) * r, z = 30 + Math.sin(a) * r;
-    if (avoid(x, z) || meadowHeight(x, z) > 14) continue; const k = rnd();
-    w.placeTree(k < 0.5 ? tA : k < 0.82 ? tB : tC, x, z, 0.8 + rnd() * 0.7); placed++;
+  let placed = 0; const want = G.preset === 'LOW' ? 190 : G.preset === 'MEDIUM' ? 300 : 420; // denser (owner 2026-12-05: no cutting; instanced, 2 draw calls per template)
+  for (let i = 0; i < want * 6 && placed < want; i++) {
+    const a = rnd() * Math.PI * 2, r = 19 + Math.pow(rnd(), 0.8) * 112; const x = Math.cos(a) * r, z = 30 + Math.sin(a) * r;
+    if (avoid(x, z) || meadowHeight(x, z) > 16) continue; const k = rnd(); const far = r > 70;
+    const tpl = k < 0.26 ? tA : k < 0.5 ? tB : k < 0.68 ? tC : k < 0.8 ? tD : tP; const use = far && rnd() < 0.25 ? tP : tpl;
+    w.placeTree(use, x, z, 0.75 + rnd() * 0.75); placed++;
   }
+  buildTreeline(w, 150); // far silhouette ring: reads as endless forest at 1 draw call
+  buildTreeline(w, 127, 0, 30, { seed: 29, height: 19 }); // nearer ring on the hill slopes (map art pass 2026-12-05: the fogged slopes read as an empty pale plateau)
   // a few giant trees as landmarks
-  [[-30, 8, 1.9], [34, 60, 2.1], [-28, 78, 1.8], [40, 6, 1.6]].forEach(([x, z, sc]) => w.placeTree(tB, x, z, sc, 0.9));
+  // giants get their own smoother template (seen big and close: sub 3 blobs; 4 instances, 3 extra draw calls) - map art pass 2026-12-05
+  const tBG = w.treeTemplate('BG', { h: 14, crown: 6, trunk: 0.9, leaf: '#b8281e', leafKey: 'BG', sub: G.preset === 'LOW' ? 3 : 4 }); tBG.parent = w.root;
+  [[-30, 8, 1.9], [34, 60, 2.1], [-28, 78, 1.8], [40, 6, 1.6]].forEach(([x, z, sc]) => w.placeTree(tBG, x, z, sc, 0.9));
   // rocks
   for (let i = 0; i < 26; i++) { const a = rnd() * 6.28, r = 15 + rnd() * 100; const x = Math.cos(a) * r, z = 30 + Math.sin(a) * r; if (avoid(x, z)) continue; w.rock(x, z, 0.6 + rnd() * 1.4); }
   // Echo Rock (optional double-jump lookout) with a stepping boulder
@@ -107,7 +145,7 @@ export async function buildMeadow(opts = {}) {
   w.rock(P.echoRock.x - 3.6, P.echoRock.z + 1.5, 1.3, { sy: 0.9, standable: true });
   // fallen log across the path (walk around its end, or jump it)
   const log = B.MeshBuilder.CreateCylinder('log', { height: 7, diameter: 0.9, tessellation: 14 }, s); log.rotation.z = Math.PI / 2; log.rotation.y = 0.12;
-  log.position.set(-1.2, meadowHeight(0, P.log.z) + 0.4, P.log.z); log.material = pbr('barkMat'); w.own(log); addShadowCaster(log); log.receiveShadows = true; w.cam(log);
+  log.position.set(-1.2, meadowHeight(0, P.log.z) + 0.4, P.log.z); log.material = pbr('barkMat', { tex: Tex.bark(s), uv: 1, bump: Tex.normalNoise(s, 'tNrmB', 60), bumpLevel: 1, rough: 0.95 }); w.own(log); addShadowCaster(log); log.receiveShadows = true; w.cam(log);
   w.addBox(-1.2, P.log.z, 3.5, 0.45, 0.12, meadowHeight(0, P.log.z) + 0.85, true);
   // old well behind a hedge
   buildWell(w);
@@ -121,10 +159,25 @@ export async function buildMeadow(opts = {}) {
   w.checkpointLamp = lampPost(w, P.checkpoint); w.shrine = heartShrine(w, P.shrine);
   // grass + flowers
   const grassArea = () => { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * 120; const x = Math.cos(a) * r, z = 30 + Math.sin(a) * r;
-    if (Math.min(...PATHS.map(p => distPoly(x, z, p))) < 1.5 || (Math.abs(x) < 8 && z < -16 && z > -31) || Math.abs(z - streamX(x)) < 2.4 || meadowHeight(x, z) > 9) return null; return { x, z }; };
-  const near = () => { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * 45; const x = Math.cos(a) * r, z = 25 + Math.sin(a) * r * 1.4; if (Math.min(...PATHS.map(p => distPoly(x, z, p))) < 1.3 || (Math.abs(x) < 8 && z < -16) || Math.abs(z - streamX(x)) < 2.4) return null; return { x, z }; };
-  w.grass(G.P.grass * 0.55, near); w.grass(G.P.grass * 0.45, grassArea);
-  w.flowers(G.P.flowers, () => Math.random() < 0.6 ? near() : grassArea(), ['#ff7ac8', '#ffd84d', '#ffffff', '#c58bff']);
+    if (Math.min(...AP.map(p => distPoly(x, z, p))) < 1.5 || (Math.abs(x) < 8 && z < -16 && z > -31) || Math.abs(z - streamX(x)) < 2.4 || meadowHeight(x, z) > 9 || propClear(x, z) || trainClear(x, z)) return null; return { x, z }; };
+  const near = () => { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * 45; const x = Math.cos(a) * r, z = 25 + Math.sin(a) * r * 1.4; if (Math.min(...AP.map(p => distPoly(x, z, p))) < 1.3 || (Math.abs(x) < 8 && z < -16) || Math.abs(z - streamX(x)) < 2.4 || propClear(x, z) || trainClear(x, z)) return null; return { x, z }; };
+  w.grass(G.P.grass * 0.55, near, [1.05, 0.86, 0.52]); w.grass(G.P.grass * 0.45, grassArea, [1.1, 0.8, 0.45]);
+  w.flowers(Math.round(G.P.flowers * 0.6), () => Math.random() < 0.6 ? near() : grassArea(), ['#ff7a2a', '#ffd84d', '#b04dff', '#d4152d']);
+  // leaf carpet, cobblestone path with lanterns, falling leaves, light shafts, the door tree (autumn forest pass 2026-12-05)
+  const bzz = streamX(0); const leafArea = () => { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * 70; const x = Math.cos(a) * r, z = 20 + Math.sin(a) * r * 1.2; if (Math.abs(z - streamX(x)) < 2.6 || propClear(x, z) || trainClear(x, z) || (Math.abs(x) < 10.5 && z < -14 && z > -35)) return null; return { x, z }; };
+  buildLeafCarpet(w, meadowHeight, leafArea, G.preset === 'LOW' ? 3200 : G.preset === 'MEDIUM' ? 5500 : 8500); // was 1800/4000/7000 (map art pass 2026-12-05; one mesh, 2 tris a leaf)
+  { const edgePts = []; for (const poly of [[[0, -13.6]].concat(PATHS[0].slice(1)), ...TRAILS.slice(0, 2), PATHS[1], PATHS[3], PATHS[4]]) for (let i = 0; i < poly.length - 1; i++) edgePts.push([poly[i], poly[i + 1]]);
+    const edgeArea = () => { const [a, b] = edgePts[Math.floor(Math.random() * edgePts.length)]; const t = Math.random(); const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1; const side = Math.random() < 0.5 ? -1 : 1; const off = 0.9 + Math.random() * 1.4;
+      const x = a[0] + dx * t - dz / L * off * side, z = a[1] + dz * t + dx / L * off * side; if (Math.abs(z - streamX(x)) < 2.6 || propClear(x, z) || trainClear(x, z) || (Math.abs(x) < 10.5 && z < -14 && z > -35)) return null; return { x, z }; };
+    buildLeafCarpet(w, meadowHeight, edgeArea, G.preset === 'LOW' ? 1400 : 2400); }
+  const MAIN = [[0, -13.6]].concat(PATHS[0].slice(1));
+  buildStonePath(w, meadowHeight, MAIN, { width: 1.15, skip: (x, z) => Math.abs(z - bzz) < 5.6 && Math.abs(x) < 3 });
+  for (const tr of TRAILS.slice(0, 2)) buildStonePath(w, meadowHeight, tr, { width: 0.7, color: '#8f8a84' });
+  buildPathLanterns(w, meadowHeight, MAIN, 11, { skip: (x, z) => Math.abs(z - bzz) < 6 || (Math.abs(x) < 16 && Math.abs(z - 54) < 12) || z < -12 });
+  buildPathLanterns(w, meadowHeight, TRAILS[3], 14);
+  buildFallingLeaves(w);
+  buildLightShafts(w, meadowHeight, [[-14, 10, 1], [16, 18, 1.1], [-8, 44, 1], [20, 70, 1.2], [-30, 30, 1.3]]);
+  buildDoorTree(w, meadowHeight, DOOR_TREE[0], DOOR_TREE[1], Math.PI);
   // atmosphere: fireflies, pollen, butterflies
   w.particles('fireflies', { emitter: V3(0, meadowHeight(0, 40) + 0.5, 40), box: [60, 3, 60], cap: 260, rate: 40, c1: '#fff6a0ff', c2: '#ffb0f0ff', minSize: 0.06, maxSize: 0.14, life: [3, 7], noise: 1.2 });
   w.pollen = w.particles('pollen', { emitter: V3(0, 1, 0), box: [14, 4, 14], cap: 160, rate: 20, c1: '#fff3d0aa', c2: '#ffffff66', minSize: 0.02, maxSize: 0.05, life: [4, 8], d1: V3(-0.1, 0.02, -0.1), d2: V3(0.2, 0.08, 0.1) });
@@ -148,125 +201,33 @@ function box(name, w, h, d, mat, x, y, z, parent, opts = {}) {
   m.receiveShadows = true; if (opts.shadow !== false) addShadowCaster(m); return m;
 }
 
-function buildHouse(w) {
-  const s = G.scene; const H = new B.TransformNode('house', s); H.parent = w.root; H.position.copyFrom(P.house);
-  const wood = pbr('houseWood', { tex: Tex.planks(s), uv: 1, rough: 0.78, bump: Tex.normalNoise(s, 'tNrmH', 50), bumpLevel: 0.4, color: '#d9c2a8' });
-  const woodDark = pbr('houseWoodDark', { tex: Tex.planks(s), uv: 1, rough: 0.75, color: '#8a6a52' });
-  const floorMat = pbr('floorMat', { tex: Tex.planks(s), uv: 1, rough: 0.6, color: '#cdb197', clear: 0.3 });
-  const roofMat = pbr('roofMat', { tex: Tex.planks(s), uv: 1, rough: 0.85, color: '#5b3b4f' });
-  const stone = pbr('rockMat');
-  const W = 16, D = 11, Hh = 3.6;
-  // floor + foundation
-  box('found', W + 0.6, 0.5, D + 0.6, stone, 0, 0.05, 0, H);
-  box('floor', W, 0.1, D, floorMat, 0, 0.32, 0, H, { shadow: false });
-  w.groundOverrides.push((x, z) => (Math.abs(x - P.house.x) < W / 2 + 0.3 && Math.abs(z - P.house.z) < D / 2 + 0.3) ? 0.37 : null);
-  // walls (front has a door gap at x in [-1,1]); windows are cut by splitting walls
-  const wallT = 0.3; const camW = [];
-  const wall = (name, w2, h, d, x, y, z) => { const m = box(name, w2, h, d, wood, x, y, z, H); w.cam(m); camW.push(m); return m; };
-  // back wall
-  wall('wb', W, Hh, wallT, 0, 0.35 + Hh / 2, -D / 2);
-  // side walls with a window each
-  for (const sx of [-1, 1]) { const x = sx * W / 2; wall('ws1', wallT, Hh, 3.5, x, 0.35 + Hh / 2, -D / 2 + 1.75); wall('ws2', wallT, Hh, 4.5, x, 0.35 + Hh / 2, D / 2 - 2.25);
-    wall('wsl', wallT, 1.0, 3, x, 0.35 + 0.5, -0.5); wall('wsh', wallT, 0.9, 3, x, 0.35 + Hh - 0.45, -0.5); }
-  // front wall: door gap 2.2 wide, 2 windows
-  const fz = D / 2;
-  wall('wf1', 2.5, Hh, wallT, -6.75, 0.35 + Hh / 2, fz); wall('wf2', 2.5, Hh, wallT, 6.75, 0.35 + Hh / 2, fz);
-  for (const sx of [-1, 1]) { wall('wfw', 2.5, Hh, wallT, sx * 2.35, 0.35 + Hh / 2, fz); wall('wfl', 1.9, 1.0, wallT, sx * 4.55, 0.85, fz); wall('wfh', 1.9, 0.9, wallT, sx * 4.55, 0.35 + Hh - 0.45, fz); }
-  wall('wdh', 2.2, 1.2, wallT, 0, 0.35 + Hh - 0.6, fz);
-  // colliders (world space)
-  const hx = P.house.x, hz = P.house.z;
-  w.addBox(hx, hz - D / 2, W / 2, 0.2); w.addBox(hx - W / 2, hz, 0.2, D / 2); w.addBox(hx + W / 2, hz, 0.2, D / 2);
-  w.addBox(hx - 4.6, hz + D / 2, 3.5, 0.2); w.addBox(hx + 4.6, hz + D / 2, 3.5, 0.2);
-  // glass in windows (warm glow from inside)
-  const glass = pbr('glass', { color: '#ffe8c8', rough: 0.05, metal: 0, alpha: 0.35, emissive: '#ffcf8a', ei: 0.25 });
-  for (const sx of [-1, 1]) { const g1 = B.MeshBuilder.CreatePlane('win', { width: 1.9, height: 1.7 }, s); g1.position.set(sx * 4.55, 2.2, fz + 0.01); g1.parent = H; g1.material = glass;
-    const g2 = B.MeshBuilder.CreatePlane('win', { width: 3, height: 1.7 }, s); g2.rotation.y = Math.PI / 2; g2.position.set(sx * W / 2, 2.2, -0.5); g2.parent = H; g2.material = glass; }
-  // second storey + gable roof
-  box('upper', W, 3.0, D, wood, 0, 0.35 + Hh + 1.5, 0, H); box('beam', W + 0.4, 0.3, D + 0.4, woodDark, 0, 0.35 + Hh + 0.05, 0, H);
-  const roofY = 0.35 + Hh + 3.0;
-  for (const sz of [-1, 1]) { const r = box('roof', W + 1.4, 0.25, D / 2 / Math.cos(0.6) + 0.8, roofMat, 0, roofY + 1.6, sz * D / 4 * 1.02, H, { rx: sz * 0.6 }); w.cam(r); }
-  const gab = B.MeshBuilder.CreateCylinder('gable', { height: W, diameter: 1, tessellation: 3 }, s); gab.rotation.z = Math.PI / 2; gab.scaling.set(1, 1, 1);
-  gab.scaling = V3(3.6, 1, 6.0); gab.position.set(0, roofY + 1.15, 0); gab.material = wood; gab.parent = H; gab.rotation.x = Math.PI / 2; addShadowCaster(gab);
-  box('chimney', 1.1, 4, 1.1, stone, -5.2, roofY + 2, -1.5, H);
-  // upstairs windows (lit)
-  for (let i = -2; i <= 2; i++) { const g = B.MeshBuilder.CreatePlane('uw', { width: 1.2, height: 1.3 }, s); g.position.set(i * 3, 0.35 + Hh + 1.6, fz + 0.01); g.parent = H; g.material = glass; }
-  // porch: deck, posts, roof, steps
-  box('porch', 9, 0.25, 2.6, woodDark, 0, 0.3, fz + 1.3, H); w.groundOverrides.push((x, z) => (Math.abs(x - hx) < 4.5 && z > hz + D / 2 && z < hz + D / 2 + 2.6) ? 0.43 : null);
-  for (const sx of [-4.2, -1.4, 1.4, 4.2]) { const p = box('post', 0.2, 3.2, 0.2, woodDark, sx, 1.9, fz + 2.45, H); if (Math.abs(sx) > 2) w.addCircle(hx + sx, hz + fz + 2.45, 0.2); }
-  box('proof', 9.6, 0.2, 3.2, roofMat, 0, 3.6, fz + 1.5, H, { rx: -0.18 });
-  box('step', 3, 0.2, 0.6, woodDark, 0, 0.15, fz + 2.9, H);
-  // door (open, swung inward)
-  const door = box('door', 1.9, 2.6, 0.1, woodDark, -0.9, 1.65, fz - 0.9, H, { rot: Math.PI / 2 }); door.position.x = -1.0; door.position.z = fz - 0.95;
-  // porch light
-  const pl = makeLantern('#ffc27a'); pl.root.parent = H; pl.root.position.set(1.6, 3.0, fz + 0.4); pl.light.intensity = 0.8;
-  // ---- interior ----
-  const rug = B.MeshBuilder.CreateDisc('rug', { radius: 2.2, tessellation: 40 }, s); rug.rotation.x = Math.PI / 2; rug.position.set(-3, 0.39, 0); rug.parent = H; rug.material = pbr('rugMat', { color: '#3e1a26', rough: 1 });
-  // kitchen table + chairs
-  box('table', 2.2, 0.08, 1.2, woodDark, -3, 1.15, 0, H); for (const [dx, dz] of [[-1, -0.5], [1, -0.5], [-1, 0.5], [1, 0.5]]) box('tl', 0.08, 0.78, 0.08, woodDark, -3 + dx, 0.76, dz, H);
-  for (const dx of [-1.6, 1.6]) { box('chair', 0.5, 0.06, 0.5, woodDark, -3 + dx, 0.85, 0, H); box('cb', 0.06, 0.7, 0.5, woodDark, -3 + dx * 1.15, 1.2, 0, H); }
-  w.addBox(hx - 3, hz, 1.2, 0.7);
-  // small gift box (the golden cross) on the table
-  const gift = box('gift', 0.22, 0.12, 0.22, pbr('giftMat', { color: '#ff4fa3', rough: 0.5, sheen: 1 }), -3.3, 1.25, 0.1, H); w.gift = gift;
-  const cups = box('cup', 0.12, 0.14, 0.12, pbr('cupMat', { color: '#f6efe8', rough: 0.3 }), -2.4, 1.26, -0.2, H);
-  // kitchen counter on the back-left
-  box('counter', 4.5, 1.0, 0.8, woodDark, -5.4, 0.85, -D / 2 + 0.6, H); box('ctop', 4.6, 0.08, 0.85, pbr('marble', { color: '#e9e2ea', rough: 0.2, clear: 0.6 }), -5.4, 1.38, -D / 2 + 0.6, H);
-  w.addBox(hx - 5.4, hz - D / 2 + 0.6, 2.3, 0.45);
-  // fireplace (hidden-door candidate, phase 2)
-  box('fire', 2.2, 2.0, 0.6, stone, -W / 2 + 0.5, 1.35, -1.5, H, { rot: Math.PI / 2 }); w.addBox(hx - W / 2 + 0.5, hz - 1.5, 0.35, 1.1);
-  const ember = B.MeshBuilder.CreateSphere('ember', { diameter: 0.6 }, s); ember.position.set(-W / 2 + 0.75, 0.75, -1.5); ember.scaling.y = 0.4; ember.parent = H; ember.material = glowMat('emberMat', '#ff7a2a', 2.5);
-  const fl = new B.PointLight('fireL', V3(-W / 2 + 1.2, 1.0, -1.5), s); fl.parent = H; fl.diffuse = new B.Color3(1, 0.5, 0.2); fl.intensity = 0.8; fl.range = 6;
-  w.updaters.push((dt, t) => { fl.intensity = 0.7 + Math.sin(t * 13) * 0.08 + Math.sin(t * 7.3) * 0.1; });
-  // studio corner (right/back): desk, monitors, speakers, mic stand, keyboard, pink LED strip
-  const studio = new B.TransformNode('studio', s); studio.parent = H; studio.position.set(3.6, 0, -2.5);
-  const black = pbr('studioBlack', { color: '#16121c', rough: 0.4, metal: 0.2 });
-  box('desk', 3.2, 0.08, 1.0, black, 0, 1.05, -1.6, studio); box('dl', 0.08, 0.7, 0.9, black, -1.5, 0.7, -1.6, studio); box('dr', 0.08, 0.7, 0.9, black, 1.5, 0.7, -1.6, studio);
-  const screen = glowMat('screen', '#5a3cff', 0.9); for (const dx of [-0.7, 0.7]) { box('mon', 1.0, 0.6, 0.06, black, dx, 1.55, -1.9, studio); const sc = B.MeshBuilder.CreatePlane('scr', { width: 0.92, height: 0.52 }, s); sc.position.set(dx, 1.55, -1.86); sc.rotation.y = Math.PI; sc.parent = studio; sc.material = screen; }
-  for (const dx of [-1.9, 1.9]) { box('spk', 0.45, 0.7, 0.45, black, dx, 1.45, -1.7, studio); const cone = B.MeshBuilder.CreateCylinder('cone', { height: 0.02, diameter: 0.3 }, s); cone.rotation.x = Math.PI / 2; cone.position.set(dx, 1.4, -1.47); cone.parent = studio; cone.material = pbr('coneMat', { color: '#333', rough: 0.6 }); }
-  box('keys', 1.2, 0.06, 0.3, pbr('keysMat', { color: '#efeaf6', rough: 0.4 }), 0, 1.12, -1.35, studio);
-  const stand = B.MeshBuilder.CreateCylinder('stand', { height: 1.6, diameter: 0.04 }, s); stand.position.set(0.8, 1.15, 1.1); stand.parent = studio; stand.material = black;
-  const micHead = B.MeshBuilder.CreateSphere('mh', { diameter: 0.12 }, s); micHead.position.set(0.8, 1.98, 1.1); micHead.parent = studio; micHead.material = pbr('micMat', { color: '#ff4fd8', metal: 0.8, rough: 0.25, emissive: '#ff2fb8', ei: 0.4 });
-  const led = B.MeshBuilder.CreateBox('led', { width: 3.6, height: 0.04, depth: 0.04 }, s); led.position.set(0, 2.6, -2.05); led.parent = studio; led.material = glowMat('ledMat', '#ff2fb8', 2.2);
-  const studioL = new B.PointLight('studioL', V3(0, 2.4, -1.4), s); studioL.parent = studio; studioL.diffuse = new B.Color3(1, 0.3, 0.8); studioL.intensity = 0.9; studioL.range = 6; w.studioLight = studioL;
-  w.addBox(hx + 3.6, hz - 2.5 - 1.6, 1.7, 0.55);
-  // warm interior light
-  const inL = new B.PointLight('inL', V3(-2, 3.2, 0), s); inL.parent = H; inL.diffuse = new B.Color3(1, 0.9, 0.8); inL.intensity = 0.9; inL.range = 12; w.interiorLight = inL;
-  // stairs (decorative) and bookshelf with the red book
-  for (let i = 0; i < 8; i++) box('stair', 1.6, 0.2, 0.4, woodDark, W / 2 - 1.1, 0.5 + i * 0.42, D / 2 - 1.2 - i * 0.4, H);
-  // the stairs are walkable (owner 2026-12-04): each tread is a ground height, no blocking box
-  w.groundOverrides.push((x, z) => { if (Math.abs(x - (hx + W / 2 - 1.1)) >= 0.8) return null; const t = (D / 2 - 1.0 - (z - hz)) / 0.4; if (t < 0 || t >= 8) return null; return 0.6 + Math.floor(t) * 0.42; });
-  box('shelf', 2.4, 2.4, 0.4, woodDark, -1, 1.55, -D / 2 + 0.35, H); w.addBox(hx - 1, hz - D / 2 + 0.35, 1.2, 0.3);
-  const bookCols = ['#c0392b', '#2e4a7a', '#6b8e23', '#8e44ad', '#d4a017'];
-  for (let r = 0; r < 3; r++) for (let i = 0; i < 9; i++) box('book', 0.18, 0.5, 0.3, pbr('book' + ((r * 9 + i) % 5), { color: bookCols[(r * 9 + i) % 5], rough: 0.7 }), -1.95 + i * 0.24, 0.95 + r * 0.75, -D / 2 + 0.45, H, { shadow: false });
-  w.house = H;
-}
-
 function buildGarden(w) {
-  const s = G.scene; const white = pbr('picket', { color: '#f3eee6', rough: 0.6 });
+  const s = G.scene; const white = pbr('picket', { tex: Tex.bark(s), uv: 1, color: '#6a5444', rough: 0.9 }); // split-rail, dark weathered wood (2026-12-05; was white pickets)
   const F = new B.TransformNode('fence', s); F.parent = w.root;
-  const pick = B.MeshBuilder.CreateBox('pick', { width: 0.12, height: 1.0, depth: 0.05 }, s); pick.material = white; pick.setEnabled(false); pick.parent = F;
-  const runFence = (x0, z0, x1, z1, gap) => { const len = Math.hypot(x1 - x0, z1 - z0); const n = Math.floor(len / 0.3); const rot = Math.atan2(x1 - x0, z1 - z0);
+  const pick = B.MeshBuilder.CreateBox('pick', { width: 0.16, height: 1.15, depth: 0.16 }, s); pick.material = white; pick.setEnabled(false); pick.parent = F;
+  const runFence = (x0, z0, x1, z1, gap) => { const len = Math.hypot(x1 - x0, z1 - z0); const n = Math.max(1, Math.floor(len / 2.4)); const rot = Math.atan2(x1 - x0, z1 - z0);
     for (let i = 0; i <= n; i++) { const t = i / n; const x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t; if (gap && gap(x, z)) continue; const p = pick.createInstance('pk'); p.position.set(x, meadowHeight(x, z) + 0.5, z); p.rotation.y = rot + Math.PI / 2; p.parent = F; }
     const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; return { cx, cz, len, rot }; };
   const gate = (x) => Math.abs(x) < 1.6;
-  runFence(-13, 0, 13, 0, (x) => gate(x)); runFence(-13, 0, -13, -17); runFence(13, 0, 13, -17);
-  w.addBox(-7.3, 0, 5.7, 0.12); w.addBox(7.3, 0, 5.7, 0.12); w.addBox(-13, -8.5, 0.12, 8.5); w.addBox(13, -8.5, 0.12, 8.5);
+  runFence(-13, 0, 13, 0, (x) => gate(x)); runFence(-13, 0, -13, -11); runFence(13, 0, 13, -11);
+  w.addBox(-7.3, 0, 5.7, 0.12); w.addBox(7.3, 0, 5.7, 0.12); w.addBox(-13, -5.5, 0.12, 5.5); w.addBox(13, -5.5, 0.12, 5.5);
   // rails
-  for (const [x0, z0, x1, z1] of [[-13, 0, -1.6, 0], [1.6, 0, 13, 0], [-13, 0, -13, -17], [13, 0, 13, -17]]) for (const y of [0.3, 0.75]) {
-    const len = Math.hypot(x1 - x0, z1 - z0); const r = B.MeshBuilder.CreateBox('rail', { width: len, height: 0.07, depth: 0.04 }, s); r.position.set((x0 + x1) / 2, y + 0.05, (z0 + z1) / 2); r.rotation.y = -Math.atan2(z1 - z0, x1 - x0); r.material = white; r.parent = F; }
+  for (const [x0, z0, x1, z1] of [[-13, 0, -1.6, 0], [1.6, 0, 13, 0], [-13, 0, -13, -11], [13, 0, 13, -11]]) for (const y of [0.35, 0.8]) {
+    const len = Math.hypot(x1 - x0, z1 - z0); const r = B.MeshBuilder.CreateBox('rail', { width: len, height: 0.11, depth: 0.09 }, s); r.position.set((x0 + x1) / 2, y + 0.05, (z0 + z1) / 2); r.rotation.y = -Math.atan2(z1 - z0, x1 - x0); r.material = white; r.parent = F; }
   // mailbox with her letter
   const mb = new B.TransformNode('mailbox', s); mb.parent = w.root; mb.position.copyFrom(P.mailbox); mb.position.y = meadowHeight(P.mailbox.x, P.mailbox.z);
   const post = B.MeshBuilder.CreateBox('mbp', { width: 0.12, height: 1.1, depth: 0.12 }, s); post.position.y = 0.55; post.parent = mb; post.material = pbr('houseWoodDark');
-  const bx = B.MeshBuilder.CreateCylinder('mbb', { height: 0.6, diameter: 0.36, tessellation: 16, arc: 1 }, s); bx.rotation.z = Math.PI / 2; bx.position.y = 1.2; bx.parent = mb; bx.material = pbr('mbMat', { color: '#3b6fd6', metal: 0.7, rough: 0.35 });
-  const flag = B.MeshBuilder.CreateBox('flag', { width: 0.03, height: 0.25, depth: 0.12 }, s); flag.position.set(0.2, 1.4, 0.05); flag.parent = mb; flag.material = pbr('flagMat', { color: '#ff3b6b', rough: 0.5 });
+  const bx = B.MeshBuilder.CreateCylinder('mbb', { height: 0.6, diameter: 0.36, tessellation: 16, arc: 1 }, s); bx.rotation.z = Math.PI / 2; bx.position.y = 1.2; bx.parent = mb; bx.material = pbr('mbMat', { color: '#17131b', metal: 0.6, rough: 0.35 });
+  const flag = B.MeshBuilder.CreateBox('flag', { width: 0.03, height: 0.25, depth: 0.12 }, s); flag.position.set(0.2, 1.4, 0.05); flag.parent = mb; flag.material = glowMat('flagMat', '#c04dff', 1.8);
   w.addCircle(P.mailbox.x, P.mailbox.z, 0.35); w.mailbox = mb;
   // arbor with a chest
   const ar = new B.TransformNode('arbor', s); ar.parent = w.root; ar.position.set(P.arborChest.x, 0, P.arborChest.z - 0.4);
   const arMat = pbr('picket');
   for (const sx of [-1, 1]) for (const sz of [-0.5, 0.5]) { const p = B.MeshBuilder.CreateBox('ap', { width: 0.12, height: 2.6, depth: 0.12 }, s); p.position.set(sx * 1.2, 1.3, sz); p.parent = ar; p.material = arMat; }
   const arch = B.MeshBuilder.CreateTorus('arch', { diameter: 2.4, thickness: 0.12, tessellation: 24 }, s); arch.rotation.x = Math.PI / 2; arch.rotation.z = Math.PI / 2; arch.scaling.set(1, 1, 1); arch.position.y = 2.6; arch.parent = ar; arch.material = arMat;
-  const vines = B.MeshBuilder.CreateTorus('vine', { diameter: 2.4, thickness: 0.3, tessellation: 24 }, s); vines.rotation.copyFrom(arch.rotation); vines.position.y = 2.62; vines.parent = ar; vines.material = pbr('leafMatC');
+  const vines = B.MeshBuilder.CreateTorus('vine', { diameter: 2.4, thickness: 0.3, tessellation: 24 }, s); vines.rotation.copyFrom(arch.rotation); vines.position.y = 2.62; vines.parent = ar; vines.material = pbr('arborVineMat', { color: '#9a3a1e', tex: Tex.leafClump(s), uv: 2, rough: 0.92 });
   // flower beds along the house
-  for (let i = 0; i < 2; i++) { const bed = B.MeshBuilder.CreateBox('bed', { width: 6, height: 0.35, depth: 1.2 }, s); bed.position.set(i ? 6 : -6, 0.15, -16.4); bed.parent = w.root; bed.material = pbr('soil', { color: '#4a3324', rough: 1 }); }
+  for (let i = 0; i < 2; i++) { const bed = B.MeshBuilder.CreateBox('bed', { width: 6, height: 0.35, depth: 1.2 }, s); bed.position.set(i ? 6.5 : -6.5, 0.15, -14.0); bed.parent = w.root; bed.material = pbr('soil', { color: '#4a3324', rough: 1 }); }
 }
 
 function buildWell(w) {
@@ -277,20 +238,26 @@ function buildWell(w) {
   const roof = B.MeshBuilder.CreateCylinder('wroof', { height: 2.6, diameter: 1.6, tessellation: 3 }, s); roof.rotation.z = Math.PI / 2; roof.rotation.y = Math.PI / 2; roof.position.y = 2.55; roof.scaling.set(1, 1, 0.6); roof.parent = W; roof.material = pbr('roofMat');
   w.addCircle(P.well.x, P.well.z, 1.2); w.cam(ring);
   // hedge arc in front of the well (from the path side)
-  const hedgeMat = pbr('hedge', { color: '#4f8a3a', tex: Tex.leaves(s), uv: 3, rough: 0.95, sss: 0.3 });
+  const hedgeMat = pbr('hedgeAutumn', { color: '#8c3a26', tex: Tex.leafClump(s), uv: 2, rough: 0.95, sss: 0.3 }); // map art pass 2026-12-05 (was green #4f8a3a, faceted)
   for (let i = -3; i <= 3; i++) { const a = i * 0.28 + Math.PI * 0.05; const hx = P.well.x + Math.cos(a) * 4.2, hz = P.well.z - 0.5 + Math.sin(a) * 4.2;
-    const h = B.MeshBuilder.CreateIcoSphere('hg', { radius: 0.9, subdivisions: 2 }, s); h.scaling.set(1.2, 1, 1); h.position.set(hx, meadowHeight(hx, hz) + 0.6, hz); h.parent = w.root; h.material = hedgeMat; addShadowCaster(h); w.addCircle(hx, hz, 0.75); }
+    const h = B.MeshBuilder.CreateIcoSphere('hg', { radius: 0.9, subdivisions: 3, flat: false }, s); h.scaling.set(1.2, 1, 1); { const hp = h.getVerticesData('position'); for (let j = 0; j < hp.length; j += 3) { const k = 0.85 + fbm2(hp[j] * 2.5 + i, hp[j + 1] * 2.5 + hp[j + 2] * 2, 44, 2) * 0.3; hp[j] *= k; hp[j + 1] *= k; hp[j + 2] *= k; } h.setVerticesData('position', hp); h.createNormals(true); } h.position.set(hx, meadowHeight(hx, hz) + 0.6, hz); h.parent = w.root; h.material = hedgeMat; addShadowCaster(h); w.addCircle(hx, hz, 0.75); }
   w.wellNode = W;
 }
 
 function buildWaterfall(w) {
   const s = G.scene; const x = P.waterfall.x, z = P.waterfall.z;
-  const cliff = w.rock(x - 9, z, 9, { sx: 0.8, sy: 1.6, sz: 1.6, lift: 1, mat: pbr('cliffMat', { tex: Tex.stone(s), uv: 3, bump: Tex.normalNoise(s, 'tNrmR'), bumpLevel: 1.4, rough: 0.92, color: '#b7aebd' }) });
+  const cliff = w.rock(x - 9, z, 9, { sx: 0.8, sy: 1.6, sz: 1.6, lift: -4, seed: 37, // fixed shape, sunk 5 m into the bank so it never floats; same collision circle (map art pass 2026-12-05; was random, lift 1)
+    mat: pbr('cliffMat', { tex: Tex.stone(s), uv: 3, bump: Tex.normalNoise(s, 'tNrmR'), bumpLevel: 1.4, rough: 0.92, color: '#b7aebd' }) });
   // sheet of water falling into a pool
-  const fallMat = new B.StandardMaterial('fallMat', s); fallMat.diffuseTexture = Tex.normalNoise(s, 'tNrmF', 12); fallMat.diffuseTexture.vScale = 3; fallMat.emissiveColor = new B.Color3(0.55, 0.75, 0.9);
-  fallMat.alpha = 0.6; fallMat.specularColor = new B.Color3(1, 1, 1); fallMat.backFaceCulling = false;
-  const fall = B.MeshBuilder.CreatePlane('fall', { width: 4.5, height: 11 }, s); fall.position.set(x - 1.0, meadowHeight(x - 1, z) + 5.3, z); fall.rotation.y = Math.PI / 2; fall.parent = w.root; fall.material = fallMat;
-  w.updaters.push(dt => { fallMat.diffuseTexture.vOffset -= dt * 1.6; });
+  // map art pass 2026-12-05: streaked white-water sheet that bows out over the lip and fades at top and base (was a flat blue noise rectangle)
+  const fallMat = new B.StandardMaterial('fallMat', s); fallMat.diffuseTexture = Tex.fallStreaks(s); fallMat.diffuseTexture.hasAlpha = true; fallMat.useAlphaFromDiffuseTexture = true;
+  fallMat.diffuseColor = new B.Color3(0.75, 0.85, 0.95); fallMat.emissiveColor = new B.Color3(0.5, 0.56, 0.66); fallMat.specularColor = new B.Color3(0.3, 0.3, 0.3); fallMat.backFaceCulling = false; fallMat.disableDepthWrite = true;
+  const fallTex = new B.DynamicTexture('tFallFade', { width: 4, height: 64 }, s, false); { const c = fallTex.getContext(); const g = c.createLinearGradient(0, 0, 0, 64); g.addColorStop(0, 'rgba(255,255,255,0.15)'); g.addColorStop(0.12, 'rgba(255,255,255,0.95)'); g.addColorStop(0.85, 'rgba(255,255,255,0.9)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 4, 64); fallTex.update(); fallTex.hasAlpha = true; fallTex.getAlphaFromRGB = false; }
+  fallMat.opacityTexture = fallTex; fallTex.wrapU = fallTex.wrapV = B.Texture.CLAMP_ADDRESSMODE;
+  const fy = meadowHeight(x - 1, z); const fpA = [], fpB = []; for (let k = 0; k <= 8; k++) { const t = k / 8; const y = fy + 10.8 - t * 11; const bow = Math.sin(t * Math.PI * 0.5) * 0.9 - t * 0.2; fpA.push(V3(x - 0.6 + bow, y, z - 2.3)); fpB.push(V3(x - 0.6 + bow, y, z + 2.3)); }
+  const fall = B.MeshBuilder.CreateRibbon('fall', { pathArray: [fpA, fpB] }, s); fall.parent = w.root; fall.material = fallMat; fall.isPickable = false;
+  { const uv = fall.getVerticesData(B.VertexBuffer.UVKind); const n = fpA.length; for (let i = 0; i < n; i++) { uv[i * 2] = 0; uv[i * 2 + 1] = 1 - i / (n - 1); uv[(n + i) * 2] = 1.5; uv[(n + i) * 2 + 1] = 1 - i / (n - 1); } fall.setVerticesData(B.VertexBuffer.UVKind, uv); }
+  fallMat.diffuseTexture.vScale = 1.4; w.updaters.push(dt => { fallMat.diffuseTexture.vOffset += dt * 1.2; });
   const pool = B.MeshBuilder.CreateDisc('pool', { radius: 4.5, tessellation: 32 }, s); pool.rotation.x = Math.PI / 2; pool.position.set(x + 1.5, meadowHeight(x + 1.5, z) + 0.05, z); pool.parent = w.root; pool.material = pbr('waterMat');
   w.particles('splash', { emitter: V3(x - 0.8, meadowHeight(x - 0.8, z), z), box: [0.6, 0.3, 2], cap: 220, rate: 90, c1: '#e8f6ffcc', c2: '#ffffff88', minSize: 0.15, maxSize: 0.5, life: [0.6, 1.4], d1: V3(0.5, 1.5, -0.6), d2: V3(1.5, 3, 0.6), power: [1, 2], gravity: V3(0, -6, 0) });
   // alcove behind the fall: little stone shelf with the Pink Cello
@@ -339,10 +306,10 @@ function buildPortal(w) {
   const runeMat = glowMat('runeMat', '#b06cff', 1.2);
   w.portalStones = [];
   for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; const x = c.x + Math.cos(a) * 6, z = c.z + Math.sin(a) * 6;
-    const st = B.MeshBuilder.CreateBox('ps', { width: 1.1, height: 3.6 + (i % 3) * 0.5, depth: 0.7 }, s);
-    const p = st.getVerticesData('position'); for (let j = 0; j < p.length; j += 3) { const n = fbm2(p[j] * 2 + i, p[j + 1] + p[j + 2] * 2, 2, 2); p[j] *= 0.85 + n * 0.3; p[j + 2] *= 0.85 + n * 0.3; } st.setVerticesData('position', p); st.createNormals(true);
+    const sh = 3.6 + (i % 3) * 0.5; const st = B.MeshBuilder.CreateCylinder('ps', { height: sh, diameter: 1, tessellation: 7, subdivisions: 5 }, s); // map art pass 2026-12-05: weathered standing stone (was a plain 8-vertex box)
+    const p = st.getVerticesData('position'); for (let j = 0; j < p.length; j += 3) { const n = fbm2(p[j] * 2 + i, p[j + 1] * 0.9 + p[j + 2] * 2, 2, 3); const ty = (p[j + 1] / sh + 0.5); const taper = 1 - Math.max(0, ty - 0.75) * 1.2; p[j] *= (0.95 + n * 0.35) * 1.1 * taper; p[j + 2] *= (0.95 + n * 0.35) * 0.7 * taper; if (ty > 0.99) p[j + 1] += (n - 0.5) * 0.5; } st.setVerticesData('position', p); st.createNormals(true);
     st.position.set(x, y + 1.6, z); st.rotation.y = -a + Math.PI / 2; st.rotation.z = (Math.random() - 0.5) * 0.08; st.material = stoneMat; st.parent = w.root; addShadowCaster(st); w.cam(st);
-    const rune = B.MeshBuilder.CreatePlane('rune', { width: 0.3, height: 1.6 }, s); rune.parent = st; rune.position.z = -0.36; rune.material = runeMat;
+    const rune = B.MeshBuilder.CreatePlane('rune', { width: 0.3, height: 1.6 }, s); rune.parent = st; rune.position.z = -0.47; rune.material = runeMat;
     w.addCircle(x, z, 0.6); w.portalStones.push(st); w._runes = (w._runes || []).concat(rune); }
   // unparent the runes (world transform kept) so stones and runes each merge into one mesh (2 draw calls, not 18)
   for (const r of w._runes) r.setParent(w.root);
