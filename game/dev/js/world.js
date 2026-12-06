@@ -152,29 +152,63 @@ export class World {
     m.emissiveColor = new B.Color3(0.25, 0.2, 0.25); m.specularColor = B.Color3.Black(); f.material = m;
     f.isPickable = false; f.metadata = { noCull: true }; f.freezeWorldMatrix(); this.own(f); this.flowerMesh = f;
   }
-  // stylised but solid tree: tapered trunk + clustered displaced canopy blobs
+  // stylised but solid tree: tapered trunk + clustered displaced canopy blobs.
+  // Map art pass 2026-12-05 (Hark): the canopy reads as a soft leafy mass instead of flat triangles:
+  //  - smooth (shared-vertex) icospheres, one subdivision more than before (LOW 2 = 80 tris per blob, was a 20-tri flat icosahedron)
+  //  - normals bent toward the crown centre, so the clustered blobs light as one rounded crown with no facet edges
+  //  - baked vertex AO (darker underside and inside, warmer sunlit top) + a little hue jitter per blob
+  //  - a leaf-bed texture (Tex.leafClump) on the blobs and alpha-cutout leaf cards on the silhouette (one extra sub-mesh)
+  //  - a cheaper LOD (sub 1, fewer cards) past ~40 m on LOW (60 m otherwise), culled at the old distance; still one instanced template
   treeTemplate(key, opts = {}) {
-    const s = G.scene; const h = opts.h || 9, tr = opts.trunk || 0.6;
-    const trunk = B.MeshBuilder.CreateCylinder('trunk', { height: h, diameterTop: tr * 0.9, diameterBottom: tr * 2.2, tessellation: 12, subdivisions: 4 }, s);
-    trunk.position.y = h / 2;
-    const tp = trunk.getVerticesData('position'); for (let i = 0; i < tp.length; i += 3) { const n = fbm2(tp[i] * 2 + tp[i + 1] * 0.3, tp[i + 2] * 2, 5, 2); tp[i] *= 0.85 + n * 0.35; tp[i + 2] *= 0.85 + n * 0.35; }
-    trunk.setVerticesData('position', tp); trunk.createNormals(true);
-    trunk.material = pbr('barkMat', { tex: Tex.bark(s), uv: 1, bump: Tex.normalNoise(s, 'tNrmB', 60), bumpLevel: 1, rough: 0.95 });
-    const parts = [trunk];
-    const blobs = opts.blobs || 7; const cr = opts.crown || 4.2;
-    for (let i = 0; i < blobs; i++) {
-      const b = B.MeshBuilder.CreateIcoSphere('leaf', { radius: cr * (0.55 + Math.random() * 0.4), subdivisions: G.P.treeSub }, s); // LOW 1 (80 tris per canopy blob) · MEDIUM 2 · HIGH 3
-      const p = b.getVerticesData('position'); for (let j = 0; j < p.length; j += 3) { const n = fbm2(p[j] * 0.7 + i * 3, p[j + 1] * 0.7 + p[j + 2] * 0.5, 9, 3); const k = 0.78 + n * 0.45; p[j] *= k; p[j + 1] *= k * 0.8; p[j + 2] *= k; }
-      b.setVerticesData('position', p); b.createNormals(true);
-      const a = i / blobs * Math.PI * 2; const rr = i === 0 ? 0 : cr * 0.7;
-      b.position.set(Math.cos(a) * rr, h + (i === 0 ? cr * 0.4 : (Math.random() - 0.3) * cr * 0.5), Math.sin(a) * rr);
-      b.material = pbr('leafMat' + (opts.leafKey || ''), G.preset === 'LOW' ? { color: opts.leaf || '#7fbf5a', tex: (opts.leafTex || Tex.leaves)(s), uv: 2, rough: 0.9 } : { color: opts.leaf || '#7fbf5a', tex: (opts.leafTex || Tex.leaves)(s), uv: 2, rough: 0.9, sss: 0.5, sheen: 0.4 });
-      parts.push(b);
-    }
-    // canopy blobs share one material: merge them first so the tree is 2 sub-meshes (trunk + canopy), i.e. 2 draw calls
-    // per tree type instead of 1 + blobs (perf pass 2026-12-04; identical geometry and materials)
-    const canopy = B.Mesh.MergeMeshes(parts.slice(1), true, true);
-    const tree = B.Mesh.MergeMeshes([trunk, canopy], true, true, undefined, false, true); tree.name = 'tree_' + key; tree.isVisible = false; tree.metadata = Object.assign(tree.metadata || {}, { instancedTemplate: true }); tree.addLODLevel(G.preset === 'LOW' ? 80 : 130, null);
+    const s = G.scene; const h = opts.h || 9, tr = opts.trunk || 0.6; const lite = G.preset === 'LOW';
+    const blobs = opts.blobs || 7; const cr = opts.crown || 4.2; const col = opts.leaf || '#7fbf5a';
+    const barkM = pbr('barkMat', { tex: Tex.bark(s), uv: 1, bump: Tex.normalNoise(s, 'tNrmB', 60), bumpLevel: 1, rough: 0.95 });
+    const leafM = pbr('leafMat' + (opts.leafKey || key), lite ? { color: col, tex: Tex.leafClump(s), uv: 2, rough: 0.92, unique: true } : { color: col, tex: Tex.leafClump(s), uv: 2, rough: 0.9, sss: 0.5, sheen: 0.3, unique: true });
+    const cardM = pbr('leafCardMat' + (opts.leafKey || key), { color: col, tex: Tex.leafCard(s), rough: 0.92, backface: false, unique: true });
+    cardM.albedoTexture.hasAlpha = true; cardM.useAlphaFromAlbedoTexture = true; cardM.transparencyMode = B.PBRMaterial.PBRMATERIAL_ALPHATEST; cardM.alphaCutOff = 0.45;
+    const sub0 = opts.sub || Math.max(2, (G.P.treeSub || 1) + 1 - (G.P.treeSub >= 3 ? 1 : 0)); // LOW 2 · MEDIUM 3 · HIGH 3 (opts.sub: the giant landmark trees)
+    const build = (lod) => {
+      let seed = 1 + key.split('').reduce((a, c) => a + c.charCodeAt(0) * 7, 0); const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      const trunk = B.MeshBuilder.CreateCylinder('trunk', { height: h, diameterTop: tr * 0.9, diameterBottom: tr * 2.2, tessellation: lod ? 7 : 12, subdivisions: lod ? 2 : 4 }, s);
+      trunk.position.y = h / 2;
+      const tp = trunk.getVerticesData('position'); for (let i = 0; i < tp.length; i += 3) { const n = fbm2(tp[i] * 2 + tp[i + 1] * 0.3, tp[i + 2] * 2, 5, 2); tp[i] *= 0.85 + n * 0.35; tp[i + 2] *= 0.85 + n * 0.35; }
+      trunk.setVerticesData('position', tp); trunk.createNormals(true); trunk.bakeCurrentTransformIntoVertices();
+      const tc = new Float32Array(trunk.getTotalVertices() * 4); const tpp = trunk.getVerticesData('position');
+      for (let i = 0; i < tc.length / 4; i++) { const k = 0.6 + 0.4 * Math.min(1, tpp[i * 3 + 1] / 1.6); tc.set([k, k, k, 1], i * 4); } trunk.setVerticesData(B.VertexBuffer.ColorKind, tc); // root-darkening
+      trunk.material = barkM;
+      const C = V3(0, h + cr * 0.15, 0); const parts = []; const blobC = [];
+      for (let i = 0; i < blobs; i++) {
+        const rad = cr * (0.55 + rnd() * 0.4); const a = i / blobs * Math.PI * 2; const rr = i === 0 ? 0 : cr * 0.7;
+        const off = V3(Math.cos(a) * rr, h + (i === 0 ? cr * 0.4 : (rnd() - 0.3) * cr * 0.5), Math.sin(a) * rr); blobC.push([off, rad]);
+        const b = B.MeshBuilder.CreateIcoSphere('leaf', { radius: rad, subdivisions: lod ? 1 : sub0, flat: false }, s);
+        const p = b.getVerticesData('position'); for (let j = 0; j < p.length; j += 3) { const n = fbm2(p[j] * 0.7 + i * 3, p[j + 1] * 0.7 + p[j + 2] * 0.5, 9, 3); const k = 0.8 + n * 0.4; p[j] = p[j] * k + off.x; p[j + 1] = p[j + 1] * k * 0.8 + off.y; p[j + 2] = p[j + 2] * k + off.z; }
+        b.setVerticesData('position', p); const idx = b.getIndices(); const nr = []; B.VertexData.ComputeNormals(p, idx, nr);
+        const jit = (rnd() - 0.5) * 0.12; const cc = new Float32Array(p.length / 3 * 4);
+        for (let j = 0, v = 0; j < p.length; j += 3, v++) { let rx = p[j] - C.x, ry = (p[j + 1] - C.y) * 1.25, rz = p[j + 2] - C.z; const rl = Math.hypot(rx, ry, rz) || 1; rx /= rl; ry /= rl; rz /= rl;
+          let nx = nr[j] * 0.35 + rx * 0.65, ny = nr[j + 1] * 0.35 + ry * 0.65, nz = nr[j + 2] * 0.35 + rz * 0.65; const nl = Math.hypot(nx, ny, nz) || 1; nr[j] = nx / nl; nr[j + 1] = ny / nl; nr[j + 2] = nz / nl;
+          const out = Math.min(1, rl / (cr * 1.25)); const ao = (0.5 + 0.5 * Math.max(0, Math.min(1, (ry + 0.75) / 1.5))) * (0.72 + 0.28 * out);
+          cc.set([Math.min(1, ao * (1.04 + jit)), ao, Math.max(0, ao * (0.96 - jit)), 1], v * 4); }
+        b.setVerticesData(B.VertexBuffer.NormalKind, nr); b.setVerticesData(B.VertexBuffer.ColorKind, cc); b.material = leafM; parts.push(b);
+      }
+      // leaf cards on the crown silhouette: double-sided quads facing out from the crown centre, normals = that direction (lit like the blob under them)
+      const nCards = lod ? 8 : (lite ? 12 : 18); const P = [], N = [], U = [], CC = [], I = [];
+      for (let i = 0; i < nCards; i++) { const [o, rad] = blobC[1 + (i % (blobs - 1))] || blobC[0]; const th = rnd() * Math.PI * 2, ph = (rnd() - 0.35) * 1.6;
+        const dir = V3(Math.cos(th) * Math.cos(ph), Math.sin(ph), Math.sin(th) * Math.cos(ph)); const cpos = o.add(dir.scale(rad * 0.86));
+        let d = cpos.subtract(C); d.y *= 1.25; d.normalize(); const up = Math.abs(d.y) > 0.9 ? V3(1, 0, 0) : V3(0, 1, 0); const t1 = B.Vector3.Cross(up, d).normalize(), t2 = B.Vector3.Cross(d, t1).normalize();
+        const sz = cr * (0.55 + rnd() * 0.3); const rot = rnd() * 6.28, cs = Math.cos(rot), sn = Math.sin(rot); const base = P.length / 3; const ao = 0.75 + 0.3 * Math.max(0, d.y);
+        for (const [qx, qy, uu, vv] of [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]]) { const ax = (qx * cs - qy * sn) * sz, ay = (qx * sn + qy * cs) * sz;
+          P.push(cpos.x + t1.x * ax + t2.x * ay, cpos.y + t1.y * ax + t2.y * ay, cpos.z + t1.z * ax + t2.z * ay); N.push(d.x, d.y, d.z); U.push(uu, vv); CC.push(Math.min(1, ao * 1.04), ao, ao * 0.96, 1); }
+        I.push(base, base + 1, base + 2, base, base + 2, base + 3); }
+      const cards = new B.Mesh('leafCards', s); const vd = new B.VertexData(); vd.positions = P; vd.normals = N; vd.uvs = U; vd.colors = CC; vd.indices = I; vd.applyToMesh(cards); cards.material = cardM;
+      // canopy blobs share one material: merge them first so the tree is 3 sub-meshes (trunk, canopy, leaf cards) = 3 draw calls per tree type
+      const canopy = B.Mesh.MergeMeshes(parts, true, true);
+      const tree = B.Mesh.MergeMeshes([trunk, canopy, cards], true, true, undefined, false, true); tree.isVisible = false; tree.isPickable = false;
+      return tree;
+    };
+    const tree = build(false); tree.name = 'tree_' + key; tree.metadata = Object.assign(tree.metadata || {}, { instancedTemplate: true });
+    const far = build(true); far.name = 'tree_' + key + '_lod1'; far.metadata = { instancedTemplate: true }; far.parent = tree.parent;
+    const cull = lite ? 80 : 130; tree.addLODLevel(lite ? 40 : 60, far); tree.addLODLevel(cull, null);
+    tree.onDisposeObservable.addOnce(() => { if (!far.isDisposed()) far.dispose(); });
     return tree;
   }
   placeTree(tpl, x, z, scale = 1, collR = 0.7) {

@@ -57,14 +57,17 @@ export async function buildMeadow(opts = {}) {
     { const lf = fbm2(x * 0.05, z * 0.05, 14, 3), hue = fbm2(x * 0.11, z * 0.11, 15, 2); const home = 1 - smooth(10, 26, Math.hypot(x, z + 10));
       const leaf = hue > 0.58 ? [0.62, 0.2, 0.09] : hue > 0.44 ? [0.7, 0.36, 0.1] : [0.66, 0.5, 0.16];
       const k = smooth(0.32, 0.62, lf) * (0.85 - home * 0.45); c = c.map((v, i) => v * (1 - k) + leaf[i] * (0.85 + n * 0.3) * k); c[1] *= 0.92; }
+    { const mv = fbm2(x * 0.075 + 9, z * 0.075, 27, 3); if (mv > 0.6) { const k = smooth(0.6, 0.75, mv) * 0.55; c = c.map((v, i) => v * (1 - k) + [0.17, 0.24, 0.12][i] * k); } else if (mv < 0.36) { const k = smooth(0.36, 0.24, mv) * 0.45; c = c.map((v, i) => v * (1 - k) + [0.6, 0.55, 0.32][i] * k); } } // map art pass 2026-12-05
     const pw = 1 - smooth(0.9, 2.0 + n * 0.8, dp); c = c.map((v, i) => v * (1 - pw) + [0.62, 0.5, 0.36][i] * pw);
     // dirt road to the house (wider, two darker wheel ruts) + narrow trails (2026-12-05, TRAINING_AUDIT A)
     const dr = distPoly(x, z, ROAD); if (dr < 4.5) { const k = 1 - smooth(1.9, 3.2 + n * 0.9, dr); const rut = (1 - smooth(0.15, 0.45, Math.abs(dr - 0.95))) * 0.22; c = c.map((v, i) => v * (1 - k) + [0.56 - rut, 0.44 - rut, 0.3 - rut * 0.7][i] * k); }
     const dt = Math.min(...TRAILS.map(p => distPoly(x, z, p))); if (dt < 2.5) { const k = (1 - smooth(0.5, 1.25 + n * 0.5, dt)) * 0.9; c = c.map((v, i) => v * (1 - k) + [0.6, 0.48, 0.33][i] * k); }
-    if (y > 8) { const k = smooth(8, 22, y); c = c.map((v, i) => v * (1 - k) + [0.52, 0.5, 0.55][i] * k); }
+    if (y > 6) { const k = smooth(6, 18, y); const hn = fbm2(x * 0.045, z * 0.045, 23, 3); const hc = hn > 0.56 ? [0.42, 0.17, 0.12] : hn > 0.44 ? [0.46, 0.28, 0.12] : [0.2, 0.22, 0.16]; // forested autumn hills: rust, gold, pine (map art pass 2026-12-05; was pale grey [0.52,0.5,0.55])
+      c = c.map((v, i) => v * (1 - k) + hc[i] * (0.8 + n * 0.4) * k); }
     const ds = Math.abs(z - streamX(x)); if (ds < 3 && x > -46) { const k = 1 - smooth(1, 3, ds); c = c.map((v, i) => v * (1 - k) + [0.42, 0.4, 0.34][i] * k); }
     return c;
   }, 90);
+  { const gm = w.ground && w.ground.material; if (gm && gm.detailMap) { gm.detailMap.texture = Tex.groundBreak(s); gm.detailMap.texture.uScale = gm.detailMap.texture.vScale = 21; gm.detailMap.isEnabled = true; gm.detailMap.diffuseBlendLevel = 0.55; gm.detailMap.normalBlendLevel = 0; gm.detailMap.roughnessBlendLevel = 0; } } // map art pass 2026-12-05: break the grass tiling
   // autumn light (DECISIONS #19, TRAINING_AUDIT A, 2026-12-05): lower, warmer late-afternoon sun, amber horizon, warm haze
   // (was: zenith .25/.42/.85, horizon 1/.8/.74, fog .86/.78/.86 pink, sun y -.62 colour 1/.87/.72)
   // TWILIGHT AT DAWN (owner 2026-12-05 4:53 PM PT): sun just over the eastern ridge, rose-gold horizon, violet-blue sky,
@@ -128,8 +131,11 @@ export async function buildMeadow(opts = {}) {
     w.placeTree(use, x, z, 0.75 + rnd() * 0.75); placed++;
   }
   buildTreeline(w, 150); // far silhouette ring: reads as endless forest at 1 draw call
+  buildTreeline(w, 127, 0, 30, { seed: 29, height: 19 }); // nearer ring on the hill slopes (map art pass 2026-12-05: the fogged slopes read as an empty pale plateau)
   // a few giant trees as landmarks
-  [[-30, 8, 1.9], [34, 60, 2.1], [-28, 78, 1.8], [40, 6, 1.6]].forEach(([x, z, sc]) => w.placeTree(tB, x, z, sc, 0.9));
+  // giants get their own smoother template (seen big and close: sub 3 blobs; 4 instances, 3 extra draw calls) - map art pass 2026-12-05
+  const tBG = w.treeTemplate('BG', { h: 14, crown: 6, trunk: 0.9, leaf: '#b8281e', leafKey: 'BG', sub: G.preset === 'LOW' ? 3 : 4 }); tBG.parent = w.root;
+  [[-30, 8, 1.9], [34, 60, 2.1], [-28, 78, 1.8], [40, 6, 1.6]].forEach(([x, z, sc]) => w.placeTree(tBG, x, z, sc, 0.9));
   // rocks
   for (let i = 0; i < 26; i++) { const a = rnd() * 6.28, r = 15 + rnd() * 100; const x = Math.cos(a) * r, z = 30 + Math.sin(a) * r; if (avoid(x, z)) continue; w.rock(x, z, 0.6 + rnd() * 1.4); }
   // Echo Rock (optional double-jump lookout) with a stepping boulder
@@ -157,7 +163,11 @@ export async function buildMeadow(opts = {}) {
   w.flowers(Math.round(G.P.flowers * 0.6), () => Math.random() < 0.6 ? near() : grassArea(), ['#ff7a2a', '#ffd84d', '#b04dff', '#d4152d']);
   // leaf carpet, cobblestone path with lanterns, falling leaves, light shafts, the door tree (autumn forest pass 2026-12-05)
   const bzz = streamX(0); const leafArea = () => { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * 70; const x = Math.cos(a) * r, z = 20 + Math.sin(a) * r * 1.2; if (Math.abs(z - streamX(x)) < 2.6 || propClear(x, z) || trainClear(x, z) || (Math.abs(x) < 10.5 && z < -14 && z > -35)) return null; return { x, z }; };
-  buildLeafCarpet(w, meadowHeight, leafArea, G.preset === 'LOW' ? 1800 : G.preset === 'MEDIUM' ? 4000 : 7000);
+  buildLeafCarpet(w, meadowHeight, leafArea, G.preset === 'LOW' ? 3200 : G.preset === 'MEDIUM' ? 5500 : 8500); // was 1800/4000/7000 (map art pass 2026-12-05; one mesh, 2 tris a leaf)
+  { const edgePts = []; for (const poly of [[[0, -13.6]].concat(PATHS[0].slice(1)), ...TRAILS.slice(0, 2), PATHS[1], PATHS[3], PATHS[4]]) for (let i = 0; i < poly.length - 1; i++) edgePts.push([poly[i], poly[i + 1]]);
+    const edgeArea = () => { const [a, b] = edgePts[Math.floor(Math.random() * edgePts.length)]; const t = Math.random(); const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1; const side = Math.random() < 0.5 ? -1 : 1; const off = 0.9 + Math.random() * 1.4;
+      const x = a[0] + dx * t - dz / L * off * side, z = a[1] + dz * t + dx / L * off * side; if (Math.abs(z - streamX(x)) < 2.6 || propClear(x, z) || trainClear(x, z) || (Math.abs(x) < 10.5 && z < -14 && z > -35)) return null; return { x, z }; };
+    buildLeafCarpet(w, meadowHeight, edgeArea, G.preset === 'LOW' ? 1400 : 2400); }
   const MAIN = [[0, -13.6]].concat(PATHS[0].slice(1));
   buildStonePath(w, meadowHeight, MAIN, { width: 1.15, skip: (x, z) => Math.abs(z - bzz) < 5.6 && Math.abs(x) < 3 });
   for (const tr of TRAILS.slice(0, 2)) buildStonePath(w, meadowHeight, tr, { width: 0.7, color: '#8f8a84' });
@@ -213,7 +223,7 @@ function buildGarden(w) {
   const arMat = pbr('picket');
   for (const sx of [-1, 1]) for (const sz of [-0.5, 0.5]) { const p = B.MeshBuilder.CreateBox('ap', { width: 0.12, height: 2.6, depth: 0.12 }, s); p.position.set(sx * 1.2, 1.3, sz); p.parent = ar; p.material = arMat; }
   const arch = B.MeshBuilder.CreateTorus('arch', { diameter: 2.4, thickness: 0.12, tessellation: 24 }, s); arch.rotation.x = Math.PI / 2; arch.rotation.z = Math.PI / 2; arch.scaling.set(1, 1, 1); arch.position.y = 2.6; arch.parent = ar; arch.material = arMat;
-  const vines = B.MeshBuilder.CreateTorus('vine', { diameter: 2.4, thickness: 0.3, tessellation: 24 }, s); vines.rotation.copyFrom(arch.rotation); vines.position.y = 2.62; vines.parent = ar; vines.material = pbr('leafMatC');
+  const vines = B.MeshBuilder.CreateTorus('vine', { diameter: 2.4, thickness: 0.3, tessellation: 24 }, s); vines.rotation.copyFrom(arch.rotation); vines.position.y = 2.62; vines.parent = ar; vines.material = pbr('arborVineMat', { color: '#9a3a1e', tex: Tex.leafClump(s), uv: 2, rough: 0.92 });
   // flower beds along the house
   for (let i = 0; i < 2; i++) { const bed = B.MeshBuilder.CreateBox('bed', { width: 6, height: 0.35, depth: 1.2 }, s); bed.position.set(i ? 6.5 : -6.5, 0.15, -14.0); bed.parent = w.root; bed.material = pbr('soil', { color: '#4a3324', rough: 1 }); }
 }
@@ -226,9 +236,9 @@ function buildWell(w) {
   const roof = B.MeshBuilder.CreateCylinder('wroof', { height: 2.6, diameter: 1.6, tessellation: 3 }, s); roof.rotation.z = Math.PI / 2; roof.rotation.y = Math.PI / 2; roof.position.y = 2.55; roof.scaling.set(1, 1, 0.6); roof.parent = W; roof.material = pbr('roofMat');
   w.addCircle(P.well.x, P.well.z, 1.2); w.cam(ring);
   // hedge arc in front of the well (from the path side)
-  const hedgeMat = pbr('hedge', { color: '#4f8a3a', tex: Tex.leaves(s), uv: 3, rough: 0.95, sss: 0.3 });
+  const hedgeMat = pbr('hedgeAutumn', { color: '#8c3a26', tex: Tex.leafClump(s), uv: 2, rough: 0.95, sss: 0.3 }); // map art pass 2026-12-05 (was green #4f8a3a, faceted)
   for (let i = -3; i <= 3; i++) { const a = i * 0.28 + Math.PI * 0.05; const hx = P.well.x + Math.cos(a) * 4.2, hz = P.well.z - 0.5 + Math.sin(a) * 4.2;
-    const h = B.MeshBuilder.CreateIcoSphere('hg', { radius: 0.9, subdivisions: 2 }, s); h.scaling.set(1.2, 1, 1); h.position.set(hx, meadowHeight(hx, hz) + 0.6, hz); h.parent = w.root; h.material = hedgeMat; addShadowCaster(h); w.addCircle(hx, hz, 0.75); }
+    const h = B.MeshBuilder.CreateIcoSphere('hg', { radius: 0.9, subdivisions: 3, flat: false }, s); h.scaling.set(1.2, 1, 1); { const hp = h.getVerticesData('position'); for (let j = 0; j < hp.length; j += 3) { const k = 0.85 + fbm2(hp[j] * 2.5 + i, hp[j + 1] * 2.5 + hp[j + 2] * 2, 44, 2) * 0.3; hp[j] *= k; hp[j + 1] *= k; hp[j + 2] *= k; } h.setVerticesData('position', hp); h.createNormals(true); } h.position.set(hx, meadowHeight(hx, hz) + 0.6, hz); h.parent = w.root; h.material = hedgeMat; addShadowCaster(h); w.addCircle(hx, hz, 0.75); }
   w.wellNode = W;
 }
 
@@ -236,10 +246,15 @@ function buildWaterfall(w) {
   const s = G.scene; const x = P.waterfall.x, z = P.waterfall.z;
   const cliff = w.rock(x - 9, z, 9, { sx: 0.8, sy: 1.6, sz: 1.6, lift: 1, mat: pbr('cliffMat', { tex: Tex.stone(s), uv: 3, bump: Tex.normalNoise(s, 'tNrmR'), bumpLevel: 1.4, rough: 0.92, color: '#b7aebd' }) });
   // sheet of water falling into a pool
-  const fallMat = new B.StandardMaterial('fallMat', s); fallMat.diffuseTexture = Tex.normalNoise(s, 'tNrmF', 12); fallMat.diffuseTexture.vScale = 3; fallMat.emissiveColor = new B.Color3(0.55, 0.75, 0.9);
-  fallMat.alpha = 0.6; fallMat.specularColor = new B.Color3(1, 1, 1); fallMat.backFaceCulling = false;
-  const fall = B.MeshBuilder.CreatePlane('fall', { width: 4.5, height: 11 }, s); fall.position.set(x - 1.0, meadowHeight(x - 1, z) + 5.3, z); fall.rotation.y = Math.PI / 2; fall.parent = w.root; fall.material = fallMat;
-  w.updaters.push(dt => { fallMat.diffuseTexture.vOffset -= dt * 1.6; });
+  // map art pass 2026-12-05: streaked white-water sheet that bows out over the lip and fades at top and base (was a flat blue noise rectangle)
+  const fallMat = new B.StandardMaterial('fallMat', s); fallMat.diffuseTexture = Tex.fallStreaks(s); fallMat.diffuseTexture.hasAlpha = true; fallMat.useAlphaFromDiffuseTexture = true;
+  fallMat.diffuseColor = new B.Color3(0.75, 0.85, 0.95); fallMat.emissiveColor = new B.Color3(0.5, 0.56, 0.66); fallMat.specularColor = new B.Color3(0.3, 0.3, 0.3); fallMat.backFaceCulling = false; fallMat.disableDepthWrite = true;
+  const fallTex = new B.DynamicTexture('tFallFade', { width: 4, height: 64 }, s, false); { const c = fallTex.getContext(); const g = c.createLinearGradient(0, 0, 0, 64); g.addColorStop(0, 'rgba(255,255,255,0.15)'); g.addColorStop(0.12, 'rgba(255,255,255,0.95)'); g.addColorStop(0.85, 'rgba(255,255,255,0.9)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 4, 64); fallTex.update(); fallTex.hasAlpha = true; fallTex.getAlphaFromRGB = false; }
+  fallMat.opacityTexture = fallTex; fallTex.wrapU = fallTex.wrapV = B.Texture.CLAMP_ADDRESSMODE;
+  const fy = meadowHeight(x - 1, z); const fpA = [], fpB = []; for (let k = 0; k <= 8; k++) { const t = k / 8; const y = fy + 10.8 - t * 11; const bow = Math.sin(t * Math.PI * 0.5) * 0.9 - t * 0.2; fpA.push(V3(x - 1.4 + bow, y, z - 2.3)); fpB.push(V3(x - 1.4 + bow, y, z + 2.3)); }
+  const fall = B.MeshBuilder.CreateRibbon('fall', { pathArray: [fpA, fpB] }, s); fall.parent = w.root; fall.material = fallMat; fall.isPickable = false;
+  { const uv = fall.getVerticesData(B.VertexBuffer.UVKind); const n = fpA.length; for (let i = 0; i < n; i++) { uv[i * 2] = 0; uv[i * 2 + 1] = 1 - i / (n - 1); uv[(n + i) * 2] = 1.5; uv[(n + i) * 2 + 1] = 1 - i / (n - 1); } fall.setVerticesData(B.VertexBuffer.UVKind, uv); }
+  fallMat.diffuseTexture.vScale = 1.4; w.updaters.push(dt => { fallMat.diffuseTexture.vOffset += dt * 1.2; });
   const pool = B.MeshBuilder.CreateDisc('pool', { radius: 4.5, tessellation: 32 }, s); pool.rotation.x = Math.PI / 2; pool.position.set(x + 1.5, meadowHeight(x + 1.5, z) + 0.05, z); pool.parent = w.root; pool.material = pbr('waterMat');
   w.particles('splash', { emitter: V3(x - 0.8, meadowHeight(x - 0.8, z), z), box: [0.6, 0.3, 2], cap: 220, rate: 90, c1: '#e8f6ffcc', c2: '#ffffff88', minSize: 0.15, maxSize: 0.5, life: [0.6, 1.4], d1: V3(0.5, 1.5, -0.6), d2: V3(1.5, 3, 0.6), power: [1, 2], gravity: V3(0, -6, 0) });
   // alcove behind the fall: little stone shelf with the Pink Cello
@@ -288,10 +303,10 @@ function buildPortal(w) {
   const runeMat = glowMat('runeMat', '#b06cff', 1.2);
   w.portalStones = [];
   for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; const x = c.x + Math.cos(a) * 6, z = c.z + Math.sin(a) * 6;
-    const st = B.MeshBuilder.CreateBox('ps', { width: 1.1, height: 3.6 + (i % 3) * 0.5, depth: 0.7 }, s);
-    const p = st.getVerticesData('position'); for (let j = 0; j < p.length; j += 3) { const n = fbm2(p[j] * 2 + i, p[j + 1] + p[j + 2] * 2, 2, 2); p[j] *= 0.85 + n * 0.3; p[j + 2] *= 0.85 + n * 0.3; } st.setVerticesData('position', p); st.createNormals(true);
+    const sh = 3.6 + (i % 3) * 0.5; const st = B.MeshBuilder.CreateCylinder('ps', { height: sh, diameter: 1, tessellation: 7, subdivisions: 5 }, s); // map art pass 2026-12-05: weathered standing stone (was a plain 8-vertex box)
+    const p = st.getVerticesData('position'); for (let j = 0; j < p.length; j += 3) { const n = fbm2(p[j] * 2 + i, p[j + 1] * 0.9 + p[j + 2] * 2, 2, 3); const ty = (p[j + 1] / sh + 0.5); const taper = 1 - Math.max(0, ty - 0.75) * 1.2; p[j] *= (0.95 + n * 0.35) * 1.1 * taper; p[j + 2] *= (0.95 + n * 0.35) * 0.7 * taper; if (ty > 0.99) p[j + 1] += (n - 0.5) * 0.5; } st.setVerticesData('position', p); st.createNormals(true);
     st.position.set(x, y + 1.6, z); st.rotation.y = -a + Math.PI / 2; st.rotation.z = (Math.random() - 0.5) * 0.08; st.material = stoneMat; st.parent = w.root; addShadowCaster(st); w.cam(st);
-    const rune = B.MeshBuilder.CreatePlane('rune', { width: 0.3, height: 1.6 }, s); rune.parent = st; rune.position.z = -0.36; rune.material = runeMat;
+    const rune = B.MeshBuilder.CreatePlane('rune', { width: 0.3, height: 1.6 }, s); rune.parent = st; rune.position.z = -0.47; rune.material = runeMat;
     w.addCircle(x, z, 0.6); w.portalStones.push(st); w._runes = (w._runes || []).concat(rune); }
   // unparent the runes (world transform kept) so stones and runes each merge into one mesh (2 draw calls, not 18)
   for (const r of w._runes) r.setParent(w.root);
