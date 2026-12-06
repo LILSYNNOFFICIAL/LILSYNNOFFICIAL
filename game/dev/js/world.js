@@ -164,7 +164,7 @@ export class World {
       b.setVerticesData('position', p); b.createNormals(true);
       const a = i / blobs * Math.PI * 2; const rr = i === 0 ? 0 : cr * 0.7;
       b.position.set(Math.cos(a) * rr, h + (i === 0 ? cr * 0.4 : (Math.random() - 0.3) * cr * 0.5), Math.sin(a) * rr);
-      b.material = pbr('leafMat' + (opts.leafKey || ''), G.preset === 'LOW' ? { color: opts.leaf || '#7fbf5a', tex: Tex.leaves(s), uv: 2, rough: 0.9 } : { color: opts.leaf || '#7fbf5a', tex: Tex.leaves(s), uv: 2, rough: 0.9, sss: 0.5, sheen: 0.4 });
+      b.material = pbr('leafMat' + (opts.leafKey || ''), G.preset === 'LOW' ? { color: opts.leaf || '#7fbf5a', tex: (opts.leafTex || Tex.leaves)(s), uv: 2, rough: 0.9 } : { color: opts.leaf || '#7fbf5a', tex: (opts.leafTex || Tex.leaves)(s), uv: 2, rough: 0.9, sss: 0.5, sheen: 0.4 });
       parts.push(b);
     }
     // canopy blobs share one material: merge them first so the tree is 2 sub-meshes (trunk + canopy), i.e. 2 draw calls

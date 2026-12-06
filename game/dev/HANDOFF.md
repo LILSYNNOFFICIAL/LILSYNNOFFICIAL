@@ -60,7 +60,13 @@
 ## >>> CURRENT STATE — reconciled 2026-12-04 8:30 PM PT against every game4 (now game/dev) commit through `ac5dd5a` (READ THIS FIRST)
 Everything further down (STATUS, Done/Half-done, Next steps, dated updates, appendix) is kept **for history only, not as instructions**. Where it disagrees with this block, this block wins. Newest commits: `a58fc4a` Cat + mic, `a1dbee5` music fast start, `478a1a8` sign-in gate, `bc25ae0` Firefox cache-bust/diagnostics, `9fc2a3c` no-repeat songs, `74be163`/`8258768` re-skins.
 
-### NEWEST 2026-12-05 7:55 AM PT
+### NEWEST 2026-12-05 5:35 PM PT (Hark)
+- Owner decisions #27–33 (docs/DECISIONS_2026-12-05.md): Level 0 = TWILIGHT AT DAWN; hidden doors per README rooms list; studio UPSTAIRS; portal = Shadow Man opens + she trips + it pulls her in; gift at breakfast table → studio argument; NO content cuts for perf (150k tris is a target, reach it with instancing/LOD/impostors/fog); YELLOW DRESS = Her mode; ROSIE + MESS RETIRED.
+- IMPLEMENTED (/game/dev only): new house `js/meadow-house.js` (exports HOUSE, STUDIO), autumn forest + far treeline (`buildTreeline` in meadow-scenery.js), dawn lighting, bark-material fix (every `pbr('barkMat')` call now passes the same options; a bare call made trunks white), neutral leaf texture `Tex.leavesN` for tinted canopies, studio on the loft (story.js shots moved by +1.9, +3.6, -5.5).
+- Verified only in headless phone LOW renders (800×360, software WebGL): 661 meshes, 185 active, ~594k verts. Not checked on owner hardware. NEEDS INVESTIGATION: real Moto G frame rate with the denser forest.
+- NEXT: Phase 1 step 2 — pool swim/dive + Moon Pearl + air meter, crawl (lesson 11), vine climb (10), stones-and-lever (17), separate training grounds.
+
+### 2026-12-05 7:55 AM PT
 - Owner tested /game/dev on PC (Firefox/AMD laptop): ULTRA smooth, no crash. Mobile is the main platform.
 - IMPLEMENTED (/game/dev): one-time Graphics picker after the access code, before the menu (`graphicsPicker` in js/main.js, `Store.settings.gfxChosen`); phones see Low/Medium, PC Low–Ultra; Recommended pre-selected (phone LOW; PC HIGH, or LOW on software WebGL). Shot docs/shots/gfx_picker_800x360.png (headless SwiftShader).
 - IMPLEMENTED: microphone removed from combat. Starter weapon `notes` (Music Notes, ranged, homing note projectile); attack when a foe is within 1.7 m = headbutt; pink hearts fly in within 5 m (no mic); old saves migrate mic→notes (save.js loadGame). Lessons 20/21/27 rewritten (throw notes, headbutt, mana). Headless check: strike spawns 1 note projectile, weapon=notes.

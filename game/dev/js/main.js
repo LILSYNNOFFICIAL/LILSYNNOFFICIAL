@@ -238,7 +238,7 @@ async function startGame(fresh) {
     if (s.flags.portalPurple) { UI.objective('Step through the purple portal with the Cat.', 'THE PORTAL'); game.addInteract('enterPortal', MP.portal, 'Step through the portal', () => game.enterRealm1(), { verb: 'Enter', r: 4.5 }); game.world.portalParticles.emitRate = 120; }
     else { UI.objective('The portal is black. Play the Pink Cello at the stones.', 'THE PORTAL'); game.addInteract('playCello', MP.portal, 'Play the Pink Cello', () => st.playCello(), { verb: 'Play', r: 7 }); }
     game.setMarker(MP.portal); }
-  if (Store.rosie && !s.trainingDone) UI.toast('ROSIE: you are Her. Everything is unlocked. Back to my game is on the title screen.');
+  if (Store.rosie && !s.trainingDone) UI.toast('YELLOW DRESS: you are Her. Back to my game is on the title screen.');
   UI.applyTouchVisibility(); game.refreshContext();
 }
 function placeInMeadow() {

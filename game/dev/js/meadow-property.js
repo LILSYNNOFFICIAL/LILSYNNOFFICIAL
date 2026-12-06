@@ -49,7 +49,7 @@ export function buildProperty(w, H) {
 
   // ---- weeping willow by the pond (with the hidden carving) ----
   const Wl = PROP.willow, wy = H(Wl.x, Wl.z);
-  const trunk = B.MeshBuilder.CreateCylinder('willowTrunk', { height: 6, diameterTop: 0.5, diameterBottom: 1.1, tessellation: 12 }, s); trunk.position.set(Wl.x, wy + 3, Wl.z); trunk.material = pbr('barkMat'); trunk.parent = root; addShadowCaster(trunk);
+  const trunk = B.MeshBuilder.CreateCylinder('willowTrunk', { height: 6, diameterTop: 0.5, diameterBottom: 1.1, tessellation: 12 }, s); trunk.position.set(Wl.x, wy + 3, Wl.z); trunk.material = pbr('barkMat', { tex: Tex.bark(s), uv: 1, bump: Tex.normalNoise(s, 'tNrmB', 60), bumpLevel: 1, rough: 0.95 }); trunk.parent = root; addShadowCaster(trunk);
   const crown = B.MeshBuilder.CreateSphere('willowCrown', { diameter: 7, segments: 10 }, s); crown.scaling.y = 0.55; crown.position.set(Wl.x, wy + 6.4, Wl.z);
   const leafW = pbr('willowLeaf', { color: '#c9a640', tex: Tex.leaves(s), uv: 2, rough: 0.9, backface: false });
   crown.material = leafW; crown.parent = root; addShadowCaster(crown);

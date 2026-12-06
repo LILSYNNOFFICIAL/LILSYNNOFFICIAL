@@ -377,6 +377,8 @@ export const Tex = {
   bark(scene) { return fileTex('tf_bark', 'bark.webp', scene); },
   stone(scene) { return fileTex('tf_stone', 'stone.webp', scene); },
   moss(scene) { return pixelTex('tMoss', 256, (u, v) => { const n = tnoise(u, v, 26, 11), m = tnoise(u, v, 80, 12, 2); const t = 0.6 + n * 0.5 + m * .2; return [60 * t, 110 * t, 70 * t]; }, scene); },
+  // neutral grey-warm leaf grain: the material colour sets the hue (autumn canopies; green tLeaves × orange read brown)
+  leavesN(scene) { return pixelTex('tLeavesN', 256, (u, v) => { const n = tnoise(u, v, 34, 13), m = tnoise(u, v, 120, 14, 2); const t = 0.6 + n * 0.55 + m * 0.25; return [215 * t, 205 * t, 195 * t]; }, scene); },
   leaves(scene) { return pixelTex('tLeaves', 256, (u, v) => { const n = tnoise(u, v, 34, 13), m = tnoise(u, v, 120, 14, 2); const t = 0.55 + n * 0.6 + m * 0.25; return [70 * t, 135 * t, 62 * t]; }, scene); },
   normalNoise(scene, name = 'tNrm', f = 30) { return pixelTex(name, 256, (u, v) => { const e = 1 / 256; const h0 = tnoise(u, v, f, 21), hx = tnoise((u + e) % 1, v, f, 21), hy = tnoise(u, (v + e) % 1, f, 21); const dx = (h0 - hx) * 6, dy = (h0 - hy) * 6; const l = Math.hypot(dx, dy, 1); return [(dx / l * .5 + .5) * 255, (dy / l * .5 + .5) * 255, (1 / l * .5 + .5) * 255]; }, scene); },
   dot(scene) { return canvasTex('tDot', 64, (c, s) => { const g = c.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, 'rgba(255,255,255,.8)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, s, s); }, scene, { alpha: true }); },

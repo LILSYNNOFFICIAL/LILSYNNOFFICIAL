@@ -35,3 +35,14 @@ Owner confirmations 2026-12-05 4:11 AM PT:
 
 25. Duck and bow (owner 2026-12-05 1:36 PM PT): the duck takes the yellow bow off the Girl while she chases it at the end of training (CD 7.1 order). README §3.4 updated.
 26. Admin location (owner 2026-12-05 1:50 PM PT): build at game/dev/admin (replaces decision 23's game/admin). Spec in README "Admin panel".
+
+## Owner answers 2026-12-05 4:53 PM PT (training map + house conflicts)
+| # | Question | Owner answer |
+|---|---|---|
+| 27 | Lighting for Level 0 (house refs are dusk; rule says daytime almost always) | **"TWILIGHT AT DAWN."** Sun just over the horizon, rose-gold sky, violet shadows. Level 0 only; the daytime rule still holds for the realms. |
+| 28 | Hidden doors: 7 or the README's list | **"Follow the readme. I want hidden doors as well."** Use README §3.x home list (Cellar, Hearth Room, Library, Pantry, Studio Vault, Wardrobe, Song Room, Attic, Rooftop), each behind a hidden door. The "7 hidden doors" line in README is superseded. |
+| 29 | Studio upstairs or ground floor | **Upstairs.** |
+| 30 | Portal: Shadow Man opens it and she trips in, or it pulls her in | **Both.** Shadow Man activates it, she trips on the rock, the black portal pulls her in. |
+| 31 | Gift location | **Breakfast table**, then he goes to the studio, she follows, they argue (as README). |
+| 32 | 150k triangle / 80 draw-call budget | **No cutting.** Owner did not know about a limit; wants density, carried by lighting, fog, shading. Treat 150k as a target, not a reason to remove content; use instancing, impostors and LOD instead. |
+| 33 | Her mode code | **YELLOW DRESS.** **ROSIE and MESS retired** "until I know what I want it to do". |
