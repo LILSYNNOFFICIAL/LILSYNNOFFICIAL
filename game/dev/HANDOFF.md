@@ -58,7 +58,7 @@
 - 500-item catalogue migration applied to Supabase (519 active). Client tints generated items (online-ui.js artOf). Master code tooling in (hash empty). Next: training-level redesign; Hunyuan3D character remake when owner sends images.
 
 ## 2026-12-05 7:33 PM PT: map art + secret rooms workers STOPPED (Hark)
-- UNRESOLVED: the map-wide art worker and the secret-rooms worker both crashed at ~7:31 PM PT before testing. Their unfinished edits are saved, UNVERIFIED, on GitHub branches `wip-map-2` / `wip-map` (gfx.js, meadow-scenery.js, meadow.js, world.js) and `wip-rooms-2` (meadow-house.js, meadow.js, story.js, new meadow-rooms.js). NOT on main. Next run: render + sim each branch before any merge.
+- UNRESOLVED: the map-wide art worker and the secret-rooms worker both crashed at ~7:31 PM PT before testing. Their unfinished edits are saved, UNVERIFIED, on GitHub branches `wip-map` (16a84c2; the earlier 9054a81 snapshot is on `wip-map-early`) (gfx.js, meadow-scenery.js, meadow.js, world.js) and `wip-rooms-2` (meadow-house.js, meadow.js, story.js, new meadow-rooms.js). NOT on main. Next run: render + sim each branch before any merge.
 
 ## Art pass: training pieces + pool (dev-art), 2026-12-05 ~7:20 PM PT (Hark worker)
 
