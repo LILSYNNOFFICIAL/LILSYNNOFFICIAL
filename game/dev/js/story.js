@@ -6,6 +6,7 @@ import { UI, CARDS } from './ui.js';
 import { FX, Enemy, makeChest, makeHooded, makeDuck, makeKitten, makePinkCello } from './entities.js';
 import { P as MP } from './meadow.js';
 import { PROP } from './meadow-property.js';
+import { TRAIN } from './meadow-training.js';
 import { lerpAngle } from './actors.js';
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
@@ -207,6 +208,14 @@ export class Story {
       { id: 'well', obj: 'Follow the gold arrow to the old well.', sm: 'Follow the light, not the noise.', at: V3(-14, 0, 19), marker: () => MP.well, check: () => near(g.player.pos, MP.well, 3.6) },
       { id: 'jump', obj: 'Clear the fallen log on the path (or walk around its end).', sm: 'Jumping is a shortcut, never the only way. Echo Rock is yours to climb if you want the view.', hint: () => `${Input.glyph('jump')} jump · again in the air to double jump`, at: V3(4, 0, 15), marker: () => MP.log,
         start: () => { this.tmp = { side: Math.sign(g.player.pos.z - MP.log.z) }; }, check: () => { const sd = Math.sign(g.player.pos.z - MP.log.z); return sd !== this.tmp.side && Math.abs(g.player.pos.z - MP.log.z) > 1 && Math.abs(g.player.pos.x) < 6; } },
+      // lessons 10 + 11 (README 6.15), added 2026-12-05 (Hark): lines are the README's own instructions
+      { id: 'climb', obj: 'Climb the vine wall.', sm: 'Climb the vine wall.', at: V3(19.5, 0, 21), marker: () => TRAIN.vine,
+        hint: () => Input.device === 'touch' ? 'Push the stick into the vines to climb' : `Walk into the vines and keep pushing ${Input.device === 'kbm' ? 'W' : 'forward'} to climb`,
+        start: () => { this.tmp = { c: g.player.climbCount || 0 }; }, check: () => (g.player.climbCount || 0) > this.tmp.c },
+      { id: 'crawl', obj: 'Crawl through the low passage.', sm: 'Crawl through a low passage.', at: V3(11.5, 0, 20), marker: () => TRAIN.crawl,
+        hint: () => Input.device === 'kbm' ? `Hold ${Input.glyph('crouch')} to crawl` : 'Walk in: you crouch by yourself',
+        start: () => { const c = TRAIN.crawl; this.tmp = { side: Math.sign(g.player.pos.x - c.x) || -1, inside: false }; },
+        check: () => { const c = TRAIN.crawl, p = g.player.pos; if (Math.abs(p.z - c.z) < 0.9 && Math.abs(p.x - c.x) < 1.2) this.tmp.inside = true; const sd = Math.sign(p.x - c.x); if (!this.tmp.inside) this.tmp.side = sd || this.tmp.side; return this.tmp.inside && sd !== this.tmp.side && Math.abs(p.x - c.x) > 2.4; } },
       // lesson 12 (README 6.15): swim the deep pool, dive for the Moon Pearl, watch the air meter, climb out. Added 2026-12-05 (Hark); Shadow Man's line is the README's instruction, no new story.
       { id: 'swim', obj: 'Swim the deep pool and dive for the Moon Pearl. Then climb out.', sm: 'Swim the deep pool. Dive for the Moon Pearl. Watch your air.', at: V3(14, 0, -18), marker: () => s.flags.moonPearl ? null : PROP.moonPearl,
         hint: () => Input.device === 'touch' ? 'Hold DODGE to dive · JUMP to rise · JUMP at the edge to climb out' : `${Input.glyph('dodge')} / ${Input.glyph('crouch')} hold to dive · ${Input.glyph('jump')} rise · ${Input.glyph('jump')} at the edge to climb out`,
@@ -221,6 +230,10 @@ export class Story {
       { id: 'talk', obj: 'Talk to the Wanderer.', sm: "Strangers are only people you haven't listened to yet.", at: V3(9, 0, 15), marker: () => MP.wanderer,
         start: () => g.addInteract('wanderer', MP.wanderer, 'Talk to the Wanderer', () => this.wandererTalk(), { verb: 'Talk' }), check: () => s.flags.wanderer },
       { id: 'journal', obj: 'Open your journal.', sm: 'Patience remembers what anger forgets.', hint: () => `${Input.glyph('journal')} journal`, start: () => { this.off = g.on('journal', () => s.flags.journal = 1); }, check: () => s.flags.journal && !g.paused, done: () => this.off() },
+      // lesson 17 (README 6.15), added 2026-12-05 (Hark)
+      { id: 'puzzle', obj: 'Two stones and a lever: set both stones on the plates, then pull the lever.', sm: 'Two stones and a lever. No rushing.', at: V3(-13, 0, 11), marker: () => W.puzzle && W.puzzle.ready() ? TRAIN.lever : TRAIN.grove,
+        hint: () => 'Walk into a stone to push it', start: () => { g.addInteract('lever', TRAIN.lever, 'Pull the lever', () => { if (W.puzzle.pull()) { g.removeInteract('lever'); Audio.sfx('bell'); UI.toast('✦ The grove lamps are lit'); s.flags.puzzle1 = 1; g.save(); } else { Audio.sfx('warn'); UI.toast('The lever won\'t move. The stones aren\'t set.'); } }, { verb: 'Pull' }); },
+        check: () => W.puzzle && W.puzzle.solved },
       { id: 'checkpoint', obj: 'Light the checkpoint lamp by the heart shrine.', sm: "Even when you fall, there's a place to start again.", at: V3(8, 0, 27), marker: () => MP.checkpoint,
         start: () => g.addInteract('cp', MP.checkpoint, 'Light the checkpoint lamp', () => { g.removeInteract('cp'); W.checkpointLamp.light(); s.checkpoint = { x: MP.checkpoint.x + 1, z: MP.checkpoint.z + 1 }; Audio.sfx('bell'); UI.toast('✦ Checkpoint'); g.save(); }, { verb: 'Light' }), check: () => s.checkpoint },
       { id: 'pause', obj: 'Pause, look at the settings and the music player, then resume.', sm: 'Rest is allowed.', hint: () => `${Input.glyph('pause')} pause`, start: () => { this.tmp = { p: false }; this.off = g.on('pause', () => this.tmp.p = true); }, check: () => this.tmp.p && !g.paused, done: () => this.off() },
@@ -261,7 +274,7 @@ export class Story {
     this.list = this.lessons();
     // saves keep the lesson id too, so inserting a lesson (swim, 2026-12-05) never shifts an old save; old saves without an id: index >= 8 moves past the new swim lesson
     const sv = this.g.s; let k = index || 0; const byId = sv.lessonId ? this.list.findIndex(x => x.id === sv.lessonId) : -1;
-    if (byId >= 0) k = byId; else if (k >= 8 && !sv.lessonV) k += 1; sv.lessonV = 2; this.go(k);
+    if (byId >= 0) k = byId; else if (!sv.lessonV) { if (k >= 12) k += 4; else if (k >= 8) k += 3; } sv.lessonV = 3; this.go(k);
   }
   go(i) {
     const g = this.g; this.idx = i; g.s.lesson = i; const L = this.list[i]; if (L) g.s.lessonId = L.id; this.lesson = L; if (!L) return;

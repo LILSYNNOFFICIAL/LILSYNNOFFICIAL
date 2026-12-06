@@ -29,10 +29,10 @@ export function buildProperty(w, H) {
   const pool = B.MeshBuilder.CreateGround('pool', { width: pw - 0.3, height: pd - 0.3 }, s); pool.position.set(P0.x, py + rimH - 0.08, P0.z); pool.material = water; pool.parent = root; pool.isPickable = false; pool.metadata = { dynamic: true };
   // ---- deep basin: swim + dive (lesson 12; owner brief 2026-12-05). 2.6 m deep, tiled walls and floor, Moon Pearl on the bottom ----
   const SURF = py + rimH - 0.08, DEPTH = 2.6, FLOOR = SURF - DEPTH, iw = pw - 0.3, id = pd - 0.3;
-  const tile = pbr('poolTile', { color: '#7fd0e8', tex: Tex.stone(s), uv: 2, rough: 0.35 });
+  const tile = pbr('poolTile', { color: '#4fa9c4', rough: 0.3 }); // plain glazed tile, no shared texture
   box('poolFloor', iw, 0.1, id, tile, P0.x, FLOOR - 0.05, P0.z);
   for (const [x, z, wd, d] of [[P0.x, P0.z - id / 2, iw, 0.1], [P0.x, P0.z + id / 2, iw, 0.1], [P0.x - iw / 2, P0.z, 0.1, id], [P0.x + iw / 2, P0.z, 0.1, id]]) box('poolWall', wd, DEPTH + 0.3, d, tile, x, FLOOR + (DEPTH + 0.3) / 2 - 0.1, z);
-  for (let i = 0; i < 4; i++) { const l = B.MeshBuilder.CreateBox('poolLight', { width: 0.5, height: 0.25, depth: 0.04 }, s); l.position.set(P0.x - iw / 2 + 0.06, FLOOR + 1.0, P0.z - id / 2 + 1.2 + i * 1.9); l.rotation.y = Math.PI / 2; l.material = glowMat ? glowMat('poolLed', '#7ff0ff', 1.6) : tile; l.parent = root; }
+  for (let i = 0; i < 4; i++) { const l = B.MeshBuilder.CreateBox('poolLight', { width: 0.3, height: 0.14, depth: 0.04 }, s); l.position.set(P0.x - iw / 2 + 0.06, FLOOR + 1.0, P0.z - id / 2 + 1.2 + i * 1.9); l.rotation.y = Math.PI / 2; l.material = glowMat ? glowMat('poolLed', '#7ff0ff', 1.6) : tile; l.parent = root; }
   // ladder (visual) on the house side; climbing out is jump at any edge
   for (const dz of [-0.35, 0.35]) box('ladderRail', 0.06, 1.6, 0.06, pbr('chrome', { color: '#d8dde3', metal: 1, rough: 0.2 }), P0.x - iw / 2 + 0.18, SURF - 0.3, P0.z + 2.5 + dz);
   w.swimZones.push({ x0: P0.x - iw / 2, x1: P0.x + iw / 2, z0: P0.z - id / 2, z1: P0.z + id / 2, surface: SURF, floor: FLOOR });

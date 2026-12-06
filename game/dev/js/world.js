@@ -31,6 +31,7 @@ export class World {
       if (d2 < rr * rr && d2 > 1e-8) { const d = Math.sqrt(d2); pos.x = c.x + dx / d * rr; pos.z = c.z + dz / d * rr; }
     }
     for (const b of this.boxes) {
+      if (b.crawl && this.crouching) continue;
       if (b.top != null && y >= b.top - 0.15) continue; if (b.bottom != null && y + 1.6 < b.bottom) continue;
       const p = this._boxLocal(b, pos.x, pos.z); const ex = b.hw + r - Math.abs(p.x), ez = b.hd + r - Math.abs(p.z);
       if (ex > 0 && ez > 0) {

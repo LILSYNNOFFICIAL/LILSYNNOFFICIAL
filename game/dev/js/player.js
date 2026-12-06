@@ -82,6 +82,21 @@ export class Player {
     if (this.dashT > 0) { this.dashT -= dt; this.vel.copyFrom(this.dashDir.scale(13.5)); }
     else { const k = this.onGround ? 12 : 3.5; this.vel.x += (want.x - this.vel.x) * Math.min(1, k * dt); this.vel.z += (want.z - this.vel.z) * Math.min(1, k * dt); }
     if (this.swimming) return this._swim(dt, sz, want, cam, I);
+    // ---- crawl (lesson 11): hold crouch to fit through low passages; on touch / pad the crouch happens by itself at the mouth ----
+    const cz = (w.crawlZones || []).find(c => this.pos.x > c.x0 - 0.6 && this.pos.x < c.x1 + 0.6 && this.pos.z > c.z0 && this.pos.z < c.z1);
+    const crouchHeld = !this.frozen && I.held.crouch;
+    this.crouching = this.onGround && (crouchHeld || (cz && I.device !== 'kbm') || (cz && this.crouching && this.pos.x > cz.x0 && this.pos.x < cz.x1));
+    w.crouching = this.crouching; if (this.crouching) { want.x *= 0.4; want.z *= 0.4; }
+    if (cz && !this.crouching && !this._crawlTold) { this._crawlTold = 1; this.game.onCrawlBlocked && this.game.onCrawlBlocked(); }
+    // ---- climb (lesson 10): push into a vine face to climb it; at the top step onto the ledge ----
+    const cf = (w.climbFaces || []).find(f => this.pos.x > f.x0 && this.pos.x < f.x1 && Math.abs(this.pos.z - (f.z - f.dir * this.radius)) < 0.5 && this.pos.y < f.top - 0.05);
+    const pushing = cf && mag > 0.3 && (cf.dir > 0 ? move.z : -move.z) > 0.45 * mag;
+    if (pushing && !this.frozen) {
+      this.climbing = true; this.vel.x = 0; this.vel.z = 0; this.vy = 0; this.onGround = false; this.pos.y += 2.3 * dt; this.a.yawTarget = cf.dir > 0 ? 0 : Math.PI;
+      if (this.pos.y >= cf.top - 0.15) { this.pos.y = cf.top; this.pos.z = cf.z + cf.dir * 0.7; this.onGround = true; this.climbing = false; this.climbCount = (this.climbCount || 0) + 1; this.game.onClimbTop && this.game.onClimbTop(); }
+      this.a.update(dt, 0.35, { turnRate: 13, pitch: -0.15, yOff: 0 }); G.playerPos = this.pos; updateShadowFrustum(this.pos); return;
+    }
+    this.climbing = false;
     // jump (coyote + buffer), double jump
     this.jumpBuf = I.pressed.jump && !this.frozen ? 0.13 : Math.max(0, this.jumpBuf - dt);
     if (this.jumpBuf > 0) {
@@ -120,6 +135,7 @@ export class Player {
     this.underwater = false;
     G.playerPos = this.pos; updateShadowFrustum(this.pos);
     if (this.game.micUp) this.a.body.rotation.x = -0.12;
+    this._crouchK = (this._crouchK ?? 1) + ((this.crouching ? 0.55 : 1) - (this._crouchK ?? 1)) * Math.min(1, 12 * dt); if (this._crouchK < 0.999) { this.a.body.scaling.y *= this._crouchK; this.a.body.scaling.x *= 1 + (1 - this._crouchK) * 0.3; }
   }
   // swimming: no gravity; buoyancy holds the head just above the surface; dive with dodge / crouch held, rise with jump.
   // Air drains while the head is under; at zero it costs half a heart every 2 s (code UNDERWATER = unlimited air).
