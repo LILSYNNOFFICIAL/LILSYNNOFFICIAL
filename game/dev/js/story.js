@@ -135,6 +135,7 @@ export class Story {
     for (const [id, x, z] of hearts) { if (s.collected[id]) continue; let y = W.groundAt(x, z) + 0.6; if (id === 'm1_4') y = MP.echoTop.y + 0.6; g.pickups.add('broken', V3(x, y, z), { id }); }
     // bows for her hair (she turns them into mana for him)
     for (const [x, z] of [[3, 10], [-3, 16], [6, 33], [-4, 46], [10, 60], [-8, 62], [4, 88], [-12, 30]]) g.pickups.add('bow', V3(x, W.groundAt(x, z) + 0.35, z));
+    if (W.rooms) W.rooms.setup(g); // hidden doors + secret-room chests (meadow-rooms.js)
     g.mmPoints = [{ pos: MP.merchant, col: '#ffcf5a' }, { pos: MP.portal, col: '#c04dff', r: 5 }, { pos: MP.house, col: '#ffffff', r: 4 }];
   }
 
@@ -202,6 +203,10 @@ export class Story {
         start: () => { this.tmp = { d: 0 }; }, tick: (dt) => { if (g.player.speedN > 0.95 && g.player.onGround) this.tmp.d += Math.hypot(g.player.vel.x, g.player.vel.z) * dt; }, check: () => this.tmp.d > 14, marker: () => V3(0, 0, 8) },
       { id: 'letter', obj: 'Read the letter in the mailbox.', sm: 'She left you a letter this morning. Read it.', at: V3(6.5, 0, -1), marker: () => MP.mailbox,
         start: () => g.addInteract('mailbox', MP.mailbox, 'Read the letter', () => { g.removeInteract('mailbox'); UI.say('HER LETTER', '"Good morning, star. Breakfast is on the table. I\'ll be in the garden if you want to show me the sunrise song later. I love you. Even when you\'re grumpy."', () => { s.flags.letter = 1; }); }, { verb: 'Read' }), check: () => s.flags.letter },
+      // lesson 6 (README 6.15 "Explore"), added 2026-12-05 (Hark): Shadow Man's line is the README's own; any hidden door counts (meadow-rooms.js)
+      { id: 'secret', obj: 'Open a hidden door.', sm: 'This house keeps secrets, like you do. Fire, books, levers: try things.', at: V3(-2.5, 0, -13.2),
+        marker: () => { const p = g.player.pos; return (Math.abs(p.x - MP.house.x) < 10.2 && p.z > MP.house.z - 10.5 && p.z < MP.house.z + 5.5) ? null : MP.door; },
+        check: () => !!(W.rooms && W.rooms.names.some(n => s.flags['door_' + n])) },
       { id: 'chest', obj: 'Open the chest under the garden arbor.', sm: 'Not every treasure is gold. Open one anyway.', at: V3(-5.5, 0, -6), marker: () => MP.arborChest,
         start: () => { const c = this.arborChest; g.addInteract('chestA', MP.arborChest, 'Open the chest', () => { g.removeInteract('chestA'); c.open(); Audio.sfx('chest'); s.chestsOpened.arbor = 1; s.syn += 3; s.potions += 1; g.addXP(8); UI.toast('Chest: +3 SYN · +1 Heart Potion'); UI.updateHud(); }, { verb: 'Open' }); },
         check: () => s.chestsOpened.arbor },
@@ -272,9 +277,10 @@ export class Story {
   }
   startTraining(index) {
     this.list = this.lessons();
-    // saves keep the lesson id too, so inserting a lesson (swim, 2026-12-05) never shifts an old save; old saves without an id: index >= 8 moves past the new swim lesson
+    // saves keep the lesson id too, so inserting a lesson never shifts an old save. Old saves without an id or version (pre lessonV): +1 from index 5
+    // (lesson 6 'secret', 2026-12-05) on top of the older shifts (+3 from 8 for climb/crawl/swim, +1 more from 12 for puzzle). lessonV 3 saves always carry an id.
     const sv = this.g.s; let k = index || 0; const byId = sv.lessonId ? this.list.findIndex(x => x.id === sv.lessonId) : -1;
-    if (byId >= 0) k = byId; else if (!sv.lessonV) { if (k >= 12) k += 4; else if (k >= 8) k += 3; } sv.lessonV = 3; this.go(k);
+    if (byId >= 0) k = byId; else if (!sv.lessonV) { if (k >= 12) k += 5; else if (k >= 8) k += 4; else if (k >= 5) k += 1; } sv.lessonV = 4; this.go(k);
   }
   go(i) {
     const g = this.g; this.idx = i; g.s.lesson = i; const L = this.list[i]; if (L) g.s.lessonId = L.id; this.lesson = L; if (!L) return;

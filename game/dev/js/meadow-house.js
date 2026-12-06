@@ -9,7 +9,58 @@ const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
 
 export const STUDIO = { x: 5.5, y: 3.6, z: -8.0 };
-export const HOUSE = { W: 20, front: 5.5, back: -10.5, floor: 0.37, loft: 3.97, eave: 6.97, ridge: 3.2, loftEdge: -4.25, porch: 0.43 };
+export const HOUSE = { W: 20, front: 5.5, back: -10.5, floor: 0.37, loft: 3.97, eave: 6.97, ridge: 3.2, loftEdge: -4.25, porch: 0.43, attic: 7.2 };
+// Secret rooms (js/meadow-rooms.js, 2026-12-05): openings this file leaves in the shell for them. Local house coords.
+// FLOOR_HOLES: [x0, x1, z0, z1] cut out of the ground floor + foundation (the cellar stair under the main stairs).
+export const FLOOR_HOLES = [[8.35, 9.75, -3.0, 1.4]];
+export const OPENINGS = {
+  pantry: [-3.1, -2.1], library: [-0.1, 2.5],            // back wall (x ranges), ground floor
+  hearth: [-4.15, -3.1], wardrobe: [-5.5, -4.55],         // left wall (z ranges): ground passage beside the fire / loft-level wardrobe
+  rooftop: [-4.6, -3.5],                                  // left gable (z range), attic floor level: door to the roof deck
+};
+// rectangles covering [x0,x1] x [z0,z1] minus axis-aligned holes (grid split, cells merged along x)
+export function rectMinus(x0, x1, z0, z1, holes) {
+  const xs = [x0, x1], zs = [z0, z1]; for (const h of holes) { if (h[0] > x0 && h[0] < x1) xs.push(h[0]); if (h[1] > x0 && h[1] < x1) xs.push(h[1]); if (h[2] > z0 && h[2] < z1) zs.push(h[2]); if (h[3] > z0 && h[3] < z1) zs.push(h[3]); }
+  const ux = [...new Set(xs)].sort((a, b) => a - b), uz = [...new Set(zs)].sort((a, b) => a - b); const out = [];
+  for (let j = 0; j < uz.length - 1; j++) { let run = null;
+    for (let i = 0; i < ux.length - 1; i++) { const cx = (ux[i] + ux[i + 1]) / 2, cz = (uz[j] + uz[j + 1]) / 2; const hole = holes.some(h => cx > h[0] && cx < h[1] && cz > h[2] && cz < h[3]);
+      if (hole) { if (run) out.push(run); run = null; } else if (run) run[1] = ux[i + 1]; else run = [ux[i], ux[i + 1], uz[j], uz[j + 1]]; }
+    if (run) out.push(run); }
+  return out;
+}
+// a box split into pieces (rects in its xz footprint) that keep the full box's texture mapping exactly (per-face affine UV fit)
+function splitBox(name, w, h, d, mat, cx, cy, cz, parent, rects) {
+  const full = B.MeshBuilder.CreateBox(name, { width: w, height: h, depth: d }, G.scene);
+  const P = full.getVerticesData('position'), N = full.getVerticesData('normal'), U = full.getVerticesData('uv'); const faces = {};
+  for (let i = 0; i < P.length / 3; i++) { const k = Math.round(N[i * 3]) + ',' + Math.round(N[i * 3 + 1]) + ',' + Math.round(N[i * 3 + 2]); (faces[k] = faces[k] || []).push(i); }
+  const fits = {};
+  for (const k in faces) { const n = k.split(',').map(Number); const ax = n[0] ? [1, 2] : n[1] ? [0, 2] : [0, 1]; const id = faces[k];
+    const pts = id.map(i => [P[i * 3 + ax[0]], P[i * 3 + ax[1]], U[i * 2], U[i * 2 + 1]]); let tri = null;
+    for (let a = 0; a < pts.length && !tri; a++) for (let b = a + 1; b < pts.length && !tri; b++) for (let c = b + 1; c < pts.length && !tri; c++) { const [p, q, r] = [pts[a], pts[b], pts[c]]; if (Math.abs((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])) > 1e-6) tri = [p, q, r]; }
+    const solve = (col) => { const [p, q, r] = tri; const D = p[0] * (q[1] - r[1]) - p[1] * (q[0] - r[0]) + (q[0] * r[1] - r[0] * q[1]);
+      const a = (p[col] * (q[1] - r[1]) - p[1] * (q[col] - r[col]) + (q[col] * r[1] - r[col] * q[1])) / D;
+      const b = (p[0] * (q[col] - r[col]) - p[col] * (q[0] - r[0]) + (q[0] * r[col] - r[0] * q[col])) / D;
+      const c = (p[0] * (q[1] * r[col] - r[1] * q[col]) - p[1] * (q[0] * r[col] - r[0] * q[col]) + p[col] * (q[0] * r[1] - r[0] * q[1])) / D; return [a, b, c]; };
+    fits[k] = { ax, u: solve(2), v: solve(3) }; }
+  full.dispose(); const out = [];
+  for (const [x0, x1, z0, z1] of rects) { const pw = x1 - x0, pd = z1 - z0, px = (x0 + x1) / 2, pz = (z0 + z1) / 2;
+    const m = B.MeshBuilder.CreateBox(name, { width: pw, height: h, depth: pd }, G.scene); const p = m.getVerticesData('position'), nn = m.getVerticesData('normal'), uv = m.getVerticesData('uv').slice();
+    for (let i = 0; i < p.length / 3; i++) { const k = Math.round(nn[i * 3]) + ',' + Math.round(nn[i * 3 + 1]) + ',' + Math.round(nn[i * 3 + 2]); const f = fits[k]; if (!f) continue;
+      const q = [p[i * 3] + px - cx, p[i * 3 + 1], p[i * 3 + 2] + pz - cz]; const s = q[f.ax[0]], t = q[f.ax[1]];
+      uv[i * 2] = f.u[0] * s + f.u[1] * t + f.u[2]; uv[i * 2 + 1] = f.v[0] * s + f.v[1] * t + f.v[2]; }
+    m.setVerticesData('uv', uv); m.position.set(px, cy, pz); m.material = mat; m.parent = parent; m.receiveShadows = true; out.push(m); }
+  return out;
+}
+// convex polygon [[a, y], ...] in the house's z/y plane (a = z), extruded along x by t, centred on x; planks UV like tri()
+export function prismZY(name, pts, x, t, mat, parent) {
+  const P = [], I = [], n = pts.length;
+  for (const sx of [t / 2, -t / 2]) for (const [a, y] of pts) P.push(x + sx, y, a);
+  for (let i = 1; i < n - 1; i++) I.push(0, i, i + 1, n, n + i + 1, n + i);
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; I.push(i, n + i, n + j, i, n + j, j); }
+  const I2 = I.concat(I.slice().reverse()); const U = []; for (let i = 0; i < P.length; i += 3) U.push(P[i + 2] / 2 + 0.5, P[i + 1] / 2 + (P[i] > x ? 0 : 0.5));
+  const m = new B.Mesh(name, G.scene); const vd = new B.VertexData(); vd.positions = P; vd.indices = I2; const nr = []; B.VertexData.ComputeNormals(P, I2, nr); vd.normals = nr; vd.uvs = U; vd.applyToMesh(m);
+  m.convertToFlatShadedMesh(); m.material = mat; m.parent = parent; m.receiveShadows = true; return m;
+}
 
 function box(name, w, h, d, mat, x, y, z, parent, o = {}) {
   const b = B.MeshBuilder.CreateBox(name, { width: w, height: h, depth: d }, G.scene); b.position.set(x, y, z); b.material = mat; b.parent = parent; b.receiveShadows = true;
@@ -51,9 +102,11 @@ export function buildHouse(w, P) {
   const camWall = m => { w.cam(m); return m; };
 
   // ---------- floor, foundation, loft ----------
-  box('found', W + 0.5, 0.42, D + 0.5, stone, 0, 0.12, zc, H);
-  box('floor', W - 0.1, 0.1, D - 0.1, floorMat, 0, FL - 0.05, zc, H);
-  w.groundOverrides.push((x, z) => (Math.abs(x - hx) < X + 0.2 && z - hz > K - 0.2 && z - hz < F + 0.2) ? FL : null);
+  // foundation + floor keep a hole for the cellar stair (FLOOR_HOLES); split pieces keep the old texture mapping exactly
+  splitBox('found', W + 0.5, 0.42, D + 0.5, stone, 0, 0.12, zc, H, rectMinus(-X - 0.25, X + 0.25, K - 0.25, F + 0.25, FLOOR_HOLES));
+  splitBox('floor', W - 0.1, 0.1, D - 0.1, floorMat, 0, FL - 0.05, zc, H, rectMinus(-X + 0.05, X - 0.05, K + 0.05, F - 0.05, FLOOR_HOLES));
+  const inHole = (lx, lz) => FLOOR_HOLES.some(h => lx > h[0] && lx < h[1] && lz > h[2] && lz < h[3]);
+  w.groundOverrides.push((x, z) => (Math.abs(x - hx) < X + 0.2 && z - hz > K - 0.2 && z - hz < F + 0.2 && !inHole(x - hx, z - hz)) ? FL : null);
   const LE = HOUSE.loftEdge;
   box('loftSlab', W - 0.3, 0.26, LE - K, floorMat, 0, LF - 0.13, (LE + K) / 2, H);
   box('loftBeam', W - 0.3, 0.35, 0.3, trim, 0, LF - 0.35, LE, H);
@@ -73,8 +126,9 @@ export function buildHouse(w, P) {
   }
   const gw = glassWarm, gp = glassPurple;
   wall('wFront', 'x', F, -X, X, [[-1.1, 1.1, FL, 3.25, null], [-6.4, -3.0, 1.25, 3.35, gw], [3.0, 6.4, 1.25, 3.35, gw], [-2.4, 2.4, 4.3, 6.75, gp], [-7.6, -5.4, 4.6, 6.2, gw], [5.4, 7.6, 4.6, 6.2, gp]]);
-  wall('wBack', 'x', K, -X, X, [[-7.4, -3.8, 1.5, 3.1, gw], [-3.2, 3.2, 4.4, 6.7, gw], [5.2, 7.6, 1.4, 3.2, gp]]);
-  for (const sx of [-1, 1]) wall('wSide', 'z', sx * X, K, F, [[0.8, 4.2, 1.25, 3.35, sx < 0 ? gw : gp], [-8.4, -6.2, 4.6, 6.3, gw], ...(sx > 0 ? [[-8.6, -6.0, 1.4, 3.2, gw]] : [])]);
+  const OP = OPENINGS; // secret-room doorways (meadow-rooms.js closes them with hidden doors)
+  wall('wBack', 'x', K, -X, X, [[-7.4, -3.8, 1.5, 3.1, gw], [-3.2, 3.2, 4.4, 6.7, gw], [5.2, 7.6, 1.4, 3.2, gp], [OP.pantry[0], OP.pantry[1], FL, 2.65, null], [OP.library[0], OP.library[1], FL, 3.0, null]]);
+  for (const sx of [-1, 1]) wall('wSide', 'z', sx * X, K, F, [[0.8, 4.2, 1.25, 3.35, sx < 0 ? gw : gp], [-8.4, -6.2, 4.6, 6.3, gw], ...(sx > 0 ? [[-8.6, -6.0, 1.4, 3.2, gw]] : [[OP.hearth[0], OP.hearth[1], FL, 2.6, null], [OP.wardrobe[0], OP.wardrobe[1], LF, LF + 2.1, null]])]);
   for (const g of glassList) { const p = B.MeshBuilder.CreatePlane('glass', { width: g.wd, height: g.ht }, s); p.material = g.mat; p.parent = H; p.isPickable = false;
     if (g.axis === 'x') p.position.set(g.a, g.y, g.fixed); else { p.position.set(g.fixed, g.y, g.a); p.rotation.y = Math.PI / 2; }
     // mullions + sill
@@ -82,7 +136,7 @@ export function buildHouse(w, P) {
     const mh = g.axis === 'x' ? box('mull', g.wd, 0.08, 0.36, trim, g.a, g.y + g.ht * 0.12, g.fixed, H) : box('mull', 0.36, 0.08, g.wd, trim, g.fixed, g.y + g.ht * 0.12, g.a, H);
     const sl = g.axis === 'x' ? box('sill', g.wd + 0.3, 0.1, 0.5, trim, g.a, g.y - g.ht / 2 - 0.05, g.fixed, H) : box('sill', 0.5, 0.1, g.wd + 0.3, trim, g.fixed, g.y - g.ht / 2 - 0.05, g.a, H); }
   // colliders (all heights) for the outer walls, door gap in front
-  w.addBox(hx, hz + K, X, 0.2); w.addBox(hx - X, hz + zc, 0.2, D / 2); w.addBox(hx + X, hz + zc, 0.2, D / 2);
+  w.houseWalls = { back: w.addBox(hx, hz + K, X, 0.2), left: w.addBox(hx - X, hz + zc, 0.2, D / 2) }; w.addBox(hx + X, hz + zc, 0.2, D / 2); // back + left are split around the secret doorways by meadow-rooms.js
   w.addBox(hx - 5.55, hz + F, 4.45, 0.2); w.addBox(hx + 5.55, hz + F, 4.45, 0.2);
   // corner posts + band between storeys + eave fascia
   for (const sx of [-1, 1]) for (const z of [K, F]) box('corner', 0.42, EV - 0.1, 0.42, trim, sx * X, (EV + 0.1) / 2, z, H);
@@ -93,7 +147,13 @@ export function buildHouse(w, P) {
   const half = D / 2, ang = Math.atan2(RG, half), slant = Math.hypot(half, RG) + 0.9;
   for (const sz of [1, -1]) { const r = box('roof', W + 1.4, 0.24, slant, roofMat, 0, EV + RG / 2 + 0.05, zc + sz * (half / 2 + 0.2), H, { rx: sz * ang }); w.cam(r); }
   box('ridgeCap', W + 1.5, 0.22, 0.4, trim, 0, EV + RG + 0.12, zc, H);
-  for (const sx of [-1, 1]) { const g = tri('gableSide', D, RG, 0.3, wood, H); g.rotation.y = Math.PI / 2; g.position.set(sx * X, EV, zc); }
+  { const g = tri('gableSide', D, RG, 0.3, wood, H); g.rotation.y = Math.PI / 2; g.position.set(X, EV, zc); }
+  // left gable: same profile, with the attic-level door to the roof deck (OPENINGS.rooftop) cut out of it
+  { const gh = a => EV + RG * (1 - Math.abs(a - zc) / half), [d0, d1] = OPENINGS.rooftop, AT = HOUSE.attic, DT = AT + 1.85;
+    prismZY('gableSide', [[K, EV], [d0, EV], [d0, gh(d0)]], -X, 0.3, wood, H);
+    prismZY('gableSide', [[d1, EV], [F, EV], [zc, EV + RG], [d1, gh(d1)]], -X, 0.3, wood, H);
+    prismZY('gableSide', [[d0, EV], [d1, EV], [d1, AT], [d0, AT]], -X, 0.3, wood, H);
+    prismZY('gableSide', [[d0, DT], [d1, DT], [d1, gh(d1)], [d0, gh(d0)]], -X, 0.3, wood, H); }
   // front cross gable over the big window
   const GW = 6.8, GH = 3.0, ga = Math.atan2(GH, GW / 2), gs = Math.hypot(GW / 2, GH) + 0.6, gl = F - zc + 0.7;
   const fg = tri('gableFront', GW, GH, 0.3, wood, H); fg.position.set(0, EV, F);
@@ -108,16 +168,22 @@ export function buildHouse(w, P) {
   // ---------- stone chimney + fireplace (left side) ----------
   const chZ = -1.5;
   box('chimney', 1.7, 11.6, 2.0, stone, -X - 0.95, 5.8, chZ, H); box('chimCap', 2.0, 0.3, 2.3, trim, -X - 0.95, 11.7, chZ, H); w.addBox(hx - X - 0.95, hz + chZ, 0.85, 1.0);
-  box('hearthWall', 1.0, EV - FL - 0.4, 3.6, fireStone, -X + 0.65, (EV + FL) / 2 - 0.2, chZ, H);
+  // chimney breast: main block (z -3.1..0.3) + the secret passage to the Hearth Room beside the fire (OPENINGS.hearth, z -4.15..-3.1)
+  // under a stone lintel, with a jamb under the loft beam (2026-12-05 meadow-rooms.js; the breast was z -3.3..0.3, mantel/hearth 4.0 long)
+  { const [p0, p1] = OPENINGS.hearth, top = EV - 0.4, PH = 2.6;
+    box('hearthWall', 1.0, top - FL, 0.3 - p1, fireStone, -X + 0.65, (top + FL) / 2, (0.3 + p1) / 2, H);
+    box('hearthWall', 1.0, top - PH, p1 - p0, fireStone, -X + 0.65, (top + PH) / 2, (p0 + p1) / 2, H);
+    box('hearthWall', 1.0, 3.45 - FL, 0.45, fireStone, -X + 0.65, (3.45 + FL) / 2, p0 - 0.225, H); }
   box('firebox', 0.3, 1.3, 1.9, pbr('soot', { color: '#120c0a', rough: 1 }), -X + 1.06, FL + 0.75, chZ, H);
-  box('hearth', 1.6, 0.18, 4.0, fireStone, -X + 1.0, FL + 0.09, chZ, H);
-  box('mantel', 0.55, 0.2, 4.0, woodDark, -X + 1.25, FL + 1.95, chZ, H);
-  w.addBox(hx - X + 0.75, hz + chZ, 0.65, 1.9);
+  box('hearth', 1.6, 0.18, 3.0, fireStone, -X + 1.0, FL + 0.09, chZ, H);
+  box('mantel', 0.55, 0.2, 3.0, woodDark, -X + 1.25, FL + 1.95, chZ, H);
+  { const hb = w.addBox(hx - X + 0.75, hz + chZ + 0.15, 0.65, 1.62); hb.top = EV - 0.4; }
   const ember = B.MeshBuilder.CreateSphere('ember', { diameter: 0.7, segments: 8 }, s); ember.scaling.set(0.5, 0.45, 1.6); ember.position.set(-X + 1.15, FL + 0.38, chZ); ember.parent = H; ember.material = glowMat('emberMat', '#ff7a2a', 2.6);
   const flame = B.MeshBuilder.CreateCylinder('flame', { height: 0.8, diameterTop: 0, diameterBottom: 0.5, tessellation: 6 }, s); flame.position.set(-X + 1.15, FL + 0.75, chZ); flame.parent = H; flame.material = glowMat('flameMat', '#ffb04a', 2.4); flame.metadata = { dynamic: true };
   const fl = new B.PointLight('fireL', V3(-X + 1.8, 1.1, chZ), s); fl.parent = H; fl.diffuse = new B.Color3(1, 0.5, 0.2); fl.intensity = 1.1; fl.range = 9;
-  w.updaters.push((dt, t) => { const k = Math.sin(t * 13) * 0.08 + Math.sin(t * 7.3) * 0.1; fl.intensity = 1.0 + k; flame.scaling.y = 1 + k * 2; });
-  for (const dz of [-1.6, -1.2, 1.3, 1.65]) { const c = B.MeshBuilder.CreateCylinder('candle', { height: 0.3 + (dz > 0 ? 0.1 : 0), diameter: 0.08 }, s); c.position.set(-X + 1.25, FL + 2.2, chZ + dz); c.parent = H; c.material = pbr('wax', { color: '#f4ecdf', rough: 0.6 });
+  w.fire = { ember, flame, light: fl, k: 1 }; // k: fire strength (meadow-rooms.js flares it when the fireplace door opens)
+  w.updaters.push((dt, t) => { const k = Math.sin(t * 13) * 0.08 + Math.sin(t * 7.3) * 0.1; fl.intensity = (1.0 + k) * w.fire.k; flame.scaling.y = (1 + k * 2) * w.fire.k; });
+  for (const dz of [-1.3, -1.0, 1.0, 1.3]) { const c = B.MeshBuilder.CreateCylinder('candle', { height: 0.3 + (dz > 0 ? 0.1 : 0), diameter: 0.08 }, s); c.position.set(-X + 1.25, FL + 2.2, chZ + dz); c.parent = H; c.material = pbr('wax', { color: '#f4ecdf', rough: 0.6 });
     const f = B.MeshBuilder.CreateSphere('cf', { diameter: 0.06 }, s); f.position.set(-X + 1.25, FL + 2.42, chZ + dz); f.parent = H; f.material = warmGlow; }
   // LIL SYNN poster + neon star above the mantel
   const poster = textPlane('posterSynn', 256, 320, (c, W2, H2) => { c.fillStyle = '#140a18'; c.fillRect(0, 0, W2, H2); c.strokeStyle = '#6a4a2a'; c.lineWidth = 10; c.strokeRect(5, 5, W2 - 10, H2 - 10);
@@ -137,7 +203,7 @@ export function buildHouse(w, P) {
   const orb = B.MeshBuilder.CreateSphere('orb', { diameter: 0.28, segments: 12 }, s); orb.position.set(-8.1, FL + 0.66, chZ + 0.4); orb.parent = H; orb.material = glowMat('orbMat', '#b24dff', 1.8);
   const cnd = B.MeshBuilder.CreateCylinder('candle', { height: 0.22, diameter: 0.1 }, s); cnd.position.set(-8.1, FL + 0.61, chZ - 0.4); cnd.parent = H; cnd.material = pbr('wax');
   // bookshelf by the fireplace + turntable crate
-  box('shelfFP', 0.45, 2.4, 1.6, woodDark, -X + 0.45, FL + 1.2, chZ + 3.4, H); w.addBox(hx - X + 0.45, hz + chZ + 3.4, 0.3, 0.8);
+  box('shelfFP', 0.45, 2.4, 1.6, woodDark, -X + 0.45, FL + 1.2, chZ + 3.4, H); w.addBox(hx - X + 0.45, hz + chZ + 3.4, 0.3, 0.8).top = FL + 2.6;
   const bookCols = ['#7a1f2b', '#2e2a4a', '#4a3a24', '#5a2a6a', '#a07a2a'];
   for (let r = 0; r < 4; r++) for (let i = 0; i < 6; i++) box('bookA', 0.3, 0.42, 0.18, pbr('book' + ((r * 6 + i) % 5), { color: bookCols[(r * 6 + i) % 5], rough: 0.7 }), -X + 0.55, FL + 0.35 + r * 0.55, chZ + 2.8 + i * 0.22, H);
 
@@ -155,14 +221,16 @@ export function buildHouse(w, P) {
   const counterTop = pbr('counterTop', { color: '#2a2228', rough: 0.25, clear: 0.6 });
   box('counter', 6.0, 0.95, 0.75, woodDark, -6.2, FL + 0.47, K + 0.6, H); box('ctop', 6.1, 0.07, 0.82, counterTop, -6.2, FL + 0.98, K + 0.6, H);
   box('uppers', 4.2, 0.9, 0.4, woodDark, -6.8, 2.8, K + 0.4, H);
-  box('fridge', 1.0, 2.2, 0.8, pbr('fridgeMat', { color: '#18151a', metal: 0.6, rough: 0.3 }), -2.6, FL + 1.1, K + 0.6, H);
-  w.addBox(hx - 5.2, hz + K + 0.6, 3.1, 0.45, 0, 2.6);
+  const fridge = box('fridge', 1.0, 2.2, 0.8, pbr('fridgeMat', { color: '#18151a', metal: 0.6, rough: 0.3 }), -2.6, FL + 1.1, K + 0.6, H);
+  w.addBox(hx - 6.175, hz + K + 0.6, 3.025, 0.45, 0, 2.6); // counter (the fridge has its own collider: it slides, meadow-rooms.js Pantry)
+  w.fridge = { mesh: fridge, box: w.addBox(hx - 2.6, hz + K + 0.6, 0.5, 0.45, 0, 2.6) };
   box('island', 3.0, 0.95, 1.1, woodDark, -5.8, FL + 0.47, K + 3.0, H); box('itop', 3.1, 0.07, 1.2, counterTop, -5.8, FL + 0.98, K + 3.0, H); w.addBox(hx - 5.8, hz + K + 3.0, 1.55, 0.6, 0, 1.1);
   for (const dx of [-1, 0, 1]) { const g = B.MeshBuilder.CreateSphere('kPend', { diameter: 0.22 }, s); g.position.set(-5.8 + dx, 3.3, K + 3.0); g.parent = H; g.material = warmGlow; box('kCord', 0.02, LF - 3.4, 0.02, trim, -5.8 + dx, (LF + 3.4) / 2, K + 3.0, H); }
   // the tall bookshelf on the back wall (red book; lesson 6 hidden-door candidate)
-  box('shelf', 2.6, 3.2, 0.45, woodDark, 1.2, FL + 1.6, K + 0.4, H); w.addBox(hx + 1.2, hz + K + 0.4, 1.3, 0.3, 0, 3.6);
-  for (let r = 0; r < 5; r++) for (let i = 0; i < 10; i++) box('book', 0.18, 0.44, 0.3, pbr('book' + ((r * 10 + i) % 5), { color: bookCols[(r * 10 + i) % 5], rough: 0.7 }), 0.15 + i * 0.23, FL + 0.4 + r * 0.6, K + 0.5, H);
+  const shelf = box('shelf', 2.6, 3.2, 0.45, woodDark, 1.2, FL + 1.6, K + 0.4, H); const shelfBox = w.addBox(hx + 1.2, hz + K + 0.4, 1.3, 0.3, 0, 3.6);
+  const shelfBooks = []; for (let r = 0; r < 5; r++) for (let i = 0; i < 10; i++) shelfBooks.push(box('book', 0.18, 0.44, 0.3, pbr('book' + ((r * 10 + i) % 5), { color: bookCols[(r * 10 + i) % 5], rough: 0.7 }), 0.15 + i * 0.23, FL + 0.4 + r * 0.6, K + 0.5, H));
   w.redBook = box('redBook', 0.18, 0.46, 0.3, pbr('redBookMat', { color: '#c0392b', rough: 0.5 }), 2.45, FL + 1.6, K + 0.52, H);
+  w.bookcase = { shelf, books: shelfBooks, box: shelfBox }; // the Library door (meadow-rooms.js slides it)
 
   // ---------- LIL SYNN studio: UPSTAIRS on the loft, back right (owner 2026-12-05 4:53 PM PT: "upstairs") ----------
   const SO = { x: 5.5, y: LF - FL, z: -8.0 }; // studio origin; story.js STUDIO uses the same numbers
@@ -205,13 +273,13 @@ export function buildHouse(w, P) {
   for (let i = 0; i < 9; i++) { box('stair', 1.6, 0.16, SD, woodDark, SX, FL + SR * (i + 1) - 0.08, SZ - (i + 0.5) * SD, H); box('riser', 1.6, SR, 0.06, trim, SX, FL + SR * (i + 0.5), SZ - i * SD, H); }
   box('stringer', 0.12, 0.3, 9 * SD + 0.4, trim, SX - 0.82, FL + 1.9, SZ - 4.5 * SD, H, { rx: -Math.atan2(9 * SR, 9 * SD) });
   w.groundOverrides.push((x, z) => { if (Math.abs(x - (hx + SX)) >= 0.8) return null; const t = (SZ - (z - hz)) / SD; if (t < 0 || t >= 9) return null; return FL + SR * (Math.floor(t) + 1); });
-  const sRail = w.addBox(hx + SX - 0.85, hz + SZ - 4.5 * SD, 0.05, 4.5 * SD); sRail.bottom = FL + 0.8; // inner side of the stairs (lets you walk under the upper half)
+  const sRail = w.addBox(hx + SX - 0.85, hz + SZ - 4.5 * SD, 0.05, 4.5 * SD); sRail.bottom = FL + 0.8; w.stairRail = sRail; // inner side of the stairs (meadow-rooms.js splits it for the cellar door)
   for (let i = 0; i <= 9; i += 3) box('sPost', 0.08, 1.0, 0.08, trim, SX - 0.82, FL + SR * (i + 1) + 0.5, SZ - (i + 0.5) * SD, H);
 
   // ---------- loft: railing, bed, telescope, lamp, shelves ----------
   for (let x = -X + 0.4; x < SX - 0.9; x += 0.35) box('baluster', 0.05, 0.95, 0.05, trim, x, LF + 0.48, LE + 0.05, H);
   box('loftRail', SX - 0.9 + X - 0.4, 0.08, 0.1, trim, (SX - 0.9 - X + 0.4) / 2, LF + 1.0, LE + 0.05, H);
-  const lr = w.addBox(hx + (SX - 0.9 - X + 0.4) / 2, hz + LE + 0.05, (SX - 0.9 + X - 0.4) / 2, 0.08); lr.bottom = LF;
+  const lr = w.addBox(hx + (SX - 0.9 - X + 0.4) / 2, hz + LE + 0.05, (SX - 0.9 + X - 0.4) / 2, 0.08); lr.bottom = LF; lr.top = LF + 2.6; // top: not a wall in the attic above
   const bedMat = pbr('bedMat', { color: '#4a2a5e', rough: 0.95, sheen: 0.7 });
   box('bedFrame', 2.4, 0.4, 2.2, woodDark, -6.5, LF + 0.2, K + 1.5, H); box('bed', 2.3, 0.3, 2.1, bedMat, -6.5, LF + 0.55, K + 1.5, H);
   for (const dx of [-0.55, 0.55]) box('bedPillow', 0.8, 0.2, 0.4, velvet, -6.5 + dx, LF + 0.8, K + 0.7, H);
