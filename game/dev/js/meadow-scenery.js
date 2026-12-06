@@ -2,7 +2,7 @@
 // - named flowers: morning glories, passion flowers, peonies, jasmine and rose varieties (one atlas, one mesh, one draw call)
 // - a distant mountain ring on the horizon (backdrop drawn at the far plane like the sky, so it shows on every preset)
 // - the dirt road that arrives at the house and the trails to the pool, the koi pond and the hills
-import { G, fbm2, Tex, pbr, glowMat } from './gfx.js';
+import { G, fbm2, Tex, pbr, glowMat, addSceneryCaster } from './gfx.js';
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
 
@@ -195,7 +195,7 @@ export function pineTemplate(key, o = {}) {
     const tree = B.Mesh.MergeMeshes([trunk, canopy], true, true, undefined, false, true); tree.isVisible = false; tree.isPickable = false; return tree; };
   const tree = build(false); tree.name = 'pine_' + key; tree.metadata = Object.assign(tree.metadata || {}, { instancedTemplate: true });
   const far = build(true); far.name = 'pine_' + key + '_lod1'; far.metadata = { instancedTemplate: true };
-  tree.addLODLevel(lite ? 45 : 70, far); tree.addLODLevel(lite ? 90 : 150, null); tree.onDisposeObservable.addOnce(() => { if (!far.isDisposed()) far.dispose(); });
+  tree.addLODLevel(lite ? 45 : 70, far); tree.addLODLevel(lite ? 90 : 150, null); addSceneryCaster(tree); tree.onDisposeObservable.addOnce(() => { if (!far.isDisposed()) far.dispose(); });
   return tree;
 }
 

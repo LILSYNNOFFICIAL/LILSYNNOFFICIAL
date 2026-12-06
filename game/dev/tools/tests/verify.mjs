@@ -15,7 +15,7 @@ async function boot(lessonId) {
   await pg.route(/supabase\.co|vendor\/supabase|jsdelivr|unpkg|googleapis|drive\.google/, r => r.abort());
   await pg.addInitScript(([hash, preset, save]) => { if (!sessionStorage.getItem('_init')) { sessionStorage.setItem('_init', '1'); localStorage.setItem('rth_access', hash); localStorage.setItem('rth3_settings_v1', JSON.stringify({ quality: preset })); localStorage.setItem('rth3_save_v1', JSON.stringify(save)); sessionStorage.setItem('rth_autostart', 'continue'); } }, [HASH, PRESET, mkSave(lessonId === 'PROLOGUE' ? 'move' : lessonId, lessonId === 'portal' ? { flags: { prologue: true, bowGiven: 1 } } : lessonId === 'PROLOGUE' ? { flags: {} } : {})]);
   await pg.addInitScript(() => { const iv = setInterval(() => { const E = window.BABYLON && window.BABYLON.Effect; if (!E || E.__hooked) return; E.__hooked = 1; clearInterval(iv); const orig = E.prototype._processCompilationErrors; window.__fxErr = []; E.prototype._processCompilationErrors = function (...a) { try { const d = this.defines || ''; window.__fxErr.push({ name: String(this.name && (this.name.vertex || this.name.vertexElement || this.name)).slice(0, 40), lights: (d.match(/#define LIGHT\d+/g) || []).length, flags: (d.match(/#define (MORPHTARGETS|NUM_BONE_INFLUENCERS \d|BONETEXTURE|SHADOW\d+|INSTANCES|THIN_INSTANCES|REFLECTION|CLIPPLANE\d*|USE_LOCAL_REFLECTIONMAP_CUBIC|NUM_MORPH_INFLUENCERS \d+|SS_REFRACTION|DETAIL|BUMP|PREPASS)/g) || []).join(',') }); } catch (e) {} return orig.apply(this, a); }; }, 5); });
-  await pg.goto(`http://localhost:${PORT}/game/dev/index.html`);
+  await pg.goto(`http://localhost:${PORT}/game/dev/index.html`, { timeout: 180000 });
   try { await pg.waitForSelector('[data-offline]', { timeout: 60000 }); await pg.click('[data-offline]'); } catch (e) { errs.push('no offline button'); }
   await pg.waitForFunction(() => window.RTH && window.RTH.state === 'play' && window.RTH.world && window.RTH.player, null, { timeout: 180000 });
   await pg.waitForTimeout(4000);
@@ -166,6 +166,50 @@ if (MODE === 'hermode') {
   res.after = await pg.evaluate(async () => { const S = (await import('/game/dev/js/save.js')).Store; const g = window.RTH; const a = g.player && g.player.a; const st = g.story;
     return { rosie: !!S.rosie, codes: S.codes.unlocked, playerActor: a && a.name, companion: st && st.girl && st.girl.a && st.girl.a.name, state: g.state, lesson: g.s && g.s.lessonId, trainingDone: g.s && g.s.trainingDone, cheated: g.s && g.s.cheated, skipTraining: !!(g.s && g.s.flags.skipTraining), cards: g.s && g.s.cards, ui: [...document.querySelectorAll('button,[data-act]')].filter(b => b.offsetParent).map(b => (b.dataset.act || '') + ':' + b.textContent.trim().slice(0, 20)).slice(0, 12), keys: Object.keys(localStorage), herSave: !!localStorage.getItem('rth3_save_rosie_v1') }; });
   await pg.screenshot({ path: `${OUT}/hermode.png` });
+  res.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio|^\[rth diag\]/i.test(e)).map(e => e.slice(0, 140)).slice(0, 6); await ctx.close();
+}
+
+if (MODE === 'treeshadow') {
+  const { ctx, pg, errs } = await boot('climb'); await pg.evaluate(() => window.__clearUI());
+  const info = await pg.evaluate(async () => { const G = window.RTH_G; const sg = G.shadow; const rl = sg ? sg.getShadowMap().renderList : [];
+    const trees = rl.filter(m => /^tree|^pine|tree_/.test(m.name)); return { preset: G.preset, treeShadows: !!(G.P && G.P.treeShadows), casters: rl.length, treeCasters: trees.length, treeNames: trees.slice(0, 12).map(m => m.name + ':' + (m.instances ? m.instances.length : 0)) }; });
+  await pg.evaluate(() => { const p = window.RTH.player; const G = window.RTH_G; const w = window.RTH.world; let best = null, bd = 1e9; for (const m of G.scene.meshes) { if (m.sourceMesh && /tree|pine/.test(m.sourceMesh.name)) { const d = Math.hypot(m.position.x - p.pos.x, m.position.z - p.pos.z); if (d < bd && d > 4) { bd = d; best = m; } } } if (best) { p.pos.x = best.position.x + 3; p.pos.z = best.position.z + 3; if (p.root) p.root.position.set(p.pos.x, p.pos.y, p.pos.z); } window.__step(30, true); });
+  await pg.screenshot({ path: OUT + '/treeshadow_on.png' });
+  await pg.evaluate(() => { const sg = window.RTH_G.shadow; const rl = sg.getShadowMap().renderList; window.__saved = rl.filter(m => /^tree|^pine|tree_/.test(m.name)); for (const m of window.__saved) sg.removeShadowCaster(m, false); window.__step(2, true); });
+  await pg.screenshot({ path: OUT + '/treeshadow_off.png' });
+  const rp = await pg.evaluate(async () => { const { Store } = await import('/game/dev/js/save.js'); Store.settings.quality = 'LOW'; window.RTH.onSettings('quality'); const el = document.getElementById('rthReload'); const t1 = el ? el.textContent : null; return { shown: !!el, text: t1, preset: window.RTH_G.preset, boot: window.RTH_G.bootPreset }; });
+  await pg.waitForTimeout(300); await pg.screenshot({ path: OUT + '/reload_prompt.png' });
+  const rp2 = await pg.evaluate(async () => { const { Store } = await import('/game/dev/js/save.js'); Store.settings.quality = window.RTH_G.bootPreset; window.RTH.onSettings('quality'); return { hiddenAfterRevert: !document.getElementById('rthReload') }; });
+  res.treeshadow = { info, reload: rp, revert: rp2, errs }; await ctx.close();
+}
+if (MODE === 'tearing') {
+  const { ctx, pg, errs } = await boot('climb'); await pg.evaluate(() => window.__clearUI());
+  const names = await pg.evaluate(() => Object.keys(window.RTH.story.A).filter(k => { const a = window.RTH.story.A[k]; return a && a.skeleton && a.meshes; }));
+  res.preset = PRESET; res.tear = {};
+  for (const n of names) {
+    const r = await pg.evaluate((n) => { const g = window.RTH, A = g.story.A[n], sc = window.RTH_G.scene; sc.animationsEnabled = false; const V = BABYLON.Vector3;
+      A.setEnabled(true); A.setAlpha && A.setAlpha(1); A.setPos(g.player.pos.x + 0, g.player.pos.y, g.player.pos.z + 3); A._culled = false;
+      const out = { model: (A.meshes[0] && (A.meshes[0].name + ' v' + A.meshes.reduce((a, m) => a + m.getTotalVertices(), 0))), anims: {}, weights: null };
+      // weight sanity: per-vertex weight sums and influencer count
+      { let bad = 0, tot = 0, maxInf = 0; for (const m of A.meshes) { const w = m.getVerticesData('matricesWeights'), we = m.getVerticesData('matricesWeightsExtra'); if (!w) continue; maxInf = Math.max(maxInf, we ? 8 : 4); for (let i = 0; i < w.length; i += 4) { let s = w[i] + w[i + 1] + w[i + 2] + w[i + 3]; if (we) s += we[i] + we[i + 1] + we[i + 2] + we[i + 3]; tot++; if (Math.abs(s - 1) > 0.02) bad++; } } out.weights = { verts: tot, badSums: bad, influencers: maxInf, numBoneInfl: A.meshes.map(m => m.numBoneInfluencers).filter((v, i, a) => a.indexOf(v) === i) }; }
+      const groups = Object.keys(A.groups); const bind = A.meshes.map(m => ({ m, p: m.getVerticesData('position'), idx: m.getIndices() }));
+      for (const gn of groups) { const G0 = A.groups[gn]; for (const k of groups) A.groups[k].stop(); G0.start(true, 1); G0.setWeightForAllAnimatables(-1); G0.pause();
+        const from = G0.from, to = G0.to; let worst = 0, over2 = 0, over3 = 0, tris = 0, worstY = null; const pairs = {};
+        for (let f = 0; f < 8; f++) { const fr = from + (to - from) * f / 8; G0.goToFrame(fr); A.skeleton.prepare(true); sc.render();
+          for (const b of bind) { const sp = b.m.getPositionData(true, false); if (!sp) continue; const P = b.p, I = b.idx; let ymin = 1e9, ymax = -1e9; for (let i = 1; i < P.length; i += 3) { ymin = Math.min(ymin, P[i]); ymax = Math.max(ymax, P[i]); }
+            for (let t = 0; t < I.length; t += 3) { let rmax = 0; for (const [a, c] of [[I[t], I[t + 1]], [I[t + 1], I[t + 2]], [I[t + 2], I[t]]]) { const l0 = Math.hypot(P[a * 3] - P[c * 3], P[a * 3 + 1] - P[c * 3 + 1], P[a * 3 + 2] - P[c * 3 + 2]); const l1 = Math.hypot(sp[a * 3] - sp[c * 3], sp[a * 3 + 1] - sp[c * 3 + 1], sp[a * 3 + 2] - sp[c * 3 + 2]); if (l0 > (ymax - ymin) * 0.004) rmax = Math.max(rmax, l1 / l0); }
+              if (f === 0) tris++; if (rmax > 2) over2++; if (rmax > 3) { over3++; const MI = b.mi || (b.mi = b.m.getVerticesData('matricesIndices')), MW = b.mw || (b.mw = b.m.getVerticesData('matricesWeights')); const dn = v => { let k0 = 0; for (let k = 1; k < 4; k++) if (MW[v*4+k] > MW[v*4+k0]) k0 = k; const bn = A.skeleton.bones[MI[v*4+k0]]; return bn ? bn.name : '?'; }; const pk = [dn(I[t]), dn(I[t+1]), dn(I[t+2])].filter((x, i, a) => a.indexOf(x) === i).sort().join('+'); pairs[pk] = (pairs[pk] || 0) + 1; } if (rmax > worst) { worst = rmax; worstY = +((P[I[t] * 3 + 1] - ymin) / (ymax - ymin || 1)).toFixed(2); } } } }
+        out.anims[gn] = { pairs: Object.entries(pairs).sort((a, b) => b[1] - a[1]).slice(0, 6), worstStretch: +worst.toFixed(2), trisOver2x: Math.round(over2 / 8), trisOver3x: Math.round(over3 / 8), worstHeight01: worstY, tris }; }
+      for (const k of groups) A.groups[k].setWeightForAllAnimatables(k === 'Run' ? 1 : 0);
+      return out; }, n);
+    res.tear[n] = r;
+    for (const [gn, fr] of [['Run', 0.35], ['Attack', 0.5], ['Walk', 0.6]]) {
+      const ok = await pg.evaluate(([n, gn, fr]) => { const g = window.RTH, A = g.story.A[n], sc = window.RTH_G.scene; const gs = Object.keys(A.groups); if (!A.groups[gn]) return false; for (const k of gs) A.groups[k].stop(); const G1 = A.groups[gn]; G1.start(true, 1); G1.setWeightForAllAnimatables(-1); G1.pause(); G1.goToFrame(G1.from + (G1.to - G1.from) * fr); A.skeleton.prepare(true);
+        const p = A.pivot.position, h = A.size.h; A.setYaw(0.6); if (!window.__tc) window.__tc = new BABYLON.FreeCamera('tearCam', new BABYLON.Vector3(0,0,0), sc); const tc = window.__tc; tc.minZ = 0.05; tc.fov = 0.6; tc.position.set(p.x + h * 0.7, p.y + h * 0.6, p.z + h * 1.6); tc.setTarget(new BABYLON.Vector3(p.x, p.y + h * 0.5, p.z)); window.__prevCam = window.__prevCam || sc.activeCamera; sc.activeCamera = tc; document.querySelectorAll('#hud,#ui,.hud,[id*=hud],[class*=toast]').forEach(e=>e.style.display='none'); sc.render(); sc.render(); return true; }, [n, gn, fr]);
+      if (ok && !process.env.NOSHOT) await pg.screenshot({ path: `${OUT}/tear_${n}_${gn}.png` });
+    }
+    await pg.evaluate((n) => { const A = window.RTH.story.A[n]; const sc = window.RTH_G.scene; if (window.__prevCam) sc.activeCamera = window.__prevCam; if (n !== 'LIL_SYNN') A.setPos(0, -50, 0); }, n);
+  }
   res.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio|^\[rth diag\]/i.test(e)).map(e => e.slice(0, 140)).slice(0, 6); await ctx.close();
 }
 fs.writeFileSync(`${OUT}/result.json`, JSON.stringify(res, null, 1)); console.log(JSON.stringify(res));

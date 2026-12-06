@@ -20,8 +20,8 @@ const FF_DPR = isFirefox ? 1 : 0;
 export const PRESETS = {
   LOW: { scale: 1.0, minScale: 0.75, shadows: 0, bloom: false, glow: false, post: false, grass: 2500, flowers: 400, dpr: 1, fx: false, sharpen: false, msaa: 1, particles: 0.25, far: 220, glowRatio: 0, whale: false, texCap: 2048, terr: 0.45, treeSub: 1, rockSub: 1, lite: true },
   MEDIUM: { scale: 1.0, minScale: 0.75, shadows: 1024, bloom: true, glow: true, post: true, grass: 6000, flowers: 900, dpr: FF_DPR || 1.25, fx: false, sharpen: true, msaa: 1, particles: 0.6, far: 340, glowRatio: 0.25, whale: true, texCap: 2048, terr: 0.7, treeSub: 2, rockSub: 2, lite: false },
-  HIGH: { scale: 1.0, minScale: 0.75, shadows: 2048, bloom: true, glow: true, post: true, grass: 14000, flowers: 2000, dpr: FF_DPR || 1.5, fx: true, sharpen: true, msaa: isFirefox ? 1 : 4, particles: 1, far: 520, glowRatio: 0.35, whale: true, texCap: 2048, terr: 1, treeSub: 3, rockSub: 3, lite: false },
-  ULTRA: { scale: 1.0, minScale: 0.8, shadows: 2048, bloom: true, glow: true, post: true, grass: 24000, flowers: 3200, dpr: FF_DPR || 2, fx: true, sharpen: true, msaa: 4, particles: 1.3, far: 800, glowRatio: 0.45, whale: true, texCap: 4096, terr: 1, treeSub: 3, rockSub: 3, lite: false },
+  HIGH: { scale: 1.0, minScale: 0.75, shadows: 2048, bloom: true, glow: true, post: true, grass: 14000, flowers: 2000, dpr: FF_DPR || 1.5, fx: true, sharpen: true, msaa: isFirefox ? 1 : 4, particles: 1, far: 520, glowRatio: 0.35, whale: true, texCap: 2048, terr: 1, treeSub: 3, rockSub: 3, lite: false, treeShadows: true },
+  ULTRA: { scale: 1.0, minScale: 0.8, shadows: 2048, bloom: true, glow: true, post: true, grass: 24000, flowers: 3200, dpr: FF_DPR || 2, fx: true, sharpen: true, msaa: 4, particles: 1.3, far: 800, glowRatio: 0.45, whale: true, texCap: 4096, terr: 1, treeSub: 3, rockSub: 3, lite: false, treeShadows: true },
 };
 // terrain subdivisions for a level, scaled by preset (HIGH = the level's full value)
 export const terrSubdiv = (full) => Math.max(48, Math.round(full * G.P.terr));
@@ -232,6 +232,12 @@ export function addShadowCaster(m, children = true, character = false) {
     c.onDisposeObservable.addOnce(() => G.casters.delete(c)); }
 }
 export const addCharacterCaster = (m) => addShadowCaster(m, true, true);
+// 2026-12-05 (owner yes, 11:23 PM PT): trees cast real shadows on HIGH/ULTRA. The instanced template goes in the
+// shadow map once and every placed instance draws into it; LOW/MEDIUM keep the baked blob under each tree.
+export function addSceneryCaster(tpl) {
+  if (!tpl || !G.P || !G.P.treeShadows) return;
+  G.casters.add(tpl); if (G.shadow) G.shadow.addShadowCaster(tpl, false); tpl.onDisposeObservable.addOnce(() => G.casters.delete(tpl));
+}
 // soft round contact shadow under a character (LOW) or baked under static scenery (all presets); one draw call each
 export function blobShadow(parent, radius = 0.45, isStatic = false) {
   const s = G.scene; if (G._blobMat && G._blobMat._rthDead) G._blobMat = null; if (!G._blobMat) { const m = new B.StandardMaterial('blobM', s); m.diffuseColor = B.Color3.Black(); m.specularColor = B.Color3.Black(); m.emissiveColor = B.Color3.Black();

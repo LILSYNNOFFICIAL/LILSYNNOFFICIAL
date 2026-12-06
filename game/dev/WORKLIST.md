@@ -215,3 +215,11 @@ Nothing below is in code yet. Everything is still open:
 - [ ] Work through docs/TRAINING_AUDIT_2026-12-05.md in its order (flowers, mountains, trails, autumn light → swim/crawl/climb/puzzle → house → playthrough renders).
 - [ ] Portal scene: duck grabs and pulls the yellow bow off the Girl (decision 25), then CD 7.1 order.
 - [ ] Admin panel at game/dev/admin per README "Admin panel" build plan (decision 26).
+
+## 2026-12-06 12:05 AM PT
+- [ ] Character tearing: PARTIALLY IMPLEMENTED (see README row 72). Residual: Shadow Man Run/Attack, LIL SYNN high. ULTRA not measured.
+- [x] ✅ ~~Quality reload prompt (main.js qualityReloadPrompt).~~
+- [x] ✅ ~~Tree shadows on HIGH/ULTRA (gfx.js addSceneryCaster).~~
+- [ ] Normal maps on LIL SYNN / Shadow Man: NOT IMPLEMENTED (wait for new Hunyuan models).
+- [ ] Hunyuan models from owner 6-view art: LIL SYNN, Shadow Man, Whale, Keeper, Dragon, Shardwright: IN PROGRESS (new account).
+- [ ] Branches wip-camera (porch roof, vault walls), wip-training (combat ring + agility), wip-art2 (attic LOW, ivy edge, pool phone): IN PROGRESS, merge after review.

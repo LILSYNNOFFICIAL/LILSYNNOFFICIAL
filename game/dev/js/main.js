@@ -100,7 +100,8 @@ async function main() {
   window.addEventListener('resize', () => engine.resize());
   Input.on('tapAt', p => { if (game.state === 'play') game.tapAt(p.x, p.y); });
   Input.on('worldClick', p => { if (game.state === 'play' && !game.paused) { const r = canvas.getBoundingClientRect(); game.clickAt(p.x - r.left, p.y - r.top, p.dbl); } });
-  game.onSettings = (k) => { if (k === 'showFps') perfShow(!!Store.settings.showFps); if (k === 'quality' || k === 'fpsTarget') applyQuality(scene); if (k === 'fov') camRig.cam.fov = Store.settings.fov * Math.PI / 180; if (k === 'mouseLook' && Store.settings.mouseLook !== 'lock') Input.releaseLock(); };
+  game.onSettings = (k) => { if (k === 'showFps') perfShow(!!Store.settings.showFps); if (k === 'quality' || k === 'fpsTarget') { applyQuality(scene); qualityReloadPrompt(game); } if (k === 'fov') camRig.cam.fov = Store.settings.fov * Math.PI / 180; if (k === 'mouseLook' && Store.settings.mouseLook !== 'lock') Input.releaseLock(); };
+  G.bootPreset = G.preset;   // the preset the world, grass, trees and character models were built for
   await authGate();   // the title waits for sign-in (or offline play after a failed connection)
   showTitle();
 }
@@ -351,3 +352,18 @@ async function bossWon() {
 }
 
 main().catch(e => { console.error(e); $('#bootMsg').textContent = 'Something went wrong while loading: ' + e.message; });
+
+// 2026-12-05 (owner yes): a quality change applies lighting/post at once, but character model tiers, grass, flowers and
+// tree detail are built at load. When the preset differs from the one the world was built with, offer a reload (game saved first).
+function qualityReloadPrompt(game) {
+  let el = document.getElementById('rthReload');
+  if (G.preset === G.bootPreset) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'rthReload';
+    el.style.cssText = 'position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:99999;background:rgba(20,8,28,.94);color:#fff;border:1px solid #c58cff;border-radius:12px;padding:10px 12px;font:600 13px system-ui,sans-serif;display:flex;gap:10px;align-items:center;max-width:92vw;box-shadow:0 6px 24px rgba(0,0,0,.5)';
+    document.body.appendChild(el); }
+  el.innerHTML = '<span>Reload to finish switching to ' + G.preset + ' (characters, grass, trees). Your game is saved first.</span>'
+    + '<button data-r="go" style="background:#c58cff;color:#1a0b24;border:0;border-radius:8px;padding:6px 10px;font-weight:700">Reload</button>'
+    + '<button data-r="later" style="background:transparent;color:#ddd;border:1px solid #777;border-radius:8px;padding:6px 10px">Later</button>';
+  el.querySelector('[data-r=go]').onclick = () => { try { game.save && game.save(); } catch (e) {} location.reload(); };
+  el.querySelector('[data-r=later]').onclick = () => el.remove();
+}

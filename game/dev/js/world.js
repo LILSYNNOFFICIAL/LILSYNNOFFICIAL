@@ -1,5 +1,5 @@
 // Shared world utilities: terrain, colliders, props, particles.
-import { G, Tex, pbr, glowMat, spriteMat, grassMaterial, fbm2, addShadowCaster } from './gfx.js';
+import { G, Tex, pbr, glowMat, spriteMat, grassMaterial, fbm2, addShadowCaster, addSceneryCaster } from './gfx.js';
 import { Store } from './save.js';
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
@@ -207,7 +207,7 @@ export class World {
     };
     const tree = build(false); tree.name = 'tree_' + key; tree.metadata = Object.assign(tree.metadata || {}, { instancedTemplate: true });
     const far = build(true); far.name = 'tree_' + key + '_lod1'; far.metadata = { instancedTemplate: true }; far.parent = tree.parent;
-    const cull = lite ? 80 : 130; tree.addLODLevel(lite ? 40 : 60, far); tree.addLODLevel(cull, null);
+    const cull = lite ? 80 : 130; tree.addLODLevel(lite ? 40 : 60, far); addSceneryCaster(tree); tree.addLODLevel(cull, null);
     tree.onDisposeObservable.addOnce(() => { if (!far.isDisposed()) far.dispose(); });
     return tree;
   }
