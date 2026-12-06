@@ -480,5 +480,22 @@ export function scopeLight(l, actorMeshes = G.actorMeshes || []) {
   for (const m of actorMeshes) if (!list.includes(m)) list.push(m);
   l.includedOnlyMeshes = list;
 }
+// Light cap (2026-12-05, Hark). Babylon's glTF loader raises EVERY scene material's maxSimultaneousLights to the scene's light
+// count after each GLB load (measured: character PrincipledMaterials at 28, compiling with 10-13 lights). Each light is one
+// uniform block, and phones allow ~12-16 per shader (SwiftShader 14): "VERTEX shader uniform block count exceeds
+// GL_MAX_VERTEX_UNIFORM_BUFFERS", Babylon then retries with fewer lights (black frames, the "Graphics problem" box).
+// Cap: characters 6 (rim, hemi, sun + 3 local), everything else 4. The rim light is moved to the front of scene.lights so a
+// character always keeps it (Babylon fills a mesh's light slots in scene.lights order).
+export const LIGHT_CAP = { actor: 6, world: 4 };
+export function capMaterialLights(scene = G.scene) {
+  if (!scene) return; const actorMats = new Set(); for (const m of (G.actorMeshes || [])) if (m && m.material) { actorMats.add(m.material); if (m.material.subMaterials) m.material.subMaterials.forEach(x => x && actorMats.add(x)); }
+  const pri = ['charRim', 'hemi', 'sun']; const L = scene.lights; const front = pri.map(n => L.find(l => l.name === n)).filter(Boolean);
+  if (front.length && L.slice(0, front.length).some((l, i) => l !== front[i])) { for (const l of front) L.splice(L.indexOf(l), 1); L.unshift(...front); }
+  for (const mat of scene.materials) { if (mat.maxSimultaneousLights === undefined) continue; const cap = actorMats.has(mat) ? LIGHT_CAP.actor : LIGHT_CAP.world; if (mat.maxSimultaneousLights > cap) mat.maxSimultaneousLights = cap; }
+}
+export function installLightCap(scene) {
+  B.SceneLoader.OnPluginActivatedObservable.add(pl => { if (pl.name !== 'gltf' || !pl.onLoaderStateChangedObservable) return; pl.onLoaderStateChangedObservable.add(st => { if (st >= 1) capMaterialLights(scene); }); });
+  capMaterialLights(scene);
+}
 export function scopeAllLights() { for (const l of G.scene.lights) if (l instanceof B.PointLight && !l.metadata?.global) scopeLight(l); }
 export function autoScopeNewLights(scene) { scene.onNewLightAddedObservable.add(l => { setTimeout(() => { if (!l.isDisposed()) scopeLight(l); }, 0); }); }

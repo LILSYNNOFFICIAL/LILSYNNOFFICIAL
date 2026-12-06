@@ -53,7 +53,7 @@ export class Game {
     G.time += dt; Audio.update(dt);
     if (this.state !== 'play') { UI.navUpdate(); return; }
     if (UI.modalOpen()) { UI.navUpdate(); if (I.pressed.pause || (I.padNav && I.padNav.start)) { UI.modalBack && UI.modalBack(); } return; }
-    if (this.cut) { this.cut.update(dt); if (I.pressed.jump || I.pressed.interact || (I.padNav && I.padNav.ok)) this.cut.advance(); if (I.pressed.pause || (I.padNav && I.padNav.back) || I.pressed.dodge) this.cut.skip(); this.world.update(dt, G.time); this.updateActors(dt); FX.update(dt); return; }
+    if (this.cut) { this.cut.update(dt); if (this.cut && (I.pressed.jump || I.pressed.interact || (I.padNav && I.padNav.ok))) this.cut.advance(); if (this.cut && (I.pressed.pause || (I.padNav && I.padNav.back) || I.pressed.dodge)) this.cut.skip(); this.world.update(dt, G.time); this.updateActors(dt); FX.update(dt); return; } // this.cut can end inside update() (2026-12-05 fix: TypeError on the last frame of a cutscene)
     if (I.pressed.pause) { this.pause(); return; }
     if (UI.dialogOpen() && (I.pressed.interact || I.pressed.jump || (I.padNav && I.padNav.ok))) { UI.advanceDialog(); I.pressed.jump = false; I.pressed.interact = false; }
     dt *= this.timeScale;

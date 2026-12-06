@@ -1,5 +1,5 @@
 // ROAD TO HER · Phase 1 bootstrap: engine, loading, title screen, area flow.
-import { G, createEngine, setupScene, setupShadows, setupPost, createSky, createEnvProbe, applyQuality, isMobile, glowMat, pbr, scopeAllLights, autoScopeNewLights, autoBenchmark, resolvePreset, PRESETS, freezeStaticMaterials } from './gfx.js';
+import { G, createEngine, setupScene, setupShadows, setupPost, createSky, createEnvProbe, applyQuality, isMobile, glowMat, pbr, scopeAllLights, autoScopeNewLights, installLightCap, autoBenchmark, resolvePreset, PRESETS, freezeStaticMaterials } from './gfx.js';
 import { Input } from './input.js';
 import { Store, newGameState } from './save.js';
 import { Audio } from './audio.js';
@@ -73,7 +73,7 @@ async function main() {
   game.player = new Player(cast.LIL_SYNN, game); game.attachWeapon(); game._chargeGlow(0);
   game.story = new Story(game, cast);
   G.actorMeshes = ['LIL_SYNN', 'GIRL', 'CAT', 'SHADOW_MAN'].flatMap(n => actors[n].meshes);
-  scopeAllLights(); autoScopeNewLights(scene);
+  scopeAllLights(); autoScopeNewLights(scene); installLightCap(scene); // light cap per shader (phone uniform-block limit, 2026-12-05)
   // compile every shader behind the loading screen (no hitches the first time something comes into view)
   boot(0.95, 'Warming up the shaders…');
   try { await Promise.race([scene.whenReadyAsync(), new Promise(r => setTimeout(r, 20000))]); } catch (e) { console.warn('warm-up', e); }

@@ -13,7 +13,8 @@ async function boot(lessonId) {
   const ctx = await b.newContext({ viewport: { width: VW, height: VH } }); const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', e => errs.push('pageerror: ' + e.message)); pg.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 240)); });
   await pg.route(/supabase\.co|vendor\/supabase|jsdelivr|unpkg|googleapis|drive\.google/, r => r.abort());
-  await pg.addInitScript(([hash, preset, save]) => { if (!sessionStorage.getItem('_init')) { sessionStorage.setItem('_init', '1'); localStorage.setItem('rth_access', hash); localStorage.setItem('rth3_settings_v1', JSON.stringify({ quality: preset })); localStorage.setItem('rth3_save_v1', JSON.stringify(save)); sessionStorage.setItem('rth_autostart', 'continue'); } }, [HASH, PRESET, mkSave(lessonId)]);
+  await pg.addInitScript(([hash, preset, save]) => { if (!sessionStorage.getItem('_init')) { sessionStorage.setItem('_init', '1'); localStorage.setItem('rth_access', hash); localStorage.setItem('rth3_settings_v1', JSON.stringify({ quality: preset })); localStorage.setItem('rth3_save_v1', JSON.stringify(save)); sessionStorage.setItem('rth_autostart', 'continue'); } }, [HASH, PRESET, mkSave(lessonId === 'PROLOGUE' ? 'move' : lessonId, lessonId === 'portal' ? { flags: { prologue: true, bowGiven: 1 } } : lessonId === 'PROLOGUE' ? { flags: {} } : {})]);
+  await pg.addInitScript(() => { const iv = setInterval(() => { const E = window.BABYLON && window.BABYLON.Effect; if (!E || E.__hooked) return; E.__hooked = 1; clearInterval(iv); const orig = E.prototype._processCompilationErrors; window.__fxErr = []; E.prototype._processCompilationErrors = function (...a) { try { const d = this.defines || ''; window.__fxErr.push({ name: String(this.name && (this.name.vertex || this.name.vertexElement || this.name)).slice(0, 40), lights: (d.match(/#define LIGHT\d+/g) || []).length, flags: (d.match(/#define (MORPHTARGETS|NUM_BONE_INFLUENCERS \d|BONETEXTURE|SHADOW\d+|INSTANCES|THIN_INSTANCES|REFLECTION|CLIPPLANE\d*|USE_LOCAL_REFLECTIONMAP_CUBIC|NUM_MORPH_INFLUENCERS \d+|SS_REFRACTION|DETAIL|BUMP|PREPASS)/g) || []).join(',') }); } catch (e) {} return orig.apply(this, a); }; }, 5); });
   await pg.goto(`http://localhost:${PORT}/game/dev/index.html`);
   try { await pg.waitForSelector('[data-offline]', { timeout: 60000 }); await pg.click('[data-offline]'); } catch (e) { errs.push('no offline button'); }
   await pg.waitForFunction(() => window.RTH && window.RTH.state === 'play' && window.RTH.world && window.RTH.player, null, { timeout: 180000 });
@@ -82,6 +83,7 @@ if (MODE === 'rooms') {
     const r = await pg.evaluate(([n, route]) => { const g = window.RTH, W = g.world, I = window.__I, V = BABYLON.Vector3; const api = W.rooms; if (!api) return { error: 'no rooms api' };
       const d = api.doors[n], room = api.rooms[n]; const hx = W.house.position.x, hz = W.house.position.z; const lesson0 = g.s.lessonId;
       const place = (x, y, z) => { const p = g.player; p.pos.set(x, y, z); p.vel.setAll(0); p.vy = 0; p.onGround = true; };
+      for (let q = 0; q < 4; q++) { I._inject.jump = true; window.__step(20); } // close any open dialog (it eats the next press)
       place(hx + d.at[0], d.y, hz + d.at[2]); window.__step(15); const atY = g.player.pos.y;
       I._inject.interact = true; window.__step(Math.ceil(d.dur * 60) + 40); const opened = !!d.open;
       const [x0, x1, y0, y1, z0, z1] = room.aabb; const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
@@ -122,6 +124,49 @@ if (MODE === 'activediag') {
     const act = sc.getActiveMeshes(); const by = {}; for (let i = 0; i < act.length; i++) { const m = act.data[i]; let p = m, root = ''; while (p.parent) { p = p.parent; if (/^(rooms|roomShell|house|property|training)/.test(p.name)) { root = p.name; break; } } const k = (root ? root + '/' : '') + m.name.replace(/[\d_.]+$/, ''); by[k] = (by[k] || 0) + 1; }
     return Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 40); });
   await ctx.close();
+}
+if (MODE === 'portal' || MODE === 'portalskip') {
+  const { ctx, pg, errs } = await boot('portal'); await pg.evaluate(() => window.__clearUI());
+  res.start = await pg.evaluate(() => { const g = window.RTH, st = g.story, V = BABYLON.Vector3; g.player.teleport(new V(2, 0, 96)); if (st.girl) st.girl.place(new V(0, 0, 97)); for (let k = 0; k < 600 && !g.cut; k++) window.__step(1); return { cut: !!g.cut, lesson: g.s.lessonId }; });
+  res.beats = [];
+  for (let i = 0; i < 40; i++) {
+    const r = await pg.evaluate((skip) => { const g = window.RTH; const c = g.cut; if (!c) return { done: true }; if (skip) { c.skip(); window.__step(5, true); return { skipped: true }; }
+      const i0 = c.i, st = c.cur || {}; const dur = st.dur || Math.max(2.6, ((st.line || ['', ''])[1] || '').length * 0.06); window.__step(Math.round(dur * 0.6 * 60), true); return { i: i0, line: (st.line || []).join(': ') }; }, MODE === 'portalskip');
+    if (r.done) break; if (r.line != null) await pg.screenshot({ path: `${OUT}/portal_${String(r.i).padStart(2, '0')}.png` }); res.beats.push(r);
+    await pg.evaluate(() => { const g = window.RTH; const c = g.cut; if (!c) return; const i0 = c.i; for (let k = 0; k < 900 && g.cut && g.cut.i === i0; k++) { window.__step(1); if (g.cut && g.cut.cur && g.cut.cur.line && g.cut.t > 3) window.__I._inject.jump = true; } });
+  }
+  res.after = await pg.evaluate(() => { const g = window.RTH, st = g.story; return { cutActive: !!g.cut, portalBlack: !!g.s.flags.portalBlack, bowDuck: !!g.s.flags.bowDuck, bowKept: !!g.s.flags.bowKept, girlEnabled: st.girl.a.pivot.isEnabled(), duck: st.duck ? (st.duck.isDisposed() ? 'disposed' : 'alive') : 'null', bowEnabled: st.yBow.isEnabled(), smEnabled: st.sm.a.pivot.isEnabled(), fxErr: (window.__fxErr || []).slice(0, 8), bad: (() => { const out = []; const seen = new Set(); for (const m of window.RTH_G.scene.meshes) for (const sm of (m.subMeshes || [])) { const fx = sm.effect; if (fx && fx.getCompilationError && fx.getCompilationError()) { const k = m.name + '|' + (m.material && m.material.name); if (seen.has(k)) continue; seen.add(k); out.push(k + '|L' + (m.lightSources || []).length + '|max' + (m.material && m.material.maxSimultaneousLights) + '|' + (m.material && m.material.getClassName()) + '|skin' + !!m.skeleton + '|morph' + !!m.morphTargetManager); } } return out.slice(0, 12); })(), tripRock: !!g.world.tripRock, portalState: g.world.portalState || null, interact: g.interactables.map(i => i.id).filter(x => /Cello|enterPortal/.test(x)), frozen: g.player.frozen }; });
+  res.portalErrors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).filter(e => !/^\[rth diag\]/.test(e)).map(e => e.slice(0, 140)).slice(0, 6); await ctx.close();
+}
+if (MODE === 'duckdbg') {
+  const { ctx, pg, errs } = await boot('portal'); await pg.evaluate(() => window.__clearUI());
+  res.dbg = await pg.evaluate(() => { const g = window.RTH, st = g.story, V = BABYLON.Vector3; let done = false; g.player.teleport(new V(2, 0, 94)); st.portalScene().then(() => done = true); const log = []; let last = -1;
+    for (let k = 0; k < 4000 && !done; k++) { window.__step(1); const c = g.cut; if (c && c.i !== last) { last = c.i; log.push([c.i, st.duck ? (st.duck.isDisposed() ? 'D' : 'A') : 'N', st.yBow.isEnabled(), st.yBow.parent ? st.yBow.parent.name : '-']); } if (c && c.t > 0.5 && c.cur && c.cur.line && !c.cur.dur) { window.__I._inject.jump = true; } }
+    return { log, done, err: window.RTH_diag ? window.RTH_diag.slice(-4).map(d => d.kind + ':' + String(d.msg).slice(0, 100)) : null }; });
+  await ctx.close();
+}
+if (MODE === 'prologue') {
+  const { ctx, pg, errs } = await boot('PROLOGUE');
+  res.beats = [];
+  for (let i = 0; i < 40; i++) {
+    const r = await pg.evaluate(() => { const g = window.RTH; const c = g.cut; if (!c) return { done: true }; const i0 = c.i, st = c.cur || {}; const dur = st.dur || Math.max(2.6, ((st.line || ['', ''])[1] || '').length * 0.06); window.__step(Math.round(dur * 0.6 * 60), true); return { i: i0, line: (st.line || []).join(': ') }; });
+    if (r.done) break; await pg.screenshot({ path: `${OUT}/pro_${String(r.i).padStart(2, '0')}.png` }); res.beats.push(r);
+    await pg.evaluate(() => { const g = window.RTH; const c = g.cut; if (!c) return; const i0 = c.i; for (let k = 0; k < 900 && g.cut && g.cut.i === i0; k++) { window.__step(1); if (g.cut && g.cut.cur && g.cut.cur.line && g.cut.t > 3) window.__I._inject.jump = true; } });
+  }
+  res.after = await pg.evaluate(() => ({ prologue: !!window.RTH.s.flags.prologue, lesson: window.RTH.s.lessonId }));
+  res.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio|^\[rth diag\]/i.test(e)).map(e => e.slice(0, 140)).slice(0, 6); await ctx.close();
+}
+if (MODE === 'hermode') {
+  const { ctx, pg, errs } = await boot('climb'); await pg.evaluate(() => window.__clearUI());
+  res.before = await pg.evaluate(() => ({ keys: Object.keys(localStorage), msg: window.RTH.enterCode('yellow dress') }));
+  await pg.waitForTimeout(2500);
+  try { await pg.waitForSelector('[data-offline]', { timeout: 90000 }); await pg.click('[data-offline]'); } catch (e) { res.noOffline = 1; }
+  try { await pg.waitForFunction(() => window.RTH && window.RTH.state === 'play' && window.RTH.player && window.RTH.world, null, { timeout: 180000 }); } catch (e) { res.reloadErr = String(e).slice(0, 200); }
+  await pg.waitForTimeout(5000);
+  res.after = await pg.evaluate(async () => { const S = (await import('/game/dev/js/save.js')).Store; const g = window.RTH; const a = g.player && g.player.a; const st = g.story;
+    return { rosie: !!S.rosie, codes: S.codes.unlocked, playerActor: a && a.name, companion: st && st.girl && st.girl.a && st.girl.a.name, state: g.state, lesson: g.s && g.s.lessonId, trainingDone: g.s && g.s.trainingDone, cheated: g.s && g.s.cheated, skipTraining: !!(g.s && g.s.flags.skipTraining), cards: g.s && g.s.cards, ui: [...document.querySelectorAll('button,[data-act]')].filter(b => b.offsetParent).map(b => (b.dataset.act || '') + ':' + b.textContent.trim().slice(0, 20)).slice(0, 12), keys: Object.keys(localStorage), herSave: !!localStorage.getItem('rth3_save_rosie_v1') }; });
+  await pg.screenshot({ path: `${OUT}/hermode.png` });
+  res.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio|^\[rth diag\]/i.test(e)).map(e => e.slice(0, 140)).slice(0, 6); await ctx.close();
 }
 fs.writeFileSync(`${OUT}/result.json`, JSON.stringify(res, null, 1)); console.log(JSON.stringify(res));
 await b.close(); srv.close();
