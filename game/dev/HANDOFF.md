@@ -57,6 +57,9 @@
 ### NEWEST 2026-12-05 8:10 AM PT
 - 500-item catalogue migration applied to Supabase (519 active). Client tints generated items (online-ui.js artOf). Master code tooling in (hash empty). Next: training-level redesign; Hunyuan3D character remake when owner sends images.
 
+## 2026-12-05 7:33 PM PT: map art + secret rooms workers STOPPED (Hark)
+- UNRESOLVED: the map-wide art worker and the secret-rooms worker both crashed at ~7:31 PM PT before testing. Their unfinished edits are saved, UNVERIFIED, on GitHub branches `wip-map-2` / `wip-map` (gfx.js, meadow-scenery.js, meadow.js, world.js) and `wip-rooms-2` (meadow-house.js, meadow.js, story.js, new meadow-rooms.js). NOT on main. Next run: render + sim each branch before any merge.
+
 ## Art pass: training pieces + pool (dev-art), 2026-12-05 ~7:20 PM PT (Hark worker)
 
 Branch dev-art, commit 7bd4063. Files: game/dev/js/meadow-training.js, game/dev/js/meadow-property.js only. MERGED to main 2026-12-05 7:22 PM PT after contact sheet review + sims (climb, crawl, puzzle, swim pass). Phone LOW 688 meshes / 202 active / 609k verts. Not published to /game/.
