@@ -57,6 +57,14 @@
 ### NEWEST 2026-12-05 8:10 AM PT
 - 500-item catalogue migration applied to Supabase (519 active). Client tints generated items (online-ui.js artOf). Master code tooling in (hash empty). Next: training-level redesign; Hunyuan3D character remake when owner sends images.
 
+## 2026-12-05 8:30 PM PT: wip-map VERIFIED and MERGED to main (Hark)
+- Branch `wip-map` (16a84c2) merged to main (dev only, NOT published to /game/). Files: js/gfx.js (Tex.leafClump, leafCard, groundBreak, fallStreaks), js/world.js (treeTemplate: smooth bent-normal canopies, vertex AO, leaf-bed texture, alpha leaf cards, LOD1 past 40 m LOW / 60 m; rock opts.seed), js/meadow-scenery.js (star-rimmed pines + LOD1, softer leaf carpet, LOW lantern glow 1.05 so it stops clipping to white, door-tree parts moved onto the trunk surface, treeline height/seed options), js/meadow.js (moss/dry ground variation, autumn hill colours instead of pale grey, ground detail map against grass tiling, nearer second treeline ring, giant-tree template, denser leaf carpet + path-edge leaves, autumn hedge, arbor vine texture, waterfall ribbon with streaks and fades, sunk fixed-shape waterfall cliff, weathered portal stones).
+- Checks (headless Chromium + SwiftShader, LOW, 800x360; NOT owner hardware): `node --check` all js OK; 0 page errors. New harness `tools/tests/verify.mjs` (modes shots | sims | rooms).
+- Sims identical to main: climb reaches top 5.23 (lesson advances to crawl); crawl blocked at x 11.45 without crouch, passes with C; puzzle both plates on, lever solved; swim float -0.91, floor -2.26, air 14 -> 4.22 after 10 s, Moon Pearl picked up. (The harness's climb-out step did not trigger on main either: harness limitation, NEEDS INVESTIGATION in the harness, not a regression.)
+- Cost, main -> wip-map: scene meshes 688 -> 698, active 266 -> 267 (treeline_south pose), draw calls 197 -> 219, on-screen tris +7 to 15% per pose (house 295k -> 317k, treeline_south 327k -> 350k), textures 56 -> 60 (+3 MB). Over the 150k target already on main; owner decision 32: no cuts.
+- Contact sheets main (left) vs merged (right), 12 poses: docs/shots/map_art_phone_2026-12-05_a.jpg and _b.jpg. Visible: canopies now leafy autumn masses instead of grey-white faceted blobs; well hedge autumn not flat green; hills rust/gold; waterfall streaked.
+- Next: verify + merge wip-rooms-2, then the portal "both" beat (decision 30).
+
 ## 2026-12-05 8:05 PM PT: end of session (Hark)
 - Session stopped at 85% daily usage. Full state, rules, branches, next actions and open owner questions: docs/NEXT_LLM_PROMPT_2026-12-05.md. Start there, then this file.
 

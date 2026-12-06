@@ -1,0 +1,99 @@
+// ROAD TO HER verification harness (Hark, 2026-12-05). usage: ROOT=<repo root> node verify.mjs <label> [shots|sims|all]
+// Phone-shaped viewport 800x360, LOW preset, headless Chromium + SwiftShader (NOT owner hardware: direction only).
+import { chromium } from 'playwright'; import http from 'http'; import fs from 'fs'; import path from 'path';
+const ROOT = path.resolve(process.env.ROOT); const LABEL = process.argv[2] || 'run'; const MODE = process.argv[3] || 'all';
+const PORT = +(process.env.PORT || 8097); const PRESET = process.env.PRESET || 'LOW'; const VW = +(process.env.VW || 800), VH = +(process.env.VH || 360);
+const OUT = process.env.OUT || `shots/${LABEL}`; fs.mkdirSync(OUT, { recursive: true });
+const types = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
+const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html'; const f = path.join(ROOT, p); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'Content-Type': types[path.extname(f)] || 'application/octet-stream' }); r.end(d); }); }).listen(PORT);
+const HASH = '46da4234ee1b89af742b2654137ade8237addc2b1a9a97f373f3a409ceab200c';
+const mkSave = (lessonId, extra = {}) => Object.assign({ v: 1, area: 'meadow', lesson: 0, lessonId, lessonV: 3, trainingDone: false, cheated: false, hearts: 5, maxHearts: 5, mana: 0, maxMana: 100, syn: 0, brokenBank: 0, brokenTotal: 0, collected: {}, xp: 0, level: 1, potions: 0, weapons: { mic: 1 }, weapon: 'mic', hoodie: 1, cards: ['strike', 'shockwave', 'potion'], hotbar: ['strike', 'shockwave', 'potion', null, null, null, null, null], flags: { prologue: true }, memories: [], chestsOpened: {}, pos: null, checkpoint: null, realm1: { cleared: false, level: 1, intro: 1, level2Intro: false, level2Cleared: false } }, extra);
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+async function boot(lessonId) {
+  const ctx = await b.newContext({ viewport: { width: VW, height: VH } }); const pg = await ctx.newPage();
+  const errs = []; pg.on('pageerror', e => errs.push('pageerror: ' + e.message)); pg.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 240)); });
+  await pg.route(/supabase\.co|vendor\/supabase|jsdelivr|unpkg|googleapis|drive\.google/, r => r.abort());
+  await pg.addInitScript(([hash, preset, save]) => { if (!sessionStorage.getItem('_init')) { sessionStorage.setItem('_init', '1'); localStorage.setItem('rth_access', hash); localStorage.setItem('rth3_settings_v1', JSON.stringify({ quality: preset })); localStorage.setItem('rth3_save_v1', JSON.stringify(save)); sessionStorage.setItem('rth_autostart', 'continue'); } }, [HASH, PRESET, mkSave(lessonId)]);
+  await pg.goto(`http://localhost:${PORT}/game/dev/index.html`);
+  try { await pg.waitForSelector('[data-offline]', { timeout: 60000 }); await pg.click('[data-offline]'); } catch (e) { errs.push('no offline button'); }
+  await pg.waitForFunction(() => window.RTH && window.RTH.state === 'play' && window.RTH.world && window.RTH.player, null, { timeout: 180000 });
+  await pg.waitForTimeout(4000);
+  // manual 60 Hz stepping from here on (deterministic): stop Babylon's loop, expose a step helper
+  await pg.evaluate(async () => {
+    const I = (await import('/game/dev/js/input.js')).Input; window.__I = I; const G = window.RTH_G; const g = window.RTH;
+    G.engine.stopRenderLoop(); G.lockScale = true;
+    window.__step = (n, render = false) => { for (let i = 0; i < n; i++) { I.update(1 / 60); g.update(1 / 60); G.time = (G.time || 0) + 1 / 60; } if (render) G.scene.render(); };
+    window.__clearUI = () => { try { document.querySelectorAll('#authGate').forEach(e => e.remove()); } catch (e) {} let k = 0; while (k++ < 40 && (g.cut || (window.__dlg && window.__dlg()))) { if (g.cut) g.cut.skip ? g.cut.skip() : null; window.__step(2); } };
+  });
+  return { ctx, pg, errs };
+}
+const stats = pg => pg.evaluate(async () => { const G = window.RTH_G, sc = G.scene; const si = new BABYLON.SceneInstrumentation(sc); const dc = [];
+  for (let i = 0; i < 6; i++) { sc.render(); dc.push(si.drawCallsCounter.current); } si.dispose();
+  const act = sc.getActiveMeshes(); let verts = 0; for (const m of sc.meshes) { if (m.isEnabled() && (m.isVisible || m.sourceMesh)) { const src = m.sourceMesh || m; verts += src.getTotalVertices ? src.getTotalVertices() : 0; } }
+  return { meshes: sc.meshes.length, active: act.length, verts, draw: Math.round(dc.reduce((a, b) => a + b, 0) / dc.length), materials: sc.materials.length, textures: sc.textures.length, ps: window.RTH_perfStats(), preset: G.preset, rw: G.engine.getRenderWidth(), rh: G.engine.getRenderHeight() }; });
+const res = { label: LABEL };
+if (MODE === 'shots' || MODE === 'all') {
+  const { ctx, pg, errs } = await boot('climb');
+  await pg.evaluate(() => window.__clearUI());
+  // poses: [name, x, z, cameraYaw, pitch, zoom]
+  const POSES = [['house', 0, -6, Math.PI, 0.2, 9], ['garden_west', -4, -4, -2.2, 0.18, 8], ['well_hedge', -15, 17, -0.75, 0.2, 7], ['forest_north', 2, 20, 0, 0.12, 6], ['giant_tree', -24, 4, -0.9, 0.05, 9],
+    ['waterfall', -36, 40, -Math.PI / 2, 0.08, 6], ['door_tree', -40, 20, Math.PI, 0.1, 6], ['portal', 0, 88, 0, 0.18, 8], ['hills_east', 30, 30, Math.PI / 2, 0.06, 5], ['vine_wall', 19.5, 18.5, 0, 0.18, 6], ['pool', 13, -18, 2.4, 0.35, 7], ['treeline_south', 0, 60, Math.PI, 0.05, 5]];
+  res.poses = {};
+  for (const [n, x, z, yaw, pitch, zoom] of POSES) {
+    const st = await pg.evaluate(([x, z, yaw, pitch, zoom]) => { const g = window.RTH; g.player.teleport(new BABYLON.Vector3(x, 0, z), yaw); g.cam.yaw = yaw; g.cam.pitch = pitch; g.cam.zoom = zoom; g.cam.dist = zoom; g.cam.curDist = zoom; window.__step(45); g.cam.yaw = yaw; g.cam.pitch = pitch; window.__step(1, true); window.RTH_G.scene.render(); return window.RTH_perfStats(); }, [x, z, yaw, pitch, zoom]);
+    await pg.screenshot({ path: `${OUT}/${n}.png` }); res.poses[n] = st;
+  }
+  res.stats = await stats(pg); res.shotErrors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 12);
+  await ctx.close();
+}
+if (MODE === 'sims' || MODE === 'all') {
+  res.sims = {};
+  const run = async (lessonId, fn) => { const { ctx, pg, errs } = await boot(lessonId); await pg.evaluate(() => window.__clearUI()); let r; try { r = await pg.evaluate(fn); } catch (e) { r = { error: String(e).slice(0, 300) }; } await pg.screenshot({ path: `${OUT}/sim_${lessonId}.png` }); r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 6); r.lessonNow = await pg.evaluate(() => window.RTH.s.lessonId); res.sims[lessonId] = r; await ctx.close(); };
+  // climb: stand south of the vine face, camera yaw 0 (forward = +z), hold W
+  await run('climb', () => { const g = window.RTH, I = window.__I, V = BABYLON.Vector3; const f = g.world.climbFaces[0]; g.player.teleport(new V((f.x0 + f.x1) / 2, 0, f.z - 2.5), 0); g.cam.yaw = 0;
+    const y0 = g.player.pos.y; I.down.add('KeyW'); let maxY = y0, climbed = false; for (let i = 0; i < 600; i++) { g.cam.yaw = 0; window.__step(1); maxY = Math.max(maxY, g.player.pos.y); if (g.player.climbing) climbed = true; if ((g.player.climbCount || 0) > 0) break; } I.down.delete('KeyW'); window.__step(30, true);
+    return { top: f.top, startY: +y0.toFixed(2), maxY: +maxY.toFixed(2), climbing: climbed, climbCount: g.player.climbCount || 0, end: [g.player.pos.x, g.player.pos.y, g.player.pos.z].map(v => +v.toFixed(2)) }; });
+  // crawl: west of the culvert, yaw +x (pi/2); first without crouch, then with C
+  await run('crawl', () => { const g = window.RTH, I = window.__I, V = BABYLON.Vector3; const c = g.world.crawlZones[0]; const z = (c.z0 + c.z1) / 2;
+    const go = (crouch) => { g.player.teleport(new V(c.x0 - 1.5, 0, z), Math.PI / 2); g.cam.yaw = Math.PI / 2; I.down.add('KeyD'); I.down.add('KeyW'); I.down.delete('KeyD'); if (crouch) I.down.add('KeyC'); let maxX = -1e9; for (let i = 0; i < 360; i++) { g.cam.yaw = Math.PI / 2; window.__step(1); maxX = Math.max(maxX, g.player.pos.x); } I.down.delete('KeyW'); I.down.delete('KeyC'); window.__step(10); return +maxX.toFixed(2); };
+    const a = go(false), b = go(true); window.__step(1, true); return { x0: c.x0, x1: c.x1, noCrouchMaxX: a, crouchMaxX: b, passedWithCrouch: b > c.x1, blockedWithout: a < c.x1 }; });
+  // puzzle: place the stones on the plates directly (push physics is not what this branch changes), then pull the lever
+  await run('puzzle', () => { const g = window.RTH, W = g.world, V = BABYLON.Vector3; const pz = W.puzzle; if (!pz) return { error: 'no puzzle' };
+    pz.stones.forEach((st, i) => { st.m.position.x = pz.plates[i].p.x; st.m.position.z = pz.plates[i].p.z; }); window.__step(10); const ready = pz.ready();
+    const L = W.lever || (pz.lever && pz.lever.pos); const lp = (window.__lever = (W.leverPos || null)); g.player.teleport(new V(-13, 0, 13.8), 0); g.cam.yaw = 0; window.__step(20);
+    window.__I._inject = window.__I._inject || {}; window.__I._inject.interact = true; window.__step(90, true); return { ready, solved: !!pz.solved, plates: pz.plates.map(p => p.on) }; });
+  // swim: drop into the pool, dive 10 s, fetch the pearl, rise, climb out
+  await run('swim', () => { const g = window.RTH, W = g.world, I = window.__I, V = BABYLON.Vector3; const sz = W.swimZones[0]; const cx = (sz.x0 + sz.x1) / 2, cz = (sz.z0 + sz.z1) / 2;
+    g.player.teleport(new V(cx, 0, cz)); g.player.pos.y = sz.surface - 1; window.__step(120); const floatY = g.player.pos.y;
+    I.down.add('KeyC'); window.__step(600); const air10 = g.player.air, floorY = g.player.pos.y; I.down.delete('KeyC');
+    const pp = W.moonPearl.getAbsolutePosition(); g.player.pos.x = pp.x; g.player.pos.z = pp.z; I.down.add('KeyC'); window.__step(60); I.down.delete('KeyC'); const pearl = !!g.s.flags.moonPearl;
+    I.down.add('Space'); window.__step(120); I.down.delete('Space'); g.cam.yaw = 0; g.player.pos.z = sz.z1 - 0.5; window.__step(60); window.__I._inject.jump = true; window.__step(90, true);
+    return { surface: sz.surface, floor: sz.floor, floatY: +floatY.toFixed(2), floorY: +floorY.toFixed(2), air10: +(air10 || 0).toFixed(2), pearl, swimmingAfter: g.player.swimming, endY: +g.player.pos.y.toFixed(2), hearts: g.s.hearts }; });
+}
+
+if (MODE === 'rooms') {
+  const { ctx, pg, errs } = await boot('secret'); await pg.evaluate(() => window.__clearUI());
+  const order = ['cellar', 'hearth', 'library', 'pantry', 'vault', 'wardrobe', 'song', 'attic', 'rooftop'];
+  res.rooms = {};
+  for (const n of order) {
+    const r = await pg.evaluate((n) => { const g = window.RTH, W = g.world, I = window.__I, V = BABYLON.Vector3; const api = W.rooms; if (!api) return { error: 'no rooms api' };
+      const d = api.doors[n], room = api.rooms[n]; const hx = W.house.position.x, hz = W.house.position.z; const lesson0 = g.s.lessonId;
+      g.player.teleport(new V(hx + d.at[0], d.y + 0.2, hz + d.at[2])); window.__step(15); const atY = g.player.pos.y;
+      I._inject.interact = true; window.__step(Math.ceil(d.dur * 60) + 40); const opened = !!d.open;
+      const [x0, x1, y0, y1, z0, z1] = room.aabb; const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+      // walk from the trigger toward the room centre (6 s), camera yaw aimed at the centre each frame
+      g.player.teleport(new V(hx + d.at[0], d.y + 0.2, hz + d.at[2])); window.__step(5); I.down.add('KeyW'); let inside = false, best = 1e9;
+      for (let i = 0; i < 360; i++) { const p = g.player.pos; const dx = hx + cx - p.x, dz = hz + cz - p.z; g.cam.yaw = Math.atan2(dx, dz); window.__step(1); const lx = p.x - hx, lz = p.z - hz; best = Math.min(best, Math.hypot(dx, dz)); if (lx > x0 && lx < x1 && lz > z0 && lz < z1 && p.y > y0 - 0.6 && p.y < y1) { inside = true; if (Math.hypot(dx, dz) < 1.2) break; } }
+      I.down.delete('KeyW'); const walkEnd = [g.player.pos.x - hx, g.player.pos.y, g.player.pos.z - hz].map(v => +v.toFixed(2));
+      // stand in the centre: does the floor hold?
+      g.player.teleport(new V(hx + cx, y0 + 0.3, hz + cz)); window.__step(60); const standY = g.player.pos.y;
+      // chest
+      let chest = null; if (room.chest) { const c = room.chest; g.player.teleport(new V(c.pos.x, c.y + 0.2, c.pos.z + 0.01)); window.__step(10); I._inject.interact = true; window.__step(30); chest = !!g.s.chestsOpened['room_' + n]; }
+      g.player.teleport(new V(hx + cx, y0 + 0.3, hz + cz)); g.cam.zoom = g.cam.dist = g.cam.curDist = 2.6; g.cam.pitch = 0.25; window.__step(30, true);
+      return { opened, flag: !!g.s.flags['door_' + n], trigY: +atY.toFixed(2), aabb: room.aabb, walkInside: inside, walkClosest: +best.toFixed(2), walkEnd, standY: +standY.toFixed(2), floorOk: standY > y0 - 0.5 && standY < y0 + 1.2, chest, enabled: room.root.isEnabled(), lessonBefore: lesson0, lessonNow: g.s.lessonId }; }, n);
+    await pg.screenshot({ path: `${OUT}/room_${n}.png` }); res.rooms[n] = r;
+  }
+  res.stats = await stats(pg); res.roomErrors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 12); await ctx.close();
+}
+fs.writeFileSync(`${OUT}/result.json`, JSON.stringify(res, null, 1)); console.log(JSON.stringify(res));
+await b.close(); srv.close();
