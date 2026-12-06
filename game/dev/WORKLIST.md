@@ -2,6 +2,7 @@
 
 **Where to work (2026-12-05):** `game/dev/` (https://lilsynn.com/game/dev/). Publish to the release `/game/` with `bash game/dev/tools/publish.sh`, commit `game/`. `game3/`/`game4/` removed (last commit `0b6c74e`). Full open list: HANDOFF.md → "OWNER WANTS, NOT DONE".
 
+- [ ] 2026-12-05 8:05 PM: verify + merge wip-map, then wip-rooms-2 (see docs/NEXT_LLM_PROMPT_2026-12-05.md).
 - [ ] 2026-12-05 6:55 PM (owner 6:25 PM): art pass on the whole Level 0 map + hidden doors and 9 secret rooms (Cellar, Hearth Room, Library, Pantry, Studio Vault, Wardrobe, Song Room, Attic, Rooftop) + lesson 6 'Explore'. Training + pool art merged to main 7:22 PM (✅ that part). Map-wide art and rooms: workers stopped 7:31 PM, unfinished edits saved on branches wip-map / wip-rooms-2 (UNVERIFIED, not on main). Follow-up PROPOSED: ragged top edge on vine ivy. Owner to decide: 9 rooms vs 8 memories vs 7 doors (UNRESOLVED); write the 8–9 home memories.
 - [ ] 2026-12-05 5:35 PM (owner "keep going"): Level 0 step 2 — ✅ ~~pool swim/dive + Moon Pearl + air meter~~ (5:45 PM, dev), ✅ ~~crawl, vine climb, stones-and-lever~~ (6:20 PM, dev; art pass PROPOSED), training grounds (combat ring / agility) still open; then hidden-door rooms (README list), portal 'both' beat. House/forest/dawn/studio-upstairs/codes = PARTIALLY IMPLEMENTED on /game/dev (headless renders only).
 - [x] ✅ ~~2026-12-05 ~2:30 AM: /game = release, /game/dev = dev copy (game4 moved with history), `tools/publish.sh`, game3/game4 deleted, /game3 + /game4 redirects, owner originals GLBs kept in `assets/models/originals/`.~~
