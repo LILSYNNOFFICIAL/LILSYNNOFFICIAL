@@ -1,7 +1,7 @@
 // Level 0 outside property (CREATIVE_DIRECTION 11.3, DECISIONS #19 autumn home), added 2026-12-05 by Hark:
 // patio + pool beside the house, koi pond with a weeping willow, Japanese maples, wandering ducks, and the
 // hidden Autumn + Logan carving (subtle easter egg on the willow trunk, facing away from every path).
-import { G, Tex, pbr, addShadowCaster } from './gfx.js';
+import { G, Tex, pbr, glowMat, addShadowCaster } from './gfx.js';
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
 
@@ -16,7 +16,7 @@ export const propClear = (x, z) => PROP_CLEAR.some(([a, b, c, d]) => x > a && x 
 export function buildProperty(w, H) {
   const s = G.scene; const root = new B.TransformNode('property', s); root.parent = w.root;
   const stone = pbr('patioStone', { tex: Tex.stone(s), uv: 3, rough: 0.85, color: '#d8cbbb' });
-  const water = pbr('poolWater', { color: '#3aa7c9', metal: 0.1, rough: 0.03, alpha: 0.82, env: 1.4, unique: true });
+  const water = pbr('poolWater', { color: '#1f86ad', metal: 0.1, rough: 0.03, alpha: 0.93, env: 1.4, unique: true }); water.backFaceCulling = false; // seen from below while diving
   const koiWater = pbr('koiWater', { color: '#2f6b5a', metal: 0.1, rough: 0.04, alpha: 0.85, env: 1.2, unique: true });
   const box = (n, wd, h, d, m, x, y, z, p = root) => { const b = B.MeshBuilder.CreateBox(n, { width: wd, height: h, depth: d }, s); b.position.set(x, y, z); b.material = m; b.parent = p; b.receiveShadows = true; return b; };
 
@@ -27,7 +27,27 @@ export function buildProperty(w, H) {
   for (const [x, z, wd, d] of [[P0.x, P0.z - pd / 2, pw + 0.6, 0.3], [P0.x, P0.z + pd / 2, pw + 0.6, 0.3], [P0.x - pw / 2, P0.z, 0.3, pd], [P0.x + pw / 2, P0.z, 0.3, pd]]) {
     addShadowCaster(box('poolRim', wd, rimH, d, stone, x, py + rimH / 2, z)); }
   const pool = B.MeshBuilder.CreateGround('pool', { width: pw - 0.3, height: pd - 0.3 }, s); pool.position.set(P0.x, py + rimH - 0.08, P0.z); pool.material = water; pool.parent = root; pool.isPickable = false; pool.metadata = { dynamic: true };
-  w.addBox(P0.x, P0.z, pw / 2 + 0.15, pd / 2 + 0.15, 0, null); // not swimmable yet (swim lesson NOT IMPLEMENTED)
+  // ---- deep basin: swim + dive (lesson 12; owner brief 2026-12-05). 2.6 m deep, tiled walls and floor, Moon Pearl on the bottom ----
+  const SURF = py + rimH - 0.08, DEPTH = 2.6, FLOOR = SURF - DEPTH, iw = pw - 0.3, id = pd - 0.3;
+  const tile = pbr('poolTile', { color: '#7fd0e8', tex: Tex.stone(s), uv: 2, rough: 0.35 });
+  box('poolFloor', iw, 0.1, id, tile, P0.x, FLOOR - 0.05, P0.z);
+  for (const [x, z, wd, d] of [[P0.x, P0.z - id / 2, iw, 0.1], [P0.x, P0.z + id / 2, iw, 0.1], [P0.x - iw / 2, P0.z, 0.1, id], [P0.x + iw / 2, P0.z, 0.1, id]]) box('poolWall', wd, DEPTH + 0.3, d, tile, x, FLOOR + (DEPTH + 0.3) / 2 - 0.1, z);
+  for (let i = 0; i < 4; i++) { const l = B.MeshBuilder.CreateBox('poolLight', { width: 0.5, height: 0.25, depth: 0.04 }, s); l.position.set(P0.x - iw / 2 + 0.06, FLOOR + 1.0, P0.z - id / 2 + 1.2 + i * 1.9); l.rotation.y = Math.PI / 2; l.material = glowMat ? glowMat('poolLed', '#7ff0ff', 1.6) : tile; l.parent = root; }
+  // ladder (visual) on the house side; climbing out is jump at any edge
+  for (const dz of [-0.35, 0.35]) box('ladderRail', 0.06, 1.6, 0.06, pbr('chrome', { color: '#d8dde3', metal: 1, rough: 0.2 }), P0.x - iw / 2 + 0.18, SURF - 0.3, P0.z + 2.5 + dz);
+  w.swimZones.push({ x0: P0.x - iw / 2, x1: P0.x + iw / 2, z0: P0.z - id / 2, z1: P0.z + id / 2, surface: SURF, floor: FLOOR });
+  // the rim is walkable (0.42 m, a step), not a wall
+  w.groundOverrides.push((x, z) => { const dx = Math.abs(x - P0.x), dz = Math.abs(z - P0.z); return (dx < pw / 2 + 0.3 && dz < pd / 2 + 0.15 && (dx > iw / 2 || dz > id / 2)) ? py + rimH : null; });
+  // Moon Pearl (lesson 12 pickup), glowing on the deep end
+  const pearl = B.MeshBuilder.CreateSphere('moonPearl', { diameter: 0.34, segments: 16 }, s); pearl.position.set(P0.x + 0.6, FLOOR + 0.25, P0.z + id / 2 - 1.1); pearl.parent = root;
+  pearl.material = pbr('moonPearlMat', { color: '#f3eefe', rough: 0.15, emissive: '#cfc2ff', ei: 1.2, unique: true });
+  const shell = B.MeshBuilder.CreateSphere('pearlShell', { diameter: 0.9, segments: 12, slice: 0.5 }, s); shell.scaling.y = 0.35; shell.position.set(pearl.position.x, FLOOR + 0.05, pearl.position.z); shell.parent = root; shell.material = pbr('shellMat', { color: '#f0c9d8', rough: 0.4 });
+  w.moonPearl = pearl; PROP.moonPearl = pearl.position.clone();
+  // under the surface: teal fog and a slow bob on the pearl
+  const fog0 = {}; let wasUnder = false;
+  w.updaters.push((dt, t) => { pearl.position.y = FLOOR + 0.25 + Math.sin(t * 2) * 0.04; pearl.rotation.y += dt;
+    const c = G.scene.activeCamera; if (!c) return; const cp = c.globalPosition || c.position; const under = !!(w.swimAt(cp.x, cp.z) && cp.y < SURF);
+    if (under !== wasUnder) { const sc = G.scene; if (under) { fog0.c = sc.fogColor.clone(); fog0.d = sc.fogDensity; sc.fogColor = new B.Color3(0.12, 0.42, 0.55); sc.fogDensity = 0.22; } else if (fog0.c) { sc.fogColor = fog0.c; sc.fogDensity = fog0.d; } wasUnder = under; } });
   // loungers
   const cushion = pbr('lounger', { color: '#f2e6d0', rough: 0.9, sheen: 0.5 }); const frame = pbr('houseWoodDark');
   for (const dz of [-2.5, 0.5, 3.5]) { const lx = P0.x - 4.2, ly = py + 0.12; box('lf', 0.8, 0.25, 1.9, frame, lx, ly + 0.2, P0.z + dz); const back = box('lb', 0.8, 0.08, 0.9, cushion, lx, ly + 0.6, P0.z + dz - 0.9); back.rotation.x = -0.9; box('lc', 0.76, 0.1, 1.8, cushion, lx, ly + 0.38, P0.z + dz); w.addBox(lx, P0.z + dz, 0.4, 0.95, 0, null); }

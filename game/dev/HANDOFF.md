@@ -60,7 +60,11 @@
 ## >>> CURRENT STATE — reconciled 2026-12-04 8:30 PM PT against every game4 (now game/dev) commit through `ac5dd5a` (READ THIS FIRST)
 Everything further down (STATUS, Done/Half-done, Next steps, dated updates, appendix) is kept **for history only, not as instructions**. Where it disagrees with this block, this block wins. Newest commits: `a58fc4a` Cat + mic, `a1dbee5` music fast start, `478a1a8` sign-in gate, `bc25ae0` Firefox cache-bust/diagnostics, `9fc2a3c` no-repeat songs, `74be163`/`8258768` re-skins.
 
-### NEWEST 2026-12-05 5:35 PM PT (Hark)
+### NEWEST 2026-12-05 5:45 PM PT (Hark) — lesson 12 swim/dive
+- IMPLEMENTED (/game/dev, not published): pool is a 2.6 m deep tiled basin (`w.swimZones`, `world.swimAt`), swimming in `Player._swim` (float at surface, hold DODGE or C to dive, JUMP to rise, JUMP at the edge to climb out), AIR meter above the hotbar (14 s; then half a heart every 2 s; UNDERWATER code = unlimited), Moon Pearl on the deep end (picked up any time, flag `moonPearl`), teal underwater fog, walkable rim. Lesson `swim` inserted after `jump` (README 6.15 #12). Saves now store `lessonId`; old saves at index ≥ 8 are shifted by one.
+- Measured headless (sim at 60 Hz): float y −0.9, dive to floor −2.26, air 14→4.2 after 10 s under, pearl picked up, climb out to y 0. Hearts-at-zero-air not yet observed. Touch DIVE button = DODGE (no separate button yet, PROPOSED).
+
+### 2026-12-05 5:35 PM PT (Hark)
 - Owner decisions #27–33 (docs/DECISIONS_2026-12-05.md): Level 0 = TWILIGHT AT DAWN; hidden doors per README rooms list; studio UPSTAIRS; portal = Shadow Man opens + she trips + it pulls her in; gift at breakfast table → studio argument; NO content cuts for perf (150k tris is a target, reach it with instancing/LOD/impostors/fog); YELLOW DRESS = Her mode; ROSIE + MESS RETIRED.
 - IMPLEMENTED (/game/dev only): new house `js/meadow-house.js` (exports HOUSE, STUDIO), autumn forest + far treeline (`buildTreeline` in meadow-scenery.js), dawn lighting, bark-material fix (every `pbr('barkMat')` call now passes the same options; a bare call made trunks white), neutral leaf texture `Tex.leavesN` for tinted canopies, studio on the loft (story.js shots moved by +1.9, +3.6, -5.5).
 - Verified only in headless phone LOW renders (800×360, software WebGL): 661 meshes, 185 active, ~594k verts. Not checked on owner hardware. NEEDS INVESTIGATION: real Moto G frame rate with the denser forest.

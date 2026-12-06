@@ -8,11 +8,14 @@ export class World {
   constructor(name) {
     this.name = name; this.root = new B.TransformNode(name, G.scene);
     this.circles = []; this.boxes = []; this.camMeshes = []; this.updaters = []; this.interactables = []; this.hazards = [];
+    this.swimZones = []; // deep water: { x0, x1, z0, z1, surface, floor } (axis-aligned; pool lesson 12)
     this.heightFn = () => 0; this.groundOverrides = []; this.staticProps = [];
   }
   height(x, z) { return this.heightFn(x, z); }
   // highest standable surface at (x,z) not above y+step
+  swimAt(x, z) { for (const s of this.swimZones) if (x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1) return s; return null; }
   groundAt(x, z, y = 1e9, step = 0.5) {
+    const sz = this.swimZones.length ? this.swimAt(x, z) : null; if (sz) return sz.floor; // the basin floor replaces the terrain inside deep water
     let g = this.heightFn(x, z);
     for (const o of this.groundOverrides) { const h = o(x, z); if (h != null && h <= y + step && h > g) g = h; }
     for (const c of this.circles) if (c.top != null) { const dx = x - c.x, dz = z - c.z; if (dx * dx + dz * dz < c.r * c.r && c.top <= y + step && c.top > g) g = c.top; }
@@ -81,7 +84,7 @@ export class World {
     const own = new Set(this.root.getChildMeshes(false)); const mats = new Set(); for (const m of own) if (m.material) mats.add(m.material);
     this.root.dispose(false, false);
     for (const mt of mats) { const users = mt.getBindedMeshes ? mt.getBindedMeshes().filter(m => !m.isDisposed()) : []; if (!users.length) mt.dispose(false, false); }
-    this.updaters = []; if (G.densityMeshes) G.densityMeshes = G.densityMeshes.filter(m => !m.isDisposed()); G.blobs = G.blobs.filter(b => !b.isDisposed());
+    this.updaters = []; this.swimZones = []; if (G.densityMeshes) G.densityMeshes = G.densityMeshes.filter(m => !m.isDisposed()); G.blobs = G.blobs.filter(b => !b.isDisposed());
   }
 
   // ---------- builders ----------

@@ -5,6 +5,7 @@ import { Audio } from './audio.js';
 import { UI, CARDS } from './ui.js';
 import { FX, Enemy, makeChest, makeHooded, makeDuck, makeKitten, makePinkCello } from './entities.js';
 import { P as MP } from './meadow.js';
+import { PROP } from './meadow-property.js';
 import { lerpAngle } from './actors.js';
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
@@ -186,6 +187,8 @@ export class Story {
   lessons() {
     const g = this.g, s = g.s, W = g.world, me = this;
     const near = (a, b, r) => B.Vector3.Distance(flat(a), flat(b)) < r;
+    if (W.moonPearl && !W._pearlHook) { W._pearlHook = 1; if (s.flags.moonPearl) W.moonPearl.setEnabled(false);
+      W.updaters.push(() => { if (!s.flags.moonPearl && W.moonPearl.isEnabled() && B.Vector3.Distance(g.player.pos.add(V3(0, 0.6, 0)), W.moonPearl.getAbsolutePosition()) < 1.0) { s.flags.moonPearl = 1; W.moonPearl.setEnabled(false); Audio.sfx('pickup'); UI.toast('✦ The Moon Pearl'); FX.burst(W.moonPearl.getAbsolutePosition(), '#e8dcff', 24, { up: 1, g: 1 }); g.save(); } }); }
     return [
       { id: 'move', obj: 'Go to her in the garden. Slowly.', sm: 'First, go to her. Slowly. Nobody calms down because you rushed at them.', at: V3(3.5, 0, -12), marker: () => this.girl.pos,
         hint: () => Input.freeCursor() ? `${Input.glyph('move')} or <span class="glyph">Click</span> to move · <span class="glyph">Drag</span> to look` : `${Input.glyph('move')} move · ${Input.glyph('look')} look`, check: () => near(g.player.pos, this.girl.pos, 2.6) },
@@ -204,6 +207,11 @@ export class Story {
       { id: 'well', obj: 'Follow the gold arrow to the old well.', sm: 'Follow the light, not the noise.', at: V3(-14, 0, 19), marker: () => MP.well, check: () => near(g.player.pos, MP.well, 3.6) },
       { id: 'jump', obj: 'Clear the fallen log on the path (or walk around its end).', sm: 'Jumping is a shortcut, never the only way. Echo Rock is yours to climb if you want the view.', hint: () => `${Input.glyph('jump')} jump · again in the air to double jump`, at: V3(4, 0, 15), marker: () => MP.log,
         start: () => { this.tmp = { side: Math.sign(g.player.pos.z - MP.log.z) }; }, check: () => { const sd = Math.sign(g.player.pos.z - MP.log.z); return sd !== this.tmp.side && Math.abs(g.player.pos.z - MP.log.z) > 1 && Math.abs(g.player.pos.x) < 6; } },
+      // lesson 12 (README 6.15): swim the deep pool, dive for the Moon Pearl, watch the air meter, climb out. Added 2026-12-05 (Hark); Shadow Man's line is the README's instruction, no new story.
+      { id: 'swim', obj: 'Swim the deep pool and dive for the Moon Pearl. Then climb out.', sm: 'Swim the deep pool. Dive for the Moon Pearl. Watch your air.', at: V3(14, 0, -18), marker: () => s.flags.moonPearl ? null : PROP.moonPearl,
+        hint: () => Input.device === 'touch' ? 'Hold DODGE to dive · JUMP to rise · JUMP at the edge to climb out' : `${Input.glyph('dodge')} / ${Input.glyph('crouch')} hold to dive · ${Input.glyph('jump')} rise · ${Input.glyph('jump')} at the edge to climb out`,
+        start: () => { this.tmp = { got: !!s.flags.moonPearl }; },
+        check: () => s.flags.moonPearl && !g.player.swimming && !W.swimAt(g.player.pos.x, g.player.pos.z) },
       { id: 'hearts', obj: 'Pick up the broken hearts she dropped (3).', sm: 'She dropped these when she ran. Pick up the pieces, every one.', at: V3(4, 0, 24), marker: () => { const h = g.pickups.items.find(i => i.kind === 'broken' && i.id && i.id.startsWith('m0_')); return h ? h.base : MP.checkpoint; },
         start: () => { this.tmp = { n: 0 }; this.off = g.on('broken', it => { if (it.id && it.id.startsWith('m0_')) this.tmp.n++; }); }, check: () => this.tmp.n >= 3 || ['m0_1', 'm0_2', 'm0_3'].every(k => s.collected[k]), done: () => this.off() },
       { id: 'cat', obj: 'The Cat noticed something. Follow where it looks.', sm: 'The cat notices what you miss. Follow where it looks.', at: V3(8, 0, 9),
@@ -250,10 +258,13 @@ export class Story {
     ];
   }
   startTraining(index) {
-    this.list = this.lessons(); this.go(index || 0);
+    this.list = this.lessons();
+    // saves keep the lesson id too, so inserting a lesson (swim, 2026-12-05) never shifts an old save; old saves without an id: index >= 8 moves past the new swim lesson
+    const sv = this.g.s; let k = index || 0; const byId = sv.lessonId ? this.list.findIndex(x => x.id === sv.lessonId) : -1;
+    if (byId >= 0) k = byId; else if (k >= 8 && !sv.lessonV) k += 1; sv.lessonV = 2; this.go(k);
   }
   go(i) {
-    const g = this.g; this.idx = i; g.s.lesson = i; const L = this.list[i]; this.lesson = L; if (!L) return;
+    const g = this.g; this.idx = i; g.s.lesson = i; const L = this.list[i]; if (L) g.s.lessonId = L.id; this.lesson = L; if (!L) return;
     if (L.start) L.start(); this.refreshObjective();
     if (L.sm) { this.smSay(L.sm); }
     if (L.at) this.smStation(L.at);
