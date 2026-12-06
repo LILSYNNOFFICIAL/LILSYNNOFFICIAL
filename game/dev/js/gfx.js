@@ -393,6 +393,26 @@ export const Tex = {
   flower(scene, name, col) { return canvasTex(name, 64, (c, s) => { c.clearRect(0, 0, s, s); c.strokeStyle = '#3f7a2e'; c.lineWidth = 3; c.beginPath(); c.moveTo(s / 2, s); c.lineTo(s / 2, s * 0.35); c.stroke(); c.fillStyle = col; for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; c.beginPath(); c.ellipse(s / 2 + Math.cos(a) * 8, s * 0.3 + Math.sin(a) * 8, 7, 5, a, 0, Math.PI * 2); c.fill(); } c.fillStyle = '#ffe27a'; c.beginPath(); c.arc(s / 2, s * 0.3, 4, 0, Math.PI * 2); c.fill(); }, scene, { alpha: true }); },
   ray(scene) { return canvasTex('tRay', 128, (c, s) => { const g = c.createLinearGradient(0, 0, s, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, s, s); const g2 = c.createLinearGradient(0, 0, 0, s); g2.addColorStop(0, 'rgba(0,0,0,0)'); g2.addColorStop(0.3, 'rgba(0,0,0,0)'); g2.addColorStop(1, 'rgba(0,0,0,1)'); c.globalCompositeOperation = 'destination-out'; c.fillStyle = g2; c.fillRect(0, 0, s, s); }, scene, { alpha: true }); },
   ring(scene) { return canvasTex('tRing', 128, (c, s) => { c.clearRect(0, 0, s, s); const g = c.createRadialGradient(s / 2, s / 2, s * 0.3, s / 2, s / 2, s / 2); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.75, 'rgba(255,255,255,.9)'); g.addColorStop(0.85, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, s, s); }, scene, { alpha: true }); },
+  // ---- map art pass 2026-12-05 (Hark): leafy canopy textures. Neutral grey-warm so the material colour sets the hue. ----
+  // leafClump: an opaque, tileable bed of overlapping leaves with dark gaps between them (canopy blob surface: reads as foliage, not a smooth ball)
+  leafClump(scene) { return canvasTex('tLeafClump', 512, (c, S) => { let sd = 91; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    c.fillStyle = 'rgb(58,52,50)'; c.fillRect(0, 0, S, S);
+    const leaf = (x, y, L, a, v) => { for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) { const X = x + ox, Y = y + oy; if (X < -L || X > S + L || Y < -L || Y > S + L) continue;
+      c.save(); c.translate(X, Y); c.rotate(a); const g = c.createLinearGradient(-L, 0, L, 0); g.addColorStop(0, `rgb(${v * 0.78 | 0},${v * 0.74 | 0},${v * 0.7 | 0})`); g.addColorStop(1, `rgb(${Math.min(255, v * 1.08) | 0},${Math.min(255, v * 1.04) | 0},${v | 0})`);
+      c.fillStyle = g; c.beginPath(); c.moveTo(-L, 0); c.quadraticCurveTo(0, -L * 0.55, L, 0); c.quadraticCurveTo(0, L * 0.55, -L, 0); c.fill();
+      c.strokeStyle = `rgba(40,30,25,0.35)`; c.lineWidth = 1.2; c.beginPath(); c.moveTo(-L * 0.9, 0); c.lineTo(L * 0.85, 0); c.stroke(); c.restore(); } };
+    for (let i = 0; i < 1400; i++) { const t = i / 1400; leaf(r() * S, r() * S, 9 + r() * 10, r() * 6.28, 110 + t * 110 + r() * 35); } }, scene); },
+  // leafCard: alpha-cutout cluster of leaves on transparent (fringe cards around canopies break the blob silhouette)
+  leafCard(scene) { return canvasTex('tLeafCard', 256, (c, S) => { let sd = 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647; c.clearRect(0, 0, S, S);
+    for (let i = 0; i < 150; i++) { const a = r() * 6.28, d = Math.pow(r(), 0.7) * S * 0.42; const x = S / 2 + Math.cos(a) * d, y = S / 2 + Math.sin(a) * d * 0.85; const L = 8 + r() * 9, v = 120 + (1 - d / (S * 0.42)) * 70 + r() * 50;
+      c.save(); c.translate(x, y); c.rotate(r() * 6.28); c.fillStyle = `rgb(${Math.min(255, v) | 0},${Math.min(255, v * 0.96) | 0},${Math.min(255, v * 0.92) | 0})`; c.beginPath(); c.moveTo(-L, 0); c.quadraticCurveTo(0, -L * 0.6, L, 0); c.quadraticCurveTo(0, L * 0.6, -L, 0); c.fill(); c.restore(); } }, scene, { alpha: true }); },
+  // groundBreak: PBR detail map (R albedo detail around 0.5, G/A flat normal, B roughness) at a different scale than the grass photo, so its repeat stops reading
+  groundBreak(scene) { return pixelTex('tGroundBreak', 256, (u, v) => { const n = tnoise(u, v, 9, 61, 4), m = tnoise(u, v, 31, 62, 3); const a = 128 + (n - 0.5) * 150 + (m - 0.5) * 70; return [Math.max(30, Math.min(225, a)), 128, 128, 128]; }, scene); },
+  // waterfall sheet: vertical white-blue streaks, alpha fading at the lip and the base
+  fallStreaks(scene) { return canvasTex('tFallStreaks', 256, (c, S) => { c.clearRect(0, 0, S, S); let sd = 3; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    c.fillStyle = 'rgba(150,200,230,0.55)'; c.fillRect(0, 0, S, S);
+    for (let i = 0; i < 220; i++) { const x = r() * S, w = 1 + r() * 4, y = r() * S, h = S * (0.2 + r() * 0.6), a = 0.25 + r() * 0.6; const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, `rgba(240,250,255,${a})`); g.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = g; c.fillRect(x, y, w, h); if (y + h > S) c.fillRect(x, y - S, w, h); } }, scene, { alpha: true }); },
   disc(scene) { return canvasTex('tDisc', 128, (c, s) => { c.clearRect(0, 0, s, s); const g = c.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); g.addColorStop(0, 'rgba(255,255,255,.35)'); g.addColorStop(0.85, 'rgba(255,255,255,.55)'); g.addColorStop(0.93, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, s, s); }, scene, { alpha: true }); },
 };
 
