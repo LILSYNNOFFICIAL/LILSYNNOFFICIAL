@@ -123,32 +123,36 @@ async function restoreGrove(game) {
   if (s.realm1.level2Cleared || game.enemies.length) return;
   game.removeInteract('grove'); s.realm1.level2Cleared = true; s.syn += 3; game.addXP(15);
   game.world.groveCore.setEnabled(true); game.world.groveLight.intensity = 1.8; Audio.sfx('bell'); UI.updateHud(); game.save();
-  await UI.card('<small>Level complete · Whispering Woods · 2 / 41</small><h2>THE QUIET GROVE</h2><p>Fear makes people sharp. Notice when it happens to you.</p><small>The trail continues in a future build.</small>', 4200);
-  game.realm1Objective();
+  await UI.card('<small>Level complete · Whispering Woods · 2 / 41</small><h2>THE QUIET GROVE</h2><p>Fear makes people sharp. Notice when it happens to you.</p>', 3600);
+  game.realm1Objective(); if (game.enterLevel) game.enterLevel(3); // 2026-12-07: the road continues (js/levels-flow.js)
 }
 
 // ---------------- Shadow Man's first test (boss telegraph prototype) ----------------
 export class ShadowBoss {
-  constructor(game, actor) {
-    this.g = game; this.a = actor; this.phase = 0; this.state = 'idle'; this.t = 0; this.seq = []; this.si = 0; this.tele = []; this.orbs = []; this.stagger = 0;
-    this.phaseHp = [60, 70, 80]; this.hp = this.phaseHp[0]; this.phases = [['orbs', 'fan', 'orbs', 'fan'], ['orbs', 'fan', 'orbs', 'fan', 'orbs'], ['orbs', 'ring', 'fan', 'orbs', 'ring']];
-    this.center = R1.arena.clone(); this.center.y = game.world.groundAt(this.center.x, this.center.z);
+  // o (2026-12-07, realms.js): { center, name, phases: [[attack..]..], phaseHp: [..], hpLabel(frac) , orbColor, guard(phase) -> 'block' message or null }
+  // attacks: orbs, fan, ring (Level 1) + hands, sweep, summon, rain, charge (README 7.3)
+  constructor(game, actor, o = {}) {
+    this.g = game; this.a = actor; this.o = o; this.phase = 0; this.state = 'idle'; this.t = 0; this.seq = []; this.si = 0; this.tele = []; this.orbs = []; this.stagger = 0;
+    this.phaseHp = o.phaseHp || [60, 70, 80]; this.hp = this.phaseHp[0]; this.phases = o.phases || [['orbs', 'fan', 'orbs', 'fan'], ['orbs', 'fan', 'orbs', 'fan', 'orbs'], ['orbs', 'ring', 'fan', 'orbs', 'ring']];
+    this.name = o.name || 'SHADOW MAN · FIRST TEST'; this.dmg = o.dmg || 0.5;
+    this.center = (o.center || R1.arena).clone(); this.center.y = game.world.groundAt(this.center.x, this.center.z);
     const self = this; this.target = { get pos() { return self.a.pivot.position; }, h: 1.4, r: 0.9, big: true, alive: true, onHit: (d, o) => self.onHit(d, o) };
     this.stars = new B.TransformNode('stars', G.scene); this.stars.parent = actor.pivot; this.stars.position.y = 2.5;
     for (let i = 0; i < 5; i++) { const st = B.MeshBuilder.CreatePlane('st', { size: 0.35 }, G.scene); st.billboardMode = 7; st.material = spriteMat('starsM', Tex.sparkle(G.scene), '#ffcf5a', 2.5); st.parent = this.stars; const a = i / 5 * Math.PI * 2; st.position.set(Math.cos(a) * 0.6, 0, Math.sin(a) * 0.6); }
     this.stars.setEnabled(false);
   }
-  begin() { this.phase = 0; this.hp = this.phaseHp[0]; this.state = 'attack'; this.si = 0; this.t = 0.8; this.g.bossFight = this; this.g.combatEnabled = true; UI.boss('SHADOW MAN · FIRST TEST', 1); this.g.world.barrier.setEnabled(true); }
-  reset() { this.clearTele(); this.orbs.forEach(o => o.m.dispose()); this.orbs = []; this.phase = 0; this.hp = this.phaseHp[0]; this.state = 'wait'; this.stars.setEnabled(false); this.a.setPos(this.center.x, this.center.y, this.center.z + 4); this.g.world.barrier.setEnabled(false); UI.boss(null); this.g.bossFight = null; this.g.story && this.g.story.r1BossReset && this.g.story.r1BossReset(); }
+  begin() { this.phase = 0; this.hp = this.phaseHp[0]; this.state = 'attack'; this.si = 0; this.t = 0.8; this.g.bossFight = this; this.g.combatEnabled = true; UI.boss(this.name, 1); this.g.world.barrier.setEnabled(true); }
+  reset() { (this.minions || []).forEach(e => { if (e.alive) { e.alive = false; e.root.dispose(); } }); this.minions = []; this.clearTele(); this.orbs.forEach(o => o.m.dispose()); this.orbs = []; this.phase = 0; this.hp = this.phaseHp[0]; this.state = 'wait'; this.stars.setEnabled(false); this.a.setPos(this.center.x, this.center.y, this.center.z + 4); this.g.world.barrier.setEnabled(false); UI.boss(null); this.g.bossFight = null; this.g.story && this.g.story.r1BossReset && this.g.story.r1BossReset(); }
   onHit(dmg, o) {
     if (this.state !== 'stagger') { this.a.attack(2); return 'block'; }
-    this.hp -= dmg; this.a.land(0.5); UI.boss('SHADOW MAN · FIRST TEST', (this.phase * 1 + Math.max(0, 1 - this.hp / this.phaseHp[this.phase])) / 3 * -1 + 1);
+    const np = this.phases.length; if (this.o.guard) { const msg = this.o.guard(this.phase, np); if (msg) { UI.toast(msg, 3000); return 'block'; } }
+    this.hp -= dmg; this.a.land(0.5); UI.boss(this.name, (this.phase * 1 + Math.max(0, 1 - this.hp / this.phaseHp[this.phase])) / np * -1 + 1);
     if (this.hp <= 0) this.nextPhase(); return 'ok';
   }
   nextPhase() {
     this.stars.setEnabled(false); this.phase++; Audio.sfx('boom'); FX.ring(this.a.pivot.position, 8, '#9a4dff', 0.8); this.g.cam.shake(0.2);
-    if (this.phase >= 3) { this.state = 'done'; this.clearTele(); this.orbs.forEach(o => o.m.dispose()); this.orbs = []; UI.boss(null); this.g.bossFight = null; this.g.world.barrier.setEnabled(false); this.onDefeated && this.onDefeated(); return; }
-    this.hp = this.phaseHp[this.phase]; this.state = 'attack'; this.si = 0; this.t = 1.2; UI.toast(`Phase ${this.phase + 1}`);
+    if (this.phase >= this.phases.length) { this.state = 'done'; this.minions && this.minions.forEach(e => { if (e.alive) e.root.dispose(); }); this.minions = []; this.clearTele(); this.orbs.forEach(o => o.m.dispose()); this.orbs = []; UI.boss(null); this.g.bossFight = null; this.g.world.barrier.setEnabled(false); this.onDefeated && this.onDefeated(); return; }
+    this.hp = this.phaseHp[Math.min(this.phase, this.phaseHp.length - 1)]; this.state = 'attack'; this.si = 0; this.t = 1.2; UI.toast(`Phase ${this.phase + 1}`);
   }
   update(dt) {
     const g = this.g, p = g.player; if (this.state === 'done' || this.state === 'wait') return;
@@ -170,7 +174,40 @@ export class ShadowBoss {
     if (atk === 'orbs') { this.castOrbs(); this.t = 1.8; }
     if (atk === 'fan') { this.castFan(); this.t = 2.2; }
     if (atk === 'ring') { this.castRing(); this.t = 3.0; }
+    if (atk === 'hands') { this.castHands(); this.t = 2.0; }
+    if (atk === 'rain') { this.castRain(); this.t = 2.4; }
+    if (atk === 'charge') { this.castCharge(); this.t = 2.2; }
+    if (atk === 'sweep') { this.castSweep(); this.t = 4.2; }
+    if (atk === 'summon') { this.castSummon(); this.t = 2.4; }
   }
+  // ---- README 7.3 attacks (2026-12-07): all telegraphed on the ground, none needs a jump ----
+  _circles(pts, r, dur, col) { const mat = this['_circ' + col] || (this['_circ' + col] = glowMat('bossCirc' + col, col, 1.4, 0.4));
+    const meshes = pts.map(p => { const m = B.MeshBuilder.CreateDisc('circ', { radius: r, tessellation: 28 }, G.scene); m.rotation.x = Math.PI / 2; m.position.set(p.x, this.g.world.groundAt(p.x, p.z) + 0.09, p.z); m.material = mat; m.isPickable = false; return m; });
+    return meshes; }
+  castHands() { // red circles under you, spikes a moment later
+    const p = this.g.player.pos; const n = 2 + this.phase; const pts = [V3(p.x, 0, p.z)]; for (let i = 1; i < n; i++) { const a = Math.random() * 6.28, d = 2 + Math.random() * 4; pts.push(V3(p.x + Math.cos(a) * d, 0, p.z + Math.sin(a) * d)); }
+    const meshes = this._circles(pts, 1.6, 1.1, '#ff2244'); Audio.sfx('warn');
+    this.tele.push({ t: 0, dur: 1.1, meshes, kind: 'fan', fire: () => { const q = this.g.player.pos; for (const c of pts) { FX.burst(V3(c.x, this.g.world.groundAt(c.x, c.z) + 0.6, c.z), '#3a0a5a', 14, { up: 2 }); if (Math.hypot(q.x - c.x, q.z - c.z) < 1.6) { this.g.hurt(this.dmg, c); break; } } } }); }
+  castRain() { // red circles; orbs fall from the sky
+    const c = this.center; const n = 5 + this.phase * 2; const pts = []; for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, d = Math.random() * 11; pts.push(V3(c.x + Math.cos(a) * d, 0, c.z + Math.sin(a) * d)); }
+    const p = this.g.player.pos; pts[0] = V3(p.x, 0, p.z); const meshes = this._circles(pts, 1.4, 1.4, '#ff2244'); Audio.sfx('warn');
+    this.tele.push({ t: 0, dur: 1.4, meshes, kind: 'fan', fire: () => { const q = this.g.player.pos; let hit = false; for (const cc of pts) { FX.burst(V3(cc.x, this.g.world.groundAt(cc.x, cc.z) + 0.4, cc.z), this.o.orbColor || '#8a2cff', 10, { up: 1 }); if (!hit && Math.hypot(q.x - cc.x, q.z - cc.z) < 1.4) hit = this.g.hurt(this.dmg, cc); } } }); }
+  castCharge() { // a flashing red line from him to you; side-step it
+    const a = this.a.pivot.position.clone(); const to = flat(this.g.player.pos.subtract(a)); const L = Math.min(18, to.length() + 4); const dir = to.normalize();
+    const m = B.MeshBuilder.CreateGround('chargeLine', { width: 1.6, height: L }, G.scene); m.position.set(a.x + dir.x * L / 2, a.y + 0.1, a.z + dir.z * L / 2); m.rotation.y = Math.atan2(dir.x, dir.z); m.material = this._wedgeM || (this._wedgeM = glowMat('wedgeM', '#ff2244', 1.2, 0.35)); m.isPickable = false;
+    Audio.sfx('warn');
+    this.tele.push({ t: 0, dur: 1.0, meshes: [m], kind: 'fan', fire: () => { const end = a.add(dir.scale(L - 1)); this.a.pivot.position.x = end.x; this.a.pivot.position.z = end.z; FX.burst(end.add(V3(0, 1, 0)), '#3a0a5a', 24);
+      const q = flat(this.g.player.pos.subtract(a)); const along = q.x * dir.x + q.z * dir.z, side = Math.abs(q.x * dir.z - q.z * dir.x); if (along > 0 && along < L && side < 1.0) this.g.hurt(this.dmg, a); } }); }
+  castSweep() { // a beam fades in then rotates; safe close to him (starts 3 m out)
+    const a = this.a.pivot.position.clone(); const len = 13; const m = B.MeshBuilder.CreateBox('beam', { width: 0.5, height: 0.5, depth: len }, G.scene); m.material = this._beamM || (this._beamM = glowMat('beamM', this.o.orbColor || '#b06cff', 2.2, 0.85)); m.isPickable = false;
+    const start = Math.atan2(this.g.player.pos.x - a.x, this.g.player.pos.z - a.z) + 1.2; let hitCd = 0;
+    this.tele.push({ t: 0, dur: 3.6, meshes: [m], kind: 'sweep', tick: (k, dt) => { const ang = start - k * Math.PI * 1.6; const live = k > 0.22; m.visibility = live ? 1 : 0.25 + k; m.position.set(a.x + Math.sin(ang) * (3 + len / 2), a.y + 1.0, a.z + Math.cos(ang) * (3 + len / 2)); m.rotation.y = ang;
+      hitCd -= dt; if (live && hitCd <= 0) { const q = flat(this.g.player.pos.subtract(a)); const d = q.length(); const qa = Math.atan2(q.x, q.z); if (d > 3 && d < 3 + len && Math.abs(Math.atan2(Math.sin(qa - ang), Math.cos(qa - ang))) < 0.12) { if (this.g.hurt(this.dmg, a)) hitCd = 1; } } } }); }
+  castSummon() { // wisps spawn and chase you
+    const n = 2 + this.phase; this.minions = (this.minions || []).filter(e => e.alive); const kind = this.o.minion || 'bat';
+    for (let i = 0; i < n && this.minions.length < 6; i++) { const ang = Math.random() * 6.28; const x = this.center.x + Math.cos(ang) * 8, z = this.center.z + Math.sin(ang) * 8;
+      const e = new Enemy(kind, V3(x, this.g.world.groundAt(x, z), z), { aggro: 30, leash: 30, hpMul: this.o.minionHp || 0.8 }); this.g.enemies.push(e); this.minions.push(e); FX.burst(V3(x, e.pos.y + 1, z), '#9a4dff', 16); }
+    Audio.sfx('warn'); }
   // --- attacks ---
   castOrbs() {
     const g = this.g; const from = this.a.pivot.position.add(V3(0, 1.8, 0)); const dir = flat(g.player.pos.subtract(from)).normalize(); const n = 5;

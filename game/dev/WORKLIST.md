@@ -8,6 +8,9 @@
 - [x] ✅ ~~2026-12-05 9:25 PM: portal "both" beat (decision 30), breakfast -> studio staging check (decision 31), YELLOW DRESS -> Her mode end to end; character light cap (shader uniform-limit fix); cutscene-end crash fix. Dev only, headless-tested.~~
 - [ ] 2026-12-05 9:25 PM UNRESOLVED (owner): confirm removal of "He picks the yellow bow up off the grass and keeps it." (duck has the bow); Her-mode lesson text/goals; then update README 3.4.
 - [ ] 2026-12-05 9:25 PM NEEDS INVESTIGATION: prologue porch beats camera under the porch roof; Studio Vault camera clipping; attic dark on LOW; Moto G check that the "Graphics problem" box is gone (light cap).
+- [x] ✅ ~~2026-12-07 10:30 AM: Levels 3-369 (9 realms x 41) data-driven + realm kits + goals + bosses L41 + guardians L21 + Pink Whale map + L369 finale, published to /game (headless-tested only).~~
+- [ ] NEXT (owner 2026-12-07): art pass per realm to training quality (sea, cosmic, kingdom first); swimming (Sunken), gliding (Skybound), driving (Shadow City) to replace on-foot stand-ins; concert stage scene; secret worlds (README 5.5).
+- [ ] WAITING (owner, "later today" 2026-12-07): Keeper and Shardwright ability descriptions -> replace the placeholder hidden-cache beats in js/levels-flow.js (placeKeeper / placeShardwright).
 - [x] ✅ ~~2026-12-06 11:40 PM: training grounds combat ring + agility course (TRAINING_AUDIT A), published to /game (headless-tested only).~~
 - [ ] NEXT: vine ivy ragged top edge + pool/loungers phone re-check (PROPOSED). Owner hardware check of the ring + agility course.
 - [ ] Standing rule (owner 2026-12-06 11:09 PM PT): ALWAYS push to main on /game: publish with tools/publish.sh after each verified change.

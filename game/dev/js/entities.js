@@ -173,13 +173,32 @@ const EN = {
   moss: { hp: 30, speed: 2.6, dmg: 0.5, r: 0.5, xp: 3, color: '#1f3b24', eye: '#a6ff9a', size: 0.65, hop: true },
   fox: { hp: 46, speed: 4.2, dmg: 0.5, r: 0.55, xp: 3, color: '#3b2318', eye: '#ffb04f', size: 0.7, hop: false, spikes: true },
   bat: { hp: 18, speed: 4.4, dmg: 0.5, r: 0.45, xp: 2, color: '#1c1030', eye: '#29e0ff', size: 0.45, fly: true },
+  // realm creatures (README 7.1, 2026-12-07): gentle corrupted creatures, one family per realm. shape: squat (sy<1), tall (sy>1), box (armor/stone)
+  armor: { hp: 52, speed: 2.0, dmg: 0.5, r: 0.55, xp: 3, color: '#8a8f9a', eye: '#ffcf5a', size: 0.8, sy: 1.35, box: true, metal: true },
+  statue: { hp: 60, speed: 1.6, dmg: 0.5, r: 0.6, xp: 3, color: '#b8ac94', eye: '#7affd0', size: 0.85, sy: 1.25, box: true },
+  brute: { hp: 90, speed: 1.9, dmg: 1, r: 0.8, xp: 5, color: '#22142e', eye: '#ff6a3a', size: 1.25, sy: 1.1, spikes: true },
+  storm: { hp: 24, speed: 4.0, dmg: 0.5, r: 0.45, xp: 2, color: '#6a7aa8', eye: '#fff36a', size: 0.55, fly: true },
+  gull: { hp: 26, speed: 4.8, dmg: 0.5, r: 0.45, xp: 2, color: '#d8d4e0', eye: '#2b1f3d', size: 0.5, fly: true },
+  shade: { hp: 40, speed: 3.6, dmg: 0.5, r: 0.5, xp: 3, color: '#120a1e', eye: '#ff4fd8', size: 0.7, sy: 0.8 },
+  graffiti: { hp: 22, speed: 3.8, dmg: 0.5, r: 0.45, xp: 2, color: '#3a1650', eye: '#3dff7a', size: 0.5, fly: true },
+  jelly: { hp: 28, speed: 2.4, dmg: 0.5, r: 0.5, xp: 2, color: '#6a3aa8', eye: '#ffb0f0', size: 0.65, sy: 1.2, fly: true, glow: '#c86aff' },
+  crab: { hp: 48, speed: 2.8, dmg: 0.5, r: 0.6, xp: 3, color: '#c4462a', eye: '#fff0a0', size: 0.8, sy: 0.6, spikes: true },
+  sentinel: { hp: 64, speed: 2.2, dmg: 1, r: 0.6, xp: 4, color: '#2f6a5a', eye: '#ffd76a', size: 0.9, sy: 1.4, box: true },
+  comet: { hp: 26, speed: 4.6, dmg: 0.5, r: 0.45, xp: 3, color: '#3a2a6a', eye: '#ffffff', size: 0.5, fly: true, glow: '#8a6aff' },
+  mirror: { hp: 56, speed: 3.2, dmg: 1, r: 0.55, xp: 4, color: '#c8c0e8', eye: '#6a2aff', size: 0.75, sy: 1.3, metal: true },
+  wisp: { hp: 14, speed: 3.0, dmg: 0.5, r: 0.4, xp: 1, color: '#1a0626', eye: '#b06cff', size: 0.4, fly: true, glow: '#9a4dff' },
+  starfish: { hp: 20, speed: 2.0, dmg: 0.5, r: 0.45, xp: 2, color: '#ff8a5a', eye: '#2b1f3d', size: 0.55, sy: 0.4, spikes: true },
 };
+export const ENEMY_KINDS = Object.keys(EN);
 export class Enemy {
   constructor(kind, pos, opts = {}) {
-    const d = EN[kind]; this.kind = kind; this.d = d; this.hp = this.maxHp = d.hp * (opts.hpMul || 1); this.alive = true; this.home = pos.clone();
+    let d = EN[kind] || EN.gloomling; this.kind = kind; this.d = d; this.hp = this.maxHp = d.hp * (opts.hpMul || 1); this.alive = true; this.home = pos.clone();
     const s = G.scene; const root = new B.TransformNode('en_' + kind, s); root.position.copyFrom(pos); this.root = root;
-    const mat = pbr('enMat' + kind, { color: d.color, rough: 0.55, sheen: 1, clear: 0.4, unique: true }); mat.emissiveColor = B.Color3.Black(); this.mat = mat;
-    const body = B.MeshBuilder.CreateIcoSphere('eb', { radius: d.size / 2, subdivisions: 3 }, s);
+    const mat = pbr('enMat' + kind, { color: d.color, rough: d.metal ? 0.3 : 0.55, metal: d.metal ? 0.7 : 0, sheen: 1, clear: 0.4, unique: true }); mat.emissiveColor = B.Color3.Black(); this.mat = mat;
+    if (opts.dmgMul) { this.d = d = Object.assign({}, d, { dmg: Math.min(1.5, Math.max(0.5, Math.round(d.dmg * opts.dmgMul * 2) / 2)), speed: d.speed * Math.min(1.25, 0.9 + opts.dmgMul * 0.12) }); }
+    const body = d.box ? B.MeshBuilder.CreateBox('eb', { width: d.size, height: d.size, depth: d.size * 0.8 }, s) : B.MeshBuilder.CreateIcoSphere('eb', { radius: d.size / 2, subdivisions: 3 }, s);
+    if (d.sy) { body.scaling.y = d.sy; body.bakeCurrentTransformIntoVertices(); }
+    if (d.glow) { mat.emissiveColor = B.Color3.FromHexString(d.glow).scale(0.35); this._glow = mat.emissiveColor.clone(); }
     if (d.spikes) { const p = body.getVerticesData('position'); for (let i = 0; i < p.length; i += 3) { const k = (i / 3) % 5 === 0 ? 1.35 : 1; p[i] *= k; p[i + 1] *= k; p[i + 2] *= k; } body.setVerticesData('position', p); body.createNormals(false); }
     body.position.y = d.fly ? 0 : d.size / 2; body.parent = root; body.material = mat; this.body = body; addShadowCaster(body, true, true); if (!d.fly) blobShadow(root, d.size * 0.55); body.isPickable = true; body.metadata = { enemy: this };
     // eyes: hardware instances of one hidden sphere per enemy kind (all eyes of a kind = 1 draw call; perf pass 2026-12-04)
@@ -212,7 +231,7 @@ export class Enemy {
   update(dt, game) {
     if (!this.alive) return; const d = this.d; this.t += dt; const pl = game.player; const w = game.world;
     const to = pl.pos.subtract(this.pos); to.y = 0; const dist = to.length();
-    if (this.flash > 0) { this.flash -= dt; this.mat.emissiveColor = new B.Color3(1, 1, 1).scale(Math.max(0, this.flash * 8)); }
+    if (this.flash > 0) { this.flash -= dt; this.mat.emissiveColor = this.flash > 0 ? new B.Color3(1, 1, 1).scale(Math.max(0, this.flash * 8)) : (this._glow || B.Color3.Black()); }
     // knockback
     if (this.kb.lengthSquared() > 0.01) { this.pos.addInPlace(this.kb.scale(dt)); this.kb.scaleInPlace(Math.pow(0.002, dt)); }
     if (this.stun > 0) { this.stun -= dt; this.body.rotation.y += dt * 8; }

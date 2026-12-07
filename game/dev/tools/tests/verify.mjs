@@ -9,11 +9,11 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
 const HASH = '46da4234ee1b89af742b2654137ade8237addc2b1a9a97f373f3a409ceab200c';
 const mkSave = (lessonId, extra = {}) => Object.assign({ v: 1, area: 'meadow', lesson: 0, lessonId, lessonV: 3, trainingDone: false, cheated: false, hearts: 5, maxHearts: 5, mana: 0, maxMana: 100, syn: 0, brokenBank: 0, brokenTotal: 0, collected: {}, xp: 0, level: 1, potions: 0, weapons: { mic: 1 }, weapon: 'mic', hoodie: 1, cards: ['strike', 'shockwave', 'potion'], hotbar: ['strike', 'shockwave', 'potion', null, null, null, null, null], flags: { prologue: true }, memories: [], chestsOpened: {}, pos: null, checkpoint: null, realm1: { cleared: false, level: 1, intro: 1, level2Intro: false, level2Cleared: false } }, extra);
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-async function boot(lessonId) {
+async function boot(lessonId, saveOverride = null) {
   const ctx = await b.newContext({ viewport: { width: VW, height: VH } }); const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', e => errs.push('pageerror: ' + e.message)); pg.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 240)); });
   await pg.route(/supabase\.co|vendor\/supabase|jsdelivr|unpkg|googleapis|drive\.google/, r => r.abort());
-  await pg.addInitScript(([hash, preset, save]) => { if (!sessionStorage.getItem('_init')) { sessionStorage.setItem('_init', '1'); localStorage.setItem('rth_access', hash); localStorage.setItem('rth3_settings_v1', JSON.stringify({ quality: preset })); localStorage.setItem('rth3_save_v1', JSON.stringify(save)); sessionStorage.setItem('rth_autostart', 'continue'); } }, [HASH, PRESET, mkSave(lessonId === 'PROLOGUE' ? 'move' : lessonId, lessonId === 'portal' ? { flags: { prologue: true, bowGiven: 1 } } : lessonId === 'PROLOGUE' ? { flags: {} } : {})]);
+  await pg.addInitScript(([hash, preset, save]) => { if (!sessionStorage.getItem('_init')) { sessionStorage.setItem('_init', '1'); localStorage.setItem('rth_access', hash); localStorage.setItem('rth3_settings_v1', JSON.stringify({ quality: preset })); localStorage.setItem('rth3_save_v1', JSON.stringify(save)); sessionStorage.setItem('rth_autostart', 'continue'); } }, [HASH, PRESET, mkSave(lessonId === 'PROLOGUE' ? 'move' : lessonId, lessonId === 'portal' ? { flags: { prologue: true, bowGiven: 1 } } : lessonId === 'PROLOGUE' ? { flags: {} } : (saveOverride || {}))]);
   await pg.addInitScript(() => { const iv = setInterval(() => { const E = window.BABYLON && window.BABYLON.Effect; if (!E || E.__hooked) return; E.__hooked = 1; clearInterval(iv); const orig = E.prototype._processCompilationErrors; window.__fxErr = []; E.prototype._processCompilationErrors = function (...a) { try { const d = this.defines || ''; window.__fxErr.push({ name: String(this.name && (this.name.vertex || this.name.vertexElement || this.name)).slice(0, 40), lights: (d.match(/#define LIGHT\d+/g) || []).length, flags: (d.match(/#define (MORPHTARGETS|NUM_BONE_INFLUENCERS \d|BONETEXTURE|SHADOW\d+|INSTANCES|THIN_INSTANCES|REFLECTION|CLIPPLANE\d*|USE_LOCAL_REFLECTIONMAP_CUBIC|NUM_MORPH_INFLUENCERS \d+|SS_REFRACTION|DETAIL|BUMP|PREPASS)/g) || []).join(',') }); } catch (e) {} return orig.apply(this, a); }; }, 5); });
   await pg.goto(`http://localhost:${PORT}/game/dev/index.html`, { timeout: 180000 });
   try { await pg.waitForSelector('[data-offline]', { timeout: 60000 }); await pg.click('[data-offline]'); } catch (e) { errs.push('no offline button'); }
@@ -211,6 +211,54 @@ if (MODE === 'tearing') {
     await pg.evaluate((n) => { const A = window.RTH.story.A[n]; const sc = window.RTH_G.scene; if (window.__prevCam) sc.activeCamera = window.__prevCam; if (n !== 'LIL_SYNN') A.setPos(0, -50, 0); }, n);
   }
   res.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio|^\[rth diag\]/i.test(e)).map(e => e.slice(0, 140)).slice(0, 6); await ctx.close();
+}
+if (MODE === 'levelflow') { // fights + completion (2026-12-07)
+  const LEVELS = (process.env.LEVELS || '41,21,369,3').split(',').map(Number); res.flow = {};
+  for (const n of LEVELS) {
+    const save = { area: 'level', trainingDone: true, flags: { prologue: true, bowGiven: 1, portalBlack: 1, portalPurple: 1 }, realm1: { cleared: true, level: 2, intro: 1, level2Intro: true, level2Cleared: true }, lvl: { cur: n, max: n, done: {}, intro: { ['r' + Math.ceil(n / 41)]: 1, [n]: 1 }, travel: {}, items: {}, whale: 1 } };
+    const { ctx, pg, errs } = await boot('move', save); let r = {};
+    try {
+      await pg.waitForFunction(() => window.RTH.world && window.RTH.world.levelSpec, null, { timeout: 120000 }); await pg.evaluate(() => window.__clearUI());
+      r = await pg.evaluate(async () => { const g = window.RTH, w = g.world, L = w.levelSpec, out = { obj: L.obj }; g.cheats.GODMODE = true; const sleep = ms => new Promise(r => setTimeout(r, ms));
+        const skipCuts = async () => { for (let k = 0; k < 80; k++) { if (g.cut) g.cut.skip(); window.__step(2); await sleep(30); } };
+        if (L.obj === 'boss' || L.obj === 'guardian') { const it = g.interactables.find(i => i.id === 'boss'); it.action(); await sleep(400); await skipCuts();
+          const b = g.boss; out.bossName = b && b.name; out.phases = b && b.phases.length; const atk = new Set();
+          for (let k = 0; k < 900; k++) { window.__step(1); if (b.seq) b.seq.forEach(a => atk.add(a)); if (k % 60 === 0) await sleep(5); }
+          out.attacksSeen = [...b.phases.flat()].filter((v, i, a) => a.indexOf(v) === i); out.stateAfter = b.state;
+          // force the win: walk every phase down
+          for (let ph = 0; ph < 6 && b.state !== 'done'; ph++) { b.state = 'stagger'; b.stagger = 5; b.hp = 0.5; b.onHit(5, {}); window.__step(200); await sleep(20); if (L.n === 369 && g.s.brokenTotal < 999999) g.s.brokenTotal = 999999; }
+          out.bossState = b.state; await sleep(600); await skipCuts(); out.after = { boss: g.boss && g.boss.name, exitOpen: g.world.exit && g.world.exit.open, done: !!g.s.lvl.done[L.n], crown: !!g.s.flags.crownNecklace };
+          if (L.n === 369) { for (let k = 0; k < 4 && !g.s.flags.finished; k++) { const b2 = g.boss; if (b2 && b2.state !== 'done') { for (let ph = 0; ph < 6 && b2.state !== 'done'; ph++) { b2.state = 'stagger'; b2.stagger = 5; b2.hp = 0.5; b2.onHit(5, {}); window.__step(200); await sleep(20); } } await sleep(600); await skipCuts(); } out.finished = !!g.s.flags.finished; }
+        } else { w.goal.met = true; w.exit.setOpen(true); g.interactables.find(i => i.id === 'exit').action(); await sleep(4500); await skipCuts(); await sleep(1500); out.nowLevel = g.world.levelSpec && g.world.levelSpec.n; out.saveCur = g.s.lvl.cur; }
+        return out; });
+      await pg.screenshot({ path: `${OUT}/flow_${n}.png` });
+    } catch (e) { r.error = String(e).slice(0, 400); }
+    r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 6); res.flow[n] = r; console.log(n, JSON.stringify(r)); await ctx.close();
+  }
+}
+if (MODE === 'levels') { // Levels 3-369 (2026-12-07): one boot per sample level; renders, counts, goal checks
+  const LEVELS = (process.env.LEVELS || '3,15,21,41,50,84,104,140,170,210,250,290,330,369').split(',').map(Number); res.levels = {};
+  for (const n of LEVELS) {
+    const save = { area: 'level', trainingDone: true, flags: { prologue: true, bowGiven: 1, portalBlack: 1, portalPurple: 1 }, realm1: { cleared: true, level: 2, intro: 1, level2Intro: true, level2Cleared: true }, lvl: { cur: n, max: n, done: {}, intro: { ['r' + Math.ceil(n / 41)]: 1, [n]: 1 }, travel: {}, items: {}, whale: 1 } };
+    const { ctx, pg, errs } = await boot('move', save); let r = {};
+    try {
+      await pg.waitForFunction(() => window.RTH.world && window.RTH.world.levelSpec, null, { timeout: 120000 }); await pg.evaluate(() => window.__clearUI());
+      r = await pg.evaluate(async () => { const g = window.RTH, w = g.world, L = w.levelSpec, P = w.layout; const out = { name: L.name, realm: L.R.name, obj: L.obj, kind: L.kind, enemies: g.enemies.length, exitOpen: w.exit.open };
+        const shot = async (x, z, yaw, pitch, zoom) => { g.player.teleport(new BABYLON.Vector3(x, w.groundAt(x, z), z), yaw); g.cam.yaw = yaw; g.cam.pitch = pitch; g.cam.zoom = zoom; g.cam.dist = zoom; g.cam.curDist = zoom; window.__step(40); g.cam.yaw = yaw; g.cam.pitch = pitch; window.__step(1, true); };
+        await shot(0, 4, 0, 0.18, 8); out.ps0 = window.RTH_perfStats();
+        // walk the spine: ground continuity (no step over 0.6 m between samples on the main path)
+        let maxStep = 0, prev = null; for (const poly of [P.paths[0], P.lanes[0], P.paths[3]]) for (let k = 0; k < poly.length - 1; k++) for (let t = 0; t <= 1; t += 0.05) { const x = poly[k][0] + (poly[k + 1][0] - poly[k][0]) * t, z = poly[k][1] + (poly[k + 1][1] - poly[k][1]) * t; const y = w.groundAt(x, z); if (prev != null) maxStep = Math.max(maxStep, Math.abs(y - prev)); prev = y; }
+        out.maxPathStep = +maxStep.toFixed(2);
+        // defeat every mob: the goal should open for 'camps' / 'wisps'
+        if (L.obj === 'camps' || L.obj === 'wisps') { for (const e of g.enemies.slice()) if (e.alive) e.die(g); window.__step(30); out.exitAfterClear = w.exit.open; }
+        return out; });
+      await pg.screenshot({ path: `${OUT}/L${n}_start.png` });
+      await pg.evaluate(() => { const g = window.RTH, w = g.world, P = w.layout; const x = P.rest.x + 6, z = P.rest.z - 10; g.player.teleport(new BABYLON.Vector3(x, w.groundAt(x, z), z), -0.5); g.cam.yaw = -0.5; g.cam.pitch = 0.22; g.cam.zoom = 10; g.cam.dist = 10; g.cam.curDist = 10; window.__step(40); g.cam.yaw = -0.5; window.__step(1, true); });
+      await pg.screenshot({ path: `${OUT}/L${n}_rest.png` });
+      r.stats = await stats(pg);
+    } catch (e) { r.error = String(e).slice(0, 300); }
+    r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 6); res.levels[n] = r; console.log(n, JSON.stringify({ name: r.name, obj: r.obj, err: r.error, errors: r.errors, step: r.maxPathStep, draw: r.stats && r.stats.draw })); await ctx.close();
+  }
 }
 if (MODE === 'grounds') { // combat ring + agility course (2026-12-06): renders, collision sims, lesson paths, cost
   const { ctx, pg, errs } = await boot('strike');

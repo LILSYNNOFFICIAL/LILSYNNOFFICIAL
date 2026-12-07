@@ -55,7 +55,13 @@ You are continuing development of ROAD TO HER, LIL SYNN's (Jarred Gainer) 3D sin
 7. Character models on Hunyuan V3.1 (hy3d.tencent.ai, synovamedia@gmail.com, login code from Gmail): LIL SYNN 4-view arms-down (images prepared, credits were 0; multi-view may be paid-only) > Purple Dragon > Pink Whale > Shardwright > Keeper > Shadow Man (only with owner go-ahead). Rig with tools/character-pipeline/rig_hy.mjs.
 8. Real Moto G frame rate with the denser forest: NEEDS INVESTIGATION.
 
+## Levels 3-369 (added 2026-12-07)
+- All 369 levels come from `js/levels-data.js` (one source). Change a name/goal/mob there, then run `node game/dev/tools/gen-levels-md.mjs` to rewrite README 5.6. Builder `js/realms.js`, flow `js/levels-flow.js`. Test with `verify.mjs <label> levels` (LEVELS=3,41,...) and `verify.mjs <label> levelflow`.
+- Owner rules: Levels 1-10 easy, then slightly harder, never impossible (`difficulty(n)`); guardian at level 21, Shadow Man boss at level 41 of every realm; Level 369 castle + Purple Dragon + The Mirror.
+
 ## UNRESOLVED / ask the owner
+- Keeper and Shardwright abilities (owner promised descriptions 2026-12-07 "later today"); placeholders reveal a hidden cache.
+- Level names / zones / weather in levels-data.js are theme data, not owner canon: owner may rename.
 - README says 9 rooms vs 8 home memories vs 7 hidden doors: which count? Memory frames are empty placeholders; the owner writes their text.
 - Hunyuan: wait for multi-view refresh or run a single front-image job? Is the free-tier licence OK?
 - Rig Girl v2 and Cat (unrigged GLBs in Drive)? Master-code fingerprint (MASTER_HASH empty)? Moto G crash text above LOW graphics? Shadow Man purple aura? Supabase Auth redirect URLs (/game/, /game/index.html, /game/dev/, /game/dev/index.html)? Redeploy drive-audio and syn-checkout (syn-checkout source not in repo)? Phone thumb ring and separate touch DIVE button (PROPOSED; touch dive is currently DODGE)? Stripe dashboard was seen in LIVE mode on 2026-12-05: keep or change?

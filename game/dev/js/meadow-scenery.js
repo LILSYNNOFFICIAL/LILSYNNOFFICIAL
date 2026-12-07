@@ -301,9 +301,9 @@ export function buildDoorTree(w, H, x, z, yaw = 0) {
 export function buildTreeline(w, R = 150, cx = 0, cz = 30, o = {}) {
   const s = G.scene; const W = 1024, Hh = 256; const tx = new B.DynamicTexture('tTreeline' + (o.seed || ''), { width: W, height: Hh }, s, true); const c = tx.getContext(); c.clearRect(0, 0, W, Hh);
   let seed = o.seed || 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const cols = ['#6e2a2a', '#8a3a22', '#7a5a2a', '#4a2a3a', '#2e3330'];
+  const cols = o.cols || ['#6e2a2a', '#8a3a22', '#7a5a2a', '#4a2a3a', '#2e3330']; // o.cols / o.dark: realm palettes (realms.js, 2026-12-07)
   for (let layer = 0; layer < 2; layer++) for (let x = -30; x < W + 30; x += 14 + rnd() * 22) {
-    const h = (layer ? 120 : 160) + rnd() * 80, col = cols[Math.floor(rnd() * cols.length)]; c.fillStyle = layer ? col : '#3a2630';
+    const h = (layer ? 120 : 160) + rnd() * 80, col = cols[Math.floor(rnd() * cols.length)]; c.fillStyle = layer ? col : (o.dark || '#3a2630');
     if (rnd() < 0.25) { c.beginPath(); c.moveTo(x, Hh); c.lineTo(x + 18, Hh - h - 30); c.lineTo(x + 36, Hh); c.fill(); }
     else { c.beginPath(); c.ellipse(x + 20, Hh - h * 0.62, 26 + rnd() * 18, h * 0.42, 0, 0, Math.PI * 2); c.fill(); c.fillRect(x + 17, Hh - h * 0.3, 6, h * 0.3); }
   }
