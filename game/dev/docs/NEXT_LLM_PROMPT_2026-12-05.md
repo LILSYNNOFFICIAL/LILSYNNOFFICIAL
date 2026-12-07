@@ -17,6 +17,7 @@ You are continuing development of ROAD TO HER, LIL SYNN's (Jarred Gainer) 3D sin
 8. Owner's Google Doc "AI NOTE" in Drive before big work. Art folder: https://drive.google.com/drive/folders/14-zL_QHpg3Is48xBP2AwsWgqy0u6mZPw
 
 ## Rules that never bend
+- UPDATE 2026-12-06 11:09 PM PT (owner): "ALWAYS PUSH TO MAIN ON /game FOR GAME". After every verified change, publish with `bash game/dev/tools/publish.sh` and push to main. This overrides the old "publish only when the owner says so" line below.
 - Publish to /game/ only via `bash game/dev/tools/publish.sh`, and only when the owner says so. Never touch site root, /Suno/, .github/workflows/. vercel.json only for game redirects.
 - Babylon.js only. No music, keys, passwords or secrets in the repo; never commit audio. Music streams from the Supabase edge function drive-audio.
 - Git author: LILSYNNOFFICIAL <255895656+LILSYNNOFFICIAL@users.noreply.github.com>. `git pull --rebase` first, stage specific files, never force-push main, push to main.
@@ -49,7 +50,7 @@ You are continuing development of ROAD TO HER, LIL SYNN's (Jarred Gainer) 3D sin
 2. Portal "both" beat (decision 30): NOT IMPLEMENTED.
 3. Check breakfast gift -> studio argument staging (decision 31 vs README §3).
 4. Verify YELLOW DRESS -> Her mode end to end and the applyCodesToState Her-mode flag.
-5. Training grounds: combat ring and agility (NOT STARTED), per TRAINING_AUDIT.
+5. ✅ ~~Training grounds: combat ring and agility~~ (2026-12-06, js/meadow-grounds.js; see HANDOFF top).
 6. Art follow-ups (PROPOSED): ragged top edge on vine ivy; loungers/pool re-check on phone.
 7. Character models on Hunyuan V3.1 (hy3d.tencent.ai, synovamedia@gmail.com, login code from Gmail): LIL SYNN 4-view arms-down (images prepared, credits were 0; multi-view may be paid-only) > Purple Dragon > Pink Whale > Shardwright > Keeper > Shadow Man (only with owner go-ahead). Rig with tools/character-pipeline/rig_hy.mjs.
 8. Real Moto G frame rate with the denser forest: NEEDS INVESTIGATION.

@@ -212,5 +212,40 @@ if (MODE === 'tearing') {
   }
   res.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio|^\[rth diag\]/i.test(e)).map(e => e.slice(0, 140)).slice(0, 6); await ctx.close();
 }
+if (MODE === 'grounds') { // combat ring + agility course (2026-12-06): renders, collision sims, lesson paths, cost
+  const { ctx, pg, errs } = await boot('strike');
+  await pg.evaluate(() => window.__clearUI());
+  const POSES = [['ring_south', 0, 38, 0, 0.22, 9], ['ring_inside', -4, 47, 0.6, 0.18, 7], ['ring_gate', 0, 40.5, 0, 0.1, 5], ['ring_north', 4, 66, Math.PI, 0.28, 10], ['ring_west', -15, 55, Math.PI / 2, 0.2, 7],
+    ['agility_start', 27, 10.5, 0.3, 0.22, 7], ['agility_beam', 25.5, 22, 1.3, 0.2, 6], ['agility_stumps', 31, 29.5, 2.4, 0.22, 8], ['agility_deck', 37.6, 18, -2.6, 0.32, 6], ['agility_wide', 26, 9, 0.6, 0.35, 11]];
+  res.poses = {};
+  for (const [n, x, z, yaw, pitch, zoom] of POSES) {
+    const st = await pg.evaluate(([n, x, z, yaw, pitch, zoom]) => { const g = window.RTH; const y = n === 'agility_deck' ? g.world.agility.deck.top : g.world.groundAt(x, z); g.player.teleport(new BABYLON.Vector3(x, y, z), yaw); g.cam.yaw = yaw; g.cam.pitch = pitch; g.cam.zoom = zoom; g.cam.dist = zoom; g.cam.curDist = zoom; window.__step(45); g.cam.yaw = yaw; g.cam.pitch = pitch; window.__step(1, true); window.RTH_G.scene.render(); return window.RTH_perfStats(); }, [n, x, z, yaw, pitch, zoom]);
+    await pg.screenshot({ path: `${OUT}/${n}.png` }); res.poses[n] = st;
+  }
+  res.sims = await pg.evaluate(() => { const g = window.RTH, I = window.__I, V = BABYLON.Vector3, A = g.world.agility; const out = {};
+    const walk = (x, z, yaw, frames, jumpEvery = 0, y = null) => { g.player.teleport(new V(x, y ?? g.world.groundAt(x, z), z), yaw); g.cam.yaw = yaw; window.__step(5); I.down.add('KeyW'); let maxY = -1e9, minY = 1e9; const tr = [];
+      for (let i = 0; i < frames; i++) { g.cam.yaw = yaw; if (jumpEvery && i % jumpEvery === 0) I._inject.jump = true; window.__step(1); maxY = Math.max(maxY, g.player.pos.y); minY = Math.min(minY, g.player.pos.y); if (i % 10 === 0) tr.push([+g.player.pos.x.toFixed(2), +g.player.pos.y.toFixed(2), +g.player.pos.z.toFixed(2)]); }
+      I.down.delete('KeyW'); window.__step(20); const p = g.player.pos; return { end: [p.x, p.y, p.z].map(v => +v.toFixed(2)), maxY: +maxY.toFixed(2), minY: +minY.toFixed(2), tr }; };
+    // hurdles: blocked without jumping, cleared with jumps
+    const h0 = walk(28, 13.0, 0, 90); out.hurdleNoJump = { endZ: h0.end[2], blocked: h0.end[2] < A.hurdles[0].z };
+    const h1 = walk(28, 13.0, 0, 200, 22); out.hurdleJump = { endZ: h1.end[2], cleared: h1.end[2] > A.hurdles[2].z + 0.3 };
+    // balance beam: step on from the south end and walk its length
+    const bm = walk(28, A.beam.z0 - 0.8, 0, 140); out.beam = { top: +A.beam.top.toFixed(2), maxY: bm.maxY, end: bm.end, walkedLength: bm.end[2] > A.beam.z1 - 0.3, onBeamMid: +(A.beam.topAt((A.beam.z0 + A.beam.z1) / 2)).toFixed(2), midY: (bm.tr.find(t => t[2] > (A.beam.z0 + A.beam.z1) / 2) || [])[1] };
+    // stumps: from each top, face the next one and jump toward it
+    out.stumps = []; const chain = A.stumps.concat([{ x: A.deck.x, z: A.deck.z, top: A.deck.top }]);
+    for (let k = 0; k < chain.length - 1; k++) { const a = chain[k], b = chain[k + 1]; const yaw = Math.atan2(b.x - a.x, b.z - a.z); g.player.teleport(new V(a.x, a.top, a.z), yaw); g.cam.yaw = yaw; window.__step(10);
+      I.down.add('KeyW'); let landed = false; const d0 = Math.hypot(b.x - a.x, b.z - a.z);
+      for (let i = 0; i < 90; i++) { g.cam.yaw = yaw; if (i === 3) I._inject.jump = true; window.__step(1); const p = g.player.pos; if (g.player.onGround && Math.abs(p.y - b.top) < 0.05 && i > 6) { landed = true; break; } }
+      I.down.delete('KeyW'); window.__step(10); out.stumps.push({ from: k, gap: +d0.toFixed(2), rise: +(b.top - a.top).toFixed(2), landed, y: +g.player.pos.y.toFixed(2) }); }
+    // ring: rope collider on the east side, west gate to the wand chest, south gate in
+    const re = walk(0, 52, Math.PI / 2, 150); out.ropeEast = { endX: re.end[0], blocked: re.end[0] < 11.9 };
+    const wg = walk(-5, 55.5, -Math.PI / 2, 160); out.westGate = { endX: wg.end[0], reachedChestSide: wg.end[0] < -12.6 };
+    const sg = walk(0, 40, 0, 120); out.southGate = { endZ: sg.end[2], inside: sg.end[2] > 46 };
+    const ng = walk(3, 58, 0, 150); out.northGate = { endZ: ng.end[2], out: ng.end[2] > 66 };
+    out.groundRing = +g.world.groundAt(0, 54).toFixed(3);
+    return out; });
+  res.stats = await stats(pg);
+  res.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 8); await ctx.close();
+}
 fs.writeFileSync(`${OUT}/result.json`, JSON.stringify(res, null, 1)); console.log(JSON.stringify(res));
 await b.close(); srv.close();

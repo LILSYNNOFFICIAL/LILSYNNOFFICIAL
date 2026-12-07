@@ -14,7 +14,7 @@ checked against the code in `game/dev/js/` (grep + renders). Build in this order
 | Meadows, grassy areas | IMPLEMENTED earlier |
 | Mountains | PARTIALLY IMPLEMENTED 2026-12-05 3:20 PM (meadow-scenery.js ring; headless renders only) |
 | Trails, dirt roads | PARTIALLY IMPLEMENTED 2026-12-05 3:20 PM (road + 4 trails painted in terrain; road visibility NEEDS INVESTIGATION; trails to the new training areas come with step 2) |
-| Multiple training areas | NOT IMPLEMENTED (lessons share one meadow; need distinct grounds: combat ring, agility/climb area, water area, puzzle grove) |
+| Multiple training areas | PARTIALLY IMPLEMENTED 2026-12-06: combat ring (sand, ropes, gate, banners, dummies) + optional agility course (hurdles, beam, stumps, lookout deck) in js/meadow-grounds.js; water area (pool) and puzzle grove exist; headless renders only |
 | Ducks wandering | PARTIALLY IMPLEMENTED (3 ambient ducks at the pond) |
 | Morning glories, passion flowers, peonies, jasmine, rose varieties | PARTIALLY IMPLEMENTED 2026-12-05 3:20 PM (all five + 4 rose colours placed; headless renders only) |
 | Weeping willow | PARTIALLY IMPLEMENTED |

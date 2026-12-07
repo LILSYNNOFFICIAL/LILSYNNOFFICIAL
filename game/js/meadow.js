@@ -2,7 +2,8 @@
 import { World, makeLantern } from './world.js';
 import { buildProperty, propClear } from './meadow-property.js';
 import { buildTraining, TRAIN_CLEAR } from './meadow-training.js';
-const trainClear = (x, z) => TRAIN_CLEAR.some(([a, b, c, d]) => x > a && x < c && z > b && z < d);
+import { buildCombatRing, buildAgility, groundsClear, ringPostAngles } from './meadow-grounds.js';
+const trainClear = (x, z) => TRAIN_CLEAR.some(([a, b, c, d]) => x > a && x < c && z > b && z < d) || groundsClear(x, z); // + combat ring sand and agility course (2026-12-06)
 import { buildHouse } from './meadow-house.js';
 import { buildRooms } from './meadow-rooms.js';
 import { ROAD, TRAILS, buildFlowerSpecies, buildMountains, pineTemplate, buildLeafCarpet, buildStonePath, buildPathLanterns, buildFallingLeaves, buildLightShafts, buildDoorTree, buildTreeline } from './meadow-scenery.js';
@@ -153,6 +154,8 @@ export async function buildMeadow(opts = {}) {
   buildWaterfall(w);
   // combat yard
   buildYard(w);
+  // optional agility course east of the vine wall: hurdles, balance beam, rising stumps, lookout deck (TRAINING_AUDIT A, 2026-12-06)
+  buildAgility(w, meadowHeight);
   // portal stones
   buildPortal(w);
   // checkpoint lamp + heart shrine
@@ -268,8 +271,8 @@ function buildYard(w) {
   const s = G.scene; const Y = new B.TransformNode('yard', s); Y.parent = w.root;
   const wood = pbr('houseWoodDark');
   // ring of posts
-  for (let i = 0; i < 22; i++) { const a = i / 22 * Math.PI * 2; if (Math.abs(Math.sin(a)) > 0.92 && Math.cos(a) > -0.2 && Math.sin(a) < 0) continue; if (Math.abs(a - Math.PI * 1.5) < 0.3 || Math.abs(a - Math.PI * 0.5) < 0.3) continue;
-    const x = P.yard.x + Math.cos(a) * 12, z = P.yard.z + Math.sin(a) * 10; const p = B.MeshBuilder.CreateCylinder('yp', { height: 1.2, diameter: 0.22, tessellation: 8 }, s); p.position.set(x, meadowHeight(x, z) + 0.55, z); p.parent = Y; p.material = wood; addShadowCaster(p); w.addCircle(x, z, 0.2); }
+  // post colliders (the posts, ropes, sand, gate and dressing are drawn by meadow-grounds.js buildCombatRing, 2026-12-06; west gate added for the wand chest)
+  for (const p of ringPostAngles()) w.addCircle(p.x, p.z, 0.2);
   // practice drums
   const drumMat = pbr('drumMat', { color: '#7a1236', rough: 0.45, clear: 0.6 }); const skin = pbr('skinMat', { color: '#f4ead8', rough: 0.8 });
   w.drums = P.drums.map((d, i) => { const n = new B.TransformNode('drum' + i, s); n.parent = Y; n.position.set(d.x, meadowHeight(d.x, d.z), d.z);
@@ -298,6 +301,8 @@ function buildYard(w) {
     const pm = B.Mesh.MergeMeshes(pots, true, true); if (pm) { pm.name = 'pots'; pm.setParent(st); pm.material = glowMat('potGlowV', '#ffffff', 1); pm.useVertexColors = true; pm.isPickable = false; } }
   // health pack on a crate
   const crate = B.MeshBuilder.CreateBox('crate', { size: 0.7 }, s); crate.position.set(P.healthPack.x, meadowHeight(P.healthPack.x, P.healthPack.z) + 0.35, P.healthPack.z); crate.parent = w.root; crate.material = pbr('houseWood'); addShadowCaster(crate); w.addCircle(P.healthPack.x, P.healthPack.z, 0.45);
+  // training grounds art (TRAINING_AUDIT A, 2026-12-06): sand ring, rope rails, gate, banners, braziers, dummies, rack, benches
+  buildCombatRing(w, meadowHeight, P);
 }
 
 function buildPortal(w) {
