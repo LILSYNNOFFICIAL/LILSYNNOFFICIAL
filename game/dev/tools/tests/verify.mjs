@@ -212,6 +212,30 @@ if (MODE === 'tearing') {
   }
   res.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio|^\[rth diag\]/i.test(e)).map(e => e.slice(0, 140)).slice(0, 6); await ctx.close();
 }
+if (MODE === 'daynight') { // owner 2026-12-07 2:14 PM PT: day/night, weather, night mobs, twilight flashbacks
+  const LEVELS = (process.env.LEVELS || '3,124').split(',').map(Number); res.dn = {};
+  for (const n of LEVELS) {
+    const save = { area: 'level', trainingDone: true, flags: { prologue: true, bowGiven: 1, portalBlack: 1, portalPurple: 1 }, realm1: { cleared: true, level: 2, intro: 1, level2Intro: true, level2Cleared: true }, lvl: { cur: n, max: n, done: {}, intro: { ['r' + Math.ceil(n / 41)]: 1, [n]: 1 }, travel: {}, items: {}, whale: 0 } };
+    const { ctx, pg, errs } = await boot('move', save); const r = {};
+    try {
+      await pg.waitForFunction(() => window.RTH.world && window.RTH.world.levelSpec, null, { timeout: 120000 }); await pg.evaluate(() => window.__clearUI());
+      for (const ph of ['day', 'dusk', 'night', 'dawn']) {
+        r[ph] = await pg.evaluate(async (ph) => { const g = window.RTH, dn = window.RTH_dn, w = g.world; g.cheats.GODMODE = true; dn.setTime(ph); if (ph === 'dusk') dn.t += 115; if (ph === 'dawn') dn.t += 60; const P = w.layout; const x = P.rest.x + 6, z = P.rest.z - 10;
+          g.player.teleport(new BABYLON.Vector3(x, w.groundAt(x, z), z), -0.5); dn.pendingFlash = null; window.__step(30); if (ph === 'night') { dn.spawnT = 0; for (let k = 0; k < 4; k++) { dn.spawnT = 0; window.__step(5); } }
+          g.cam.yaw = -0.5; g.cam.pitch = 0.2; g.cam.zoom = 10; g.cam.dist = 10; g.cam.curDist = 10; window.__step(20); dn.pendingFlash = null; if (g.cut) g.cut.skip(); window.__step(1, true);
+          return { phase: dn.phase(), mix: dn.mix(), sunI: +G_sunI().toFixed(2), nightMobs: dn.nightMobs.length, pill: dn.pill.textContent };
+          function G_sunI() { return BABYLON.EngineStore.LastCreatedScene.lights.find(l => l.getClassName() === 'DirectionalLight').intensity; } }, ph);
+        await pg.screenshot({ path: `${OUT}/dn_${n}_${ph}.png` });
+      }
+      r.weather = await pg.evaluate(() => { const dn = window.RTH_dn; dn.setTime('day'); dn.setWeather('storm', true); window.__step(60, true); return { wx: dn.wx, rainRate: dn.rain && dn.rain.emitRate }; });
+      await pg.screenshot({ path: `${OUT}/dn_${n}_storm.png` });
+      r.flash = { started: await pg.evaluate(async () => { const g = window.RTH, dn = window.RTH_dn; dn.setWeather('clear', true); g.enemies.forEach(e => { e.alive = false; e.root.dispose(); }); g.enemies = []; dn.setTime('dusk'); window.__step(3); dn.pendingFlash = { t: 0 }; window.__step(3); return !!g.cut; }), lines: [] };
+      for (let k = 0; k < 14; k++) { const ln = await pg.evaluate(() => { const g = window.RTH; if (!g.cut) return null; window.__step(40, true); if (window.RTH_UI_fin) {} const n = document.querySelector('#csName').textContent, t = document.querySelector('#csText').textContent; return n + ': ' + t; }); if (ln == null) break; await pg.waitForTimeout(1500); const full = await pg.evaluate(() => { window.__step(1, true); return document.querySelector('#csName').textContent + ': ' + document.querySelector('#csText').textContent; }); r.flash.lines.push(full.slice(0, 110)); if (k === 1 || k === 5 || k === 7) await pg.screenshot({ path: `${OUT}/dn_${n}_flash${k}.png` }); await pg.evaluate(() => { const g = window.RTH; if (g.cut) { g.cut.advance(); g.cut.advance(); window.__step(30, true); } }); }
+      r.flash.endedCut = await pg.evaluate(() => !window.RTH.cut);
+    } catch (e) { r.error = String(e).slice(0, 400); }
+    r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 6); res.dn[n] = r; console.log(n, JSON.stringify(r)); await ctx.close();
+  }
+}
 if (MODE === 'levelflow') { // fights + completion (2026-12-07)
   const LEVELS = (process.env.LEVELS || '41,21,369,3').split(',').map(Number); res.flow = {};
   for (const n of LEVELS) {

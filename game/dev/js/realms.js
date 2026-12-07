@@ -164,7 +164,7 @@ export async function buildLevel(game, n) {
     return c; }, 70);
   w.spawnPoint = P.start.clone();
   // sky, fog and light per realm (owner rule: daytime almost always; "night" only where the weather says so)
-  const sk = R.sky; const night = L.night;
+  const sk = R.sky; const night = false; // night now comes from the live cycle (js/daynight.js, 2026-12-07)
   setSky({ zenith: sk.zenith.map(v => v * (night ? 0.45 : 1)), horizon: sk.horizon.map(v => v * (night ? 0.55 : 1)), ground: R.ground, sunCol: sk.sun, stars: kit === 'cosmic' || night ? 0.9 : kit === 'shadow' ? 0.4 : 0, cloudCol: [1, 0.96, 0.98], clouds: kit === 'cosmic' || sea ? 0.1 : 0.8, bright: night ? 0.6 : 1 });
   s.fogColor = new B.Color3(...sk.fog); const fogD = sea ? 0.02 : kit === 'cosmic' ? 0.004 : kit === 'shadow' ? 0.009 : 0.0065; s.fogDensity = fogD; G.worldFog = fogD; s.fogDensity = Math.max(fogD, 1.6 / G.P.far);
   G.sun.direction = V3(-0.4 + (L.i % 5) * 0.2, -0.75, 0.5).normalize(); G.sun.intensity = night ? 1.2 : sea ? 1.8 : 2.6; G.sun.diffuse = new B.Color3(...sk.sun);
@@ -188,7 +188,7 @@ export async function buildLevel(game, n) {
   if (!voidKit && kit !== 'city' && !sea) w.grass(G.P.grass * 0.45, () => { const x = (Math.random() - 0.5) * 100, z = -8 + Math.random() * 180; const dp = Math.min(...P.paths.map(p => distPoly(x, z, p))); if (dp < 1.4 || dp > 16 || clear(x, z)) return null; return { x, z }; }, kit === 'dragon' ? [1.1, 0.8, 0.9] : kit === 'temple' ? [0.7, 0.95, 0.85] : [0.8, 1, 0.8]);
   if (kit === 'forest' || kit === 'kingdom' || kit === 'dragon' || kit === 'sky') w.flowers(Math.round(G.P.flowers * 0.35), () => { const x = (Math.random() - 0.5) * 80, z = Math.random() * 170; const dp = Math.min(...P.paths.map(p => distPoly(x, z, p))); if (dp < 1.6 || dp > 12) return null; return { x, z }; }, kit === 'dragon' ? ['#ff7ac8', '#ffd27a', '#ffffff'] : kit === 'sky' ? ['#ffd0e0', '#fff3a0', '#d0e8ff'] : ['#ff7a2a', '#ffd84d', '#b04dff']);
   // weather particles
-  const wx = L.weather; if (/rain|drizzle|storm/.test(wx)) w.particles('rain', { emitter: V3(0, 14, 60), box: [70, 2, 110], cap: G.P.lite ? 300 : 700, rate: G.P.lite ? 220 : 520, c1: '#c8d8ffaa', c2: '#a8c0ff88', minSize: 0.04, maxSize: 0.07, life: [0.8, 1.2], d1: V3(0, -14, 0), d2: V3(0.4, -18, 0.4) });
+  const wx = L.weather; if (false) w.particles('rain', { emitter: V3(0, 14, 60), box: [70, 2, 110], cap: G.P.lite ? 300 : 700, rate: G.P.lite ? 220 : 520, c1: '#c8d8ffaa', c2: '#a8c0ff88', minSize: 0.04, maxSize: 0.07, life: [0.8, 1.2], d1: V3(0, -14, 0), d2: V3(0.4, -18, 0.4) });
   if (/firefl|plankton|glitter|aurora/.test(wx)) w.particles('motes', { emitter: V3(0, 1.4, 70), box: [50, 3, 90], cap: 220, rate: 40, c1: R.accent + 'ff', c2: '#ffffffaa', minSize: 0.05, maxSize: 0.13, life: [3, 7], noise: 1.3 });
   if (/mist|haze|cloud|static/.test(wx)) w.particles('mist', { emitter: V3(0, 0.3, 70), box: [50, 0.6, 90], cap: 50, rate: 5, c1: '#ffffff12', c2: '#ffffff0c', minSize: 2.5, maxSize: 5, life: [6, 10] }).blendMode = B.ParticleSystem.BLENDMODE_STANDARD;
   // rest stop: checkpoint lamp + heart shrine

@@ -14,6 +14,7 @@ import { Story, Cutscene } from './story.js';
 import { Player, CameraRig } from './player.js';
 import { FX } from './entities.js';
 import { installLevels } from './levels-flow.js';   // Levels 3-369 (2026-12-07)
+import { installDayNight } from './daynight.js';   // day/night + weather + twilight flashbacks (owner 2026-12-07 2:14 PM PT)
 import { authGate } from './auth-gate.js';   // sign-in gate: shown first unless a session is saved (owner 2026-12-04)
 import './online-ui.js';   // premium STORE + account overlays (title, pause, Merchant, O key, HUD); styles in css/online.css (wired 2026-12-04)
 const B = window.BABYLON;
@@ -62,7 +63,7 @@ async function main() {
   game.world = await buildMeadow(); freezeStaticMaterials();
   boot(0.4, 'Waking everyone up…');
   const actors = await preload(['LIL_SYNN', 'GIRL', 'CAT', 'SHADOW_MAN', 'DRAGON', 'WHALE'], (f, n) => boot(0.4 + f * 0.5, `Loading ${n.replace('_', ' ').toLowerCase()}…`));
-  game.actors = actors; installLevels(game);
+  game.actors = actors; installLevels(game); installDayNight(game);
   // the whale-shaped cloud: the Pink Whale model, far above, soft and pale (foreshadowing)
   const wh = actors.WHALE; wh.pivot.scaling.setAll(2.2); wh.setPos(-60, 120, 220); wh.setYaw(Math.PI / 2);
   const cloudM = new B.StandardMaterial('whaleCloud', scene); cloudM.disableLighting = true; cloudM.emissiveColor = new B.Color3(1, 0.86, 0.94); cloudM.alpha = 0.35; cloudM.fogEnabled = false;

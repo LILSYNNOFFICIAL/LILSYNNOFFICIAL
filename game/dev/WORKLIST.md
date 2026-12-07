@@ -9,6 +9,8 @@
 - [ ] 2026-12-05 9:25 PM UNRESOLVED (owner): confirm removal of "He picks the yellow bow up off the grass and keeps it." (duck has the bow); Her-mode lesson text/goals; then update README 3.4.
 - [ ] 2026-12-05 9:25 PM NEEDS INVESTIGATION: prologue porch beats camera under the porch roof; Studio Vault camera clipping; attic dark on LOW; Moto G check that the "Graphics problem" box is gone (light cap).
 - [x] ✅ ~~2026-12-07 10:30 AM: Levels 3-369 (9 realms x 41) data-driven + realm kits + goals + bosses L41 + guardians L21 + Pink Whale map + L369 finale, published to /game (headless-tested only).~~
+- [x] ✅ ~~2026-12-07 2:30 PM: day/night cycle (1 h day, twilight, night mobs, dawn), live weather, twilight memory flashbacks (js/daynight.js). Headless LOW only.~~
+- [ ] WAITING (owner): twilight/night/dawn lengths (now 4/15/4 min PROPOSED); cycle in the Meadow after training? (PROPOSED, not on)
 - [ ] NEXT (owner 2026-12-07): art pass per realm to training quality (sea, cosmic, kingdom first); swimming (Sunken), gliding (Skybound), driving (Shadow City) to replace on-foot stand-ins; concert stage scene; secret worlds (README 5.5).
 - [ ] WAITING (owner, "later today" 2026-12-07): Keeper and Shardwright ability descriptions -> replace the placeholder hidden-cache beats in js/levels-flow.js (placeKeeper / placeShardwright).
 - [x] ✅ ~~2026-12-06 11:40 PM: training grounds combat ring + agility course (TRAINING_AUDIT A), published to /game (headless-tested only).~~
