@@ -407,11 +407,12 @@ if (MODE === 'yale') { // 605 E Yale Ave + Blue Elephant shield (owner 2026-12-0
   const { ctx, pg, errs } = await boot('move', save); const r = {};
   try {
     await pg.waitForFunction(() => window.RTH.world && window.RTH.world.levelSpec && window.RTH.world.levelSpec.n === 1002, null, { timeout: 150000 }); await pg.evaluate(() => window.__clearUI && window.__clearUI());
-    r.built = await pg.evaluate(() => { const w = window.RTH.world, Y = w.yale; return Y ? { door: [Y.doorSpot.x, Y.doorSpot.z].map(Math.round), interact: !!window.RTH.interactables.find(i => i.id === 'yaleDoor'), girl: !!window.RTH.actors.GIRL } : 'no yale'; });
+    r.built = await pg.evaluate(() => { const w = window.RTH.world, Y = w.yale; return Y ? { door: [Y.doorSpot.x, Y.doorSpot.z].map(Math.round), interact: !!window.RTH.interactables.find(i => i.id === 'yaleDoor'), girl: !!(Y.kid) } : 'no yale'; });
     await pg.waitForTimeout(1500);
-    r.redhead = await pg.evaluate(() => { const Y = window.RTH.world.yale; return !!Y.mat; });
+    r.before = await pg.evaluate(() => { const w = window.RTH.world, Y = w.yale; return { lights: !!Y.lightsOn, kid: !!Y.kid, lift: w.nightLift }; });
     // knock: walk up, run the scene, skip through it
     r.knock = await pg.evaluate(async () => { const g = window.RTH, Y = g.world.yale; g.player.teleport(Y.doorSpot.clone(), 0); window.__step(10); const it = g.interactables.find(i => i.id === 'yaleDoor'); const pr = (it.fn || it.cb || it.action || it.on)(); let k = 0; while (k++ < 400 && g.cut) { window.__step(30); } await new Promise(res => setTimeout(res, 300)); document.querySelectorAll('.card, #card').forEach(e => e.remove && e.remove()); return { flag: !!g.s.flags.blueElephant, shield: g.s.gear && g.s.gear.shield, items: g.s.gear && g.s.gear.items, cutDone: !g.cut }; });
+    r.after = await pg.evaluate(() => { const w = window.RTH.world, Y = w.yale; return { lights: !!Y.lightsOn, lift: w.nightLift, stand: Y.stand }; });
     await pg.waitForTimeout(6500); await pg.evaluate(() => window.__clearUI && window.__clearUI());
     r.stats = await pg.evaluate(() => { const g = window.RTH, B = BABYLON; const out = { speedMul: g.speedMul() };
       const e = new (g.enemies[0] ? g.enemies[0].constructor : null)('nightcrawler', g.player.pos.add(new B.Vector3(1.2, 0, 0)), {}); g.enemies.push(e); const hp0 = e.hp; g.damage(e, 5); out.hitDmg = Math.round(hp0 - e.hp); out.killedBy1Hit = !e.alive;

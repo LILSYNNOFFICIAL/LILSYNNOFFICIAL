@@ -6,7 +6,7 @@
 // Her only line is "I love you." (owner's words; no other dialogue invented).
 // Owner 2026-12-07 9:46 PM PT: the girl is about 5, red wavy hair, blue eyes, blue dress, pink butterfly wings: her own character (LittleGirl).
 // GPU memory rule (README top): one small door texture (256x512), no other textures; everything built only in 1002 and disposed on leave.
-import { G, pbr, glowMat } from './gfx.js';
+import { G, pbr, glowMat, Tex } from './gfx.js';
 import { FX, Enemy } from './entities.js';
 import { UI } from './ui.js';
 import { Audio } from './audio.js';
@@ -68,10 +68,16 @@ export class LittleGirl {
     this.meshes = []; for (const [mat, list] of groups) { const m = B.Mesh.MergeMeshes(list, true, true); if (!m) continue; m.material = mat; m.parent = body; m.isPickable = false; this.meshes.push(m); }
     this.meshes.push(...body.getChildMeshes().filter(m => m.name.startsWith('kw')));
   }
+  // her stuffed blue elephant, held to her chest (small: 3 merged parts)
+  holdElephant(on) { if (on && !this.ele) { const s = G.scene, m = pbr('yaleKidEle', { color: '#5a9cff', rough: 0.8, unique: true }); const parts = [];
+      const sp = (d, x, y, z, sx = 1, sy = 1, sz = 1) => { const q = B.MeshBuilder.CreateSphere('ke', { diameter: d, segments: 8 }, s); q.position.set(x, y, z); q.scaling.set(sx, sy, sz); parts.push(q); };
+      sp(0.16, 0, 0.66, 0.15, 1, 0.9, 0.8); sp(0.12, 0, 0.77, 0.2); sp(0.05, 0, 0.72, 0.27, 0.8, 1.6, 0.8); sp(0.08, -0.07, 0.79, 0.18, 0.5, 1, 1); sp(0.08, 0.07, 0.79, 0.18, 0.5, 1, 1);
+      this.ele = B.Mesh.MergeMeshes(parts, true, true); this.ele.material = m; this.ele.parent = this.body; this.ele.isPickable = false; this.meshes.push(this.ele); }
+    if (this.ele) this.ele.setEnabled(!!on); this.scared = !!on; }
   setEnabled(v) { this.pivot.setEnabled(v); }
   setPos(x, y, z) { this.pivot.position.set(x, y, z); }
   setYaw(a) { this.pivot.rotation.y = a; }
-  update(dt, look) { this.t += dt; for (const w of this.wings) w.n.rotation.y = w.sx * (0.35 + Math.sin(this.t * 2.6) * 0.3); this.body.position.y = Math.abs(Math.sin(this.t * 1.3)) * 0.012; if (look != null) this.pivot.rotation.y = look; }
+  update(dt, look) { this.t += dt; for (const w of this.wings) w.n.rotation.y = w.sx * (0.35 + Math.sin(this.t * 2.6) * 0.3); this.body.position.y = Math.abs(Math.sin(this.t * 1.3)) * 0.012; if (this.scared) this.body.rotation.z = Math.sin(this.t * 23) * 0.012; /* trembling */ if (look != null) this.pivot.rotation.y = look; }
   dispose() { this.pivot.dispose(false, true); }
 }
 
@@ -102,31 +108,51 @@ export function buildYale(g, w, data) {
   const doorSpot = at(-F.ext * 0.35, 1.5); const girlWin = V3(bc.x - F.nx * 0.08, by + 0.01, bc.z - F.nz * 0.08); const faceOut = Math.atan2(F.nx, F.nz);
   const Y = { root, F, door, doorSpot, girlWin, faceOut, bayLight, dT, mat: null, stand: 'window', tt: 0 };
   w.yale = Y;
+  // ALL the lights on (owner 2026-12-07 9:47 PM PT: the only house in the city with every light on) + a fire with smoke from the chimney
+  const [, , hw, hd, ang, h] = b; const yaw = -ang, ca = Math.cos(yaw), sa = Math.sin(yaw); const lp = (lx, lz, y) => V3(hx + lx * ca + lz * sa, y, hz - lx * sa + lz * ca);
+  const winM = glowMat('yaleWinM', '#ffd27a', 2.2); const wins = [];
+  for (const [ax, ex, ez] of [[0, hw, hd], [Math.PI / 2, hd, hw], [Math.PI, hw, hd], [-Math.PI / 2, hd, hw]]) { const n = Math.max(1, Math.round(ex * 2 / 3.2)); for (let j = 0; j < n; j++) { const t = ((j + 0.5) / n * 2 - 1) * ex * 0.78; const lx = Math.cos(ax) * t + Math.sin(ax) * (ez + 0.04), lz = -Math.sin(ax) * t + Math.cos(ax) * (ez + 0.04);
+    const q = lp(lx, lz, Math.min(h * 0.55, 1.6)); if (Math.hypot(q.x - dp.x, q.z - dp.z) < 1.1 || Math.hypot(q.x - bc.x, q.z - bc.z) < 1.3) continue; const wq = B.MeshBuilder.CreatePlane('yaleWin', { width: 1.1, height: 1.05, sideOrientation: B.Mesh.DOUBLESIDE }, s); wq.material = winM; wq.parent = root; wq.position.copyFrom(q); wq.rotation.y = yaw + ax; wq.isPickable = false; wins.push(wq); } }
+  // fireplace glow: one front window flickers orange
+  const fireM = glowMat('yaleFireM', '#ff7a2a', 2.6); const fireWin = wins.find(q => Math.abs((q.position.x - hx) * F.nx + (q.position.z - hz) * F.nz) > F.dep - 0.2) || wins[0]; if (fireWin) fireWin.material = fireM;
+  const roofH = Math.min(hw, hd) * 0.55; const chP = lp(hw * 0.45, hd * 0.2, h + roofH * 0.55); const chim = B.MeshBuilder.CreateBox('yaleChimney', { width: 0.7, height: roofH + 1.2, depth: 0.7 }, s); chim.material = pbr('yaleChimM', { color: '#7a4a3a', rough: 0.95 }); chim.parent = root; chim.position.set(chP.x, h + (roofH + 1.2) / 2 - 0.2, chP.z); chim.isPickable = false;
+  const smoke = new B.ParticleSystem('yaleSmoke', G.P.lite ? 40 : 90, s); smoke.particleTexture = Tex.disc(s); smoke.emitter = V3(chP.x, h + roofH + 1.05, chP.z); smoke.minEmitBox = V3(-0.15, 0, -0.15); smoke.maxEmitBox = V3(0.15, 0, 0.15);
+  smoke.color1 = new B.Color4(0.55, 0.55, 0.6, 0.35); smoke.color2 = new B.Color4(0.4, 0.4, 0.45, 0.25); smoke.colorDead = new B.Color4(0.3, 0.3, 0.35, 0); smoke.minSize = 0.5; smoke.maxSize = 1.1; smoke.minLifeTime = 3; smoke.maxLifeTime = 5.5; smoke.emitRate = G.P.lite ? 8 : 16;
+  smoke.direction1 = V3(-0.15, 1, -0.1); smoke.direction2 = V3(0.25, 1.4, 0.2); smoke.minEmitPower = 0.5; smoke.maxEmitPower = 0.9; smoke.gravity = V3(0.18, 0.05, 0.08); smoke.addSizeGradient(0, 0.5); smoke.addSizeGradient(1, 2.6); smoke.blendMode = B.ParticleSystem.BLENDMODE_STANDARD; smoke.start();
+  let ft = 0; w.updaters.push(dt => { if (!Y.lightsOn) return; ft += dt; fireM.emissiveColor.set(1 * (0.8 + 0.25 * Math.sin(ft * 13) * Math.sin(ft * 7.3)), 0.42 * (0.8 + 0.2 * Math.sin(ft * 9.1)), 0.12); });
+  Y.setLights = on => { Y.lightsOn = on; for (const q of wins) q.setEnabled(on); porch.setEnabled(on); bayLight.setEnabled(on); inM.emissiveColor.set(on ? 0.34 : 0.02, on ? 0.24 : 0.02, on ? 0.14 : 0.03); if (on) smoke.start(); else smoke.stop(); };
   // her at the window: the little girl (her own character), standing on the window seat looking out at the street
   const kid = new LittleGirl(w.root); Y.kid = kid; kid.setPos(girlWin.x, girlWin.y, girlWin.z); kid.setYaw(faceOut); bayLight.includedOnlyMeshes = kid.meshes.slice();
   w.updaters.push(dt => { if (g.cut) { kid.update(dt); return; } if (Y.stand !== 'window') return; Y.tt += dt; kid.setPos(girlWin.x, girlWin.y, girlWin.z); kid.update(dt, faceOut + Math.sin(Y.tt * 0.35) * 0.35); });
-  (w.disposers = w.disposers || []).push(() => { Y.disposed = true; try { bayLight.dispose(); dT.dispose(); kid.dispose(); } catch (e) {} });
+  kid.holdElephant(true); // scared, holding the blue elephant that keeps her safe
+  const done = !!(g.s.flags && g.s.flags.blueElephant); Y.setLights(!done); kid.setEnabled(!done); if (done) Y.stand = 'inside';
+  (w.disposers = w.disposers || []).push(() => { Y.disposed = true; try { smoke.dispose(); bayLight.dispose(); dT.dispose(); kid.dispose(); } catch (e) {} });
   return Y;
 }
 
 // ---------- knock: she comes to the door, hugs him, "I love you.", the blue elephant ----------
 export async function yaleScene(g) { const w = g.world, Y = w.yale; if (!Y || g.cut) return; const girl = Y.kid; const s = g.s; s.flags = s.flags || {};
   const D = Y.doorSpot, F = Y.F, p = g.player; const first = !s.flags.blueElephant;
+  if (!first) { UI.toast('(No one answers. The house is dark now.)'); Audio.sfx('bonk'); return; }
   const her = V3(D.x - F.nx * 0.9, 0.02, D.z - F.nz * 0.9), him = V3(D.x + F.nx * 0.3, 0, D.z + F.nz * 0.3);
   const side = V3(F.tx, 0, F.tz), camA = { pos: [him.x + F.nx * 3.2 + side.x * 2.2, 1.9, him.z + F.nz * 3.2 + side.z * 2.2], look: [D.x - F.nx * 0.3, 1.25, D.z - F.nz * 0.3] };
   const camB = { pos: [him.x + side.x * 2.2 + F.nx * 0.6, 1.25, him.z + side.z * 2.2 + F.nz * 0.6], look: [(her.x + him.x) / 2, 0.95, (her.z + him.z) / 2] };
   const close = V3(D.x + F.nx * 0.15, 0.02, D.z + F.nz * 0.15); let heartsT = null;
   const steps = [
     { cam: camA, dur: 1.8, line: ['', first ? '(He knocks on the door with the heart carved in it.)' : '(He knocks again.)'], act: () => { p.teleport(him, Math.atan2(-F.nx, -F.nz)); Audio.sfx('bonk'); } },
-    { cam: camA, dur: 1.6, line: ['', '(The door opens.)'], act: () => { Y.stand = 'door'; if (girl) { girl.setPos(her.x, her.y, her.z); girl.setYaw(Math.atan2(F.nx, F.nz)); } Y.door.setEnabled(false); } },
-    { cam: camB, dur: 2.6, line: ['', '(She runs out and hugs him.)'], act: () => { if (girl) girl.setPos(close.x, close.y, close.z); p.teleport(V3(D.x + F.nx * 0.5, 0, D.z + F.nz * 0.5), Math.atan2(-F.nx, -F.nz)); heartsT = setInterval(() => FX.burst(V3(D.x + F.nx * 0.3, 1.3, D.z + F.nz * 0.3), '#ff7ad8', 8, { up: 1.2 }), 380); } },
-    { cam: camB, dur: 2.4, line: ['', '"I love you."'] },
+    { cam: camA, dur: 1.6, line: ['', '(The door opens. She has been watching everything outside, scared, holding her blue elephant.)'], act: () => { Y.stand = 'door'; girl.setEnabled(true); girl.setPos(her.x, her.y, her.z); girl.setYaw(Math.atan2(F.nx, F.nz)); Y.door.setEnabled(false); } },
+    { cam: camB, dur: 1.8, line: ['', '"Daddy!"'], act: () => { girl.setPos(close.x, close.y, close.z); p.teleport(V3(D.x + F.nx * 0.5, 0, D.z + F.nz * 0.5), Math.atan2(-F.nx, -F.nz)); heartsT = setInterval(() => FX.burst(V3(D.x + F.nx * 0.3, 1.3, D.z + F.nz * 0.3), '#ff7ad8', 8, { up: 1.2 }), 380); } },
+    { cam: camB, dur: 3.2, line: ['', '"I love you. Here\'s my elephant. He keep you safe!"'], act: () => { if (first) { girl.holdElephant(false); FX.burst(V3(D.x + F.nx * 0.4, 1.0, D.z + F.nz * 0.4), '#6ab8ff', 30, { up: 2 }); Audio.sfx('heart'); } } },
+    { cam: camA, dur: 2.2, line: ['', '(She goes back inside. The lights go out.)'], act: () => { clearInterval(heartsT); girl.setEnabled(false); Y.stand = 'inside'; Y.door.setEnabled(true); Y.setLights(false); } },
+    { cam: camA, dur: 2.0, line: ['', '(More darkness fills the town.)'], act: () => { s.flags.blueElephant = 1; darkness(g); } },
   ];
-  if (first) steps.push({ cam: camB, dur: 2.6, line: ['', '(She gives him a stuffed blue elephant.)'], act: () => { FX.burst(V3(D.x + F.nx * 0.4, 1.3, D.z + F.nz * 0.4), '#6ab8ff', 30, { up: 2 }); Audio.sfx('heart'); } });
-  try { await new Cutscene(g, steps).run(); } finally { clearInterval(heartsT); Y.door.setEnabled(true); Y.stand = 'window'; p.teleport(V3(D.x + F.nx * 1.6, 0, D.z + F.nz * 1.6), Math.atan2(F.nx, F.nz)); }
-  if (first) { s.flags.blueElephant = 1; s.gear = s.gear || {}; s.gear.items = Array.from(new Set([...(s.gear.items || []), ELEPHANT])); s.gear.shield = ELEPHANT; g.save();
+  try { await new Cutscene(g, steps).run(); } finally { clearInterval(heartsT); Y.door.setEnabled(true); p.teleport(V3(D.x + F.nx * 1.6, 0, D.z + F.nz * 1.6), Math.atan2(F.nx, F.nz)); }
+  if (first) { s.flags.blueElephant = 1; s.gear = s.gear || {}; s.gear.items = Array.from(new Set([...(s.gear.items || []), ELEPHANT])); s.gear.shield = ELEPHANT; g.save(); darkness(g);
     await UI.card('<small>Optional shield · strongest in the game</small><h2>🐘 THE BLUE ELEPHANT</h2><p>+1000 damage on every hit · resists magic and every element · +40% run speed · anything that hits you takes 4000 · you float in water and never drown · hold Jump in the air to fly.</p><p><small>Equipped. Take it off any time in Cards &amp; Gear.</small></p>', 6000); UI.updateHud(); }
 }
+
+// the town gets darker with each goodbye (owner story 2026-12-07 10:00 PM PT): Yale, then Dayton
+export function darkness(g) { const w = g.world; if (!w || !w.yale && !w.fresno) return; const f = (g.s && g.s.flags) || {}; const stage = (f.blueElephant ? 1 : 0) + (f.dadCoffee ? 1 : 0); w.nightLift = Math.max(0.3, 1 - stage * 0.33); w.darkStage = stage; }
 
 // ---------- sky mobs: UFOs and flying Fresno nightcrawlers, only up where the elephant lets him fly ----------
 export function skyMobs(g, w) { const mobs = []; let t = 0, lowT = 0;

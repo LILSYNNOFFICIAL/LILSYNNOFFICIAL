@@ -10,7 +10,7 @@ import { FX, Enemy, makeChest, makeHooded, makeKitten } from './entities.js';
 import { artTex, rng, rockBlock } from './meadow-training.js';
 import { pineTemplate, buildStonePath, buildPathLanterns, buildTreeline } from './meadow-scenery.js';
 import { levelSpec, REALMS } from './levels-data.js';
-import { loadFresno, buildFresno, pickHome, faceOf } from './fresno.js'; import { buildYale, skyMobs } from './yale.js'; // the real Fresno map (owner 2026-12-07 5:18 PM PT)
+import { loadFresno, buildFresno, pickHome, faceOf } from './fresno.js'; import { buildYale, skyMobs, darkness } from './yale.js'; // the real Fresno map (owner 2026-12-07 5:18 PM PT)
 import { biomeLook, biomeHeight, biomeProps, INTERIOR, NO_GRASS } from './biomes.js'; // every level its own little world (owner 2026-12-07 4:19 PM PT)
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
@@ -190,7 +190,7 @@ export async function buildLevel(game, n) {
     // the special house on E Dayton Ave (owner 2026-12-07 5:26 PM PT): second house on the left going east from Van Ness; no marker, players find it
     const sp = data.special && data.buildings[data.special.dayton]; if (sp) { w.daytonHouse = sp; w.daytonDoor = doorAt(sp, 'daytonDoor', '#2a3a5a'); }
     try { buildYale(game, w, data); skyMobs(game, w); } catch (e) { console.error('[rth] yale', e); } // 605 E Yale Ave (owner 2026-12-07 5:33 PM PT, README row 81)
-    w.forceNight = true; w.nightLift = 1; }
+    w.forceNight = true; w.nightLift = 1; try { darkness(game); } catch (e) {} }
   if (inside) { G.sun.intensity *= 0.35; G.hemi.intensity *= 0.8; }
   // the walkable path: stone or crystal pavers + lanterns
   const pathCol = '#' + R.path.map(v => Math.round(Math.min(1, v * 1.05) * 255).toString(16).padStart(2, '0')).join('');

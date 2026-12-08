@@ -75,10 +75,10 @@ export function buildFresno(w, data, opts = {}) {
     const house = kind === 0 || kind === 7 || kind === 8; const roofH = house ? Math.min(hw, hd) * 0.55 : 0;
     if (house) { const along = hw >= hd; c.roofs.push(MR(x, h, z, (along ? hw : hd) * 1.08, roofH, (along ? hd : hw) * 1.08, along ? yaw : yaw + Math.PI / 2)); const rc = ['#4a3a3a', '#5a4a40', '#3a3a40', '#6a4a3a'][Math.floor(r() * 4)]; c.roofC.push(...hexC(rc), 1); nHouse++; }
     else c.flat.push(MR(x, h + 0.15, z, hw * 2.04, 0.3, hd * 2.04, yaw));
-    // lit windows on the front (placed houses know their street side; OSM outlines get both long sides)
-    { const F = faceOf(b); const n = Math.max(1, Math.floor(F.ext / 3)); for (let j = 0; j < n; j++) { if (r() < 0.35) continue; const t = (j + 0.5) / n * 2 - 1; const wx = x + F.tx * t * F.ext * 0.8 + F.nx * (F.dep + 0.03), wz = z + F.tz * t * F.ext * 0.8 + F.nz * (F.dep + 0.03); c.wins.push(MR(wx, Math.min(h * 0.55, 1.7), wz, 1.1, 1.0, 0.06, F.yaw)); } }
-    // Christmas lights: every house on the lane, about a third of the others (it is December in Fresno)
-    const lane = onLane(z) && vnDist(x, z) < 70; if (house && (lane || r() < (lite ? 0.08 : 0.16))) litHouses.push([b, lane]);
+    // windows: dark everywhere (owner 2026-12-07 9:47 PM PT: 605 E Yale is the only house with all its lights on; yale.js lights it)
+    if (false) { const F = faceOf(b); const n = Math.max(1, Math.floor(F.ext / 3)); for (let j = 0; j < n; j++) { if (r() < 0.35) continue; const t = (j + 0.5) / n * 2 - 1; const wx = x + F.tx * t * F.ext * 0.8 + F.nx * (F.dep + 0.03), wz = z + F.tz * t * F.ext * 0.8 + F.nz * (F.dep + 0.03); c.wins.push(MR(wx, Math.min(h * 0.55, 1.7), wz, 1.1, 1.0, 0.06, F.yaw)); } }
+    // Christmas lights: Christmas Tree Lane only
+    const lane = onLane(z) && vnDist(x, z) < 70; if (house && lane) litHouses.push([b, lane]); // only Christmas Tree Lane keeps its decorations; every other house is dark
     cput(x, z, { x, z, hw, hd, c: Math.cos(-ang), s: Math.sin(-ang) }); }
   for (const [b, lane] of litHouses) { const [x, z, hw, hd, ang, h] = b; const c = C(x, z); const pal = lane ? LIGHTS : r() < 0.5 ? ['#ffffff', '#ffe8b0'] : LIGHTS;
     { const F = faceOf(b); const nx = F.nx, nz = F.nz; const step = lite ? 1.6 : 1.0; for (let t = -F.ext; t <= F.ext; t += step) { const bx = x + F.tx * t + nx * (F.dep + 0.1), bz = z + F.tz * t + nz * (F.dep + 0.1); c.bulbs.push(MR(bx, h + 0.02, bz, 0.22, 0.22, 0.22)); c.bulbC.push(...hexC(pal[Math.floor(r() * pal.length)]), 1); }
