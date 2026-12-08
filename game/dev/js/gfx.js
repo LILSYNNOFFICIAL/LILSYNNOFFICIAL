@@ -337,7 +337,10 @@ export function setSky(o) {
 }
 // reflection probe so PBR materials pick up the sky colours (no external .env file)
 export function createEnvProbe(scene) {
-  const probe = new B.ReflectionProbe('envProbe', 128, scene, true, true);
+  // 2026-12-08: 8-bit probe (was a mipmapped FLOAT cube). A float cube render target that a GPU/browser pair cannot render or
+  // mip (suspected: Firefox + AMD iGPU) never becomes ready, and Babylon then skips EVERY PBR mesh (characters, house, garden)
+  // while the custom-shader sky + ground still draw = the owner's "empty meadow". The sky is LDR, so 8 bits lose nothing.
+  const probe = new B.ReflectionProbe('envProbe', 128, scene, true, false);
   probe.renderList.push(G.sky.mesh); probe.refreshRate = B.RenderTargetTexture.REFRESHRATE_RENDER_ONCE;
   scene.environmentTexture = probe.cubeTexture; scene.environmentIntensity = 0.65;
   G.probe = probe; return probe;

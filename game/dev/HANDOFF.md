@@ -1,5 +1,9 @@
 # ROAD TO HER — Handoff prompt for the next AI
 
+## 2026-12-08 8:30 AM PT (Hark): Firefox/AMD "empty meadow" (sky + ground only, no characters/house/garden), fix attempt
+
+Owner 8:17 AM PT screenshot: lesson 1, sky + ground only, no player/girl/house/garden, no diag panel. Same as old README log #18. Real Firefox now runs in the sandbox (Xvfb + llvmpipe, tools/tests/ff.mjs; `xvfb-run -a node ff.mjs`, env PRESET/LESSON/SAVE/LOSE/URL) and draws the garden fine, so not reproduced. Pattern fits "PBR materials never ready" (Babylon silently skips them; custom-shader sky/ground still draw). Suspect: the env ReflectionProbe was a mipmapped FLOAT cube RT. Changes: probe now 8-bit (gfx.js createEnvProbe); main.js not-ready watchdog: if >15 visible meshes stay not-ready for ~9 s in play it shows the diag panel with stuck material types and drops the env probe. Chromium verify could not run (browser cache gone); Firefox meadow HIGH verified.
+
 ## 2026-12-08 5:55 AM PT (Hark): HOTFIX stale module mix (cache-bust list)
 
 Owner 5:50 AM PT "still same issue" (empty garden). Live check: Cloudflare still served the old fresnostreet.js (max-age 4 h). index.html's cache-bust import map listed only 21 of 38 modules; the 17 newer ones (fresno, fresnostreet, realms, yale, dayton, levels-flow, levels-data, meadow-*, biomes, cryptids, daynight, secret) loaded unversioned, so Firefox ran a stale mix. Now every js/*.js except intro.js is in the list. RULE: when adding a new js module, add it to the mods list in index.html. Verified start + Fresno spawn.

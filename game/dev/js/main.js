@@ -43,6 +43,22 @@ window.addEventListener('error', e => diagAdd('error', (e.error && e.error.messa
 window.addEventListener('unhandledrejection', e => diagAdd('promise', (e.reason && (e.reason.message || e.reason)) || 'rejected'));
 if (B && B.Logger) { const prev = B.Logger.OnNewCacheEntry; B.Logger.OnNewCacheEntry = (entry) => { try { prev && prev(entry); } catch (e) {} if (/color:\s*red|error/i.test(entry) && !/WEBGL_debug_renderer_info/i.test(entry)) diagAdd('babylon', entry); }; }
 const game = new Game(); window.RTH = game;
+// Not-ready watchdog (2026-12-08, Firefox/AMD "empty meadow"): Babylon silently skips a mesh whose material never gets ready,
+// and no error is raised, so the diag panel stayed empty. During play, if many visible meshes stay not-ready, report which
+// material types are stuck (screenshot = cause) and drop the environment probe if it is the blocker (PBR then draws unlit-ish).
+let _nrTicks = 0, _nrRun = 0;
+setInterval(() => { try {
+  const G = window.RTH_G, s = G && G.scene; if (!s || !window.RTH || window.RTH.state !== 'play' || _nrTicks > 40) return; _nrTicks++;
+  const stuck = {}; let n = 0; const ms = s.meshes; for (let i = 0; i < ms.length && i < 3000; i++) { const m = ms[i];
+    if (!m.isEnabled() || !m.isVisible || !m.material || !m.subMeshes || !m.subMeshes.length) continue;
+    let ok = true; try { ok = m.material.isReady(m, !!(m.hasThinInstances || (m.instances && m.instances.length))); } catch (e) { ok = false; }
+    if (!ok) { n++; const k = m.material.getClassName(); stuck[k] = (stuck[k] || 0) + 1; } }
+  const env = s.environmentTexture; const envOk = !env || (env.isReadyOrNotBlocking ? env.isReadyOrNotBlocking() : env.isReady());
+  _nrRun = n > 15 ? _nrRun + 1 : 0;
+  if (_nrRun >= 3) { diagAdd('notready', n + ' meshes not drawn: ' + Object.entries(stuck).map(([k, v]) => k + ' ' + v).join(', ') + (envOk ? '' : ' · env probe not ready → dropped'));
+    if (!envOk || stuck.PBRMaterial) { s.environmentTexture = null; if (G.probe) { try { G.probe.dispose(); } catch (e) {} G.probe = null; } } }
+} catch (e) {} }, 3000);
+
 
 async function main() {
   await window.__rthAccess;   // tester access-code gate in index.html (owner 2026-12-04): nothing loads before the code
