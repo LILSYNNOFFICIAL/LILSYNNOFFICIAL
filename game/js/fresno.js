@@ -148,6 +148,7 @@ export function buildFresno(w, data, opts = {}) {
   // ----- street name on screen -----
   const NG = 60, ngrid = new Map(); for (const n of named) { const k = Math.floor(n[0] / NG) + ',' + Math.floor(n[1] / NG); if (!ngrid.has(k)) ngrid.set(k, []); ngrid.get(k).push(n); }
   const short = n => n.replace(/^North /, 'N ').replace(/^South /, 'S ').replace(/^East /, 'E ').replace(/^West /, 'W ').replace(/ Avenue$/, ' Ave').replace(/ Boulevard$/, ' Blvd').replace(/ Street$/, ' St').replace(/ Drive$/, ' Dr').replace(/ Lane$/, ' Ln');
+  window.RTH_fz = data.places; // test hook: named places
   const PG = 80, pgrid = new Map(); for (const pl of data.places || []) { const k = Math.floor(pl[0] / PG) + ',' + Math.floor(pl[1] / PG); if (!pgrid.has(k)) pgrid.set(k, []); pgrid.get(k).push(pl); }
   const nearestPlace = (x, z, R) => { let best = null, bd = R; const k0 = Math.floor(x / PG), k1 = Math.floor(z / PG); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const pl of pgrid.get((k0 + i) + ',' + (k1 + j)) || []) { const d = Math.hypot(pl[0] - x, pl[1] - z); if (d < bd) { bd = d; best = pl; } } return best; };
   // one sign board, re-lettered for the business you are standing near (no texture per business: GPU rule)

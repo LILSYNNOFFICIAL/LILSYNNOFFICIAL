@@ -1,5 +1,40 @@
 # ROAD TO HER — Handoff prompt for the next AI
 
+## 2026-12-07 6:05 PM PT: HARD STOP (86-90% daily usage). Where I left off, what to build next
+
+**Live on main** (newest first): 0226e29 cheat FRESNO; 2f76088 README row 82; 4686039 real Fresno map + Dayton scene + /game/extra/mov; b53e68a biomes/cryptids/secret levels/hidden spell. This commit: verify `fresno` 10-spot shot list + `window.RTH_fz` test hook (named places) in js/fresno.js, docs.
+
+**Fresno map (Level 1002, secret Easter egg, never needed to beat the game): PARTIALLY IMPLEMENTED**
+- Unlock: Pink Whale shows "Secret: The Trailer Park" (1001) only when every Cat side-quest level is completed (levels-data catQuestLevels = rescue/rhythm goals, 74 levels, PROPOSED reading, owner question 3). Beating 1001 enters 1002. Cheat `TRAILERPARK` opens 1001, cheat `FRESNO` opens 1002 on the whale (0226e29, NOT headless-tested).
+- Area (owner 5:26 PM): Belmont & Marks (Fresno High area) to Fig Garden to Van Ness & Shaw at least. Data box lat 36.746-36.814, lon -119.848 to -119.783 (~5.8 x 7.6 km). Origin N Van Ness Blvd at Shields (0,0), +z north, 1 unit = 1 m.
+- Data: game/dev/assets/data/fresno-map.json (2.3 MB, ~700 KB gzip) from tools/gen-fresno.mjs. Inputs (not in repo, regenerate): OSM via Overpass mirror https://maps.mail.ru/osm/tools/overpass/api/interpreter (overpass-api.de was down) with highway/building/waterway/water/parks/rail/named shop|amenity|office|tourism|craft|healthcare|leisure; Microsoft GlobalMLBuildingFootprints, quadkey 023010323 (from dataset-links.csv at minedbuildings.z5.web.core.windows.net), filtered to the box. Command: `BOX=-119.848,36.746,-119.783,36.814 node tools/gen-fresno.mjs osm.json ms_fresno.geojsonl`.
+- Contents: 6,895 roads, 35,020 buildings [x,z,hw,hd,ang,h,kind,front] (OSM outlines + 23,219 MS footprints with measured heights; kind 8 = MS house; front = street-facing side), 1,096 named places [x,z,name,cat,building], 127 parks/golf/cemetery, 112 rail runs, canals. special: dayton (building 14231, x105 z411), yale605 (building 24354, address point x28.4 z-1008.9, 14 m away).
+- Runtime js/fresno.js: 400 m chunks of thin instances (walls, gable roofs, windows, bulbs, pines on Van Ness, yard trees, poles, lamps, road/water ribbons), streamed by distance every 0.4 s; parks one mesh (ear clipping); grid collision; HUD #fresnoStreet with nearest business + street; one re-lettered sign board for the nearest business (single DynamicTexture, GPU rule); 6-10 nightcrawlers walk near roads; attribution line bottom right (© OpenStreetMap contributors · Microsoft Building Footprints, ODbL). Home door = pickHome() (PROPOSED, x64 z2399).
+- Measured headless (LOW, software GL): 0 console errors, 149-264k tris on screen, 296 MB textures (same as other levels), frame 14-57 ms, collision OK, goHome interact present.
+- NOT real yet: wall colours, roofs, windows, porches, trees per yard, each house's actual look (no street-level imagery used). Businesses are signs on their real building, not modelled storefronts.
+
+**Blocking bug for screenshots (NEEDS INVESTIGATION, first task next session)**
+- verify `fresno`: page.screenshot times out (60 s) on this map; switched to canvas.toDataURL right after scene.render() -> images come out black/near-black (mean brightness 0-8) even with dn.setTime('day') and camera 20-160 m back. Try next: BABYLON.Tools.CreateScreenshotUsingRenderTargetAsync(engine, camera, {width:1280,height:720}); or engine preserveDrawingBuffer in test boot; or check whether the 1002 level forces night/fog (secretSpec tod) and whether the ground/sky render at all. Owner asked for 10 in-game visuals (6:01 PM PT) and visuals of the Yale house and the girl: not delivered yet.
+- Shot list already in verify.mjs: 01_lane_sign, 02_vanness_pines, 03_canal, 04_side_street, 05_dayton_house, 06_fresno_high, 07_tower_theatre, 08_roeding_park (Chaffee Zoo), 09_lane_lights_night, 10_aerial. Add 11_yale_605 + 12_yale_girl once built.
+
+**E Dayton Ave special scene (owner 5:26 PM): IMPLEMENTED in code, house PROPOSED**
+- Second house on the left going east from Van Ness (north side), building 14231; door 'daytonDoor' (blue) + porch light, no marker. Interact "Knock" -> full-screen overlay: plays /game/extra/mov/EXTRA.mp4 if it exists (HEAD check), else /game/extra/mov/EXTRA.jpg placeholder. Esc/click closes. Folder game/extra/mov/ is outside publish.sh. Owner will drop the movie later (MP4 H.264).
+
+**605 E Yale Ave (owner 5:33 PM): NOT IMPLEMENTED. Build exactly this (README owner log row 81):**
+- Second house on the left going east from Van Ness on E Yale (near Fresno High). data.special.yale605 (confirm with owner).
+- Door: carved names "Autumn" and "Logan" inside a heart (decal on the door; small DynamicTexture, built only in 1002).
+- Window: redheaded girl, wavy hair, blue eyes, looking out (reuse character rig/materials; no new big textures).
+- At the door: she hugs him, says she loves him (exact words: ask owner if he wants a specific line; do not invent beyond "I love you"), gives a stuffed blue elephant.
+- Blue elephant = shield, strongest in the game, optional: +1000 damage, magic + all-element resistance, +40 run speed, reflect: when hit, the attacking mob/boss takes -4000 life; float (cannot drown underwater); lets him fly up into the air, where UFOs and Fresno nightcrawlers are (sky mobs needed).
+- Wire into items/cards (like SPELL in secret.js), shield slot, combat damage hook (reflect), movement (speed, flight, float), save flag so it is given once.
+
+**Other remaining work**
+- Street HUD prefers nearby side streets over Van Ness on the lane (fix: weight Van Ness when within 25 m).
+- Remove unused fresnoProps from secret.js.
+- Run GPU rule checks for the FRESNO cheat path: verify start, ctxloss, levels, secret, houseflash.
+- Owner to confirm: Dayton house, 605 Yale house, home house location; open questions 1-7 from 5:13 PM (realm worlds, landmarks, cat quests = 74 levels?, alien lesson words, hotel song, spell name, day/night in Meadow/training) plus carried-over ones in WORKLIST.
+- Biome art on levels 12/15/44/48/86/126/167 not visually verified.
+
 ## 2026-12-07 5:45 PM PT: real Fresno map (Level 1002), Dayton scene, Yale spec
 - js/fresno.js streams 400 m chunks of thin instances; data assets/data/fresno-map.json from tools/gen-fresno.mjs (inputs: OSM Overpass via maps.mail.ru mirror; Microsoft GlobalMLBuildingFootprints quadkey 023010323). Re-run: `BOX=-119.848,36.746,-119.783,36.814 node tools/gen-fresno.mjs osm.json ms.geojsonl`.
 - verify mode `fresno`: page.screenshot stalls on this map; switched to canvas toDataURL, which comes out near-black (NEEDS INVESTIGATION: likely night lighting + camera inside a building, or post-process). No visual check done yet.
