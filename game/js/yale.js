@@ -4,8 +4,8 @@
 //  (+1000 damage, magic and all-element resistance, +40 run speed, reflect: attacker takes -4000 life when it hits you, float so you can't
 //  drown, lets you fly up where UFOs and Fresno nightcrawlers are; optional, not needed to beat the game)".
 // Her only line is "I love you." (owner's words; no other dialogue invented).
-// GPU memory rule (README top): one small door texture (256x512) and, when it can be made, one recoloured copy of the Girl's albedo,
-// both built only in 1002 and disposed when the level is left.
+// Owner 2026-12-07 9:46 PM PT: the girl is about 5, red wavy hair, blue eyes, blue dress, pink butterfly wings: her own character (LittleGirl).
+// GPU memory rule (README top): one small door texture (256x512), no other textures; everything built only in 1002 and disposed on leave.
 import { G, pbr, glowMat } from './gfx.js';
 import { FX, Enemy } from './entities.js';
 import { UI } from './ui.js';
@@ -34,18 +34,46 @@ function doorTexture(s) { // carved heart with "Autumn" and "Logan" inside, on p
   c.fillStyle = '#d8b25a'; c.beginPath(); c.arc(214, 270, 9, 0, 6.28); c.fill(); // knob
   dt.update(); return dt; }
 
-// copy of the Girl's albedo with brown hair turned copper red (pixels that are dark, warm and not skin/dress); null if it can't be read
-async function redheadMaterial(girl) { try {
-  const m0 = girl.meshes.map(m => m.material).find(m => m && m.albedoTexture); if (!m0) return null; const tex = m0.albedoTexture;
-  const px = await tex.readPixels(); if (!px) return null; const { width: w, height: h } = tex.getSize(); const out = new Uint8Array(w * h * 4);
-  for (let i = 0; i < w * h; i++) { const r = px[i * 4], g = px[i * 4 + 1], b = px[i * 4 + 2]; const mx = Math.max(r, g, b), mn = Math.min(r, g, b); const v = mx / 255, sat = mx ? (mx - mn) / mx : 0;
-    // hair: dark brown (value < 0.42, warm hue: r >= g >= b, some saturation)
-    const hair = v < 0.42 && r >= g && g >= b * 0.9 && sat > 0.25;
-    if (hair) { const L = (r + g + b) / 3 / 255; const k = 0.55 + L * 1.6; out[i * 4] = Math.min(255, 175 * k + 30); out[i * 4 + 1] = Math.min(255, 62 * k + 8); out[i * 4 + 2] = Math.min(255, 26 * k); }
-    else { out[i * 4] = r; out[i * 4 + 1] = g; out[i * 4 + 2] = b; } out[i * 4 + 3] = 255; }
-  const t2 = B.RawTexture.CreateRGBATexture(out, w, h, G.scene, true, tex.invertY, B.Texture.TRILINEAR_SAMPLINGMODE); t2.name = 'yaleRedhead';
-  const m = m0.clone('yaleGirlM'); m.albedoTexture = t2; return { m, t2, orig: girl.meshes.map(x => x.material) };
-} catch (e) { console.warn('[rth] redhead recolour skipped', e); return null; } }
+// the little girl at 605 E Yale (owner 2026-12-07 9:46 PM PT): about 5 years old, so small; red wavy hair, blue eyes, a blue dress and
+// pink butterfly wings. Her own character (not the Girl rig). Procedural stand-in until a modelled character exists: one node, 8 materials.
+export class LittleGirl {
+  constructor(parent) { const s = G.scene; const P = this.pivot = new B.TransformNode('yaleKid', s); P.parent = parent; const body = this.body = new B.TransformNode('yaleKidBody', s); body.parent = P; this.t = Math.random() * 6;
+    const M = (n, c, o = {}) => { const m = pbr('yaleKid' + n, Object.assign({ color: c, rough: 0.6, unique: true }, o)); return m; };
+    const skin = M('Skin', '#f3cdb4', { rough: 0.55 }), dress = M('Dress', '#3d7fe0', { rough: 0.5, sheen: 1 }), hair = M('Hair', '#b5401c', { rough: 0.45, sheen: 1 }), shoe = M('Shoe', '#f0f0f6', { rough: 0.4 });
+    const white = M('EyeW', '#ffffff', { rough: 0.2 }), iris = M('EyeB', '#2f7cff', { rough: 0.15 }), pupil = M('EyeP', '#0a0a14', { rough: 0.1 }), lip = M('Lip', '#e0828a', { rough: 0.5 });
+    iris.emissiveColor = new B.Color3(0.05, 0.18, 0.5);
+    const wing = new B.StandardMaterial('yaleKidWing', s); wing.diffuseColor = B.Color3.FromHexString('#ff7ad8'); wing.emissiveColor = B.Color3.FromHexString('#ff5ac8').scale(0.45); wing.alpha = 0.82; wing.backFaceCulling = false; wing.specularColor = new B.Color3(0.3, 0.3, 0.3);
+    const groups = new Map(); const add = (m, mat, x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) => { m.position.set(x, y, z); m.scaling.set(sx, sy, sz); m.rotation.set(rx, ry, rz); m.parent = body; if (!groups.has(mat)) groups.set(mat, []); groups.get(mat).push(m); return m; };
+    const sph = (d, seg = 10) => B.MeshBuilder.CreateSphere('k', { diameter: d, segments: seg }, s), cyl = (h, dt, db, t = 10) => B.MeshBuilder.CreateCylinder('k', { height: h, diameterTop: dt, diameterBottom: db, tessellation: t }, s);
+    // legs + shoes
+    for (const sx of [-1, 1]) { add(cyl(0.34, 0.07, 0.06), skin, sx * 0.055, 0.2, 0); add(sph(0.1, 8), shoe, sx * 0.055, 0.035, 0.025, 0.9, 0.6, 1.4); }
+    // dress: flared skirt + bodice, white collar
+    add(cyl(0.36, 0.2, 0.46, 16), dress, 0, 0.47, 0); add(cyl(0.2, 0.19, 0.21, 14), dress, 0, 0.72, 0); add(cyl(0.03, 0.2, 0.2, 14), shoe, 0, 0.83, 0);
+    // arms (short sleeves in blue, then skin)
+    for (const sx of [-1, 1]) { add(sph(0.11, 8), dress, sx * 0.12, 0.79, 0); add(cyl(0.3, 0.055, 0.05), skin, sx * 0.15, 0.62, 0.01, 1, 1, 1, 0, 0, sx * 0.18); add(sph(0.065, 8), skin, sx * 0.175, 0.47, 0.015); }
+    // head (big, child proportions), neck
+    add(cyl(0.06, 0.07, 0.08), skin, 0, 0.86, 0); add(sph(0.3, 16), skin, 0, 1.0, 0, 1, 1.02, 0.96);
+    // blue eyes: white, iris, pupil, tiny highlight
+    for (const sx of [-1, 1]) { add(sph(0.06, 10), white, sx * 0.06, 1.01, 0.125, 1, 1.1, 0.5); add(sph(0.042, 10), iris, sx * 0.06, 1.008, 0.142, 1, 1.1, 0.45); add(sph(0.02, 8), pupil, sx * 0.06, 1.006, 0.152, 1, 1, 0.4); }
+    add(sph(0.05, 8), lip, 0, 0.92, 0.135, 1, 0.35, 0.4); add(sph(0.03, 8), skin, 0, 0.97, 0.15, 1, 1, 0.8); // mouth, nose
+    // red wavy hair: cap, fringe, and wavy locks down to the shoulders (zig-zag chains of curls)
+    add(sph(0.33, 16), hair, 0, 1.04, -0.02, 1.02, 0.98, 1.02); add(sph(0.2, 10), hair, 0, 1.13, 0.07, 1.3, 0.45, 0.7);
+    for (let k = 0; k < 9; k++) { const a = -2.4 + k * 0.6; const bx = Math.sin(a) * 0.15, bz = -Math.cos(a) * 0.12 - 0.02; for (let j = 0; j < 4; j++) { const wv = Math.sin(j * 2.2 + k) * 0.018; add(sph(0.085 - j * 0.008, 8), hair, bx * (1 + j * 0.08) + wv, 0.98 - j * 0.065, bz * (1 + j * 0.06) - j * 0.01, 1, 1.1, 1); } }
+    // pink butterfly wings on her back (two upper, two lower), they flap slowly
+    this.wings = []; for (const sx of [-1, 1]) { const wr = new B.TransformNode('yaleKidWingR', s); wr.parent = body; wr.position.set(sx * 0.03, 0.74, -0.12); this.wings.push({ n: wr, sx });
+      const up = B.MeshBuilder.CreateDisc('kw', { radius: 0.2, tessellation: 20, sideOrientation: B.Mesh.DOUBLESIDE }, s); up.material = wing; up.parent = wr; up.position.set(sx * 0.17, 0.1, 0); up.scaling.set(1, 0.75, 1); up.rotation.z = sx * 0.5;
+      const lo = B.MeshBuilder.CreateDisc('kw', { radius: 0.13, tessellation: 18, sideOrientation: B.Mesh.DOUBLESIDE }, s); lo.material = wing; lo.parent = wr; lo.position.set(sx * 0.12, -0.1, 0); lo.scaling.set(1, 0.8, 1); lo.rotation.z = -sx * 0.6;
+      const spot = B.MeshBuilder.CreateDisc('kws', { radius: 0.05, tessellation: 12, sideOrientation: B.Mesh.DOUBLESIDE }, s); spot.material = glowMat('yaleKidWingSpot', '#fff0fa', 1.4); spot.parent = wr; spot.position.set(sx * 0.2, 0.12, -0.003); }
+    // merge each material's parts into one mesh (8 draws for the body + wings)
+    this.meshes = []; for (const [mat, list] of groups) { const m = B.Mesh.MergeMeshes(list, true, true); if (!m) continue; m.material = mat; m.parent = body; m.isPickable = false; this.meshes.push(m); }
+    this.meshes.push(...body.getChildMeshes().filter(m => m.name.startsWith('kw')));
+  }
+  setEnabled(v) { this.pivot.setEnabled(v); }
+  setPos(x, y, z) { this.pivot.position.set(x, y, z); }
+  setYaw(a) { this.pivot.rotation.y = a; }
+  update(dt, look) { this.t += dt; for (const w of this.wings) w.n.rotation.y = w.sx * (0.35 + Math.sin(this.t * 2.6) * 0.3); this.body.position.y = Math.abs(Math.sin(this.t * 1.3)) * 0.012; if (look != null) this.pivot.rotation.y = look; }
+  dispose() { this.pivot.dispose(false, true); }
+}
 
 // ---------- the house: door, porch light, bay window with her in it ----------
 export function buildYale(g, w, data) {
@@ -71,29 +99,27 @@ export function buildYale(g, w, data) {
   const bayLight = new B.PointLight('yaleBayLight', V3(bc.x, by + bh - 0.3, bc.z), s); bayLight.diffuse = new B.Color3(1, 0.82, 0.6); bayLight.intensity = 6; bayLight.range = 4; bayLight.includedOnlyMeshes = []; // lights only her (set below)
   // collision for the bay + step
   (w.colliders = w.colliders || []).push((pos, rr) => { const dx = pos.x - bc.x, dz = pos.z - bc.z; const lx = dx * F.tx + dz * F.tz, lz = dx * F.nx + dz * F.nz; const ex = bw / 2 + rr - Math.abs(lx), ez = bd / 2 + rr - Math.abs(lz); if (ex > 0 && ez > 0 && lz > -bd / 2 - rr) { const push = ez; const nl = lz + Math.sign(lz || 1) * push; pos.x = bc.x + F.tx * lx + F.nx * nl; pos.z = bc.z + F.tz * lx + F.nz * nl; } });
-  const doorSpot = at(-F.ext * 0.35, 1.5); const girlWin = V3(bc.x - F.nx * 0.05, by + 0.02, bc.z - F.nz * 0.05); const faceOut = Math.atan2(F.nx, F.nz);
+  const doorSpot = at(-F.ext * 0.35, 1.5); const girlWin = V3(bc.x - F.nx * 0.08, by + 0.01, bc.z - F.nz * 0.08); const faceOut = Math.atan2(F.nx, F.nz);
   const Y = { root, F, door, doorSpot, girlWin, faceOut, bayLight, dT, mat: null, stand: 'window', tt: 0 };
   w.yale = Y;
-  // her at the window: idle, now and then turning a little as if watching the street
-  const girl = g.actors && g.actors.GIRL;
-  if (girl) { girl.setEnabled(true); girl.setPos(girlWin.x, girlWin.y, girlWin.z); girl.setYaw(faceOut); bayLight.includedOnlyMeshes = girl.meshes.slice();
-    redheadMaterial(girl).then(r => { if (!r || Y.disposed) { if (r) { r.t2.dispose(); r.m.dispose(); } return; } Y.mat = r; girl.meshes.forEach(m => { if (m.material === r.orig[girl.meshes.indexOf(m)] && m.material && m.material.albedoTexture) m.material = r.m; }); }); }
-  w.updaters.push(dt => { if (!girl || g.cut || Y.stand !== 'window') return; Y.tt += dt; girl.setPos(girlWin.x, girlWin.y, girlWin.z); const look = faceOut + Math.sin(Y.tt * 0.35) * 0.35; girl.yawTarget = look; if (girl.update) girl.update(dt, 0, { turnRate: 2, pitch: 0, yOff: 0 }); });
-  (w.disposers = w.disposers || []).push(() => { Y.disposed = true; try { bayLight.dispose(); dT.dispose(); } catch (e) {} if (girl && Y.mat) { girl.meshes.forEach((m, i) => { m.material = Y.mat.orig[i]; }); Y.mat.t2.dispose(); Y.mat.m.dispose(); } if (girl) girl.setEnabled(false); });
+  // her at the window: the little girl (her own character), standing on the window seat looking out at the street
+  const kid = new LittleGirl(w.root); Y.kid = kid; kid.setPos(girlWin.x, girlWin.y, girlWin.z); kid.setYaw(faceOut); bayLight.includedOnlyMeshes = kid.meshes.slice();
+  w.updaters.push(dt => { if (g.cut) { kid.update(dt); return; } if (Y.stand !== 'window') return; Y.tt += dt; kid.setPos(girlWin.x, girlWin.y, girlWin.z); kid.update(dt, faceOut + Math.sin(Y.tt * 0.35) * 0.35); });
+  (w.disposers = w.disposers || []).push(() => { Y.disposed = true; try { bayLight.dispose(); dT.dispose(); kid.dispose(); } catch (e) {} });
   return Y;
 }
 
 // ---------- knock: she comes to the door, hugs him, "I love you.", the blue elephant ----------
-export async function yaleScene(g) { const w = g.world, Y = w.yale; if (!Y || g.cut) return; const girl = g.actors.GIRL; const s = g.s; s.flags = s.flags || {};
+export async function yaleScene(g) { const w = g.world, Y = w.yale; if (!Y || g.cut) return; const girl = Y.kid; const s = g.s; s.flags = s.flags || {};
   const D = Y.doorSpot, F = Y.F, p = g.player; const first = !s.flags.blueElephant;
-  const her = V3(D.x - F.nx * 0.9, 0.18, D.z - F.nz * 0.9), him = V3(D.x + F.nx * 0.3, 0, D.z + F.nz * 0.3);
+  const her = V3(D.x - F.nx * 0.9, 0.02, D.z - F.nz * 0.9), him = V3(D.x + F.nx * 0.3, 0, D.z + F.nz * 0.3);
   const side = V3(F.tx, 0, F.tz), camA = { pos: [him.x + F.nx * 3.2 + side.x * 2.2, 1.9, him.z + F.nz * 3.2 + side.z * 2.2], look: [D.x - F.nx * 0.3, 1.25, D.z - F.nz * 0.3] };
-  const camB = { pos: [him.x + side.x * 2.4 + F.nx * 0.6, 1.6, him.z + side.z * 2.4 + F.nz * 0.6], look: [(her.x + him.x) / 2, 1.3, (her.z + him.z) / 2] };
-  const close = V3(D.x - F.nx * 0.05, 0.1, D.z - F.nz * 0.05); let heartsT = null;
+  const camB = { pos: [him.x + side.x * 2.2 + F.nx * 0.6, 1.25, him.z + side.z * 2.2 + F.nz * 0.6], look: [(her.x + him.x) / 2, 0.95, (her.z + him.z) / 2] };
+  const close = V3(D.x + F.nx * 0.15, 0.02, D.z + F.nz * 0.15); let heartsT = null;
   const steps = [
     { cam: camA, dur: 1.8, line: ['', first ? '(He knocks on the door with the heart carved in it.)' : '(He knocks again.)'], act: () => { p.teleport(him, Math.atan2(-F.nx, -F.nz)); Audio.sfx('bonk'); } },
     { cam: camA, dur: 1.6, line: ['', '(The door opens.)'], act: () => { Y.stand = 'door'; if (girl) { girl.setPos(her.x, her.y, her.z); girl.setYaw(Math.atan2(F.nx, F.nz)); } Y.door.setEnabled(false); } },
-    { cam: camB, dur: 2.6, line: ['', '(She hugs him.)'], act: () => { if (girl) girl.setPos(close.x, close.y, close.z); p.teleport(V3(D.x + F.nx * 0.55, 0, D.z + F.nz * 0.55), Math.atan2(-F.nx, -F.nz)); heartsT = setInterval(() => FX.burst(V3(D.x + F.nx * 0.25, 1.9, D.z + F.nz * 0.25), '#ff7ad8', 8, { up: 1.2 }), 380); } },
+    { cam: camB, dur: 2.6, line: ['', '(She runs out and hugs him.)'], act: () => { if (girl) girl.setPos(close.x, close.y, close.z); p.teleport(V3(D.x + F.nx * 0.5, 0, D.z + F.nz * 0.5), Math.atan2(-F.nx, -F.nz)); heartsT = setInterval(() => FX.burst(V3(D.x + F.nx * 0.3, 1.3, D.z + F.nz * 0.3), '#ff7ad8', 8, { up: 1.2 }), 380); } },
     { cam: camB, dur: 2.4, line: ['', '"I love you."'] },
   ];
   if (first) steps.push({ cam: camB, dur: 2.6, line: ['', '(She gives him a stuffed blue elephant.)'], act: () => { FX.burst(V3(D.x + F.nx * 0.4, 1.3, D.z + F.nz * 0.4), '#6ab8ff', 30, { up: 2 }); Audio.sfx('heart'); } });
