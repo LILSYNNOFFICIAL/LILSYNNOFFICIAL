@@ -30,8 +30,10 @@ window.__rthMusic = fetch('tracklist.json', { cache: 'no-cache' }).then(function
 // different deploys against fresh index.html + models, while a browser with an empty cache (Edge) ran the current set.
 // Every page load now asks for one consistent set: the CSS link and every game module get the same ?v=<load id>, the
 // import map below rewrites the modules' relative imports to it, and main.js / icons.js are loaded through it.
+// 2026-12-08: list was missing 17 newer modules (fresno, fresnostreet, realms, meadow-*, levels-flow...), so Firefox ran a stale mix again
+// (empty garden, black Fresno). Keep every js/*.js except intro.js in this list.
 window.RTH_V = String(Date.now());
-(function () { var v = window.RTH_V, mods = ['actors','audio','auth-gate','cat','credits','entities','game','gfx','icons','input','main','materials','meadow','online','online-ui','player','realm1','save','story','ui','world'], im = {};
+(function () { var v = window.RTH_V, mods = ['actors','audio','auth-gate','biomes','cat','credits','cryptids','daynight','dayton','entities','fresno','fresnostreet','game','gfx','icons','input','levels-data','levels-flow','main','materials','meadow','meadow-grounds','meadow-house','meadow-property','meadow-rooms','meadow-scenery','meadow-training','online','online-ui','player','realm1','realms','save','secret','story','ui','world','yale'], im = {};
   mods.forEach(function (m) { im['/game/js/' + m + '.js'] = '/game/js/' + m + '.js?v=' + v; });
   document.write('<link rel="stylesheet" href="css/game.css?v=' + v + '"><link rel="stylesheet" href="css/online.css?v=' + v + '">');
   document.write('<script type="importmap">' + JSON.stringify({ imports: im }) + '<\/script>'); })();
