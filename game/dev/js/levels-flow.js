@@ -11,6 +11,8 @@ import { ShadowBoss } from './realm1.js';
 import { buildLevel, ProcActor } from './realms.js';
 import { levelSpec, REALMS, TOTAL_LEVELS } from './levels-data.js';
 import { rollCredits } from './credits.js';
+import { placeCryptids } from './cryptids.js';
+import { secretGoal, trailerUnlocked } from './secret.js';
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -47,7 +49,7 @@ async function enterLevel(n, fromSave) {
   if (n <= 2) { teardownExtras(g); s.area = 'realm1'; s.pos = null; s.checkpoint = null; s.realm1 = Object.assign(s.realm1 || {}, { level: n }); return g.enterRealm1(true); }
   UI.fade(true); await wait(500);
   teardown(g);
-  s.area = 'level'; S.cur = n; S.max = Math.max(S.max || 3, n); s.trainingDone = true; if (!fromSave) { s.checkpoint = null; s.pos = null; }
+  s.area = 'level'; S.cur = n; if (!L.secret) S.max = Math.max(S.max || 3, n); s.trainingDone = true; if (!fromSave) { s.checkpoint = null; s.pos = null; }
   g.world = await buildLevel(g, n); const w = g.world, P = w.layout; setTimeout(scopeAllLights, 50); freezeStaticMaterials();
   const sp = s.checkpoint && fromSave ? V3(s.checkpoint.x, 0, s.checkpoint.z) : (fromSave && s.pos ? V3(s.pos.x, s.pos.y, s.pos.z) : P.start);
   g.player.teleport(V3(sp.x, w.groundAt(sp.x, sp.z), sp.z), fromSave && s.pos ? s.pos.yaw : 0); g.cam.recenter(g.player.yaw);
@@ -56,6 +58,7 @@ async function enterLevel(n, fromSave) {
   UI.showHud(true); UI.fade(false); g.save(); UI.updateHud();
   // cutscenes: realm intro (first visit), Keeper / Shardwright, level card
   if (L.realmIntro && !S.intro['r' + L.realm]) { await realmIntro(g, L, w, P); S.intro['r' + L.realm] = 1; g.save(); }
+  else if (L.secret && !S.intro[n]) await UI.card(`<small>Secret world</small><h2>${L.name.toUpperCase()}</h2><small>night</small>`, 2800);
   else if (!S.intro[n]) await UI.card(`<small>${L.R.name} · Level ${L.i} / 41 · ${n} / 369</small><h2>${L.name.toUpperCase()}</h2><p>"${L.lesson}"</p><small>${L.zone} · ${L.weather}</small>`, 2800);
   S.intro[n] = 1; g.save();
   objective(g, L);
@@ -101,6 +104,7 @@ function setupEntities(g, L, w, P) {
   if (L.traveler) travelerQuest(g, L, w, P);
   // The Keeper (realm gate, levels 20 and 40) and The Shardwright (cracked worlds): each reveals a hidden cache (README 3.7)
   if (L.keeper) placeKeeper(g, L, w, P); if (L.shardwright) placeShardwright(g, L, w, P);
+  placeCryptids(g, L, w, P); // background creatures + aliens (owner 2026-12-07 4:19 PM PT)
   // the Pink Whale (after Level 15): it waits above the start and flies you to any unlocked level
   if (S.whale) placeWhale(g, w, P);
   // hazards + fall rescue
@@ -121,6 +125,7 @@ function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Ma
 function setupGoal(g, L, w, P) {
   const s = g.s, S = lv(s), H = (x, z) => w.groundAt(x, z); const G0 = w.goal = { met: !!S.done[L.n], text: L.objText, progress: () => '' };
   const open = () => { if (G0.met) return; G0.met = true; w.exit.setOpen(true); Audio.sfx('bell'); UI.toast('✦ The exit portal is open'); objective(g, L); };
+  if (L.secret) { secretGoal(g, L, w, P, { objective: () => objective(g, L), complete: () => completeSecret(g, L), wakeOnWhale: () => wakeOnWhale(g) }); return; }
   if (G0.met || L.obj === 'reach') { G0.met = true; w.exit.setOpen(true); }
   else if (L.obj === 'camps') { G0.progress = () => `${w.camps.filter(e => e.alive).length} left`; w.updaters.push(() => { if (!G0.met && w.camps.length && w.camps.every(e => !e.alive)) open(); else if (!w.camps.length) open(); }); }
   else if (L.obj === 'hearts') { const need = Math.max(3, Math.ceil(L.hearts * 0.6)); const have = () => Object.keys(s.collected).filter(k => k.startsWith(`L${L.n}_`)).length; G0.progress = () => `${Math.min(need, have())} / ${need}`; w.updaters.push(() => { if (!G0.met && have() >= need) open(); }); }
@@ -154,11 +159,18 @@ const r2 = n => { const x = Math.sin(n * 91.7) * 43758.5; return x - Math.floor(
 
 function objective(g, L) {
   const w = g.world, G0 = w.goal; const head = `${L.R.name.toUpperCase()} · LEVEL ${L.i} / 41`;
+  if (L.secret) { UI.objective(G0.text, 'SECRET · ' + L.name.toUpperCase()); return; }
   if (L.obj === 'boss' || L.obj === 'guardian') { UI.objective(lv(g.s).done[L.n] ? 'Step through the exit portal.' : (L.obj === 'boss' ? (L.n === 369 ? 'Reach the castle. The Purple Dragon guards her tower.' : `Find Shadow Man in the arena. ${L.R.boss}.`) : `Face ${L.R.guardian} in the arena.`), head); g.setMarker(lv(g.s).done[L.n] ? w.layout.exit : w.layout.arena); return; }
   if (G0.met) { UI.objective(L.obj === 'race' ? `${L.objText} · ${G0.progress()}` : 'The exit portal is open. Step through when you are ready (broken hearts are optional).', head); g.setMarker(w.layout.exit); return; }
   UI.objective(`${L.objText} · ${G0.progress()}`, head); g.setMarker(w.layout.hub);
 }
 async function tryExit(g, L) { if (!g.world.goal.met || !g.world.exit.open) { UI.toast('The portal is still closed. ' + L.objText); objective(g, L); return; } await completeLevel(g, L); }
+
+// ---------------- secret levels (Trailer Park 1001 -> Fresno 1002 -> wake on the Pink Whale) ----------------
+async function completeSecret(g, L) { const S = lv(g.s); S.done[L.n] = 1; g.save(); if (L.n === 1001) return enterLevel(1002, false); S.cur = Math.max(3, S.max || 3); g.save(); openWorldMap(); }
+async function wakeOnWhale(g) { const W = await actor(g, 'WHALE', 'WHALE'); const p = g.player.pos; const y = g.world.groundAt(p.x, p.z);
+  W.setEnabled(true); W.setPos(p.x - 6, y + 8, p.z + 14); W.setYaw(Math.PI / 2);
+  await new Cutscene(g, [{ cam: { pos: [p.x + 6, y + 14, p.z - 4], look: [p.x - 6, y + 9, p.z + 14], pos2: [p.x + 2, y + 12, p.z + 2] }, dur: 4.2, line: ['', 'He wakes up on the Pink Whale.'] }]).run(); W.setEnabled(false); }
 
 // ---------------- completion ----------------
 async function completeLevel(g, L) {
@@ -192,12 +204,14 @@ export function openWorldMap() {
   const g = game, s = g.s, S = lv(s); if (!S.whale && !g.cheats?.LEVELSELECT) { UI.toast('The Pink Whale joins you after Level 15.'); return; }
   g.paused = true; Input.uiOpen = true;
   const realmTabs = REALMS.map(R => `<button class="btn ${R.id === Math.ceil(Math.max(3, S.cur) / 41) ? 'primary' : ''}" data-realm="${R.id}">${R.id}. ${R.name}</button>`).join('');
-  UI.openModal(`<h2>THE PINK WHALE</h2><p>Where to? Any level you have unlocked. Hearts you missed are marked.</p><div class="row" style="flex-wrap:wrap;gap:6px">${realmTabs}</div><div id="wmLevels" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;max-height:48vh;overflow:auto"></div>`, () => close());
+  const secretBtn = trailerUnlocked(g) ? `<button class="btn" data-secret="1001">🐾 Secret: The Trailer Park</button>` : '';
+  UI.openModal(`<h2>THE PINK WHALE</h2><p>Where to? Any level you have unlocked. Hearts you missed are marked.</p><div class="row" style="flex-wrap:wrap;gap:6px">${realmTabs}${secretBtn}</div><div id="wmLevels" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;max-height:48vh;overflow:auto"></div>`, () => close());
   const close = () => { UI.closeModal(); g.paused = false; Input.uiOpen = false; };
   const show = rid => { const box = document.getElementById('wmLevels'); const a = (rid - 1) * 41 + 1; let h = '';
     for (let n = a; n < a + 41; n++) { const L = levelSpec(n); const open = n <= Math.max(S.max || 3, 3) || (n <= 2); const got = Object.keys(s.collected).filter(k => k.startsWith(`L${n}_`)).length; const miss = n > 2 && got < L.hearts;
       h += `<button class="btn" ${open ? '' : 'disabled'} data-go="${n}" title="${L.name}" style="min-width:54px">${n}${L.kind === 'boss' ? ' ★' : L.kind === 'guardian' ? ' ◆' : ''}${open && miss ? ' 💔' : ''}${S.done[n] ? ' ✓' : ''}</button>`; }
     box.innerHTML = h; box.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { close(); enterLevel(+b.dataset.go, false); }); };
+  document.querySelectorAll('[data-secret]').forEach(b => b.onclick = () => { close(); enterLevel(1001, false); });
   document.querySelectorAll('[data-realm]').forEach(b => b.onclick = () => show(+b.dataset.realm)); show(Math.min(9, Math.ceil(Math.max(3, S.cur) / 41)));
 }
 

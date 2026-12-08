@@ -212,6 +212,42 @@ if (MODE === 'tearing') {
   }
   res.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio|^\[rth diag\]/i.test(e)).map(e => e.slice(0, 140)).slice(0, 6); await ctx.close();
 }
+if (MODE === 'secret') { // owner 2026-12-07 4:19 PM PT: Trailer Park -> hotel flashback -> leave her alone -> Fresno -> sleep -> Pink Whale + spell
+  const save = { area: 'level', trainingDone: true, flags: { prologue: true, bowGiven: 1, portalBlack: 1, portalPurple: 1 }, realm1: { cleared: true, level: 2, intro: 1, level2Intro: true, level2Cleared: true }, lvl: { cur: 1001, max: 20, done: {}, intro: { 1001: 1, 1002: 1 }, travel: {}, items: {}, whale: 0 } };
+  const { ctx, pg, errs } = await boot('move', save); const r = {};
+  try {
+    await pg.waitForFunction(() => window.RTH.world && window.RTH.world.levelSpec && window.RTH.world.levelSpec.n === 1001, null, { timeout: 120000 }); await pg.evaluate(() => window.__clearUI());
+    r.t1 = await pg.evaluate(() => { const g = window.RTH, w = g.world; g.cheats.GODMODE = true; window.__step(40, true); return { obj: document.querySelector('#objective, .objective')?.textContent?.slice(0, 120), crawlers: g.enemies.filter(e => e.kind === 'nightcrawler').length, house: !!w.oldHouse, night: window.RTH_dn.phase() }; });
+    await pg.evaluate(() => { const g = window.RTH, w = g.world, P = w.layout; const x = P.hub.x, z = P.hub.z - 14; g.player.teleport(new BABYLON.Vector3(x, w.groundAt(x, z), z), 0); g.cam.yaw = 0; g.cam.pitch = 0.25; window.__step(30, true); });
+    await pg.screenshot({ path: `${OUT}/S_trailer.png` });
+    await pg.evaluate(() => { const g = window.RTH, w = g.world, c = w.oldHouse.center; g.enemies.forEach(e => { e.alive = false; e.root.dispose(); }); g.enemies = []; g.player.teleport(new BABYLON.Vector3(c.x, c.y + 0.12, c.z - 1), 0); window.__step(5); });
+    r.hotel = []; for (let k = 0; k < 8; k++) { const ln = await pg.evaluate(() => { const g = window.RTH; if (!g.cut) return null; window.__step(40, true); return document.querySelector('#csText').textContent; }); if (ln == null) break; await pg.waitForTimeout(1200); r.hotel.push(await pg.evaluate(() => { window.__step(1, true); return document.querySelector('#csText').textContent.slice(0, 90); })); if (k === 1 || k === 3) await pg.screenshot({ path: `${OUT}/S_hotel${k}.png` }); await pg.evaluate(() => { const g = window.RTH; if (g.cut) { g.cut.advance(); g.cut.advance(); window.__step(200, true); } }); }
+    r.after = await pg.evaluate(() => { const g = window.RTH; window.__step(30, true); return { cut: !!g.cut, girl: g.actors.GIRL && g.actors.GIRL.pivot ? g.actors.GIRL.pivot.isEnabled() : null, obj: document.querySelector('#objective, .objective')?.textContent?.slice(0, 140) }; });
+    await pg.screenshot({ path: `${OUT}/S_pacing.png` });
+    await pg.evaluate(() => { const g = window.RTH, w = g.world, c = w.oldHouse.center; g.player.teleport(new BABYLON.Vector3(c.x, w.groundAt(c.x, c.z - 14), c.z - 14), 0); window.__step(10); });
+    await pg.waitForFunction(() => window.RTH.world.levelSpec && window.RTH.world.levelSpec.n === 1002, null, { timeout: 60000 }); await pg.evaluate(() => window.__clearUI && window.__clearUI());
+    r.fresno = await pg.evaluate(() => { const g = window.RTH, w = g.world, P = w.layout; const x = P.exit.x + 3, z = P.exit.z - 22; g.player.teleport(new BABYLON.Vector3(x, w.groundAt(x, z), z), 0); g.cam.yaw = 0; g.cam.pitch = 0.2; window.__step(30, true); return { crawlers: g.enemies.filter(e => e.kind === 'nightcrawler').length, home: !!w.homeDoor }; });
+    await pg.screenshot({ path: `${OUT}/S_fresno.png` });
+    await pg.evaluate(() => { const g = window.RTH, w = g.world, P = w.layout; const x = 0, z = 40; g.player.teleport(new BABYLON.Vector3(x, w.groundAt(x, z), z), 0); window.__step(30, true); });
+    await pg.screenshot({ path: `${OUT}/S_fresno2.png` });
+    r.sleep = await pg.evaluate(async () => { const g = window.RTH, w = g.world; g.enemies.forEach(e => { e.alive = false; e.root.dispose(); }); g.enemies = []; const it = g.interactables.find(i => i.id === 'goHome'); if (!it) return 'no interact'; it.action();
+      for (let k = 0; k < 120; k++) { await new Promise(r => setTimeout(r, 250)); window.__step(20, true); if (g.cut) g.cut.advance(); document.querySelectorAll('.card, #card').forEach(c => c.click && c.click()); if (g.s.cards.includes('hiddenspell') && document.querySelector('[data-secret], [data-realm]')) break; }
+      return { spell: g.s.cards.includes('hiddenspell'), whale: g.s.lvl.whale, done: g.s.lvl.done, hotbar: g.s.hotbar, map: !!document.querySelector('[data-realm]') }; });
+    r.spell = await pg.evaluate(async () => { const g = window.RTH; document.querySelectorAll('.modal .close, [data-close]').forEach(b => b.click()); g.paused = false; window.__I.uiOpen = false; await window.RTH.enterLevel(12, false); for (let k = 0; k < 40 && !(g.world.levelSpec && g.world.levelSpec.n === 12); k++) await new Promise(r => setTimeout(r, 250));
+      const e = g.enemies.find(e => e.alive); if (!e) return 'no enemy'; const p = e.pos; g.player.teleport(new BABYLON.Vector3(p.x, p.y, p.z - 6), 0); g.player.lockTarget = e; const hp0 = e.hp, max = e.maxHp; g.useCard('hiddenspell'); for (let k = 0; k < 90; k++) window.__step(1); return { hp0, max, hp1: e.hp, alive: e.alive, frac: +((hp0 - e.hp) / max).toFixed(3) }; });
+  } catch (e) { r.error = String(e).slice(0, 400); }
+  r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 8); res.secret = r; console.log('SECRET', JSON.stringify(r)); await ctx.close();
+}
+if (MODE === 'houseflash') { const n = +(process.env.LEVELS || 12);
+  const save = { area: 'level', trainingDone: true, flags: { prologue: true, bowGiven: 1, portalBlack: 1, portalPurple: 1 }, realm1: { cleared: true, level: 2, intro: 1, level2Intro: true, level2Cleared: true }, lvl: { cur: n, max: n, done: {}, intro: { r1: 1, [n]: 1 }, travel: {}, items: {}, whale: 0 } };
+  const { ctx, pg, errs } = await boot('move', save); const r = { lines: [] };
+  try { await pg.waitForFunction(() => window.RTH.world && window.RTH.world.levelSpec, null, { timeout: 120000 }); await pg.evaluate(() => window.__clearUI());
+    await pg.evaluate(() => { const g = window.RTH, dn = window.RTH_dn; g.enemies.forEach(e => { e.alive = false; e.root.dispose(); }); g.enemies = []; dn.setTime('dusk'); window.__step(3); dn.pendingFlash = null; dn.flashback(); window.__step(3); });
+    for (let k = 0; k < 10; k++) { const ln = await pg.evaluate(() => { const g = window.RTH; if (!g.cut) return null; window.__step(40, true); return 1; }); if (ln == null) break; await pg.waitForTimeout(1300); r.lines.push(await pg.evaluate(() => { window.__step(1, true); return document.querySelector('#csName').textContent + ': ' + document.querySelector('#csText').textContent.slice(0, 80); })); if (k === 1 || k === 5) await pg.screenshot({ path: `${OUT}/HF_${k}.png` }); await pg.evaluate(() => { const g = window.RTH; if (g.cut) { g.cut.advance(); g.cut.advance(); window.__step(200, true); } }); }
+    r.back = await pg.evaluate(() => { const g = window.RTH; window.__step(10); return { cut: !!g.cut, pos: [g.player.pos.x, g.player.pos.z].map(v => +v.toFixed(1)) }; });
+  } catch (e) { r.error = String(e).slice(0, 400); }
+  r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 8); res.hf = r; console.log('HF', JSON.stringify(r)); await ctx.close();
+}
 if (MODE === 'daynight') { // owner 2026-12-07 2:14 PM PT: day/night, weather, night mobs, twilight flashbacks
   const LEVELS = (process.env.LEVELS || '3,124').split(',').map(Number); res.dn = {};
   for (const n of LEVELS) {

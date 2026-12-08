@@ -109,6 +109,19 @@ export const REALMS = [
     sky: { zenith: [0.5, 0.3, 0.62], horizon: [1, 0.72, 0.5], fog: [0.96, 0.7, 0.66], sun: [1, 0.78, 0.6] }, ground: [0.5, 0.36, 0.42], path: [0.96, 0.82, 0.66], leaf: ['#ff7ac8', '#ffb0d8', '#e05aa8'], accent: '#ff7ac8', kit: 'dragon' },
 ];
 
+// biomes (owner 2026-12-07 4:19 PM PT): "every level the character plays is its own little world - they all must look different -
+// forests, jungles, outside and inside pyramids, inside famous landmarks, the spirit world, a glass mirror level, space level with
+// swirling nebulas and supernovas, a water level, a lake level, desert levels, underground levels, sewer". Which realm gets which
+// biome is Hark's PROPOSED mapping (owner may move any). 'realm' = the realm's own look.
+export const BIOMES = { realm: 'the realm\'s own look', forest: 'deep forest', jungle: 'jungle', lake: 'lake shore', desert: 'desert dunes', pyramid: 'outside the pyramids', pyramidIn: 'inside a pyramid',
+  landmark: 'inside a famous landmark', trailer: 'the trailer park (secret)', fresno: 'Christmas Tree Lane, Fresno (secret)', spirit: 'the spirit world', mirror: 'the glass mirror world', nebula: 'space: nebulas and supernovas', water: 'open water', underground: 'underground caverns', sewer: 'the sewers' };
+const REALM_BIOMES = [['realm', 'forest', 'jungle', 'lake', 'underground', 'spirit'], ['realm', 'landmark', 'desert', 'pyramid', 'pyramidIn', 'forest'], ['realm', 'lake', 'spirit', 'mirror', 'nebula'],
+  ['realm', 'sewer', 'landmark', 'underground', 'mirror'], ['realm', 'water', 'lake', 'underground', 'sewer'], ['realm', 'pyramid', 'pyramidIn', 'desert', 'jungle', 'underground'], ['realm', 'nebula', 'mirror', 'spirit', 'nebula'],
+  ['realm', 'mirror', 'spirit', 'underground', 'sewer'], ['realm', 'desert', 'lake', 'landmark', 'jungle']];
+// the fightable folklore creature each biome adds (from Level 11 on, so 1-10 stay easy)
+export const BIOME_MOB = { forest: 'gnome', jungle: 'spider', underground: 'spider', desert: 'chupacabra', pyramid: 'chupacabra', pyramidIn: 'spider', spirit: 'gnome', sewer: 'nightcrawler', lake: 'gnome' };
+export function biomeOf(n, r, i, kind) { if (n <= 2 || kind !== 'level' || i <= 2) return 'realm'; const b = REALM_BIOMES[r]; return b[(i * 7 + Math.floor(i / 9)) % b.length]; }
+
 export const TRAVELER_LEVELS = [3, 14, 25, 36];
 export const OBJECTIVES = ['reach', 'camps', 'hearts', 'plates', 'wisps', 'rescue', 'lanterns', 'race', 'rhythm'];
 const OBJ_TEXT = { reach: 'Cross the level and find the exit portal', camps: 'Clear the mob camps to open the gate', hearts: 'Gather the broken hearts to wake the gate', plates: 'Stand on the three pressure plates to open the gate', wisps: 'Break the wisps in the wisp arena', rescue: 'Find the lost kitten and bring it home', lanterns: 'Light the three lanterns along the way', race: 'Race the light to the exit (no penalty, just try again)', rhythm: 'Ring the bells in the order the Cat shows you' };
@@ -120,8 +133,21 @@ export function difficulty(n) { if (n <= 10) return 0.55 + (n - 1) * 0.03; retur
 function title(R, i) { // unique "Adjective Place" per level inside a realm
   const a = R.adj, p = R.place; const k = (i * 7) % (a.length * p.length); return 'The ' + a[k % a.length] + ' ' + p[Math.floor(k / a.length) % p.length]; }
 
-// full spec of level n (1..369)
+// the Cat's side quests (owner 2026-12-07 4:19 PM PT unlock rule for the secret Trailer Park): every level whose goal the Cat
+// gives (find the lost kitten, ring the bells in the Cat's order). Hark's reading of "the cat's side quests": PROPOSED.
+export function catQuestLevels() { const out = []; for (let n = 3; n <= 369; n++) { const L = levelSpec(n); if (L.obj === 'rescue' || L.obj === 'rhythm') out.push(n); } return out; }
+// secret levels (not needed to beat the game): 1001 The Trailer Park, 1002 Christmas Tree Lane, Fresno
+export const SECRET_LEVELS = [1001, 1002];
+function secretSpec(n) { const trailer = n === 1001; const base = REALMS[3];
+  const R = Object.assign({}, base, { id: 'S' + n, name: trailer ? 'The Trailer Park' : 'Christmas Tree Lane, Fresno', kit: 'city', accent: trailer ? '#ffb46a' : '#ff4a4a',
+    sky: { zenith: [0.18, 0.22, 0.4], horizon: [0.6, 0.5, 0.56], fog: [0.36, 0.32, 0.4], sun: [1, 0.86, 0.7] }, ground: trailer ? [0.42, 0.36, 0.28] : [0.24, 0.36, 0.18], path: trailer ? [0.36, 0.34, 0.32] : [0.28, 0.28, 0.3],
+    leaf: ['#2a5a2a', '#3a6a3a', '#1f4a24'], lessons: [''] });
+  return { n, realm: 4, R, i: 5, name: R.name, zone: 'Secret world', weather: 'night', kind: 'level', obj: trailer ? 'trailer' : 'home', objText: trailer ? 'Find her' : 'Go home and sleep', d: 1.1,
+    mobs: trailer ? ['nightcrawler', 'nightcrawler', 'shade'] : ['nightcrawler', 'nightcrawler', 'gnome'], camps: 4, perCamp: 3, hearts: 6, traveler: false, keeper: false, shardwright: false, whale: false,
+    realmIntro: false, realmEnd: false, lesson: '', seed: n * 7919 + 13, night: true, biome: trailer ? 'trailer' : 'fresno', cryptid: 'nightcrawler', secret: true }; }
+// full spec of level n (1..369; 1001/1002 secret)
 export function levelSpec(n) {
+  if (n === 1001 || n === 1002) return secretSpec(n);
   n = Math.max(1, Math.min(369, n | 0)); const r = Math.floor((n - 1) / 41); const R = REALMS[r]; const i = (n - 1) % 41 + 1; // 1..41 inside the realm
   const zone = R.zones[Math.min(3, Math.floor((i - 1) / 10.5))];
   const kind = i === 41 ? 'boss' : i === 21 ? 'guardian' : 'level';
@@ -132,11 +158,12 @@ export function levelSpec(n) {
   if (kind === 'guardian') { name = r === 4 ? 'The Underwater Guardian' : r === 7 ? "Shadow Man's Trial" : r === 8 ? 'First Sight of the Dragon' : 'Guardian: ' + R.guardian.replace(/^the /, '').replace(/^a /, '').replace(/^./, c => c.toUpperCase()); obj = (r === 4 || r === 8) ? 'reach' : 'guardian'; }
   const d = difficulty(n);
   const mobs = R.mobs.slice(0, Math.min(R.mobs.length, 2 + Math.floor(i / 12))); // more kinds as the realm goes on
+  { const cm = BIOME_MOB[biomeOf(n, r, i, kind)]; if (cm && n > 10) mobs.push(cm); }
   const camps = kind === 'boss' ? 1 : n <= 10 ? 2 : Math.min(6, 2 + Math.floor(i / 10) + Math.floor(r / 3));
   const perCamp = n <= 10 ? 2 : Math.min(6, 2 + Math.floor(i / 14) + Math.floor(r / 3));
   return { n, realm: R.id, R, i, name, zone, weather: R.weather[(n * 3) % R.weather.length], kind, obj, objText: OBJ_TEXT[obj] || '', d, mobs, camps, perCamp,
     hearts: 6 + (i % 5) + Math.floor(r / 2), traveler: TRAVELER_LEVELS.includes(i), keeper: i === 1 || i === 20 || i === 40, shardwright: [2, 6, 7].includes(r) && (i === 1 || i === 30),
     whale: n === 15, realmIntro: i === 1, realmEnd: i === 41, lesson: R.lessons[(i - 1) % R.lessons.length], seed: n * 7919 + 13,
-    night: R.weather[(n * 3) % R.weather.length].includes('night') };
+    night: R.weather[(n * 3) % R.weather.length].includes('night'), biome: biomeOf(n, r, i, kind), cryptid: BIOME_MOB[biomeOf(n, r, i, kind)] || null };
 }
 export const TOTAL_LEVELS = 369;

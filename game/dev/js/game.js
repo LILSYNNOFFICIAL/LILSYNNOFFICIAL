@@ -23,7 +23,7 @@ export const CODES = {
   CATDAD: { mark: false, toggle: true, msg: 'Tiny crown for the Cat' }, MEOW: { mark: false, toggle: true, msg: 'Giant Cat' }, UNDERWATER: { mark: true, msg: 'Unlimited air.' }, WINGS: { mark: true, msg: 'Flight where supported.' },
   FASTLANE: { mark: false, msg: 'Vehicles unlocked (Shadow City).' }, MUSICBOX: { mark: true, msg: 'All musical weapons unlocked.' }, 369: { mark: true, msg: 'Magic sword level 369 (forged in a later build).' },
   PINKSTORM: { mark: true, msg: 'Pink Storm ability unlocked.' }, GALAXY: { mark: false, msg: 'Cosmic outfit (later build).' }, CROWN: { mark: false, msg: 'Royal golden outfit (later build).' },
-  STAGELIGHTS: { mark: false, msg: 'Concert outfit (later build).' }, ACOUSTIC: { mark: false, msg: 'Acoustic mode (later build).' }, BLACKCAT: { mark: false, msg: 'Special cat abilities.' },
+  STAGELIGHTS: { mark: false, msg: 'Concert outfit (later build).' }, ACOUSTIC: { mark: false, msg: 'Acoustic mode (later build).' }, TRAILERPARK: { mark: true, msg: 'Secret Trailer Park unlocked on the Pink Whale map.' }, BLACKCAT: { mark: false, msg: 'Special cat abilities.' },
   SHADOWHUNTER: { mark: false, msg: 'Shadow Man outfit (later build).' }, ENCORE: { mark: false, msg: 'Final performance replay (after the ending).' }, SYNTIENT: { mark: false, msg: 'The SYNTIENT room (later build).' },
   LILLEGEND: { mark: false, msg: 'Legendary outfit (later build).' }, GOLDENTICKET: { mark: false, msg: 'Bonus areas unlocked (later build).' },
 };
@@ -186,6 +186,9 @@ export class Game {
       case 'healnote': if (s.hearts >= s.maxHearts) { UI.toast('Your hearts are already whole.'); return; } this.heal(1); FX.notes(p.pos.add(V3(0, 1.4, 0)), 8, '#7affc8'); break;
       case 'speed': this.speedBuff = 6; UI.toast('⏩ Speed Tempo'); FX.ring(p.pos, 2, '#29e0ff'); break;
       case 'sonic': { const cost = this.cheats.SONICBOOM ? 0 : 10; if (s.mana < cost) { UI.toast('Not enough pink mana: collect pink hearts'); return; } s.mana -= cost; const t = this.autoFace(16); p.a.attack(2.2); this.shoot('note', 12 * this.dmgMul() * (this.cheats.SONICBOOM ? 3 : 1), t, Audio.onBeatNow()); break; }
+      case 'hiddenspell': { // owner 2026-12-07: 95% of a target's overall HP, more than any weapon
+        const t = this.autoFace(22); if (!t) { UI.toast('No target in range'); return; } const full = t.maxHp || t.hpMax || (t.boss && t.boss.phaseHp ? Math.max(...t.boss.phaseHp) : 0) || (t.hp || 300);
+        p.a.attack(2.4); FX.burst(p.pos.add(V3(0, 1.4, 0)), '#ffe36a', 30, { up: 2 }); this.shoot('star', full * 0.95, t, false, 'hiddenspell'); Audio.sfx('portal'); break; }
       default: return;
     }
     this.cool[c] = CARDS[c].cd; UI.updateHud(); this.emit('card', c);

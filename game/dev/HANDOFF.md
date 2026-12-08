@@ -88,6 +88,13 @@
 ### NEWEST 2026-12-05 8:10 AM PT
 - 500-item catalogue migration applied to Supabase (519 active). Client tints generated items (online-ui.js artOf). Master code tooling in (hash empty). Next: training-level redesign; Hunyuan3D character remake when owner sends images.
 
+## 2026-12-07 5:15 PM PT: biomes, cryptids, secret Trailer Park/Fresno, hidden spell, GPU memory rule
+
+- New: js/biomes.js (14 biomes), js/cryptids.js, js/secret.js; levels-data biomeOf (realm mapping PROPOSED), catQuestLevels, secret levels 1001/1002; game.js hiddenspell (95% max HP, 45 s cooldown); daynight.js memory house flashbacks (training house), dropMemoryHouse() after each flashback.
+- Headless (not owner hardware): verify `secret` passes (trailer, hotel, pacing, Fresno, sleep, spell 0.95 of max HP, 0 errors); `houseflash` passes (flashback inside training house, return to level); `levels` 12,15,44,48,86,126,167: 0 errors, ~130-155k active tris, 52-79 active meshes, ~293 MB textures (LOW preset, software WebGL).
+- README: standing GPU memory rule at top; 5.7; owner log rows 79-80.
+- UNRESOLVED (asked owner): realm-to-biome mapping, which landmarks, what "cat's side quests" means, alien words, hotel song, spell name, day/night in Meadow/training.
+
 ## 2026-12-05 9:25 PM PT: portal "both" beat, shader-limit fix, cutscene crash fix, staging + Her-mode checks (Hark)
 All /game/dev only, NOT published. Headless Chromium + SwiftShader, LOW, 800x360 (NOT owner hardware). Harness: tools/tests/verify.mjs (modes: shots, sims, rooms, portal, portalskip, prologue, hermode, lightdiag, activediag).
 - **Portal "both" (decisions 25 + 30): IMPLEMENTED (js/story.js portalScene).** Order now: duck waddles out; she laughs; she chases it, it hops through the stones; "The duck snatches the yellow bow from her hair and runs." (bow rides on the duck, duck runs off east and is removed); "Shadow Man steps out of the shadows and raises a hand. The portal wakes, black."; "She runs after the duck, trips on a rock, and falls toward the stones." (new small stone W.tripRock in front of the portal); "Synn!"; "It pulls her in."; then the existing Shadow Man line, his walk in, the Dragon, the seal, LIL SYNN crying, Shadow Man's voice, LIL SYNN's vow (all unchanged text). New narration lines only describe the owner's decided events. Sets flags.bowDuck. Skip path cleans up (duck gone, Girl hidden, Shadow Man hidden). Measured: full run 15 beats, ends with portalBlack, playCello interact present, 0 errors; skip run same end state. Shots: docs/shots/portal_both_phone_2026-12-05.jpg. Camera moved inside the stone ring for the Shadow Man beats and the crying beat (the weathered stones blocked them).

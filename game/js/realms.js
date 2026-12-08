@@ -10,6 +10,7 @@ import { FX, Enemy, makeChest, makeHooded, makeKitten } from './entities.js';
 import { artTex, rng, rockBlock } from './meadow-training.js';
 import { pineTemplate, buildStonePath, buildPathLanterns, buildTreeline } from './meadow-scenery.js';
 import { levelSpec, REALMS } from './levels-data.js';
+import { biomeLook, biomeHeight, biomeProps, INTERIOR, NO_GRASS } from './biomes.js'; // every level its own little world (owner 2026-12-07 4:19 PM PT)
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
 function smooth(e0, e1, x) { const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); }
@@ -17,6 +18,7 @@ function distPoly(x, z, poly) { let best = 1e9; for (let i = 0; i < poly.length 
 const hex = c => B.Color3.FromHexString(c);
 const mix = (a, b, k) => a.map((v, i) => v * (1 - k) + b[i] * k);
 const VOID_KITS = new Set(['sky', 'cosmic', 'shadow']);
+const isVoid = L => { const b = L.biome || 'realm'; return (VOID_KITS.has(L.R.kit) && ['realm', 'spirit', 'mirror', 'nebula'].includes(b)) || b === 'nebula'; };
 
 // ---------------- layout ----------------
 export function makeLayout(L) {
@@ -35,7 +37,7 @@ export function makeLayout(L) {
 
 // ---------------- terrain ----------------
 function heightFor(L, P) {
-  const kit = L.R.kit; const sd = L.realm * 17 + (L.i % 7); const voidKit = VOID_KITS.has(kit);
+  const kit = L.R.kit; const sd = L.realm * 17 + (L.i % 7); const voidKit = isVoid(L);
   const rough = kit === 'city' ? 0.6 : kit === 'sea' ? 2.2 : kit === 'temple' ? 3.2 : 4.2;
   return (x, z) => {
     let h = fbm2(x * 0.03, z * 0.03, sd, 4) * rough * 1.6 - rough * 0.5 + fbm2(x * 0.1, z * 0.1, sd + 3, 2) * 0.5;
@@ -45,6 +47,7 @@ function heightFor(L, P) {
     if (L.kind !== 'level') { const d = Math.hypot(x - P.arena.x, z - P.arena.z); h = h * smooth(16, 24, d) + (1 - smooth(16, 24, d)) * 0.4; }
     if (voidKit) h -= smooth(17, 24, dp) * 30 * (L.kind !== 'level' ? smooth(22, 28, Math.hypot(x - P.arena.x, z - P.arena.z)) : 1); // soft drop at the plateau edge
     else h += smooth(16, 34, dp) * (kit === 'city' ? 0.5 : kit === 'sea' ? 5 : 7); // valley walls rise outside the play space
+    if (L.biome && L.biome !== 'realm') h = biomeHeight(L, h, dp, x, z, P);
     return h;
   };
 }
@@ -153,10 +156,10 @@ export function buildCastle(w, H, C, scale = 1, distant = false) {
 
 // ---------------- the level world ----------------
 export async function buildLevel(game, n) {
-  const L = levelSpec(n); const R = L.R; const P = makeLayout(L); const s = G.scene; const r = rng(L.seed);
+  const L = levelSpec(n); const R = biomeLook(L); const P = makeLayout(L); const s = G.scene; const r = rng(L.seed);
   const w = new World('level' + n); w.levelSpec = L; w.layout = P; const H = heightFor(L, P); w.heightFn = H; w.bounds = { x: 0, z: 90, r: 120 };
-  const kit = R.kit, voidKit = VOID_KITS.has(kit);
-  const sea = kit === 'sea';
+  const kit = R.kit, voidKit = isVoid(L), biome = L.biome || 'realm', inside = INTERIOR.has(biome); w.look = R; w._dp = (x, z) => Math.min(...P.paths.map(p => distPoly(x, z, p)));
+  const sea = kit === 'sea' && biome === 'realm';
   w.terrain(440, terrSubdiv(180), (x, z, y) => { const dp = Math.min(...P.paths.map(p => distPoly(x, z, p))); const nn = fbm2(x * 0.12, z * 0.12, 23 + L.realm, 3);
     let c = R.ground.map((v, k) => v * (0.8 + nn * 0.45)); const pw = 1 - smooth(1.0, 2.4 + nn, dp); c = mix(c, R.path, pw);
     if (L.kind !== 'level') { const da = Math.hypot(x - P.arena.x, z - P.arena.z); if (da < 16) c = mix(c, R.path.map(v => v * 0.8), (1 - smooth(13, 16, da)) * 0.7); }
@@ -174,7 +177,8 @@ export async function buildLevel(game, n) {
   // keep-out zones for props: paths, rest, pocket, hub, arena, start
   const arenaR = L.kind !== 'level' ? 22 : 0;
   const clear = (x, z) => Math.hypot(x - P.rest.x, z - P.rest.z) < 10 || Math.hypot(x - P.pocket.x, z - P.pocket.z) < 8 || Math.hypot(x - P.hub.x, z - P.hub.z) < 9 || Math.hypot(x - P.exit.x, z - P.exit.z) < 8 || (arenaR && Math.hypot(x - P.arena.x, z - P.arena.z) < arenaR) || Math.hypot(x, z) < 7;
-  kitProps(w, L, P, H, clear, r);
+  if (biome === 'realm') kitProps(w, L, P, H, clear, r); else biomeProps(w, L, P, H, clear, r);
+  if (inside) { G.sun.intensity *= 0.35; G.hemi.intensity *= 0.8; }
   // the walkable path: stone or crystal pavers + lanterns
   const pathCol = '#' + R.path.map(v => Math.round(Math.min(1, v * 1.05) * 255).toString(16).padStart(2, '0')).join('');
   for (const poly of P.paths) buildStonePath(w, H, poly, { width: 1.1, color: pathCol });
@@ -185,8 +189,8 @@ export async function buildLevel(game, n) {
       for (let t = 0; t < len; t += 5) for (const sd of [-1, 1]) { const x = a[0] + (b[0] - a[0]) * t / len + nx * sd * 16.5, z = a[1] + (b[1] - a[1]) * t / len + nz * sd * 16.5; if (Math.min(...P.paths.map(p => distPoly(x, z, p))) < 15 || clear(x, z)) continue; const m = B.MeshBuilder.CreateCylinder('railPost', { height: 1.1, diameter: 0.14, tessellation: 6 }, s); m.position.set(x, H(x, z) + 0.55, z); posts.push(m); } }
     if (posts.length) { const m = B.Mesh.MergeMeshes(posts, true); m.material = railM; m.parent = w.root; m.isPickable = false; } }
   // grass (not in the city, the void kits or under the sea)
-  if (!voidKit && kit !== 'city' && !sea) w.grass(G.P.grass * 0.45, () => { const x = (Math.random() - 0.5) * 100, z = -8 + Math.random() * 180; const dp = Math.min(...P.paths.map(p => distPoly(x, z, p))); if (dp < 1.4 || dp > 16 || clear(x, z)) return null; return { x, z }; }, kit === 'dragon' ? [1.1, 0.8, 0.9] : kit === 'temple' ? [0.7, 0.95, 0.85] : [0.8, 1, 0.8]);
-  if (kit === 'forest' || kit === 'kingdom' || kit === 'dragon' || kit === 'sky') w.flowers(Math.round(G.P.flowers * 0.35), () => { const x = (Math.random() - 0.5) * 80, z = Math.random() * 170; const dp = Math.min(...P.paths.map(p => distPoly(x, z, p))); if (dp < 1.6 || dp > 12) return null; return { x, z }; }, kit === 'dragon' ? ['#ff7ac8', '#ffd27a', '#ffffff'] : kit === 'sky' ? ['#ffd0e0', '#fff3a0', '#d0e8ff'] : ['#ff7a2a', '#ffd84d', '#b04dff']);
+  if (!voidKit && kit !== 'city' && !sea && !NO_GRASS.has(biome)) w.grass(G.P.grass * 0.45, () => { const x = (Math.random() - 0.5) * 100, z = -8 + Math.random() * 180; const dp = Math.min(...P.paths.map(p => distPoly(x, z, p))); if (dp < 1.4 || dp > 16 || clear(x, z)) return null; return { x, z }; }, kit === 'dragon' ? [1.1, 0.8, 0.9] : kit === 'temple' ? [0.7, 0.95, 0.85] : [0.8, 1, 0.8]);
+  if ((biome === 'realm' && (kit === 'forest' || kit === 'kingdom' || kit === 'dragon' || kit === 'sky')) || ['forest', 'jungle', 'lake'].includes(biome)) w.flowers(Math.round(G.P.flowers * 0.35), () => { const x = (Math.random() - 0.5) * 80, z = Math.random() * 170; const dp = Math.min(...P.paths.map(p => distPoly(x, z, p))); if (dp < 1.6 || dp > 12) return null; return { x, z }; }, kit === 'dragon' ? ['#ff7ac8', '#ffd27a', '#ffffff'] : kit === 'sky' ? ['#ffd0e0', '#fff3a0', '#d0e8ff'] : ['#ff7a2a', '#ffd84d', '#b04dff']);
   // weather particles
   const wx = L.weather; if (false) w.particles('rain', { emitter: V3(0, 14, 60), box: [70, 2, 110], cap: G.P.lite ? 300 : 700, rate: G.P.lite ? 220 : 520, c1: '#c8d8ffaa', c2: '#a8c0ff88', minSize: 0.04, maxSize: 0.07, life: [0.8, 1.2], d1: V3(0, -14, 0), d2: V3(0.4, -18, 0.4) });
   if (/firefl|plankton|glitter|aurora/.test(wx)) w.particles('motes', { emitter: V3(0, 1.4, 70), box: [50, 3, 90], cap: 220, rate: 40, c1: R.accent + 'ff', c2: '#ffffffaa', minSize: 0.05, maxSize: 0.13, life: [3, 7], noise: 1.3 });

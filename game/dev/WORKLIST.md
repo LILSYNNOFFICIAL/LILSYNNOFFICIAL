@@ -232,3 +232,4 @@ Nothing below is in code yet. Everything is still open:
 - [ ] Normal maps on LIL SYNN / Shadow Man: NOT IMPLEMENTED (wait for new Hunyuan models).
 - [ ] Hunyuan models from owner 6-view art: LIL SYNN, Shadow Man, Whale, Keeper, Dragon, Shardwright: IN PROGRESS (new account).
 - [ ] Branches wip-camera (porch roof, vault walls), wip-training (combat ring + agility), wip-art2 (attic LOW, ivy edge, pool phone): IN PROGRESS, merge after review.
+- [x] 2026-12-07: biomes, cryptids, secret Trailer Park/Fresno, hidden spell, GPU memory rule (see HANDOFF). Next: biome art pass, swim/glide/drive, concert stage.

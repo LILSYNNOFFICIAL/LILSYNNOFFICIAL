@@ -188,6 +188,11 @@ const EN = {
   mirror: { hp: 56, speed: 3.2, dmg: 1, r: 0.55, xp: 4, color: '#c8c0e8', eye: '#6a2aff', size: 0.75, sy: 1.3, metal: true },
   wisp: { hp: 14, speed: 3.0, dmg: 0.5, r: 0.4, xp: 1, color: '#1a0626', eye: '#b06cff', size: 0.4, fly: true, glow: '#9a4dff' },
   starfish: { hp: 20, speed: 2.0, dmg: 0.5, r: 0.45, xp: 2, color: '#ff8a5a', eye: '#2b1f3d', size: 0.55, sy: 0.4, spikes: true },
+  // cryptids + folklore (owner 2026-12-07 4:19 PM PT): some you fight. Bodies get extra parts below (legs, hats).
+  spider: { hp: 44, speed: 3.6, dmg: 0.5, r: 0.7, xp: 3, color: '#1a1416', eye: '#ff2a3a', size: 0.9, sy: 0.55 },
+  gnome: { hp: 18, speed: 3.4, dmg: 0.5, r: 0.35, xp: 2, color: '#d8b89a', eye: '#1a0a0a', size: 0.42, sy: 1.2 },
+  nightcrawler: { hp: 40, speed: 3.0, dmg: 0.5, r: 0.45, xp: 3, color: '#f2f2f6', eye: '#1a1a22', size: 0.55, sy: 1.0, glow: '#ffffff' },
+  chupacabra: { hp: 50, speed: 4.4, dmg: 1, r: 0.6, xp: 4, color: '#4a4a3a', eye: '#ff3a2a', size: 0.75, sy: 0.85, spikes: true },
 };
 export const ENEMY_KINDS = Object.keys(EN);
 export class Enemy {
@@ -207,6 +212,11 @@ export class Enemy {
     if (d.fly) { this.wings = [-1, 1].map(sg => { const w = B.MeshBuilder.CreatePlane('ew', { width: 0.5, height: 0.25, sideOrientation: B.Mesh.DOUBLESIDE }, s); w.bakeTransformIntoVertices(B.Matrix.Translation(sg * 0.25, 0, 0)); w.parent = body; w.material = glowMat('wingM', '#29e0ff', 0.9, 0.7); w.rotation.x = Math.PI / 2; return w; }); }
     if (kind === 'fox') { const ears = [-1, 1].map(sx => { const ear = B.MeshBuilder.CreateCylinder('fe', { height: 0.25, diameterTop: 0, diameterBottom: 0.15, tessellation: 4 }, s); ear.position.set(sx * 0.15, 0.32, 0.1); ear.parent = body; ear.material = mat; return ear; });
       mergeIntoParent(body, ears); body.scaling.set(0.8, 0.8, 1.3); }   // ears baked into the body mesh (same material, same flash): 2 fewer draws per fox
+    if (kind === 'spider' || kind === 'nightcrawler' || kind === 'gnome') { const kids = [];
+      if (kind === 'spider') for (let k = 0; k < 8; k++) { const sd = k < 4 ? -1 : 1, i = k % 4; const leg = B.MeshBuilder.CreateCylinder('sl', { height: 0.95, diameter: 0.07, tessellation: 4 }, s); leg.rotation.z = sd * 1.0; leg.rotation.y = (i - 1.5) * 0.45; leg.position.set(sd * 0.48, -0.05, (i - 1.5) * 0.22); kids.push(leg); }
+      if (kind === 'nightcrawler') { for (const sx of [-1, 1]) { const leg = B.MeshBuilder.CreateCylinder('nl', { height: 1.5, diameter: 0.12, tessellation: 6 }, s); leg.position.set(sx * 0.13, -0.85, 0); kids.push(leg); } body.position.y = 1.55; }
+      if (kind === 'gnome') { const hat = B.MeshBuilder.CreateCylinder('gh', { height: 0.5, diameterTop: 0, diameterBottom: 0.36, tessellation: 8 }, s); hat.position.y = 0.42; hat.material = pbr('gnomeHat', { color: '#b81a2a', rough: 0.7 }); hat.parent = body; const beard = B.MeshBuilder.CreateSphere('gb', { diameter: 0.3, segments: 6 }, s); beard.position.set(0, -0.05, 0.14); beard.material = pbr('gnomeBeard', { color: '#eeeeee', rough: 0.9 }); beard.parent = body; }
+      if (kids.length) mergeIntoParent(body, kids); }
     if (kind === 'moss') { const leafT = enemyTpl('ml', () => { const t = B.MeshBuilder.CreateIcoSphere('ml', { radius: 0.2, subdivisions: 1 }, s); t.material = pbr('leafMatA'); return t; }); const leaf = leafT.createInstance('ml'); leaf.position.y = 0.35; leaf.parent = body; leaf.isPickable = false; }
     this.state = 'idle'; this.t = Math.random() * 5; this.cool = 0; this.flash = 0; this.stun = 0; this.kb = V3(0, 0, 0); this.aggro = opts.aggro ?? 12; this.leash = opts.leash ?? 22; this.lunge = 0;
     this.passive = !!opts.passive; this.hpBar = null; this.y = pos.y;

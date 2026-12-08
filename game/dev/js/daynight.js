@@ -11,6 +11,8 @@ import { Audio } from './audio.js';
 import { FX, Enemy } from './entities.js';
 import { Cutscene } from './story.js';
 import { levelSpec } from './levels-data.js';
+import { buildHouse, HOUSE, STUDIO } from './meadow-house.js';
+import { scopeAllLights } from './gfx.js';
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
 export const CYCLE = { day: 3600, dusk: 240, night: 900, dawn: 240 }; // seconds of play
@@ -75,8 +77,9 @@ export class DayNight {
     const g = this.g; if (!this.eligible()) { if (this.world) this.detach(); return; }
     if (this.t == null) { this.t = g.s.tod != null ? g.s.tod : 300; this.flashI = g.s.flashI || 0; this.lastPhase = this.phase(); }
     if (g.world !== this.world) this.attach(g.world);
-    if (!g.paused && !g.cut) this.t = (this.t + dt) % TOTAL;
-    const ph = this.phase(); if (ph !== this.lastPhase) this.onPhase(ph, this.lastPhase); this.lastPhase = ph;
+    if (g.world && g.world.forceNight) { this.t = CYCLE.day + CYCLE.dusk + 450; this.pendingFlash = null; }
+    else if (!g.paused && !g.cut) this.t = (this.t + dt) % TOTAL;
+    const ph = this.phase(); if (ph !== this.lastPhase && !(g.world && g.world.forceNight)) this.onPhase(ph, this.lastPhase); this.lastPhase = ph;
     // weather drift
     if (!g.cut) { this.wxT -= dt; if (this.wxT <= 0) { const list = WEATHER[this.kit] || WEATHER.forest; let k = list[Math.floor(Math.random() * list.length)]; if (k === this.wx) k = 'clear'; this.setWeather(k); this.wxT = 420 + Math.random() * 480; } }
     const tgt = WX[this.wx]; for (const k of ['fog', 'sun', 'cloud', 'rain']) this.wxK[k] = lerp(this.wxK[k], tgt[k] || 0, Math.min(1, dt * 0.15));
@@ -122,7 +125,7 @@ export class DayNight {
     const g = this.g; this.nightMobs = this.nightMobs.filter(e => e.alive);
     if (ph !== 'night' || g.cut || g.bossFight || g.boss && g.boss.state && g.boss.state !== 'done' && g.boss.state !== 'wait') return;
     this.spawnT -= dt; if (this.spawnT > 0 || this.nightMobs.length >= this.nightMax()) return; this.spawnT = 18 + Math.random() * 16;
-    const L = this.spec(); const d = L ? L.d : 0.6; const kinds = (L ? L.mobs : ['gloomling', 'blob']).concat(L && L.n > 10 ? ['brute', 'wisp'] : ['wisp']);
+    const L = this.spec(); const d = L ? L.d : 0.6; const kinds = (L ? L.mobs : ['gloomling', 'blob']).concat(L && L.n > 10 ? ['brute', 'wisp', 'nightcrawler', 'nightcrawler'] : ['wisp', 'nightcrawler']);
     const p = g.player.pos, w = g.world; let x = 0, z = 0, ok = false;
     for (let k = 0; k < 10 && !ok; k++) { const a = Math.random() * 6.28, r = 18 + Math.random() * 8; x = p.x + Math.cos(a) * r; z = p.z + Math.sin(a) * r; const y = w.groundAt(x, z); ok = Math.abs(y - p.y) < 4 && y > -3; }
     if (!ok) return;
@@ -138,19 +141,28 @@ export class DayNight {
     if (g.enemies.some(e => e.alive && B.Vector3.Distance(e.pos, g.player.pos) < 12)) return;
     this.pendingFlash = null; this.flashback();
   }
+  // owner 2026-12-07 4:19 PM PT: "the flashbacks should resemble the house in training" -> the real training house (meadow-house.js),
+  // built once per level far outside the map, and used only while a flashback plays: the good memory at the breakfast table,
+  // the fight upstairs in the studio (README 3.2).
+  memoryHouse() { const w = this.g.world; if (w._memHouse) return w._memHouse; const o = V3(620, 0, -620);
+    try { buildHouse(w, { house: o }); } catch (e) { console.error('[rth] memory house', e); return null; } setTimeout(scopeAllLights, 30); w._memHouse = { o, fl: HOUSE.floor }; return w._memHouse; }
+  // free the house again after the memory (GPU memory: owner 2026-12-07 4:59 PM PT 'make sure this doesn't happen again')
+  dropMemoryHouse() { const w = this.g.world; if (!w || !w._memHouse) return; try { w.root.getChildren(n => n.name === 'house').forEach(n => n.dispose(false, false)); } catch (e) {} w._memHouse = null; }
   async flashback() {
-    const g = this.g, p = g.player.pos.clone(), y = p.y; const good = GOOD[this.flashI % GOOD.length]; this.flashI++; g.s.flashI = this.flashI;
-    const girl = g.actors.GIRL; const yaw = g.player.yaw || 0; const gx = p.x + Math.sin(yaw) * 2.4, gz = p.z + Math.cos(yaw) * 2.4;
+    const g = this.g; const good = GOOD[this.flashI % GOOD.length]; this.flashI++; g.s.flashI = this.flashI; const girl = g.actors.GIRL;
+    const back = g.player.pos.clone(), backYaw = g.player.yaw || 0; const mh = this.memoryHouse();
+    const o = mh ? mh.o : back, fl = mh ? mh.fl : 0; const T = V3(o.x - 3, o.y + fl, o.z), S = mh ? V3(o.x + STUDIO.x, o.y + STUDIO.y, o.z + STUDIO.z) : back;
     const ov = document.createElement('div'); ov.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:40;transition:background 1.2s, opacity 1.2s;opacity:0;mix-blend-mode:multiply'; document.body.appendChild(ov);
     const tint = c => { ov.style.background = c; ov.style.opacity = '1'; };
-    const camA = { pos: [p.x - Math.sin(yaw) * 3 + 1.2, y + 1.8, p.z - Math.cos(yaw) * 3], look: [gx, y + 1.3, gz] }; const camB = { pos: [p.x + Math.cos(yaw) * 1.6, y + 1.7, p.z - Math.sin(yaw) * 1.6], look: [p.x, y + 1.5, p.z] };
+    const camT = { pos: [T.x + 2.6, T.y + 1.8, T.z - 2.4], look: [T.x, T.y + 1.1, T.z] }, camS = { pos: [S.x - 2.2, S.y + 1.7, S.z + 2.2], look: [S.x, S.y + 1.2, S.z] }, camS2 = { pos: [S.x + 1.8, S.y + 1.6, S.z + 1.6], look: [S.x - 0.6, S.y + 1.4, S.z] };
     const steps = [
-      { cam: camA, dur: 3.2, line: ['', 'A memory, golden at the edges.'], act: () => { tint('radial-gradient(circle, rgba(255,226,170,.15) 30%, rgba(160,110,40,.65) 100%)'); if (girl) { girl.setEnabled(true); girl.setPos(gx, g.world.groundAt(gx, gz), gz); girl.setYaw(yaw + Math.PI); } FX.burst(V3(gx, y + 1.2, gz), '#ffd27a', 24, { up: 1 }); } },
-      { cam: camA, line: ['', good[0]] }, ...(good[1] ? [{ cam: camA, line: ['HER', good[1]] }] : []),
-      ...FIGHT.map(([who, l], k) => ({ cam: who === 'HER' ? camA : camB, line: [who, l], act: () => { tint(k < 2 ? 'radial-gradient(circle, rgba(200,200,220,.1) 30%, rgba(70,40,90,.7) 100%)' : 'radial-gradient(circle, rgba(255,80,110,.12) 25%, rgba(60,0,30,.8) 100%)'); if (k === 3 && girl) { FX.burst(V3(gx, y + 1.2, gz), '#ff4fa3', 30, { up: 2 }); Audio.sfx('heart'); } } })),
-      { cam: camB, dur: 3.4, line: ['LIL SYNN', '...What did I just do?'], act: () => { if (girl) girl.setEnabled(false); tint('radial-gradient(circle, rgba(0,0,0,0) 40%, rgba(20,10,30,.55) 100%)'); } },
+      { cam: camT, dur: 3.2, line: ['', 'A memory, golden at the edges. The big wooden house.'], act: () => { tint('radial-gradient(circle, rgba(255,226,170,.15) 30%, rgba(160,110,40,.65) 100%)'); g.player.teleport(V3(T.x + 0.9, T.y, T.z - 0.9), -0.8); if (girl) { girl.setEnabled(true); girl.setPos(T.x - 0.9, T.y, T.z + 0.8); girl.setYaw(Math.PI * 0.8); } FX.burst(V3(T.x, T.y + 1.4, T.z), '#ffd27a', 24, { up: 1 }); } },
+      { cam: camT, line: ['', good[0]] }, ...(good[1] ? [{ cam: camT, line: ['HER', good[1]] }] : []),
+      ...FIGHT.map(([who, l], k) => ({ cam: who === 'HER' ? camS2 : camS, line: [who, l], act: () => { if (k === 0) { g.player.teleport(V3(S.x, S.y, S.z), 0.4); if (girl) { girl.setPos(S.x - 0.4, S.y, S.z + 1.6); girl.setYaw(Math.PI); } }
+        tint(k < 2 ? 'radial-gradient(circle, rgba(200,200,220,.1) 30%, rgba(70,40,90,.7) 100%)' : 'radial-gradient(circle, rgba(255,80,110,.12) 25%, rgba(60,0,30,.8) 100%)'); if (k === 3 && girl) { FX.burst(V3(S.x - 0.4, S.y + 1.2, S.z + 1.6), '#ff4fa3', 30, { up: 2 }); Audio.sfx('heart'); } } })),
+      { cam: camS, dur: 3.4, line: ['LIL SYNN', '...What did I just do?'], act: () => { if (girl) girl.setEnabled(false); tint('radial-gradient(circle, rgba(0,0,0,0) 40%, rgba(20,10,30,.55) 100%)'); } },
     ];
-    try { await new Cutscene(g, steps).run(); } finally { if (girl && g.s.area !== 'meadow') girl.setEnabled(false); ov.style.opacity = '0'; setTimeout(() => ov.remove(), 1400); }
+    try { await new Cutscene(g, steps).run(); } finally { if (girl && g.s.area !== 'meadow') girl.setEnabled(false); g.player.teleport(back, backYaw); this.dropMemoryHouse(); ov.style.opacity = '0'; setTimeout(() => ov.remove(), 1400); }
   }
 }
 export function installDayNight(game) { const dn = new DayNight(game); game.dayNight = dn; const up = game.update.bind(game); game.update = dt => { up(dt); try { dn.update(dt); } catch (e) { console.error('[rth] daynight', e); } }; window.RTH_dn = dn; return dn; }

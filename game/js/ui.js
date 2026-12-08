@@ -17,6 +17,7 @@ export const CARDS = {
   speed: { ic: '⏩', name: 'Speed Tempo', desc: '+50% speed for 6 s', cd: 20 },
   bassdrop: { ic: '🔊', name: 'Bass Drop', desc: 'Huge purple ring, 6.5 m, ×2.4', cd: 12 },
   cello: { ic: '🎻', name: 'Cello Wave', desc: 'Pink Cello wave: area at 30% of attack', cd: 600 },
+  hiddenspell: { ic: '✨', name: 'Hidden Spell', desc: "Takes 95% of a target's full health (secret Trailer Park reward)", cd: 45 },
 };
 export const WEAPONS = {
   // owner 2026-12-05 7:32 AM PT: no microphone. Starter = thrown music notes (ranged); melee = headbutt (auto when a foe is close)
