@@ -1,5 +1,9 @@
 # ROAD TO HER — Handoff prompt for the next AI
 
+## 2026-12-08 5:35 AM PT (Hark): HOTFIX black screen in Fresno (ICE CREAM)
+
+Owner 4:59 AM PT: "its fking blank" (Fresno black, meadow empty on his Firefox/AMD iGPU). Cause: js/fresnostreet.js cloned a mesh per 200 m chunk per object type (~9,000 meshes, each with unique geometry + its own instance buffer) and broke the GPU memory rule; headless Chromium crashed after ~5 s of play too. Fix: one mesh per type (13 total, names fs_<type>), thin-instance buffer refilled with only nearby chunks when the player moves 24 m (tall things out to ~460 m, LOW 300; small things 200 m, LOW 120). Verified: icecream (3 spots, 0 errors, ~1,200 drawn objects), a 10 s real-time play at spawn without crash, start. Not yet run: ctxloss, levels. Owner still needs to confirm on his hardware. Known: the CHRISTMAS TREE LANE sign text renders mirrored from the spawn view (pre-existing).
+
 ## 2026-12-08 4:45 AM PT (Hark): real Fresno street objects (Mapillary) + cheat code ICE CREAM. Published.
 
 **Owner 2026-12-08 4:34 AM PT: "make it playable by cheat code: ICE CREAM", then "push all to main on /game".**

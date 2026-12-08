@@ -56,20 +56,30 @@ export function buildFresnoStreet(w, data, opts = {}) {
       const r = solid[tk]; if (r) { const k = Math.floor(x / CG) + ',' + Math.floor(z / CG); if (!cgrid.has(k)) cgrid.set(k, []); cgrid.get(k).push([x, z, r]); } }
     counts[cls] = n; }
   const matFor = { pole: mat, lightPost: mat, lightHead: headM, tlight: mat, tlamp: sigM, stop: mat, sign: mat, hydrant: mat, mailbox: mat, bench: mat, bin: binM, manhole: ironM, drive: concrete };
-  let inst = 0;
-  for (const c of chunks.values()) { for (const [tk, list] of Object.entries(c.L)) { if (tk === 'binC' || !list.length) continue;
-      const m = T[tk].clone('fs_' + tk + c.k, root); m.makeGeometryUnique(); m.material = matFor[tk]; m.isPickable = false; m.setEnabled(false); m.metadata = { tk };
-      const buf = new Float32Array(list.length * 16); list.forEach((M, i) => M.copyToArray(buf, i * 16)); m.thinInstanceSetBuffer('matrix', buf, 16, true);
-      if (tk === 'bin') m.thinInstanceSetBuffer('color', new Float32Array(c.L.binC), 4, true);
-      m.thinInstanceRefreshBoundingInfo(false); m.freezeWorldMatrix(); if (tk === 'drive' || tk === 'manhole') m.receiveShadows = true; c.meshes.push(m); inst += list.length; }
-    c.L = null; }
-  // streaming: small things only close by, tall things (poles, lights, signals) further out
+  // GPU rule (owner, README top): ONE mesh per object type, many thin instances. Earlier build cloned a mesh per chunk per type
+  // (~9,000 meshes with their own buffers), which black-screened weaker GPUs (owner 2026-12-08 4:59 AM PT). Now 13 meshes total;
+  // each holds only the instances near the player, refilled from the chunk lists when the player has moved.
+  let inst = 0; const types = {}; const chunkMats = new Map();
+  for (const c of chunks.values()) { const o = {}; for (const [tk, list] of Object.entries(c.L)) { if (tk === 'binC' || !list.length) continue;
+      const a = new Float32Array(list.length * 16); list.forEach((M, i) => M.copyToArray(a, i * 16)); o[tk] = a; types[tk] = (types[tk] || 0) + list.length; inst += list.length; }
+    if (c.L.binC) o.binC = new Float32Array(c.L.binC); chunkMats.set(c, o); c.L = null; }
+  const meshes = {}; for (const tk of Object.keys(types)) { const m = T[tk]; m.name = 'fs_' + tk; m.material = matFor[tk]; m.isPickable = false; m.alwaysSelectAsActiveMesh = true; m.doNotSyncBoundingInfo = true;
+    if (tk === 'drive' || tk === 'manhole') m.receiveShadows = true; meshes[tk] = { m, cap: 0, buf: null, cbuf: null }; }
   const list = [...chunks.values()]; const tall = new Set(['pole', 'lightPost', 'lightHead', 'tlight', 'tlamp']);
-  const show = (c, near, far) => { for (const m of c.meshes) { m.setEnabled(tall.has(m.metadata.tk) ? far : near); } };
-  const step = p => { const Rf = Math.min(G.P.far || 220, 520) + CH * 0.7, Rn = (lite ? 140 : 220) + CH * 0.7;
-    for (const c of list) { const d = Math.hypot(c.x - p.x, c.z - p.z); const near = d < Rn, far = d < Rf; const key = (near ? 1 : 0) + (far ? 2 : 0); if (key !== c.on) { c.on = key; show(c, near, far); } } };
-  let acc = 1; w.updaters.push(dt => { acc += dt; if (acc < 0.5) return; acc = 0; const p = (opts.playerPos && opts.playerPos()) || new B.Vector3(0, 0, 0); step(p); });
-  step((opts.playerPos && opts.playerPos()) || new B.Vector3(0, 0, 0));
+  const fill = (p) => { const Rf = Math.min(G.P.far || 220, lite ? 300 : 460) + CH * 0.7, Rn = (lite ? 120 : 200) + CH * 0.7; const pick = {};
+    for (const c of list) { const d = Math.hypot(c.x - p.x, c.z - p.z); if (d > Rf) continue; const o = chunkMats.get(c);
+      for (const tk in o) { if (tk === 'binC') continue; if (!tall.has(tk) && d > Rn) continue; (pick[tk] = pick[tk] || []).push(o[tk]); if (tk === 'bin') (pick.binC = pick.binC || []).push(o.binC); } }
+    for (const tk in meshes) { const e = meshes[tk], arrs = pick[tk] || []; let n = 0; for (const a of arrs) n += a.length / 16;
+      if (!n) { e.m.setEnabled(false); continue; }
+      if (n > e.cap) { e.cap = Math.ceil(n * 1.3); e.buf = new Float32Array(e.cap * 16); if (tk === 'bin') e.cbuf = new Float32Array(e.cap * 4); e.fresh = true; }
+      let off = 0; for (const a of arrs) { e.buf.set(a, off); off += a.length; }
+      if (tk === 'bin') { let co = 0; for (const a of pick.binC || []) { e.cbuf.set(a, co); co += a.length; } }
+      if (e.fresh) { e.m.thinInstanceSetBuffer('matrix', e.buf, 16, false); if (tk === 'bin') e.m.thinInstanceSetBuffer('color', e.cbuf, 4, false); e.fresh = false; }
+      else { e.m.thinInstanceBufferUpdated('matrix'); if (tk === 'bin') e.m.thinInstanceBufferUpdated('color'); }
+      e.m.thinInstanceCount = n; e.m.setEnabled(true); } };
+  let acc = 1, last = null; w.updaters.push(dt => { acc += dt; if (acc < 0.5) return; acc = 0; const p = (opts.playerPos && opts.playerPos()) || new B.Vector3(0, 0, 0);
+    if (last && Math.hypot(p.x - last.x, p.z - last.z) < 24) return; last = { x: p.x, z: p.z }; fill(p); });
+  { const p0 = (opts.playerPos && opts.playerPos()) || new B.Vector3(0, 0, 0); last = { x: p0.x, z: p0.z }; fill(p0); }
   // collisions: poles, posts, hydrants, mailboxes, benches
   (w.colliders = w.colliders || []).push((pos, rr) => { const k0 = Math.floor(pos.x / CG), k1 = Math.floor(pos.z / CG);
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const o of cgrid.get((k0 + i) + ',' + (k1 + j)) || []) { const dx = pos.x - o[0], dz = pos.z - o[1], d = Math.hypot(dx, dz), m = o[2] + rr; if (d < m && d > 1e-6) { pos.x = o[0] + dx / d * m; pos.z = o[1] + dz / d * m; } } });
