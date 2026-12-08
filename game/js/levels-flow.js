@@ -204,14 +204,15 @@ export function openWorldMap() {
   const g = game, s = g.s, S = lv(s); if (!S.whale && !g.cheats?.LEVELSELECT) { UI.toast('The Pink Whale joins you after Level 15.'); return; }
   g.paused = true; Input.uiOpen = true;
   const realmTabs = REALMS.map(R => `<button class="btn ${R.id === Math.ceil(Math.max(3, S.cur) / 41) ? 'primary' : ''}" data-realm="${R.id}">${R.id}. ${R.name}</button>`).join('');
-  const secretBtn = trailerUnlocked(g) ? `<button class="btn" data-secret="1001">🐾 Secret: The Trailer Park</button>` : '';
+  const fresnoOpen = !!(g.cheats && g.cheats.FRESNO) || !!(lv(g.s).done && lv(g.s).done[1001]); // owner 2026-12-07 6:00 PM PT: cheat FRESNO unlocks the map
+  const secretBtn = (trailerUnlocked(g) ? `<button class="btn" data-secret="1001">🐾 Secret: The Trailer Park</button>` : '') + (fresnoOpen ? `<button class="btn" data-secret="1002">🎄 Secret: Christmas Tree Lane, Fresno</button>` : '');
   UI.openModal(`<h2>THE PINK WHALE</h2><p>Where to? Any level you have unlocked. Hearts you missed are marked.</p><div class="row" style="flex-wrap:wrap;gap:6px">${realmTabs}${secretBtn}</div><div id="wmLevels" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;max-height:48vh;overflow:auto"></div>`, () => close());
   const close = () => { UI.closeModal(); g.paused = false; Input.uiOpen = false; };
   const show = rid => { const box = document.getElementById('wmLevels'); const a = (rid - 1) * 41 + 1; let h = '';
     for (let n = a; n < a + 41; n++) { const L = levelSpec(n); const open = n <= Math.max(S.max || 3, 3) || (n <= 2); const got = Object.keys(s.collected).filter(k => k.startsWith(`L${n}_`)).length; const miss = n > 2 && got < L.hearts;
       h += `<button class="btn" ${open ? '' : 'disabled'} data-go="${n}" title="${L.name}" style="min-width:54px">${n}${L.kind === 'boss' ? ' ★' : L.kind === 'guardian' ? ' ◆' : ''}${open && miss ? ' 💔' : ''}${S.done[n] ? ' ✓' : ''}</button>`; }
     box.innerHTML = h; box.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { close(); enterLevel(+b.dataset.go, false); }); };
-  document.querySelectorAll('[data-secret]').forEach(b => b.onclick = () => { close(); enterLevel(1001, false); });
+  document.querySelectorAll('[data-secret]').forEach(b => b.onclick = () => { close(); enterLevel(+b.dataset.secret || 1001, false); });
   document.querySelectorAll('[data-realm]').forEach(b => b.onclick = () => show(+b.dataset.realm)); show(Math.min(9, Math.ceil(Math.max(3, S.cur) / 41)));
 }
 
