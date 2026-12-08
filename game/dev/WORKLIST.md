@@ -86,6 +86,8 @@ Check every box in order. Do not skip the reading. Do not claim anything is fixe
 7. [ ] **Music in browser:** silent until a Google Drive API key exists (owner decision).
 8. [ ] Keep README.md, HANDOFF.md, BUILD_NOTES.md and this file current with every commit.
 
+- [IMPLEMENTED 2026-12-07 4:50 PM PT] Training broken-scene bug after GPU reset (owner log 78); owner to confirm on Firefox AMD iGPU.
+
 ## Part D — Waiting on the owner (ask once, don't act)
 
 - [ ] CPU model (GPU already given: AMD Radeon integrated).

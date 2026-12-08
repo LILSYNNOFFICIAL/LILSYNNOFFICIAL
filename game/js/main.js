@@ -148,14 +148,24 @@ window.RTH_perfStats = () => perfStats();
 // iGPUs). Babylon restores buffers, but procedural textures and level state do not survive, which shows up as missing
 // characters / a garbled scene. On loss: save, then reload once and continue the save (guarded against reload loops).
 function watchContext(canvas) {
-  canvas.addEventListener('webglcontextlost', e => { diagAdd('context', 'WebGL context lost (GPU reset or out of GPU memory)'); try { if (game.s && game.state === 'play') game.save(); } catch (er) {} }, false);
+  // 2026-12-07 (owner bug report 4:30 PM PT: training drawn with no ground, no walls, no characters, HUD shifted): after a
+  // second context loss the old loop guard left the broken scene on screen. Now: cover the canvas at once, save, and reload
+  // every time (at most 3 reloads in 10 min); from the second loss on, step the graphics down one preset first so the GPU
+  // stops running out of memory. If the reload budget is spent, the cover stays up with a clear message instead of a garbled scene.
+  const cover = msg => { let c = document.getElementById('ctxCover'); if (!c) { c = document.createElement('div'); c.id = 'ctxCover'; c.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#140a1e;color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;font:600 16px/1.5 system-ui,sans-serif;padding:24px'; document.body.appendChild(c); } c.textContent = msg; };
+  const log = () => { try { return JSON.parse(sessionStorage.getItem('rth_ctx_log') || '[]').filter(t => Date.now() - t < 600000); } catch (e) { return []; } };
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); diagAdd('context', 'WebGL context lost (GPU reset or out of GPU memory)'); try { if (game.s && game.state === 'play') game.save(); } catch (er) {}
+    const L = log(); cover(L.length >= 3 ? 'Your graphics card reset several times. Close other tabs, then reload. Settings → Graphics → LOW helps on laptops and phones.' : 'Graphics reset. Reloading your game…'); }, false);
   canvas.addEventListener('webglcontextrestored', () => {
-    let lastReload = 0; try { lastReload = +sessionStorage.getItem('rth_ctx_reload') || 0; } catch (e) {}
-    if (Date.now() - lastReload < 120000) { diagAdd('context', 'restored again; not reloading (loop guard). Try Settings → Graphics → LOW, or restart the browser.'); return; }
+    const L = log(); if (L.length >= 3) { diagAdd('context', 'restored again; reload budget spent'); return; }
+    const order = ['ULTRA', 'HIGH', 'MEDIUM', 'LOW']; try { if (L.length >= 1) { const cur = (G.preset || Store.settings.quality || 'MEDIUM').toUpperCase(); const i = order.indexOf(cur); const next = order[Math.min(3, (i < 0 ? 1 : i) + 1)]; Store.settings.quality = next; Store.settings.gfxChosen = 1; Store.saveSettings(); diagAdd('context', 'graphics stepped down to ' + next); } } catch (e) {}
     diagAdd('context', 'restored; reloading the game to rebuild the scene…');
-    try { sessionStorage.setItem('rth_ctx_reload', String(Date.now())); if (game.state === 'play') sessionStorage.setItem('rth_autostart', 'continue'); } catch (e) {}
-    setTimeout(() => location.reload(), 1200);
+    try { L.push(Date.now()); sessionStorage.setItem('rth_ctx_log', JSON.stringify(L)); if (game.state === 'play') sessionStorage.setItem('rth_autostart', 'continue'); } catch (e) {}
+    setTimeout(() => location.reload(), 600);
   }, false);
+  // the HUD must never scroll sideways (the 4:30 PM PT screenshot had it pushed off the left edge)
+  const unscroll = () => { const se = document.scrollingElement || document.documentElement; if (se.scrollLeft || se.scrollTop) { se.scrollLeft = 0; se.scrollTop = 0; } if (document.body.scrollLeft || document.body.scrollTop) { document.body.scrollLeft = 0; document.body.scrollTop = 0; } };
+  window.addEventListener('scroll', unscroll, { passive: true }); document.body.addEventListener('scroll', unscroll, { passive: true }); setInterval(unscroll, 1000);
 }
 // one-line notice when the browser is rendering WebGL in software (hardware acceleration off / GPU blocklisted)
 function softwareNotice() {

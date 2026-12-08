@@ -284,6 +284,27 @@ if (MODE === 'levels') { // Levels 3-369 (2026-12-07): one boot per sample level
     r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 6); res.levels[n] = r; console.log(n, JSON.stringify({ name: r.name, obj: r.obj, err: r.error, errors: r.errors, step: r.maxPathStep, draw: r.stats && r.stats.draw })); await ctx.close();
   }
 }
+if (MODE === 'start') { // the training start view as the owner sees it on boot (2026-12-07 4:30 PM PT bug)
+  const { ctx, pg, errs } = await boot(process.env.LESSON || 'move', null); const r = {};
+  await pg.evaluate(() => { window.__step(30, true); }); await pg.screenshot({ path: `${OUT}/start_raw.png` });
+  r.st = await pg.evaluate(() => { const g = window.RTH, sc = BABYLON.EngineStore.LastCreatedScene; const gr = g.world.ground; const bad = sc.meshes.filter(m => m.isEnabled() && m.isVisible && m.material && !m.material.isReady(m)).map(m => m.name + ':' + m.material.name).slice(0, 20);
+    return { area: g.s.area, lesson: g.s.lessonId, pos: [g.player.pos.x, g.player.pos.y, g.player.pos.z].map(v => +v.toFixed(2)), cam: [g.cam.cam.position.x, g.cam.cam.position.y, g.cam.cam.position.z].map(v => +v.toFixed(2)), ground: gr ? { en: gr.isEnabled(), vis: gr.isVisible, mat: gr.material && gr.material.name, ready: gr.material && gr.material.isReady(gr) } : null, notReady: bad, meshes: sc.meshes.length, cut: !!g.cut, preset: window.RTH_G.preset }; });
+  await pg.evaluate(() => window.__clearUI()); await pg.evaluate(() => { window.__step(30, true); }); await pg.screenshot({ path: `${OUT}/start_clear.png` });
+  r.errors = errs.slice(0, 12); res.start = r; console.log('START', JSON.stringify(r)); await ctx.close();
+}
+if (MODE === 'ctxloss') { // GPU reset: the scene must come back whole (owner bug 2026-12-07 4:30 PM PT)
+  const { ctx, pg, errs } = await boot('move', null); const r = { rounds: [] };
+  for (let k = 0; k < 2; k++) {
+    await pg.evaluate(() => { const gl = window.RTH_G.engine._gl; const ext = gl.getExtension('WEBGL_lose_context'); window.__ext = ext; ext.loseContext(); setTimeout(() => ext.restoreContext(), 400); });
+    await pg.waitForTimeout(800); const cover = await pg.evaluate(() => document.getElementById('ctxCover')?.textContent || null).catch(() => 'navigated');
+    await pg.waitForLoadState('load', { timeout: 120000 }).catch(() => {}); await pg.waitForTimeout(3000);
+    try { await pg.waitForSelector('[data-offline]', { timeout: 20000 }); await pg.click('[data-offline]'); } catch (e) {}
+    await pg.waitForFunction(() => window.RTH && window.RTH.state === 'play' && window.RTH.world && window.RTH.player, null, { timeout: 180000 }).catch(e => r.rounds.push('noplay ' + k));
+    await pg.waitForTimeout(6000); r.rounds.push(await pg.evaluate(() => ({ nav: performance.getEntriesByType('navigation').length, t: Math.round(performance.now()), st: window.RTH && window.RTH.state, ctxlog: sessionStorage.getItem('rth_ctx_log'), lost: window.RTH_G && window.RTH_G.engine && window.RTH_G.engine._gl.isContextLost() })).catch(e => 'ev ' + String(e).slice(0, 80))); await pg.screenshot({ path: `${OUT}/ctx_after${k}.png`, timeout: 60000 }).catch(e => r.rounds.push('shot timeout'));
+    r.rounds.push(cover); r.rounds.push(await pg.evaluate(() => ({ area: window.RTH.s.area, preset: window.RTH_G.preset, q: JSON.parse(localStorage.getItem('rth3_settings_v1') || '{}').quality, scrollX: (document.scrollingElement || document.documentElement).scrollLeft })).catch(e => String(e).slice(0, 100)));
+  }
+  r.errors = errs.slice(0, 8); res.ctx = r; console.log('CTX', JSON.stringify(r)); await ctx.close();
+}
 if (MODE === 'grounds') { // combat ring + agility course (2026-12-06): renders, collision sims, lesson paths, cost
   const { ctx, pg, errs } = await boot('strike');
   await pg.evaluate(() => window.__clearUI());
