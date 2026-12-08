@@ -238,6 +238,30 @@ if (MODE === 'secret') { // owner 2026-12-07 4:19 PM PT: Trailer Park -> hotel f
   } catch (e) { r.error = String(e).slice(0, 400); }
   r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 8); res.secret = r; console.log('SECRET', JSON.stringify(r)); await ctx.close();
 }
+if (MODE === 'fresno') { // the real Fresno street map (owner 2026-12-07 5:18 PM PT): build, stream, shots along the lane, walk home
+  const n = 1002; const save = { area: 'level', trainingDone: true, flags: { prologue: true, bowGiven: 1, portalBlack: 1, portalPurple: 1, TRAILERPARK: 1 }, realm1: { cleared: true, level: 2, intro: 1, level2Intro: true, level2Cleared: true }, lvl: { cur: n, max: 12, done: { 1001: 1 }, intro: { r1: 1, [n]: 1 }, travel: {}, items: {}, whale: 1 } };
+  const { ctx, pg, errs } = await boot('move', save); const r = {};
+  try {
+    await pg.waitForFunction(() => window.RTH.world && window.RTH.world.levelSpec && window.RTH.world.levelSpec.n === 1002, null, { timeout: 150000 }); await pg.evaluate(() => window.__clearUI && window.__clearUI());
+    r.info = await pg.evaluate(() => { const w = window.RTH.world; const f = w.fresno; return f ? { chunks: f.chunks, houses: f.houses, lit: f.lit, instances: f.instances, buildings: f.buildings, home: w.home && w.home.slice(0, 2), door: w.homeDoor && [w.homeDoor.x, w.homeDoor.z] } : 'no fresno'; });
+    r.perf = await pg.evaluate(() => { const G = window.RTH_G, sc = G.scene; const t0 = performance.now(); sc.render(); const t1 = performance.now(); sc.render(); const t2 = performance.now(); let tris = 0; for (const m of sc.getActiveMeshes().data.slice(0, sc.getActiveMeshes().length)) { const n = (m.getTotalIndices ? m.getTotalIndices() : 0) / 3; tris += n * Math.max(1, m.thinInstanceCount || 0); } return { f1: Math.round(t1 - t0), f2: Math.round(t2 - t1), active: sc.getActiveMeshes().length, meshes: sc.meshes.length, enabled: sc.meshes.filter(m => m.isEnabled()).length, tris: Math.round(tris), preset: G.preset }; }); console.log('PERF', JSON.stringify(r.perf));
+    r.probe = await pg.evaluate(async () => { const g = window.RTH, G = window.RTH_G, out = {}; let t = performance.now(); window.__step(1); out.step = Math.round(performance.now() - t);
+      t = performance.now(); g.player.teleport(new BABYLON.Vector3(0, 0, -6), 0); window.__step(5); out.step5tp = Math.round(performance.now() - t); t = performance.now(); G.scene.render(); out.render = Math.round(performance.now() - t);
+      out.raf = await Promise.race([new Promise(res => { const t0 = performance.now(); let n = 0; const f = () => { if (++n >= 3) res(Math.round(performance.now() - t0)); else requestAnimationFrame(f); }; requestAnimationFrame(f); }), new Promise(res => setTimeout(() => res('timeout'), 15000))]);
+      out.loop = !!G.engine && G.engine._activeRenderLoops && G.engine._activeRenderLoops.length; return out; }); console.log('PROBE', JSON.stringify(r.probe));
+    const spots = [['lane_start', 0, -6, 0, 0.12, 9], ['lane_mid', 2, 900, 0, 0.12, 9], ['canal', 40, 990, -1.2, 0.2, 10], ['side_street', 300, 400, 1.57, 0.15, 9], ['dakota', -200, 1080, 1.57, 0.15, 9], ['home', null, null, 0, 0.15, 9], ['dayton', 'D', null, 3.14, 0.15, 9], ['fresnohigh', 150, -1440, 0.6, 0.2, 12], ['high', 0, 200, 0, 0.55, 40]];
+    r.shots = {};
+    for (const [name, x0, z0, yaw, pitch, zoom] of spots) { const st = await pg.evaluate(async ([name, x0, z0, yaw, pitch, zoom]) => { const g = window.RTH, w = g.world; let x = x0, z = z0; if (x == null) { x = w.homeDoor.x; z = w.homeDoor.z; } if (x === 'D') { x = w.daytonDoor.x; z = w.daytonDoor.z - 4; }
+        g.enemies.forEach(e => { e.alive = false; try { e.root.dispose(); } catch (er) {} }); g.enemies = []; g.player.teleport(new BABYLON.Vector3(x, w.groundAt(x, z), z), yaw); g.cam.yaw = yaw; g.cam.pitch = pitch; g.cam.zoom = zoom; g.cam.dist = zoom; g.cam.curDist = zoom; window.__step(50, true); g.cam.yaw = yaw; g.cam.pitch = pitch; window.__step(2, true);
+        return { pos: [Math.round(g.player.pos.x), Math.round(g.player.pos.z)], street: document.querySelector('#fresnoStreet')?.textContent, ps: window.RTH_perfStats() }; }, [name, x0, z0, yaw, pitch, zoom]);
+      await pg.waitForTimeout(200); const durl = await pg.evaluate(() => { const G = window.RTH_G; G.scene.render(); return G.engine.getRenderingCanvas().toDataURL('image/jpeg', 0.85); }); fs.writeFileSync(`${OUT}/F_${name}.jpg`, Buffer.from(durl.split(',')[1], 'base64')); r.shots[name] = st; } // canvas grab: page.screenshot stalls on this map under software GL (NEEDS INVESTIGATION)
+    r.stats = await stats(pg);
+    // collision: walk straight into a house wall
+    r.collide = await pg.evaluate(() => { const g = window.RTH, w = g.world, h = w.home; const p = new BABYLON.Vector3(h[0], 0, h[1]); w.collide(p, 0.4, 0); return { inside: Math.hypot(p.x - h[0], p.z - h[1]) < 0.5 }; });
+    r.home = await pg.evaluate(async () => { const g = window.RTH; const it = g.interactables.find(i => i.id === 'goHome'); return { interact: !!it, at: it && [Math.round(it.pos ? it.pos.x : 0), Math.round(it.pos ? it.pos.z : 0)] }; });
+  } catch (e) { r.error = String(e).slice(0, 400); }
+  r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 8); res.fresno = r; console.log('FRESNO', JSON.stringify(r)); await ctx.close();
+}
 if (MODE === 'houseflash') { const n = +(process.env.LEVELS || 12);
   const save = { area: 'level', trainingDone: true, flags: { prologue: true, bowGiven: 1, portalBlack: 1, portalPurple: 1 }, realm1: { cleared: true, level: 2, intro: 1, level2Intro: true, level2Cleared: true }, lvl: { cur: n, max: n, done: {}, intro: { r1: 1, [n]: 1 }, travel: {}, items: {}, whale: 0 } };
   const { ctx, pg, errs } = await boot('move', save); const r = { lines: [] };

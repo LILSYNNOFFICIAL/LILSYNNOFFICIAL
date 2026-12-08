@@ -5,7 +5,7 @@
 import { G, Tex, pbr, glowMat, spriteMat } from './gfx.js';
 import { artTex, rockBlock } from './meadow-training.js';
 import { pineTemplate } from './meadow-scenery.js';
-import { trailerProps, fresnoProps } from './secret.js';
+import { trailerProps } from './secret.js';
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
 export const INTERIOR = new Set(['pyramidIn', 'landmark', 'underground', 'sewer']);
@@ -139,6 +139,6 @@ export function biomeProps(w, L, P, H, clear, r) {
     const lx = -P.side * 34, lz = 120; own(B.MeshBuilder.CreateCylinder('lighthouse', { height: 18, diameterTop: 2.2, diameterBottom: 3.6, tessellation: 16 }, s), pbr('lhM', { color: '#f4f0ea', rough: 0.6 }), lx, wy + 9, lz); own(B.MeshBuilder.CreateSphere('lhLamp', { diameter: 2.4, segments: 10 }, s), glowMat('lhLampM', '#fff2b0', 2.6), lx, wy + 19, lz);
     trees([{ h: 9, crown: 3.4, leaf: R.leaf[0] }], lite ? 20 : 40, 4, 9); }
   if (b === 'trailer') trailerProps(w, L, P, H, clear, r, root);
-  if (b === 'fresno') fresnoProps(w, L, P, H, clear, r, root);
+  // fresno: the real street map is built in realms.js buildLevel (js/fresno.js)
   return root;
 }

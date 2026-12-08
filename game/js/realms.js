@@ -10,6 +10,7 @@ import { FX, Enemy, makeChest, makeHooded, makeKitten } from './entities.js';
 import { artTex, rng, rockBlock } from './meadow-training.js';
 import { pineTemplate, buildStonePath, buildPathLanterns, buildTreeline } from './meadow-scenery.js';
 import { levelSpec, REALMS } from './levels-data.js';
+import { loadFresno, buildFresno, pickHome, faceOf } from './fresno.js'; // the real Fresno map (owner 2026-12-07 5:18 PM PT)
 import { biomeLook, biomeHeight, biomeProps, INTERIOR, NO_GRASS } from './biomes.js'; // every level its own little world (owner 2026-12-07 4:19 PM PT)
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
@@ -157,10 +158,12 @@ export function buildCastle(w, H, C, scale = 1, distant = false) {
 // ---------------- the level world ----------------
 export async function buildLevel(game, n) {
   const L = levelSpec(n); const R = biomeLook(L); const P = makeLayout(L); const s = G.scene; const r = rng(L.seed);
-  const w = new World('level' + n); w.levelSpec = L; w.layout = P; const H = heightFor(L, P); w.heightFn = H; w.bounds = { x: 0, z: 90, r: 120 };
+  const w = new World('level' + n); w.levelSpec = L; w.layout = P; const isFresno = L.biome === 'fresno'; const H = isFresno ? () => 0 : heightFor(L, P); w.heightFn = H; w.bounds = { x: 0, z: 90, r: 120 };
   const kit = R.kit, voidKit = isVoid(L), biome = L.biome || 'realm', inside = INTERIOR.has(biome); w.look = R; w._dp = (x, z) => Math.min(...P.paths.map(p => distPoly(x, z, p)));
   const sea = kit === 'sea' && biome === 'realm';
-  w.terrain(440, terrSubdiv(180), (x, z, y) => { const dp = Math.min(...P.paths.map(p => distPoly(x, z, p))); const nn = fbm2(x * 0.12, z * 0.12, 23 + L.realm, 3);
+  if (isFresno) { const data = await loadFresno(); const [x0, z0, x1, z1] = data.bounds; w.originX = (x0 + x1) / 2; w.originZ = (z0 + z1) / 2; w._fresnoData = data;
+    w.terrain(Math.max(x1 - x0, z1 - z0) + 200, 24, (x, z) => { const nn = fbm2(x * 0.02, z * 0.02, 5, 2); return [0.16 + nn * 0.08, 0.26 + nn * 0.1, 0.13 + nn * 0.05]; }, 1600); }
+  else w.terrain(440, terrSubdiv(180), (x, z, y) => { const dp = Math.min(...P.paths.map(p => distPoly(x, z, p))); const nn = fbm2(x * 0.12, z * 0.12, 23 + L.realm, 3);
     let c = R.ground.map((v, k) => v * (0.8 + nn * 0.45)); const pw = 1 - smooth(1.0, 2.4 + nn, dp); c = mix(c, R.path, pw);
     if (L.kind !== 'level') { const da = Math.hypot(x - P.arena.x, z - P.arena.z); if (da < 16) c = mix(c, R.path.map(v => v * 0.8), (1 - smooth(13, 16, da)) * 0.7); }
     if (voidKit && y < -2) c = mix(c, [0.9, 0.86, 0.96], smooth(-2, -12, y) * 0.6);
@@ -178,10 +181,19 @@ export async function buildLevel(game, n) {
   const arenaR = L.kind !== 'level' ? 22 : 0;
   const clear = (x, z) => Math.hypot(x - P.rest.x, z - P.rest.z) < 10 || Math.hypot(x - P.pocket.x, z - P.pocket.z) < 8 || Math.hypot(x - P.hub.x, z - P.hub.z) < 9 || Math.hypot(x - P.exit.x, z - P.exit.z) < 8 || (arenaR && Math.hypot(x - P.arena.x, z - P.arena.z) < arenaR) || Math.hypot(x, z) < 7;
   if (biome === 'realm') kitProps(w, L, P, H, clear, r); else biomeProps(w, L, P, H, clear, r);
+  if (isFresno) { const data = w._fresnoData; const home = pickHome(data);
+    const keepOut = (x, z, rad) => (z < 230 && z > -30 && (clear(x, z) || w._dp(x, z) < rad + 1.5));
+    w.fresno = buildFresno(w, data, { keepOut, playerPos: () => game.player && game.player.pos });
+    const doorAt = (b, name, col) => { const F = faceOf(b); const [hx, hz] = b; const door = B.MeshBuilder.CreateBox(name, { width: 1.2, height: 2.2, depth: 0.12 }, s); door.material = pbr(name + 'M', { color: col, rough: 0.7 }); door.parent = w.root; door.position.set(hx + F.nx * (F.dep + 0.05), 1.1, hz + F.nz * (F.dep + 0.05)); door.rotation.y = F.yaw;
+      const porch = B.MeshBuilder.CreateSphere(name + 'Light', { diameter: 0.4 }, s); porch.material = glowMat('porchM', '#fff0c0', 3.2); porch.parent = w.root; porch.position.set(hx + F.nx * (F.dep + 0.25) + F.tx * 1, 2.6, hz + F.nz * (F.dep + 0.25) + F.tz * 1); return V3(hx + F.nx * (F.dep + 1.4), 0, hz + F.nz * (F.dep + 1.4)); };
+    if (home) { w.home = home; w.homeDoor = doorAt(home, 'homeDoor', '#7a2a2a'); }
+    // the special house on E Dayton Ave (owner 2026-12-07 5:26 PM PT): second house on the left going east from Van Ness; no marker, players find it
+    const sp = data.special && data.buildings[data.special.dayton]; if (sp) { w.daytonHouse = sp; w.daytonDoor = doorAt(sp, 'daytonDoor', '#2a3a5a'); }
+    w.forceNight = true; }
   if (inside) { G.sun.intensity *= 0.35; G.hemi.intensity *= 0.8; }
   // the walkable path: stone or crystal pavers + lanterns
   const pathCol = '#' + R.path.map(v => Math.round(Math.min(1, v * 1.05) * 255).toString(16).padStart(2, '0')).join('');
-  for (const poly of P.paths) buildStonePath(w, H, poly, { width: 1.1, color: pathCol });
+  if (!isFresno) for (const poly of P.paths) buildStonePath(w, H, poly, { width: 1.1, color: pathCol });
   if (kit !== 'city') buildPathLanterns(w, H, P.paths[3], 14);
   // glowing rails where the plateau drops away (sky / cosmic / shadow): a fall puts you back on the path anyway
   if (voidKit) { const railM = glowMat('lvRail' + R.id, R.accent, 1.2); const posts = [];
@@ -208,7 +220,7 @@ export async function buildLevel(game, n) {
   w.chest = makeChest(V3(P.chest.x, H(P.chest.x, P.chest.z), P.chest.z), 0.8); w.chest.root.parent = w.root; w.addCircle(P.chest.x, P.chest.z, 0.55);
   // hazard pools beside the lanes (README 5.2): never on the path; one lane always clear
   w.hazards = []; const hzM = glowMat('lvHazard' + R.id, kit === 'sea' ? '#1a6aa8' : kit === 'dragon' ? '#ff5a3a' : kit === 'city' ? '#2a1a2a' : '#4a1a6a', 0.9, 0.75);
-  const hzLane = P.lanes[L.n % 2]; const nHz = L.n <= 10 ? 1 : 2 + Math.floor(L.i / 20);
+  const hzLane = P.lanes[L.n % 2]; const nHz = isFresno ? 0 : L.n <= 10 ? 1 : 2 + Math.floor(L.i / 20);
   for (let k = 0; k < nHz; k++) { const t = (k + 1) / (nHz + 1); const a = hzLane[1], b = hzLane[3]; const x = a[0] + (b[0] - a[0]) * t + (a[0] > 0 ? 4.2 : -4.2), z = a[1] + (b[1] - a[1]) * t; const rr = 1.6 + r() * 1;
     const m = B.MeshBuilder.CreateDisc('hazard', { radius: rr, tessellation: 24 }, s); m.rotation.x = Math.PI / 2; m.position.set(x, H(x, z) + 0.06, z); m.material = hzM; m.parent = w.root; m.isPickable = false; w.hazards.push({ x, z, r: rr }); }
   // boss / guardian arena: ring of stones and a barrier that rises when the fight starts

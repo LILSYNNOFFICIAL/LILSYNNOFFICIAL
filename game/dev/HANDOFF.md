@@ -1,5 +1,10 @@
 # ROAD TO HER — Handoff prompt for the next AI
 
+## 2026-12-07 5:45 PM PT: real Fresno map (Level 1002), Dayton scene, Yale spec
+- js/fresno.js streams 400 m chunks of thin instances; data assets/data/fresno-map.json from tools/gen-fresno.mjs (inputs: OSM Overpass via maps.mail.ru mirror; Microsoft GlobalMLBuildingFootprints quadkey 023010323). Re-run: `BOX=-119.848,36.746,-119.783,36.814 node tools/gen-fresno.mjs osm.json ms.geojsonl`.
+- verify mode `fresno`: page.screenshot stalls on this map; switched to canvas toDataURL, which comes out near-black (NEEDS INVESTIGATION: likely night lighting + camera inside a building, or post-process). No visual check done yet.
+- NEXT: fix screenshots and review; street HUD prefers side streets over Van Ness (fix); 605 E Yale (data.special.yale605) door carving, girl, hug, blue elephant shield + flight/float (README row 81); remove unused fresnoProps in secret.js; owner to confirm Dayton and Yale houses and home house.
+
 1. Sign me into SupaBase and Stripe.
 
 2. *NOTE: A LOT OF THIS HAS BEEN DONE ALREADY. CHECK THE COMMITS AND UPDATE THIS DOCUMENT. THE README SHOULD BE UP TO DATE. CHECK ALL COMMITS AND PUSHES AND THE README. THERE IS MORE TO DO. IF YOU AREN'T SURE, ASK ME.

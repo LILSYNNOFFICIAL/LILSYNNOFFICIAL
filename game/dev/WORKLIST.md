@@ -2,6 +2,7 @@
 
 **Where to work (2026-12-05):** `game/dev/` (https://lilsynn.com/game/dev/). Publish to the release `/game/` with `bash game/dev/tools/publish.sh`, commit `game/`. `game3/`/`game4/` removed (last commit `0b6c74e`). Full open list: HANDOFF.md → "OWNER WANTS, NOT DONE".
 
+- [ ] 2026-12-07 5:45 PM: Fresno map: fix verify screenshots (black), visual review, Van Ness street label, 605 E Yale scene + blue elephant shield (README row 81), confirm Dayton/Yale/home houses with owner.
 - [x] ✅ ~~2026-12-05 8:30 PM: wip-map verified (renders + sims + counts) and merged to main (dev only).~~
 - [x] ✅ ~~2026-12-05 8:40 PM: wip-rooms-2 verified (doors, walk-in, floors, chests, frames, lesson 6, sims) and merged to main (dev only).~~
 - [x] ✅ ~~2026-12-05 8:40 PM: character materials took ~12 lights (uniform block limit) -> capped 9:25 PM (characters 6, world 4).~~

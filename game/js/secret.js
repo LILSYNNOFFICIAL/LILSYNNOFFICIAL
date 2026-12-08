@@ -109,7 +109,17 @@ async function hotelScene(g, w, oh) { const girl = g.actors.GIRL, h = hotelRoom(
   ];
   try { await new Cutscene(g, steps).run(); } finally { clearInterval(sing); ov.remove(); if (Math.hypot(g.player.pos.x - o.x, g.player.pos.z - o.z) < 20) g.player.teleport(V3(oh.center.x, oh.center.y + 0.12, oh.center.z - 2.4), 0); } }
 function fresnoFlow(g, L, w, P, api) { const G0 = w.goal; G0.text = 'Christmas Tree Lane, Fresno. Go home and sleep.'; G0.progress = () => ''; api.objective(); g.setMarker(w.homeDoor);
-  g.addInteract('goHome', w.homeDoor, 'Go home and sleep', async () => { g.removeInteract('goHome'); await sleepAndWake(g, api); }, { verb: 'Sleep', r: 2.6 }); }
+  g.addInteract('goHome', w.homeDoor, 'Go home and sleep', async () => { g.removeInteract('goHome'); await sleepAndWake(g, api); }, { verb: 'Sleep', r: 2.6 });
+  if (w.daytonDoor) g.addInteract('daytonExtra', w.daytonDoor, 'Knock', () => extraScene(g), { verb: 'Knock', r: 2.4 }); }
+// the E Dayton Ave scene (owner 2026-12-07 5:26 PM PT): plays /game/extra/mov/EXTRA.mp4 once the owner adds it; until then a picture
+async function extraScene(g) { if (document.getElementById('extraScene')) return; const ov = document.createElement('div'); ov.id = 'extraScene';
+  ov.style.cssText = 'position:fixed;inset:0;z-index:60;background:#000;display:flex;align-items:center;justify-content:center;cursor:pointer';
+  const close = () => { ov.remove(); g.paused = false; try { Audio.setDuck(1); } catch (e) {} if (window.__I) window.__I.uiOpen = false; removeEventListener('keydown', onKey); }; const onKey = e => { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') close(); };
+  g.paused = true; if (window.__I) window.__I.uiOpen = true; document.body.appendChild(ov); addEventListener('keydown', onKey);
+  let hasMovie = false; try { const r = await fetch('/game/extra/mov/EXTRA.mp4', { method: 'HEAD', cache: 'no-store' }); hasMovie = r.ok && !/text\/html/.test(r.headers.get('content-type') || ''); } catch (e) {}
+  if (hasMovie) { const v = document.createElement('video'); v.src = '/game/extra/mov/EXTRA.mp4'; v.autoplay = true; v.controls = true; v.playsInline = true; v.style.cssText = 'max-width:100%;max-height:100%'; v.onended = close; ov.appendChild(v); try { Audio.setDuck(0.08); } catch (e) {} }
+  else { const img = document.createElement('img'); img.src = '/game/extra/mov/EXTRA.jpg'; img.style.cssText = 'max-width:100%;max-height:100%;object-fit:contain'; ov.appendChild(img); ov.onclick = close; }
+  const x = document.createElement('div'); x.textContent = '✕'; x.style.cssText = 'position:absolute;top:16px;right:22px;color:#fff;font:700 28px system-ui;cursor:pointer'; x.onclick = e => { e.stopPropagation(); close(); }; ov.appendChild(x); }
 async function sleepAndWake(g, api) { const s = g.s; UI.fade(true); await wait(900); await UI.card('<small>Fresno</small><h2>HOME</h2><p>He goes home and sleeps.</p>', 2600);
   const S = s.lvl; S.whale = 1; s.flags = s.flags || {}; s.flags.trailerDone = 1; if (!s.cards.includes(SPELL)) s.cards.push(SPELL); const slot = s.hotbar.findIndex((c, i) => i > 0 && !c); if (slot >= 0) s.hotbar[slot] = SPELL;
   UI.fade(false); await api.wakeOnWhale(); await UI.card('<small>Hidden item unlocked</small><h2>✨ THE HIDDEN SPELL</h2><p>A magic spell that takes 95% of a target\'s full health. Stronger than any weapon in the game.</p>', 4200);

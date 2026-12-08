@@ -40,6 +40,7 @@ export class World {
         else { const c = Math.cos(b.rot), s = Math.sin(b.rot); pos.x = b.x + p.x * c - p.z * s; pos.z = b.z + p.x * s + p.z * c; }
       }
     }
+    if (this.colliders) for (const f of this.colliders) f(pos, r, y); // big streamed maps (Fresno) collide through a grid
     if (this.bounds) { const bd = this.bounds; const d = Math.hypot(pos.x - bd.x, pos.z - bd.z); if (d > bd.r) { pos.x = bd.x + (pos.x - bd.x) / d * bd.r; pos.z = bd.z + (pos.z - bd.z) / d * bd.r; } }
   }
   addCircle(x, z, r, top = null) { const c = { x, z, r, top }; this.circles.push(c); return c; }
@@ -82,6 +83,7 @@ export class World {
   // glow and cached pbr materials are shared with characters and the next level); procedural textures are kept
   // (cached, small) so nothing outside the world ends up sampling a disposed texture.
   dispose() {
+    for (const f of this.disposers || []) { try { f(); } catch (e) {} } this.disposers = [];
     const own = new Set(this.root.getChildMeshes(false)); const mats = new Set(); for (const m of own) if (m.material) mats.add(m.material);
     this.root.dispose(false, false);
     for (const mt of mats) { const users = mt.getBindedMeshes ? mt.getBindedMeshes().filter(m => !m.isDisposed()) : []; if (!users.length) mt.dispose(false, false); }
