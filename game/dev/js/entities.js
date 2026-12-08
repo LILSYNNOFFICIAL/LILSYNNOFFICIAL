@@ -192,12 +192,15 @@ const EN = {
   spider: { hp: 44, speed: 3.6, dmg: 0.5, r: 0.7, xp: 3, color: '#1a1416', eye: '#ff2a3a', size: 0.9, sy: 0.55 },
   gnome: { hp: 18, speed: 3.4, dmg: 0.5, r: 0.35, xp: 2, color: '#d8b89a', eye: '#1a0a0a', size: 0.42, sy: 1.2 },
   nightcrawler: { hp: 40, speed: 3.0, dmg: 0.5, r: 0.45, xp: 3, color: '#f2f2f6', eye: '#1a1a22', size: 0.55, sy: 1.0, glow: '#ffffff' },
+  // sky mobs over Fresno, only met while flying with the Blue Elephant (605 E Yale, 2026-12-07)
+  ufo: { hp: 70, speed: 5.2, dmg: 1, r: 0.9, xp: 6, color: '#b8c0d0', eye: '#6affd8', size: 1.6, sy: 0.32, fly: true, metal: true, glow: '#6affd8' },
+  skycrawler: { hp: 55, speed: 4.6, dmg: 1, r: 0.55, xp: 5, color: '#f2f2f6', eye: '#1a1a22', size: 0.6, sy: 1.6, fly: true, glow: '#ffffff' },
   chupacabra: { hp: 50, speed: 4.4, dmg: 1, r: 0.6, xp: 4, color: '#4a4a3a', eye: '#ff3a2a', size: 0.75, sy: 0.85, spikes: true },
 };
 export const ENEMY_KINDS = Object.keys(EN);
 export class Enemy {
   constructor(kind, pos, opts = {}) {
-    let d = EN[kind] || EN.gloomling; this.kind = kind; this.d = d; this.hp = this.maxHp = d.hp * (opts.hpMul || 1); this.alive = true; this.home = pos.clone();
+    let d = EN[kind] || EN.gloomling; this.kind = kind; this.d = d; this.hp = this.maxHp = d.hp * (opts.hpMul || 1); this.alive = true; this.home = pos.clone(); this.alt = opts.alt; this.sky = !!opts.sky;
     const s = G.scene; const root = new B.TransformNode('en_' + kind, s); root.position.copyFrom(pos); this.root = root;
     const mat = pbr('enMat' + kind, { color: d.color, rough: d.metal ? 0.3 : 0.55, metal: d.metal ? 0.7 : 0, sheen: 1, clear: 0.4, unique: true }); mat.emissiveColor = B.Color3.Black(); this.mat = mat;
     if (opts.dmgMul) { this.d = d = Object.assign({}, d, { dmg: Math.min(1.5, Math.max(0.5, Math.round(d.dmg * opts.dmgMul * 2) / 2)), speed: d.speed * Math.min(1.25, 0.9 + opts.dmgMul * 0.12) }); }
@@ -252,12 +255,12 @@ export class Enemy {
         if (B.Vector3.Distance(this.pos, this.home) > this.leash + 6 || dist > this.leash + 8) this.state = 'return';
         else if (dist > d.r + 0.6) { const sp = d.speed * (d.hop ? (Math.sin(this.t * 7) > 0 ? 1.6 : 0.2) : 1); this.pos.addInPlace(to.normalize().scale(sp * dt)); }
         this.cool -= dt;
-        if (dist < d.r + 0.9 && this.cool <= 0) { this.cool = 1.4 + Math.random() * 0.6; this.lunge = 0.25; game.enemyHitsPlayer(this, d.dmg); }
+        if (dist < d.r + 0.9 && this.cool <= 0 && (this.alt == null || Math.abs(pl.pos.y + 1 - this.pos.y) < 2.6)) { this.cool = 1.4 + Math.random() * 0.6; this.lunge = 0.25; game.enemyHitsPlayer(this, d.dmg); }
         this.root.rotation.y = Math.atan2(to.x, to.z);
       } else if (this.state === 'return') { const h = this.home.subtract(this.pos); h.y = 0; if (h.length() < 0.5) this.state = 'idle'; else this.pos.addInPlace(h.normalize().scale(d.speed * dt)); this.root.rotation.y = Math.atan2(h.x, h.z); }
       else { this.pos.x += Math.sin(this.t * 0.5) * dt * 0.4; this.pos.z += Math.cos(this.t * 0.4) * dt * 0.4; }
     }
-    if (w) { w.collide(this.pos, d.r * 0.8, this.pos.y); const gy = w.groundAt(this.pos.x, this.pos.z, this.pos.y + 0.5); this.pos.y = d.fly ? gy + 1.6 + Math.sin(this.t * 2) * 0.3 : gy; }
+    if (w) { w.collide(this.pos, d.r * 0.8, this.pos.y); const gy = w.groundAt(this.pos.x, this.pos.z, this.pos.y + 0.5); if (this.sky && this.state === 'chase') { const want = Math.max(6, pl.pos.y - gy + 0.4); this.alt += (want - this.alt) * Math.min(1, dt * 0.9); } this.pos.y = d.fly ? gy + (this.alt != null ? this.alt : 1.6) + Math.sin(this.t * 2) * 0.3 : gy; }
     // bounce / squash
     const hop = d.hop ? Math.max(0, Math.sin(this.t * 7)) * 0.35 : Math.abs(Math.sin(this.t * 4)) * 0.06;
     this.body.position.y = (d.fly ? 0 : d.size / 2) + hop; const sq = 1 + Math.sin(this.t * 7) * 0.08 * (d.hop ? 1 : 0.4);

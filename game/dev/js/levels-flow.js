@@ -201,7 +201,7 @@ function placeWhale(g, w, P) {
   g.addInteract('whale', p, 'Call the Pink Whale (world map)', () => openWorldMap(), { verb: 'Call', r: 2.4 });
 }
 export function openWorldMap() {
-  const g = game, s = g.s, S = lv(s); if (!S.whale && !g.cheats?.LEVELSELECT) { UI.toast('The Pink Whale joins you after Level 15.'); return; }
+  const g = game, s = g.s, S = lv(s); if (!S.whale && !g.cheats?.LEVELSELECT && !g.cheats?.FRESNO && !g.cheats?.TRAILERPARK) { UI.toast('The Pink Whale joins you after Level 15.'); return; }
   g.paused = true; Input.uiOpen = true;
   const realmTabs = REALMS.map(R => `<button class="btn ${R.id === Math.ceil(Math.max(3, S.cur) / 41) ? 'primary' : ''}" data-realm="${R.id}">${R.id}. ${R.name}</button>`).join('');
   const fresnoOpen = !!(g.cheats && g.cheats.FRESNO) || !!(lv(g.s).done && lv(g.s).done[1001]); // owner 2026-12-07 6:00 PM PT: cheat FRESNO unlocks the map

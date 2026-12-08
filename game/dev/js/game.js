@@ -41,7 +41,9 @@ export class Game {
   heartsInGame() { return 18 + (this.world && this.world.name === 'realm1' ? 0 : 0) + 24; }
   xpNeeded() { return 10 + (this.s.level - 1) * 12; }
   addXP(n) { const s = this.s; s.xp += n; while (s.xp >= this.xpNeeded()) { s.xp -= this.xpNeeded(); s.level++; s.syn += 1; UI.toast(`✦ LEVEL UP · Lv ${s.level} · +1 SYN · +3% damage`); Audio.sfx('levelup'); FX.burst(this.player.pos.add(V3(0, 1, 0)), '#ffcf5a', 50); } UI.updateHud(); }
-  speedMul() { return (this.speedBuff > 0 ? 1.5 : 1); }
+  speedMul() { return (this.speedBuff > 0 ? 1.5 : 1) * (this.elephant() ? 1.4 : 1); }
+  // the Blue Elephant shield (605 E Yale, Fresno; owner 2026-12-07 5:33 PM PT): equipped when s.gear.shield === 'blueElephant'
+  elephant() { const g = this.s && this.s.gear; return !!(g && g.shield === 'blueElephant'); }
   dmgMul() { return Math.pow(1.03, this.s.level - 1); }
   blockChance() { return Math.min(0.5, (this.s.hoodie - 1) * 0.055); }
   dashColor() { return this.cheats.PURPLERAIN ? '#9a4dff' : '#ff4fd8'; }
@@ -152,6 +154,7 @@ export class Game {
     return hitAny;
   }
   damage(e, dmg, opts = {}) {
+    if (this.elephant() && !opts.reflect) dmg += 1000; // Blue Elephant: +1000 damage
     const p = this.player; const pos = e.pos.add(V3(0, (e.h || 0.8), 0));
     if (e.onHit) { const r = e.onHit(dmg, opts); if (r === 'block') { FX.floatText('BLOCK', pos, 'cyan'); Audio.sfx('bonk'); return; } FX.burst(pos, '#ffd6f5', 10, { min: 0.05, max: 0.12 }); FX.floatText(Math.round(dmg) + (opts.onBeat ? ' ♪' : ''), pos, opts.onBeat ? 'gold' : ''); Audio.sfx('hit'); return; }
     const killed = e.hit(dmg, p.pos, this, { kb: opts.kb ?? 6, stun: opts.stun }); FX.burst(pos, '#ffd6f5', 12, { min: 0.05, max: 0.14 });
@@ -217,6 +220,9 @@ export class Game {
   enemyHitsPlayer(e, dmg) { this.hurt(dmg, e.pos); }
   hurt(dmg, from) {
     const s = this.s, p = this.player; if (p.inv > 0 || this.cheats.GODMODE || this.cut) return false;
+    if (this.elephant()) { dmg *= 0.5; // Blue Elephant: magic + all-element resistance (half damage, PROPOSED reading)
+      if (from && !this._reflecting) { let tg = null, bd = 4.5; for (const t of this.allTargets()) { const d = B.Vector3.Distance(flat(t.pos), flat(from)); if (d < bd) { bd = d; tg = t; } }
+        if (tg) { this._reflecting = true; try { this.damage(tg, 4000, { kb: 10, reflect: true }); FX.floatText('REFLECT', p.pos.add(V3(0, 2.3, 0)), 'cyan'); FX.ring(p.pos, 2.2, '#6ab8ff', 0.35); } finally { this._reflecting = false; } } } }
     if (Math.random() < this.blockChance()) { FX.floatText('BLOCK', p.pos.add(V3(0, 2, 0)), 'cyan'); p.inv = 0.4; return false; }
     s.hearts -= dmg; p.inv = 0.9; Audio.sfx('hurt'); this.cam.shake(0.18); Input.rumble(1, 0.8, 220);
     if (from) { const d = flat(p.pos.subtract(from)); if (d.length() > 0.01) p.vel.addInPlace(d.normalize().scale(6)); }

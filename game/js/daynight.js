@@ -110,6 +110,8 @@ export class DayNight {
     const fc = B.Color3.Lerp(B.Color3.Lerp(b.fogC, new B.Color3(0.95, 0.62, 0.52), tw * 0.7), new B.Color3(0.05, 0.06, 0.14), n); s.fogColor = B.Color3.Lerp(fc, new B.Color3(0.62, 0.64, 0.68).scale(1 - n * 0.8), w.cloud * 0.35 * (1 - tw));
     const fd = b.fogD * w.fog * lerp(1, 1.25, n); G.worldFog = fd; s.fogDensity = Math.max(fd, 1.6 / G.P.far);
     s.imageProcessingConfiguration.exposure = b.exp * lerp(1, 0.92, n);
+    // moonlit night for worlds that stay at night (Fresno 1002, Trailer Park 1001): readable streets, still night (2026-12-07 Hark)
+    const lift = (this.g.world && this.g.world.nightLift) || 0; if (lift && n > 0) { const k = lift * n; G.hemi.intensity += 0.85 * k; G.hemi.groundColor = B.Color3.Lerp(G.hemi.groundColor, new B.Color3(0.22, 0.24, 0.3), k); G.sun.intensity += 0.7 * k; s.imageProcessingConfiguration.exposure *= 1 + 0.45 * k; s.fogColor = B.Color3.Lerp(s.fogColor, new B.Color3(0.1, 0.12, 0.22), k); }
     if (this.rain) { const p = this.g.player.pos; this.rain.emitter = V3(p.x, p.y + 12, p.z); this.rain.emitRate = (G.P.lite ? 380 : 900) * w.rain; }
   }
   onPhase(ph, prev) {

@@ -12,6 +12,7 @@ import { FX } from './entities.js';
 import { UI } from './ui.js';
 import { Audio } from './audio.js';
 import { Cutscene } from './story.js';
+import { yaleScene } from './yale.js';
 import { levelSpec, catQuestLevels } from './levels-data.js';
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
@@ -62,30 +63,7 @@ export function trailerProps(w, L, P, H, clear, r, root) { const s = G.scene, li
   thinSph('tLamps', lampM, lamps, root); thinBox('tPoles', pbr('poleM', { color: '#3a3a3a', rough: 0.7 }), lamps.map(m => { const p = m.getTranslation(); return MR(p.x, p.y - 2.1, p.z, 0.12, 4.2, 0.12); }), root);
   w.oldHouse = dilapidatedHouse(w, P.hub, H(P.hub.x, P.hub.z)); w.forceNight = true; }
 
-export function fresnoProps(w, L, P, H, clear, r, root) { const s = G.scene, lite = G.P.lite;
-  // Christmas Tree Lane: houses on both sides of the lane, every roofline in lights, trees in every yard, palms, street lamps
-  const walls = ['#e8dcc8', '#c8d8e0', '#e0c8b8', '#d0d8c0', '#f0e8e0'].map((c, k) => pbr('fHouse' + k, { color: c, rough: 0.8 })); const roofM = pbr('fRoof', { color: '#4a3a3a', rough: 0.85 });
-  const winM = glowMat('fWin', '#ffcf8a', 1.4); const bulbs = LIGHTS.map(c => ({ c, m: [] })); const roofs = [], wins = [], trees = [], ornaments = [], stars = []; const per = walls.map(() => []);
-  const spots = []; for (const poly of [P.paths[0], P.paths[1], P.paths[2], P.paths[3]]) for (let k = 0; k < poly.length - 1; k++) { const a = poly[k], c = poly[k + 1]; const len = Math.hypot(c[0] - a[0], c[1] - a[1]); const nx = -(c[1] - a[1]) / len, nz = (c[0] - a[0]) / len, ry = Math.atan2(c[0] - a[0], c[1] - a[1]);
-    for (let t = 5; t < len; t += 14) for (const sd of [-1, 1]) { const x = a[0] + (c[0] - a[0]) * t / len + nx * sd * 11, z = a[1] + (c[1] - a[1]) * t / len + nz * sd * 11; if (clear(x, z) || spots.some(p => Math.hypot(p[0] - x, p[1] - z) < 11)) continue; spots.push([x, z, ry, sd, nx, nz]); } }
-  spots.forEach(([x, z, ry, sd, nx, nz], k) => { const y = H(x, z), hw = 4.2, hh = 3.4, hd = 5; per[k % walls.length].push(MR(x, y + hh / 2, z, hw * 2, hh, hd * 2, ry)); roofs.push(MR(x, y + hh + 0.9, z, hw * 2.2, 1.8, hd * 2.1, ry)); w.addBox(x, z, hw, hd, -ry);
-    const fx = x - nx * sd * hw * 1.02, fz = z - nz * sd * hw * 1.02; wins.push(MR(fx, y + 1.7, fz, 1.2, 1, 0.08, ry + Math.PI / 2));
-    for (let j = 0; j < 14; j++) { const t = (j / 13 - 0.5) * hd * 2; const bx = fx + Math.sin(ry) * t, bz = fz + Math.cos(ry) * t; bulbs[j % LIGHTS.length].m.push(MR(bx, y + hh + 0.05, bz, 0.16, 0.16, 0.16)); }
-    const tx = x - nx * sd * (hw + 3), tz = z - nz * sd * (hw + 3) + 2; trees.push(MR(tx, H(tx, tz) + 1.6, tz, 1.6, 3.2, 1.6)); stars.push(MR(tx, H(tx, tz) + 3.4, tz, 0.4, 0.4, 0.4));
-    for (let j = 0; j < 10; j++) { const a = j * 2.4, hy = 0.4 + (j % 5) * 0.55; const rr = 1.5 * (1 - hy / 3.4); bulbs[(j + k) % LIGHTS.length].m.push(MR(tx + Math.cos(a) * rr, H(tx, tz) + hy, tz + Math.sin(a) * rr, 0.18, 0.18, 0.18)); } });
-  per.forEach((list, k) => thinBox('fHouses' + k, walls[k], list, root)); thinBox('fRoofs', roofM, roofs, root); thinBox('fWins', winM, wins, root);
-  const cone = B.MeshBuilder.CreateCylinder('xmasTree', { height: 1, diameterTop: 0, diameterBottom: 1, tessellation: 9 }, s); cone.material = pbr('xmasM', { color: '#1f5a2a', rough: 0.8 }); cone.parent = root; cone.isPickable = false; { const buf = new Float32Array(Math.max(1, trees.length) * 16); trees.forEach((m, i) => m.copyToArray(buf, i * 16)); cone.thinInstanceSetBuffer('matrix', buf, 16, true); }
-  thinSph('xmasStars', glowMat('xmasStar', '#ffe36a', 3), stars, root); for (const b of bulbs) thinSph('bulbs' + b.c, glowMat('bulb' + b.c, b.c, 2.6), b.m, root);
-  // Fresno palms along the lane + street lamps + a lane sign
-  const trunk = pbr('fPalmT', { color: '#7a5a3a', rough: 0.9 }), frond = pbr('fPalmF', { color: '#2a5a2a', rough: 0.8, backface: false }); const pt = [], pf = [];
-  for (let k = 0; k < (lite ? 16 : 30); k++) { const x = (r() - 0.5) * 120, z = r() * 175; if (clear(x, z) || w._dp(x, z) < 6) continue; const y = H(x, z); pt.push(MR(x, y + 6, z, 0.5, 12, 0.5)); for (let j = 0; j < 7; j++) pf.push(B.Matrix.Compose(V3(1, 1, 1), B.Quaternion.RotationYawPitchRoll(j * 0.9, 0.6, 0), V3(x, y + 12, z))); }
-  thinBox('fPalmT', trunk, pt, root); const fm = B.MeshBuilder.CreatePlane('fPalmF', { width: 1, height: 5, sideOrientation: B.Mesh.DOUBLESIDE }, s); fm.bakeTransformIntoVertices(B.Matrix.Translation(0, 2.4, 0)); fm.material = frond; fm.parent = root; fm.isPickable = false; { const buf = new Float32Array(Math.max(1, pf.length) * 16); pf.forEach((m, i) => m.copyToArray(buf, i * 16)); fm.thinInstanceSetBuffer('matrix', buf, 16, true); }
-  const sign = B.MeshBuilder.CreatePlane('laneSign', { width: 4.6, height: 1.1, sideOrientation: B.Mesh.DOUBLESIDE }, s); const dt = new B.DynamicTexture('laneSignT', { width: 512, height: 128 }, s, true); const c = dt.getContext(); c.fillStyle = '#1f5a2a'; c.fillRect(0, 0, 512, 128); c.fillStyle = '#ffffff'; c.font = 'bold 54px sans-serif'; c.textAlign = 'center'; c.fillText('CHRISTMAS TREE LANE', 256, 84); dt.update();
-  const sm = new B.StandardMaterial('laneSignM', s); sm.diffuseTexture = dt; sm.emissiveTexture = dt; sm.disableLighting = true; sign.material = sm; sign.parent = root; sign.position.set(3.2, H(3.2, 8) + 3.2, 8); sign.rotation.y = Math.PI;
-  // home: a small house at the end of the lane with the porch light on
-  const E = P.exit, ey = H(E.x, E.z); box('homeHouse', 9, 3.6, 8, walls[0], E.x, ey + 1.8, E.z + 6, root); const hr = box('homeRoof', 9.8, 1.9, 8.6, roofM, E.x, ey + 4.5, E.z + 6, root); hr.scaling.y = 1;
-  box('homeDoor', 1.2, 2.2, 0.1, pbr('homeDoorM', { color: '#5a2a2a', rough: 0.7 }), E.x, ey + 1.1, E.z + 1.95, root); const porch = B.MeshBuilder.CreateSphere('porchLight', { diameter: 0.3 }, s); porch.material = glowMat('porchM', '#fff0c0', 3); porch.parent = root; porch.position.set(E.x + 1, ey + 2.6, E.z + 1.85);
-  w.addBox(E.x, E.z + 6, 4.5, 4); w.homeDoor = V3(E.x, ey, E.z + 1.2); w.forceNight = true; }
+// fresnoProps (the old stand-in lane before the real map) removed 2026-12-07: Level 1002 is built by js/fresno.js.
 
 // ---------------- the secret levels' flow (called from levels-flow setupGoal) ----------------
 export function secretGoal(g, L, w, P, api) { const s = g.s, G0 = w.goal; g.removeInteract('exit'); w.exit.ring.setEnabled(false); w.exit.disc.setEnabled(false); G0.met = false;
@@ -110,7 +88,8 @@ async function hotelScene(g, w, oh) { const girl = g.actors.GIRL, h = hotelRoom(
   try { await new Cutscene(g, steps).run(); } finally { clearInterval(sing); ov.remove(); if (Math.hypot(g.player.pos.x - o.x, g.player.pos.z - o.z) < 20) g.player.teleport(V3(oh.center.x, oh.center.y + 0.12, oh.center.z - 2.4), 0); } }
 function fresnoFlow(g, L, w, P, api) { const G0 = w.goal; G0.text = 'Christmas Tree Lane, Fresno. Go home and sleep.'; G0.progress = () => ''; api.objective(); g.setMarker(w.homeDoor);
   g.addInteract('goHome', w.homeDoor, 'Go home and sleep', async () => { g.removeInteract('goHome'); await sleepAndWake(g, api); }, { verb: 'Sleep', r: 2.6 });
-  if (w.daytonDoor) g.addInteract('daytonExtra', w.daytonDoor, 'Knock', () => extraScene(g), { verb: 'Knock', r: 2.4 }); }
+  if (w.daytonDoor) g.addInteract('daytonExtra', w.daytonDoor, 'Knock', () => extraScene(g), { verb: 'Knock', r: 2.4 });
+  if (w.yale) g.addInteract('yaleDoor', w.yale.doorSpot, 'Knock', () => yaleScene(g), { verb: 'Knock', r: 2.4 }); }
 // the E Dayton Ave scene (owner 2026-12-07 5:26 PM PT): plays /game/extra/mov/EXTRA.mp4 once the owner adds it; until then a picture
 async function extraScene(g) { if (document.getElementById('extraScene')) return; const ov = document.createElement('div'); ov.id = 'extraScene';
   ov.style.cssText = 'position:fixed;inset:0;z-index:60;background:#000;display:flex;align-items:center;justify-content:center;cursor:pointer';

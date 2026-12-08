@@ -379,7 +379,7 @@ export const UI = {
         <h3>Attack bar</h3><div class="hslots">${slots}</div>
         <h3>Your cards</h3><div class="tiles">${cards}</div>
         <h3>Weapon</h3><div class="tiles">${weps}</div>
-        <h3>Gear</h3><div class="list"><div class="item"><div class="ic">${icon('hoodie')}</div><div class="nm"><b>Neon Hoodie · Lv ${s.hoodie}</b><small>Look never changes: gear changes stats only.</small></div></div></div>
+        <h3>Gear</h3><div class="list"><div class="item"><div class="ic">${icon('hoodie')}</div><div class="nm"><b>Neon Hoodie · Lv ${s.hoodie}</b><small>Look never changes: gear changes stats only.</small></div></div>${(s.gear && (s.gear.items || []).includes('blueElephant')) ? `<div class="item"><div class="ic">🐘</div><div class="nm"><b>Blue Elephant · shield</b><small>+1000 damage · half damage taken · attackers take 4000 · +40% speed · float · hold Jump in the air to fly</small></div><button class="btn sm ${s.gear.shield === 'blueElephant' ? '' : 'primary'}" id="cgEle">${s.gear.shield === 'blueElephant' ? 'Take off' : 'Equip'}</button></div>` : ''}</div>
         <footer class="pf"><span></span><button class="btn sm primary" id="cgBack">${icon('check')}Close</button></footer>`, () => { this.closeModal(); g.resume(); }, 'wide');
       const P = $('#panel');
       P.querySelectorAll('[data-card]').forEach(b => b.onclick = () => { pick = pick === b.dataset.card ? null : b.dataset.card; Audio.sfx('ui'); draw(); });
@@ -387,6 +387,7 @@ export const UI = {
       P.querySelectorAll('[data-slot]').forEach(b => b.onclick = () => { const i = +b.dataset.slot; if (s.hotbar[i] === 'strike' && pick !== 'strike') { this.toast("Strike can't be removed"); return; }
         if (pick) { const prev = s.hotbar.indexOf(pick); if (prev >= 0) s.hotbar[prev] = null; s.hotbar[i] = pick; g.onHotbarChanged(pick); } else s.hotbar[i] = null; pick = null; Audio.sfx('uiOk'); draw(); this.renderHotbar(); });
       $('#cgBack').onclick = () => { this.closeModal(); g.resume(); };
+      const ele = $('#cgEle'); if (ele) ele.onclick = () => { s.gear.shield = s.gear.shield === 'blueElephant' ? null : 'blueElephant'; Audio.sfx('uiOk'); g.save && g.save(); draw(); };
     };
     draw();
   },

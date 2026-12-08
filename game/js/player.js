@@ -103,6 +103,9 @@ export class Player {
       if (this.onGround || this.coyote > 0) { this.vy = 6.6; this.onGround = false; this.coyote = 0; this.jumps = 1; this.jumpBuf = 0; Audio.sfx('jump'); this.jumpCount++; this.a.land(0.6); }
       else if (this.jumps < 2) { this.vy = 6.0; this.jumps = 2; this.jumpBuf = 0; Audio.sfx('jump'); FX.burst(this.pos.add(V3(0, 0.2, 0)), '#ff9ae6', 14, { up: -0.2, g: 0 }); this.jumpCount++; }
     }
+    // Blue Elephant flight (owner 2026-12-07): hold Jump in the air to rise, let go to float down, Crouch to drop
+    const flyOK = this.game.elephant && this.game.elephant() && !this.frozen && !this.onGround;
+    this.flying = false; if (flyOK) { const gyF = w.groundAt(this.pos.x, this.pos.z); if (I.held.jump && this.jumps >= 1) { this.vy = this.pos.y - gyF > 140 ? Math.min(this.vy, 0.5) : Math.max(this.vy, 5.8); this.flying = true; } else if (I.held.crouch) this.vy = Math.min(this.vy, -9); else this.vy = Math.max(this.vy, -3.2); }
     // integrate
     const nx = this.pos.x + this.vel.x * dt, nz = this.pos.z + this.vel.z * dt;
     const np = V3(nx, this.pos.y, nz); w.collide(np, this.radius, this.pos.y);
@@ -151,7 +154,7 @@ export class Player {
     this.pos.x = nx; this.pos.z = nz; this.pos.y = clamp(this.pos.y + this.vy * dt, sz.floor, sz.surface + 1);
     this.onGround = this.pos.y <= sz.floor + 0.02; this.jumps = 0; this.airDash = true;
     // air
-    const S = this.game.s; const unlimited = this.game.cheats && this.game.cheats.UNDERWATER || (Store.codes && Store.codes.unlocked.includes('UNDERWATER'));
+    const S = this.game.s; const unlimited = this.game.cheats && this.game.cheats.UNDERWATER || (Store.codes && Store.codes.unlocked.includes('UNDERWATER')) || (this.game.elephant && this.game.elephant()); // Blue Elephant: float, never drown
     const under = this.pos.y + 1.5 < sz.surface; this.airMax = 14; if (this.air == null) this.air = this.airMax;
     if (under && !unlimited) { this.air = Math.max(0, this.air - dt); if (this.air <= 0) { this._drown = (this._drown || 0) - dt; if (this._drown <= 0) { this._drown = 2; this.game.hurt(0.5); } } }
     else this.air = Math.min(this.airMax, this.air + dt * 6);
