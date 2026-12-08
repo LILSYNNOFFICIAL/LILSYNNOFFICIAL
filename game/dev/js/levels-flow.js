@@ -13,6 +13,7 @@ import { levelSpec, REALMS, TOTAL_LEVELS } from './levels-data.js';
 import { rollCredits } from './credits.js';
 import { placeCryptids } from './cryptids.js';
 import { secretGoal, trailerUnlocked } from './secret.js';
+import { Store } from './save.js';
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -201,10 +202,10 @@ function placeWhale(g, w, P) {
   g.addInteract('whale', p, 'Call the Pink Whale (world map)', () => openWorldMap(), { verb: 'Call', r: 2.4 });
 }
 export function openWorldMap() {
-  const g = game, s = g.s, S = lv(s); if (!S.whale && !g.cheats?.LEVELSELECT && !g.cheats?.FRESNO && !g.cheats?.TRAILERPARK) { UI.toast('The Pink Whale joins you after Level 15.'); return; }
+  const g = game, s = g.s, S = lv(s); if (!S.whale && !g.cheats?.LEVELSELECT && !g.cheats?.FRESNO && !g.cheats?.TRAILERPARK && !Store.codes.unlocked.includes('ICECREAM')) { UI.toast('The Pink Whale joins you after Level 15.'); return; }
   g.paused = true; Input.uiOpen = true;
   const realmTabs = REALMS.map(R => `<button class="btn ${R.id === Math.ceil(Math.max(3, S.cur) / 41) ? 'primary' : ''}" data-realm="${R.id}">${R.id}. ${R.name}</button>`).join('');
-  const fresnoOpen = !!(g.cheats && g.cheats.FRESNO) || !!(lv(g.s).done && lv(g.s).done[1001]); // owner 2026-12-07 6:00 PM PT: cheat FRESNO unlocks the map
+  const fresnoOpen = !!(g.cheats && g.cheats.FRESNO) || Store.codes.unlocked.includes('FRESNO') || Store.codes.unlocked.includes('ICECREAM') || !!(lv(g.s).done && lv(g.s).done[1001]); // owner 2026-12-07 6:00 PM PT: cheat FRESNO unlocks the map
   const secretBtn = (trailerUnlocked(g) ? `<button class="btn" data-secret="1001">🐾 Secret: The Trailer Park</button>` : '') + (fresnoOpen ? `<button class="btn" data-secret="1002">🎄 Secret: Christmas Tree Lane, Fresno</button>` : '');
   UI.openModal(`<h2>THE PINK WHALE</h2><p>Where to? Any level you have unlocked. Hearts you missed are marked.</p><div class="row" style="flex-wrap:wrap;gap:6px">${realmTabs}${secretBtn}</div><div id="wmLevels" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;max-height:48vh;overflow:auto"></div>`, () => close());
   const close = () => { UI.closeModal(); g.paused = false; Input.uiOpen = false; };

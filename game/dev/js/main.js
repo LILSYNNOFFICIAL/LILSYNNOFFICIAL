@@ -210,16 +210,16 @@ function showTitle() {
   if (!Store.settings.gfxChosen) setTimeout(graphicsPicker, 400);
   $('#titleMenu').onclick = e => { const b = e.target.closest('button'); if (!b) return; Audio.unlock(); Audio.sfx('uiOk'); const a = b.dataset.act;
     if (a === 'continue') startGame(false); if (a === 'new') confirmNew(); if (a === 'settings') UI.openSettings(() => UI.closeModal());
-    if (a === 'codes') UI.openCodes(v => game.enterCode(v), () => UI.closeModal()); if (a === 'credits') credits();
+    if (a === 'codes') UI.openCodes(v => codeEntry(v), () => UI.closeModal()); if (a === 'credits') credits();
     if (a === 'leaveRosie') Store.setRosie(false, false); };
   // ROSIE slot: offer the way back to the normal save; autostart after a code switch
   const lr = $('#btnLeaveRosie'); if (lr) lr.hidden = !Store.rosie;
   let auto = null; try { auto = sessionStorage.getItem('rth_autostart'); sessionStorage.removeItem('rth_autostart'); } catch (e) {}
   if (auto === 'new') setTimeout(() => startGame(true), 300);
   if (auto === 'continue' && Store.loadGame()) setTimeout(() => startGame(false), 300);
-  Input.on('rawkey', e => { if (game.state === 'title' && (e.code === 'ControlLeft' || e.code === 'ControlRight') && !UI.modalOpen()) UI.openCodes(v => game.enterCode(v), () => UI.closeModal()); });
+  Input.on('rawkey', e => { if (game.state === 'title' && (e.code === 'ControlLeft' || e.code === 'ControlRight') && !UI.modalOpen()) UI.openCodes(v => codeEntry(v), () => UI.closeModal()); });
   // long-press on the title opens codes on touch
-  let lp; $('.logo').addEventListener('touchstart', () => { lp = setTimeout(() => UI.openCodes(v => game.enterCode(v), () => UI.closeModal()), 700); }, { passive: true }); $('.logo').addEventListener('touchend', () => clearTimeout(lp));
+  let lp; $('.logo').addEventListener('touchstart', () => { lp = setTimeout(() => UI.openCodes(v => codeEntry(v), () => UI.closeModal()), 700); }, { passive: true }); $('.logo').addEventListener('touchend', () => clearTimeout(lp));
   // title music (After The Cello) starts on the first tap / key, as browsers require a gesture
   const titleMusic = () => { Audio.unlock(); if (game.state === 'title') Audio.playTitle(); }; document.addEventListener('pointerdown', titleMusic, { once: true }); document.addEventListener('keydown', titleMusic, { once: true });
 }
@@ -230,6 +230,15 @@ function confirmNew() {
 }
 function credits() { UI.closeModal(); Input.uiOpen = true; rollCredits().then(() => { Input.uiOpen = game.state === 'title'; }); }
 
+// cheat code ICE CREAM (owner 2026-12-08 4:34 AM PT): straight into the real Fresno map (Level 1002) from the title screen
+function codeEntry(v) { const r = game.enterCode(v); if (String(v || '').toUpperCase().replace(/\s+/g, '') === 'ICECREAM' && game.state === 'title') setTimeout(startFresno, 900); return r; }
+async function startFresno() {
+  Audio.unlock(); Audio.leaveTitle(); UI.showScreen('title', false); UI.closeModal(); game.cam.override = null;
+  if (window.RTH_intro && window.RTH_intro.hide) window.RTH_intro.hide();
+  game.s = Store.loadGame() || newGameState(); game.applyCodesToState(); game.attachWeapon(); game.state = 'play'; Input.uiOpen = false; UI.updateHud(); UI.updateMusic(); Audio.start(true);
+  await game.enterLevel(1002, false); if (Input.device === 'kbm') Input.requestLock();
+}
+window.RTH_startFresno = startFresno; // test hook
 async function startGame(fresh) {
   Audio.unlock(); Audio.leaveTitle(); UI.showScreen('title', false); UI.closeModal(); game.cam.override = null;
   if (window.RTH_intro && window.RTH_intro.hide) window.RTH_intro.hide();   // the 3D game takes over: stop the title art, free its GPU memory

@@ -1,5 +1,14 @@
 # ROAD TO HER — Handoff prompt for the next AI
 
+## 2026-12-08 4:45 AM PT (Hark): real Fresno street objects (Mapillary) + cheat code ICE CREAM. Published.
+
+**Owner 2026-12-08 4:34 AM PT: "make it playable by cheat code: ICE CREAM", then "push all to main on /game".**
+- `js/fresnostreet.js` + `assets/data/fresno-street.json` (2.3 MB, made by `tools/gen-fresno-street.py` from a Mapillary Graph API pull kept OUTSIDE the repo with its token): every detected utility pole (47,835), street light (13,118, glowing cobra heads), traffic signal (1,909), stop sign (2,080), sign post (17,249), hydrant, mailbox, bench, trash cart (black/blue/green), driveway apron (28,357) across the whole map, west side included, at real positions (pushed off the asphalt, deduped). Hand-built stand-in looks, no textures, thin instances per 200 m chunk, tall things stream further out than small things; poles/posts/hydrants collide. Replaces the fake every-55 m lamps on major roads. LOW: half the carts, no manholes.
+- Credit: Mapillary CC-BY-SA 4.0 in the on-map attribution line and the end credits.
+- Cheat code ICE CREAM (typed with or without the space): from the title, drops you straight into Level 1002 (Fresno) on your save; also opens the Fresno button on the Pink Whale map. Marks the save as cheated like FRESNO.
+- verify `icecream`: code -> 1002, 142,689 instances in 1,130 chunks, ~1,250 drawn near the player, 0 errors (SwiftShader, not owner hardware).
+- Next: per-house look from the nearest Mapillary photo (text attributes) block by block from Yale; Belmont trailer start; demon boss under Dayton.
+
 ## 2026-12-07 7:15 PM PT (Hark): Fresno map render fix + 605 E Yale + Blue Elephant shield. Published.
 
 **Why the Fresno screenshots were "black": the map itself was broken, not the camera.** Every chunk mesh in js/fresno.js was a `clone()` of one template that shared its geometry; with thin instances, clones sharing one geometry drew each other's instance buffers, so walls/trees/roofs came out as a few giant stretched slabs and the streets looked empty. Fix: `makeGeometryUnique()` per chunk mesh. Also: road/rail/canal ribbons were back-face culled from above (now two-sided), the map had no ground past the level's start terrain (added one flat base ground over data.bounds), and the forced night was near-black (new `w.nightLift` moonlight in js/daynight.js, used by 1002). Street HUD now prefers Van Ness within 25 m. Unused `fresnoProps` deleted from secret.js. Pink Whale map opens with cheat FRESNO/TRAILERPARK even before the whale is earned (cheat used to be blocked by "joins you after Level 15").

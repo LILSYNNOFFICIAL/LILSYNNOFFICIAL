@@ -238,6 +238,24 @@ if (MODE === 'secret') { // owner 2026-12-07 4:19 PM PT: Trailer Park -> hotel f
   } catch (e) { r.error = String(e).slice(0, 400); }
   r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 8); res.secret = r; console.log('SECRET', JSON.stringify(r)); await ctx.close();
 }
+if (MODE === 'icecream') { // cheat ICE CREAM -> Fresno 1002 with the real Mapillary street objects (owner 2026-12-08 4:34 AM PT)
+  const { ctx, pg, errs } = await boot('move', null); const r = {};
+  try {
+    r.code = await pg.evaluate(() => window.RTH.enterCode('ICE CREAM'));
+    await pg.evaluate(() => { window.RTH_startFresno(); });
+    await pg.waitForFunction(() => window.RTH.world && window.RTH.world.levelSpec && window.RTH.world.levelSpec.n === 1002 && window.RTH.world.fresnoStreet, null, { timeout: 200000 }); await pg.evaluate(() => window.__clearUI && window.__clearUI());
+    r.street = await pg.evaluate(() => window.RTH_street);
+    const spots = await pg.evaluate(() => { const d = window.RTH.world._fresnoData; const find = n => { const rd = d.roads.find(q => q.n === n); return rd ? [rd.p[0], rd.p[1]] : null; }; const y = d.special.yale605Point; return [['belmont_west', find('West Belmont Avenue')], ['yale', [y[0] + 30, y[1] + 12]], ['shields', [-40, -8]]]; });
+    r.shots = {};
+    for (const [name, at] of spots) { if (!at) { r.shots[name] = 'no road'; continue; }
+      r.shots[name] = await pg.evaluate(([x, z]) => { const g = window.RTH, w = g.world; try { window.RTH_dn && window.RTH_dn.setTime('day'); } catch (e) {} g.enemies.forEach(e => { e.alive = false; try { e.root.dispose(); } catch (er) {} }); g.enemies = [];
+        g.player.teleport(new BABYLON.Vector3(x, w.groundAt(x, z), z), 1.57); g.cam.yaw = 1.57; g.cam.pitch = 0.18; g.cam.zoom = 14; g.cam.dist = 14; g.cam.curDist = 14; window.__step(40, true);
+        const on = window.RTH_G.scene.meshes.filter(m => m.name.startsWith('fs_') && m.isEnabled()).reduce((a, m) => a + (m.thinInstanceCount || 0), 0); return { pos: [Math.round(g.player.pos.x), Math.round(g.player.pos.z)], drawnStreetObjs: on, street: document.querySelector('#fresnoStreet')?.textContent }; }, at);
+      const durl = await pg.evaluate(() => { const G = window.RTH_G; G.scene.render(); return G.engine.getRenderingCanvas().toDataURL('image/jpeg', 0.85); }); fs.writeFileSync(`${OUT}/IC_${name}.jpg`, Buffer.from(durl.split(',')[1], 'base64')); }
+    r.collide = await pg.evaluate(() => { const w = window.RTH.world; let hit = 0, n = 0; for (const c of w.colliders || []) n++; return { colliders: n }; });
+  } catch (e) { r.error = String(e).slice(0, 400); }
+  r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 8); res.icecream = r; console.log('ICECREAM', JSON.stringify(r)); await ctx.close();
+}
 if (MODE === 'fresno') { // the real Fresno street map (owner 2026-12-07 5:18 PM PT): build, stream, shots along the lane, walk home
   const n = 1002; const save = { area: 'level', trainingDone: true, flags: { prologue: true, bowGiven: 1, portalBlack: 1, portalPurple: 1, TRAILERPARK: 1 }, realm1: { cleared: true, level: 2, intro: 1, level2Intro: true, level2Cleared: true }, lvl: { cur: n, max: 12, done: { 1001: 1 }, intro: { r1: 1, [n]: 1 }, travel: {}, items: {}, whale: 1 } };
   const { ctx, pg, errs } = await boot('move', save); const r = {};

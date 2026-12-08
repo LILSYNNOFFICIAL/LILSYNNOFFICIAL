@@ -10,7 +10,7 @@ import { FX, Enemy, makeChest, makeHooded, makeKitten } from './entities.js';
 import { artTex, rng, rockBlock } from './meadow-training.js';
 import { pineTemplate, buildStonePath, buildPathLanterns, buildTreeline } from './meadow-scenery.js';
 import { levelSpec, REALMS } from './levels-data.js';
-import { loadFresno, buildFresno, pickHome, faceOf } from './fresno.js'; import { buildYale, skyMobs, darkness } from './yale.js'; import { buildDayton } from './dayton.js'; // the real Fresno map (owner 2026-12-07 5:18 PM PT)
+import { loadFresno, buildFresno, pickHome, faceOf } from './fresno.js'; import { buildYale, skyMobs, darkness } from './yale.js'; import { buildDayton } from './dayton.js'; import { loadFresnoStreet, buildFresnoStreet } from './fresnostreet.js'; // real poles, lights, signs, driveways (Mapillary, owner 2026-12-08) // the real Fresno map (owner 2026-12-07 5:18 PM PT)
 import { biomeLook, biomeHeight, biomeProps, INTERIOR, NO_GRASS } from './biomes.js'; // every level its own little world (owner 2026-12-07 4:19 PM PT)
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
@@ -183,7 +183,9 @@ export async function buildLevel(game, n) {
   if (biome === 'realm') kitProps(w, L, P, H, clear, r); else biomeProps(w, L, P, H, clear, r);
   if (isFresno) { const data = w._fresnoData; const home = pickHome(data);
     const keepOut = (x, z, rad) => (z < 230 && z > -30 && (clear(x, z) || w._dp(x, z) < rad + 1.5));
-    w.fresno = buildFresno(w, data, { keepOut, playerPos: () => game.player && game.player.pos });
+    const street = await loadFresnoStreet();
+    w.fresno = buildFresno(w, data, { keepOut, realStreet: !!street, playerPos: () => game.player && game.player.pos });
+    try { w.fresnoStreet = buildFresnoStreet(w, street, { keepOut, playerPos: () => game.player && game.player.pos }); } catch (e) { console.error('[rth] street', e); }
     const doorAt = (b, name, col) => { const F = faceOf(b); const [hx, hz] = b; const door = B.MeshBuilder.CreateBox(name, { width: 1.2, height: 2.2, depth: 0.12 }, s); door.material = pbr(name + 'M', { color: col, rough: 0.7 }); door.parent = w.root; door.position.set(hx + F.nx * (F.dep + 0.05), 1.1, hz + F.nz * (F.dep + 0.05)); door.rotation.y = F.yaw;
       const porch = B.MeshBuilder.CreateSphere(name + 'Light', { diameter: 0.4 }, s); porch.material = glowMat('porchM', '#fff0c0', 3.2); porch.parent = w.root; porch.position.set(hx + F.nx * (F.dep + 0.25) + F.tx * 1, 2.6, hz + F.nz * (F.dep + 0.25) + F.tz * 1); return V3(hx + F.nx * (F.dep + 1.4), 0, hz + F.nz * (F.dep + 1.4)); };
     if (home) { w.home = home; w.homeDoor = doorAt(home, 'homeDoor', '#7a2a2a'); }

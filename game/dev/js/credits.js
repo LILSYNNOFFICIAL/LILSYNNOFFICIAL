@@ -9,6 +9,7 @@ export const CREDITS = [
   S('Characters', 'LIL SYNN · Her · the Cat · Shadow Man', '3D models created with Tripo Studio AI'),
   S('Engine and technology',
     'Rendering engine: Babylon.js',
+    'Fresno map data: © OpenStreetMap contributors (ODbL) · Microsoft Building Footprints (ODbL) · street objects © Mapillary contributors (CC-BY-SA 4.0)',
     'Hosting and delivery: Vercel and Cloudflare',
     'Source code: GitHub',
     'Accounts, cloud saves and music streaming: Supabase',
