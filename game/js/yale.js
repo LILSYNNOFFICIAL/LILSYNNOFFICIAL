@@ -152,7 +152,7 @@ export async function yaleScene(g) { const w = g.world, Y = w.yale; if (!Y || g.
 }
 
 // the town gets darker with each goodbye (owner story 2026-12-07 10:00 PM PT): Yale, then Dayton
-export function darkness(g) { const w = g.world; if (!w || !w.yale && !w.fresno) return; const f = (g.s && g.s.flags) || {}; const stage = (f.blueElephant ? 1 : 0) + (f.dadCoffee ? 1 : 0); w.nightLift = Math.max(0.3, 1 - stage * 0.33); w.darkStage = stage; }
+export function darkness(g) { const w = g.world; if (!w || !w.yale && !w.fresno) return; const f = (g.s && g.s.flags) || {}; const stage = (f.blueElephant ? 1 : 0) + (f.dadCoffee ? 1 : 0); w.nightLift = Math.max(0.3, 1 - stage * 0.33); w.darkStage = stage; if (w.dayton && w.dayton.sync) w.dayton.sync(); }
 
 // ---------- sky mobs: UFOs and flying Fresno nightcrawlers, only up where the elephant lets him fly ----------
 export function skyMobs(g, w) { const mobs = []; let t = 0, lowT = 0;

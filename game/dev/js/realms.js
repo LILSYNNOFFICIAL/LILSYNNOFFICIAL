@@ -10,7 +10,7 @@ import { FX, Enemy, makeChest, makeHooded, makeKitten } from './entities.js';
 import { artTex, rng, rockBlock } from './meadow-training.js';
 import { pineTemplate, buildStonePath, buildPathLanterns, buildTreeline } from './meadow-scenery.js';
 import { levelSpec, REALMS } from './levels-data.js';
-import { loadFresno, buildFresno, pickHome, faceOf } from './fresno.js'; import { buildYale, skyMobs, darkness } from './yale.js'; // the real Fresno map (owner 2026-12-07 5:18 PM PT)
+import { loadFresno, buildFresno, pickHome, faceOf } from './fresno.js'; import { buildYale, skyMobs, darkness } from './yale.js'; import { buildDayton } from './dayton.js'; // the real Fresno map (owner 2026-12-07 5:18 PM PT)
 import { biomeLook, biomeHeight, biomeProps, INTERIOR, NO_GRASS } from './biomes.js'; // every level its own little world (owner 2026-12-07 4:19 PM PT)
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
@@ -188,8 +188,8 @@ export async function buildLevel(game, n) {
       const porch = B.MeshBuilder.CreateSphere(name + 'Light', { diameter: 0.4 }, s); porch.material = glowMat('porchM', '#fff0c0', 3.2); porch.parent = w.root; porch.position.set(hx + F.nx * (F.dep + 0.25) + F.tx * 1, 2.6, hz + F.nz * (F.dep + 0.25) + F.tz * 1); return V3(hx + F.nx * (F.dep + 1.4), 0, hz + F.nz * (F.dep + 1.4)); };
     if (home) { w.home = home; w.homeDoor = doorAt(home, 'homeDoor', '#7a2a2a'); }
     // the special house on E Dayton Ave (owner 2026-12-07 5:26 PM PT): second house on the left going east from Van Ness; no marker, players find it
-    const sp = data.special && data.buildings[data.special.dayton]; if (sp) { w.daytonHouse = sp; w.daytonDoor = doorAt(sp, 'daytonDoor', '#2a3a5a'); }
-    try { buildYale(game, w, data); skyMobs(game, w); } catch (e) { console.error('[rth] yale', e); } // 605 E Yale Ave (owner 2026-12-07 5:33 PM PT, README row 81)
+    const sp = data.special && data.buildings[data.special.dayton]; if (sp) { w.daytonHouse = sp; w.daytonDoor = doorAt(sp, 'daytonDoor', '#a3201e'); }
+    try { buildYale(game, w, data); skyMobs(game, w); buildDayton(game, w, data); } catch (e) { console.error('[rth] yale', e); } // 605 E Yale Ave (owner 2026-12-07 5:33 PM PT, README row 81)
     w.forceNight = true; w.nightLift = 1; try { darkness(game); } catch (e) {} }
   if (inside) { G.sun.intensity *= 0.35; G.hemi.intensity *= 0.8; }
   // the walkable path: stone or crystal pavers + lanterns

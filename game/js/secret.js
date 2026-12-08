@@ -12,7 +12,7 @@ import { FX } from './entities.js';
 import { UI } from './ui.js';
 import { Audio } from './audio.js';
 import { Cutscene } from './story.js';
-import { yaleScene } from './yale.js';
+import { yaleScene } from './yale.js'; import { daytonScene, daytonGate } from './dayton.js';
 import { levelSpec, catQuestLevels } from './levels-data.js';
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
@@ -88,7 +88,8 @@ async function hotelScene(g, w, oh) { const girl = g.actors.GIRL, h = hotelRoom(
   try { await new Cutscene(g, steps).run(); } finally { clearInterval(sing); ov.remove(); if (Math.hypot(g.player.pos.x - o.x, g.player.pos.z - o.z) < 20) g.player.teleport(V3(oh.center.x, oh.center.y + 0.12, oh.center.z - 2.4), 0); } }
 function fresnoFlow(g, L, w, P, api) { const G0 = w.goal; G0.text = 'Christmas Tree Lane, Fresno. Go home and sleep.'; G0.progress = () => ''; api.objective(); g.setMarker(w.homeDoor);
   g.addInteract('goHome', w.homeDoor, 'Go home and sleep', async () => { g.removeInteract('goHome'); await sleepAndWake(g, api); }, { verb: 'Sleep', r: 2.6 });
-  if (w.daytonDoor) g.addInteract('daytonExtra', w.daytonDoor, 'Knock', () => extraScene(g), { verb: 'Knock', r: 2.4 });
+  if (w.dayton) { g.addInteract('daytonExtra', w.dayton.doorSpot, 'Knock', () => (g.s.flags && g.s.flags.dadCoffee) ? extraScene(g) : daytonScene(g), { verb: 'Knock', r: 2.4 }); g.addInteract('daytonGate', w.dayton.gateSpot, 'Gate', () => daytonGate(g), { verb: 'Open', r: 2.2 }); } // 637 E Dayton: Dad (owner story 2026-12-07 10 PM PT); the movie plays on later knocks
+  else if (w.daytonDoor) g.addInteract('daytonExtra', w.daytonDoor, 'Knock', () => extraScene(g), { verb: 'Knock', r: 2.4 });
   if (w.yale) g.addInteract('yaleDoor', w.yale.doorSpot, 'Knock', () => yaleScene(g), { verb: 'Knock', r: 2.4 }); }
 // the E Dayton Ave scene (owner 2026-12-07 5:26 PM PT): plays /game/extra/mov/EXTRA.mp4 once the owner adds it; until then a picture
 async function extraScene(g) { if (document.getElementById('extraScene')) return; const ov = document.createElement('div'); ov.id = 'extraScene';
