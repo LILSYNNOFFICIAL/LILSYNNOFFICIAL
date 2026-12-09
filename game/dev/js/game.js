@@ -65,9 +65,14 @@ export class Game {
     G.time += dt; Audio.update(dt);
     if (this.state !== 'play') { UI.navUpdate(); return; }
     if (UI.modalOpen()) { UI.navUpdate(); if (I.pressed.pause || (I.padNav && I.padNav.start)) { UI.modalBack && UI.modalBack(); } return; }
-    if (this.cut) { this.cut.update(dt); if (this.cut && (I.pressed.jump || I.pressed.interact || (I.padNav && I.padNav.ok))) this.cut.advance(); if (this.cut && (I.pressed.pause || (I.padNav && I.padNav.back) || I.pressed.dodge)) this.cut.skip(); this.world.update(dt, G.time); this.updateActors(dt); FX.update(dt); return; } // this.cut can end inside update() (2026-12-05 fix: TypeError on the last frame of a cutscene)
+    if (this.cut) { this.cut.update(dt); const pn = I.padNav || {}; if (this.cut && (pn.left)) UI.csBack(); if (this.cut && (I.pressed.jump || I.pressed.interact || pn.ok || pn.right)) UI.csNext(); if (this.cut && (I.pressed.pause || pn.back || pn.start || I.pressed.dodge)) this.cut.skip(); this.world.update(dt, G.time); this.updateActors(dt); FX.update(dt); return; } // this.cut can end inside update() (2026-12-05 fix: TypeError on the last frame of a cutscene)
+    // dialogue pager (owner 2026-12-09 #9): controller A / D→ next, D← back, B / Start skip; keyboard handled in ui.js (→ ← Esc) + E / Space
+    if (UI.dialogVisible()) { const pn = I.padNav || {}; const live = UI.dialogOpen();
+      if (pn.left || pn.right) { I.pressed.potion = false; I.pressed.headbutt = false; }
+      if (pn.left) UI.dlgBack();
+      else if (live && (pn.back || pn.start)) { UI.dlgSkip(); I.pressed.pause = false; I.pressed.dodge = false; }
+      else if (pn.right || ((live || UI._hIdx >= 0) && (I.pressed.interact || I.pressed.jump || pn.ok))) { UI.dlgNext(); I.pressed.jump = false; I.pressed.interact = false; } }
     if (I.pressed.pause) { this.pause(); return; }
-    if (UI.dialogOpen() && (I.pressed.interact || I.pressed.jump || (I.padNav && I.padNav.ok))) { UI.advanceDialog(); I.pressed.jump = false; I.pressed.interact = false; }
     dt *= this.timeScale;
     for (const k in this.cool) if (this.cool[k] > 0) this.cool[k] -= dt;
     this.combo.t -= dt; this.attacking = Math.max(0, this.attacking - dt); this.calm = Math.max(0, this.calm - dt); this.speedBuff = Math.max(0, this.speedBuff - dt);

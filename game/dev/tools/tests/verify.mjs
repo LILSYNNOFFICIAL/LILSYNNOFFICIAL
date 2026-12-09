@@ -467,4 +467,32 @@ if (MODE === 'swimcam') { // owner 2026-12-09: camera must follow him down in th
   } catch (e) { r.error = String(e).slice(0, 300); }
   r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 8); res.swim = r; console.log('SWIM', JSON.stringify(r)); await ctx.close();
 }
+if (MODE === 'dialog') { // owner 2026-12-09 #9: NEXT / BACK / SKIP in the dialogue box and cutscenes (touch, mouse, keyboard, controller)
+  const { ctx, pg, errs } = await boot('climb'); const r = {};
+  await pg.evaluate(() => window.__clearUI());
+  try {
+    r.dlg = await pg.evaluate(async () => { const UI = (await import('/game/dev/js/ui.js')).UI; const out = {}; const txt = () => document.getElementById('dText').textContent; const fin = () => { UI.advanceDialog && UI.typing && (clearInterval(UI.typing), UI.typing = null, document.getElementById('dText').textContent = UI._full); };
+      let done = 0; UI.say('SHADOW MAN', 'Line one.', () => UI.say('SHADOW MAN', 'Line two.', () => UI.say('SHADOW MAN', 'Line three.', () => { done = 1; })));
+      fin(); document.getElementById('dFwd').click(); fin(); document.getElementById('dFwd').click(); fin(); out.atThree = txt();
+      document.getElementById('dBack').click(); out.back1 = txt(); document.getElementById('dBack').click(); out.back2 = txt(); out.backDisabled = document.getElementById('dBack').disabled;
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowRight', bubbles: true })); out.fwdKey = txt(); document.getElementById('dFwd').click(); out.live = txt(); out.doneBefore = done;
+      document.getElementById('dFwd').click(); out.done = done; out.closed = document.getElementById('dialog').classList.contains('hidden');
+      // skip: a 4-line chain finishes in one press, every callback runs
+      let n = 0; UI.say('A', '1', () => { n++; UI.say('A', '2', () => { n++; UI.say('A', '3', () => { n++; UI.say('A', '4', () => { n++; }); }); }); });
+      document.getElementById('dSkip').click(); await new Promise(r => setTimeout(r, 120)); out.skipCallbacks = n; out.skipClosed = document.getElementById('dialog').classList.contains('hidden');
+      UI.say('SHADOW MAN', 'Back and next work with touch, mouse, keys and a controller.', () => {}); UI.say('SHADOW MAN', 'This is the second line. Tap NEXT or BACK.', () => {});
+      return out; });
+    await pg.evaluate(() => window.__step(2, true)); await pg.screenshot({ path: `${OUT}/dialog_desktop.png` });
+    r.cut = await pg.evaluate(async () => { const { Cutscene } = await import('/game/dev/js/story.js'); const UI = (await import('/game/dev/js/ui.js')).UI; UI.closeDialog(); const g = window.RTH;
+      const c = new Cutscene(g, [{ line: ['SHADOW MAN', 'Cut line one.'], waitAdv: true }, { line: ['THE GIRL', 'Cut line two.'], waitAdv: true }, { line: ['SHADOW MAN', 'Cut line three.'], waitAdv: true }]); const p = c.run(); window.__p = p;
+      const tx = () => document.getElementById('csText').textContent; const out = {};
+      for (let k = 0; k < 2; k++) { UI.csFinish(); UI.csNext(); window.__step(30); } UI.csFinish(); out.at3 = tx(); UI.csBack(); out.back = tx(); const i0 = c.i; window.__step(200); out.heldWhileReview = c.i === i0; UI.csNext(); out.fwd = tx(); return out; });
+    await pg.evaluate(() => window.__step(2, true)); await pg.screenshot({ path: `${OUT}/dialog_cutscene.png` });
+    await pg.evaluate(() => { window.RTH.cut && window.RTH.cut.skip(); window.__step(5); });
+    // phone: touch device, the same box
+    await pg.evaluate(async () => { const I = window.__I; I.setDevice && I.setDevice('touch'); document.body.classList.add('dev-touch'); const UI = (await import('/game/dev/js/ui.js')).UI; UI.say('SHADOW MAN', 'One more time on the phone layout.', () => {}); UI.say('SHADOW MAN', 'NEXT, BACK and SKIP fit beside your thumbs.', () => {}); window.__step(3, true); });
+    await pg.waitForTimeout(400); await pg.screenshot({ path: `${OUT}/dialog_phone.png` });
+  } catch (e) { r.error = String(e).slice(0, 400); }
+  r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 8); res.dialog = r; console.log('DIALOG', JSON.stringify(r)); await ctx.close();
+}
 await b.close(); srv.close();

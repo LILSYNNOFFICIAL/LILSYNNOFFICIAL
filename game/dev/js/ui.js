@@ -93,8 +93,22 @@ export const UI = {
     Input.on('device', () => { this.refreshPrompts(); this.applyTouchVisibility(); });
     Input.on('toast', t => this.toast(t));
     Input.on('wheel', w => this.skillWheel(w));
-    $('#dialog').addEventListener('click', () => this.advanceDialog());
-    document.getElementById('csSub').addEventListener('click', () => game.cut && game.cut.advance());
+    $('#dialog').addEventListener('click', e => { if (e.target.closest('.dbtn')) return; this.dlgNext(); });
+    const tapBtn = (id, fn) => { const b = $(id); const h = e => { e.preventDefault(); e.stopPropagation(); Audio.sfx('ui'); fn(); }; b.addEventListener('click', h); b.addEventListener('touchstart', h, { passive: false }); b.addEventListener('mousedown', e => e.stopPropagation()); };
+    tapBtn('#dBack', () => this.dlgBack()); tapBtn('#dFwd', () => this.dlgNext()); tapBtn('#dSkip', () => this.dlgSkip());
+    tapBtn('#csBack', () => this.csBack()); tapBtn('#csFwd', () => this.csNext());
+    document.getElementById('csSub').addEventListener('click', () => this.csNext());
+    // keyboard paging for both the dialogue box and cutscenes: → / Enter = next, ← / Backspace = back, Esc = skip.
+    // (Space / E / A / ✕ keep working through Input; this listener runs first and swallows only these keys.)
+    window.addEventListener('keydown', e => {
+      const dlg = this.dialogVisible(), cut = !!(this.game && this.game.cut); if ((!dlg && !cut) || this.modalOpen() || e.repeat) return;
+      const k = e.code; let used = true;
+      if (k === 'ArrowRight' || k === 'Enter' || k === 'NumpadEnter') cut ? this.csNext() : this.dlgNext();
+      else if (k === 'ArrowLeft' || k === 'Backspace') cut ? this.csBack() : this.dlgBack();
+      else if (k === 'Escape' && dlg && !cut) this.dlgSkip();
+      else used = false;
+      if (used) { e.preventDefault(); e.stopPropagation(); }
+    }, true);
     // panel close buttons and pointer focus
     $('#panel').addEventListener('click', e => { if (e.target.closest('[data-close]')) { Audio.sfx('ui'); this.modalBack && this.modalBack(); } });
     $('#modal').addEventListener('pointerdown', e => { if (e.target.id === 'modal' && this.modalBack) this.modalBack(); });
@@ -234,21 +248,53 @@ export const UI = {
     const sc = w.sel >= 0 ? s.hotbar[w.sel] : null; html += `<div class="wl">${sc ? CARDS[sc].name : 'Pick a card'}</div>`; el.innerHTML = html;
   },
   // ---------- dialogue ----------
+  // Pager (owner 2026-12-09 #9): every line said in a row is kept, so BACK pages to earlier lines (read-only), NEXT pages
+  // forward and then continues the conversation, SKIP fast-forwards through the rest of the chained lines.
   say(name, text, cb, opts = {}) {
-    const d = $('#dialog'); d.classList.remove('hidden'); d.classList.remove('in'); void d.offsetWidth; d.classList.add('in');
-    $('#dName').textContent = name; this.dialogCb = cb; this._full = text; this.game.talking = true;
+    const d = $('#dialog'); const now = performance.now();
+    const cont = !d.classList.contains('hidden') || now - (this._closedAt || 0) < 700;   // a line said right after the last one = same conversation
+    if (!cont || !this._hist) this._hist = []; this._hist.push({ name, text }); if (this._hist.length > 60) this._hist.shift(); this._hIdx = -1;
+    d.classList.remove('hidden', 'review'); d.classList.remove('in'); void d.offsetWidth; d.classList.add('in');
+    $('#dName').textContent = name; this.dialogCb = cb; this._full = text; this._live = { name, text }; this.game.talking = true;
     const t = $('#dText'); t.textContent = ''; let i = 0; clearInterval(this.typing);
     this.typing = setInterval(() => { i += 2; t.textContent = text.slice(0, i); if (i >= text.length) { clearInterval(this.typing); this.typing = null; } }, 18);
-    $('#dNext').innerHTML = cb ? (Input.device === 'touch' ? `<span class="tapnext">Tap ${icon('chev')}</span>` : `${Input.glyph(Input.device === 'kbm' ? 'interact' : 'jump')} next`) : '';
-    clearTimeout(this._autoClose); if (!cb && opts.auto !== false) this._autoClose = setTimeout(() => { if (this._full === text) this.closeDialog(); }, opts.ms || Math.max(3500, text.length * 70));
+    this._dlgHint(); clearTimeout(this._autoClose);
+    // SKIP in progress: chained lines fly past (each callback still runs, so nothing the story needs is lost)
+    if (this._skipUntil && now < this._skipUntil && cb) { this._skipUntil = now + 900; setTimeout(() => { if (this._full === text && this.dialogCb === cb) this.advanceDialog(true); }, 0); return; }
+    if (!cb && opts.auto !== false) this._autoClose = setTimeout(() => { if (this._full === text && this._hIdx < 0) this.closeDialog(); }, opts.ms || Math.max(3500, text.length * 70));
   },
-  advanceDialog() { if (this.typing) { clearInterval(this.typing); this.typing = null; $('#dText').textContent = this._full; return; } const cb = this.dialogCb; this.closeDialog(); cb && cb(); },
-  closeDialog() { $('#dialog').classList.add('hidden'); this.dialogCb = null; this._full = null; this.game.talking = false; },
+  _dlgHint() {
+    const cb = this.dialogCb, rev = this._hIdx >= 0, H = this._hist || [];
+    const key = Input.device === 'kbm' ? `${Input.glyph('interact')} / → next · ← back · Esc skip` : Input.device === 'touch' ? '' : `${Input.padName ? Input.padName(0) : 'A'} next · D← back · ${Input.padName ? Input.padName(1) : 'B'} skip`;
+    $('#dNext').innerHTML = key ? `<small>${key}</small>` : '';
+    const atFirst = rev ? this._hIdx <= 0 : H.length < 2; $('#dBack').disabled = atFirst;
+    $('#dSkip').style.display = cb && !rev ? '' : 'none';
+    $('#dFwd').querySelector('span').textContent = rev ? 'NEXT' : (cb ? 'NEXT' : 'CLOSE');
+  },
+  _showLine(L, review) { const d = $('#dialog'); clearInterval(this.typing); this.typing = null; $('#dName').textContent = L.name; $('#dText').textContent = L.text; d.classList.toggle('review', !!review); this._dlgHint(); },
+  dialogVisible() { return !$('#dialog').classList.contains('hidden'); },
+  dlgBack() { const H = this._hist || []; if (!this.dialogVisible()) return; const cur = this._hIdx >= 0 ? this._hIdx : H.length - 1; if (cur <= 0) return;
+    clearTimeout(this._autoClose); if (this.typing) { clearInterval(this.typing); this.typing = null; }
+    this._hIdx = cur - 1; this._showLine(H[this._hIdx], true); },
+  dlgNext() { if (!this.dialogVisible()) return; const H = this._hist || [];
+    if (this._hIdx >= 0) { this._hIdx++; if (this._hIdx >= H.length - 1) { this._hIdx = -1; this._showLine(this._live, false); } else this._showLine(H[this._hIdx], true); return; }
+    this.advanceDialog(); },
+  dlgSkip() { if (!this.dialogVisible()) return; if (!this.dialogCb) { this.closeDialog(); return; } this._skipUntil = performance.now() + 900; this._hIdx = -1; this.advanceDialog(true); },
+  advanceDialog(force) { if (this._hIdx >= 0 && !force) return this.dlgNext(); if (this.typing && !force) { clearInterval(this.typing); this.typing = null; $('#dText').textContent = this._full; return; }
+    if (this.typing) { clearInterval(this.typing); this.typing = null; } const cb = this.dialogCb; this.closeDialog(); cb && cb(); },
+  closeDialog() { clearTimeout(this._autoClose); $('#dialog').classList.add('hidden'); $('#dialog').classList.remove('review'); this.dialogCb = null; this._full = null; this._hIdx = -1; this._closedAt = performance.now(); this.game.talking = false; },
   dialogOpen() { return !$('#dialog').classList.contains('hidden') && !!this.dialogCb; },
   // ---------- cutscene overlay ----------
-  letterbox(on) { $('#letterbox').classList.toggle('on', on); document.body.classList.toggle('cine', on); this.applyTouchVisibility(); }, // owner 2026-12-05: cutscenes show no controls
+  letterbox(on) { $('#letterbox').classList.toggle('on', on); document.body.classList.toggle('cine', on); if (on) { this._csHist = []; this._csIdx = -1; this._csNav(); } this.applyTouchVisibility(); }, // owner 2026-12-05: cutscenes show no controls
   csLine(name, text) { $('#csName').textContent = name || ''; const t = $('#csText'); t.textContent = ''; let i = 0; clearInterval(this._csType); this._csFull = text;
-    this._csType = setInterval(() => { i += 2; t.textContent = text.slice(0, i); if (i >= text.length) { clearInterval(this._csType); this._csType = null; } }, 22); },
+    this._csIdx = -1; $('#letterbox').classList.remove('review'); if (text) { (this._csHist = this._csHist || []).push({ name: name || '', text }); this._csLive = { name: name || '', text }; }
+    this._csType = setInterval(() => { i += 2; t.textContent = text.slice(0, i); if (i >= text.length) { clearInterval(this._csType); this._csType = null; } }, 22); this._csNav(); },
+  // cutscene pager: BACK shows earlier lines (the scene holds while you read), NEXT returns and then advances the scene
+  csReviewing() { return this._csIdx >= 0; },
+  _csNav() { const H = this._csHist || []; const cur = this._csIdx >= 0 ? this._csIdx : H.length - 1; const b = $('#csBack'); if (b) b.disabled = cur <= 0; },
+  _csShow(L, rev) { clearInterval(this._csType); this._csType = null; $('#csName').textContent = L.name; $('#csText').textContent = L.text; $('#letterbox').classList.toggle('review', !!rev); this._csNav(); },
+  csBack() { const H = this._csHist || []; const cur = this._csIdx >= 0 ? this._csIdx : H.length - 1; if (cur <= 0) return; this._csIdx = cur - 1; this._csShow(H[this._csIdx], true); },
+  csNext() { const g = this.game; if (this._csIdx >= 0) { const H = this._csHist; this._csIdx++; if (this._csIdx >= H.length - 1) { this._csIdx = -1; this._csShow(this._csLive || H[H.length - 1], false); } else this._csShow(H[this._csIdx], true); return; } g && g.cut && g.cut.advance(); },
   csFinish() { if (this._csType) { clearInterval(this._csType); this._csType = null; $('#csText').textContent = this._csFull; return false; } return true; },
   fade(on) { $('#fade').classList.toggle('on', on); },
   card(html, ms = 3000) { const c = $('#card'); c.innerHTML = `<div class="card-in">${html}</div>`; c.classList.remove('hidden', 'out'); return new Promise(r => setTimeout(() => { c.classList.add('out'); setTimeout(() => { c.classList.add('hidden'); c.classList.remove('out'); r(); }, 380); }, ms)); },
