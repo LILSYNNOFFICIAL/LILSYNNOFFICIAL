@@ -583,7 +583,8 @@ body.cam-drag, body.cam-drag #c{cursor:grabbing}
    covered hearts 2-5. It drops to its own row under the icon row, right-aligned; the boss bar narrows to stay clear of it. */
 @media (max-width:960px){ body:not(.dev-touch) .hud-tc{right:calc(12px + var(--sar,0px));top:calc(56px + var(--sat));max-width:min(260px,40vw)}
   body:not(.dev-touch) .hud-tc .mtitle{max-width:110px}
-  body:not(.dev-touch) .bossbar{width:min(520px,calc(100vw - 440px))} }
+  body:not(.dev-touch) .bossbar{width:min(520px,calc(100vw - 440px))}
+  body:not(.dev-touch) #todPill{top:calc(102px + var(--sat))!important} }   /* the day/night pill (daynight.js, inline top:52px) moves under the music pill */
 /* Firefox only (perf pass 2026-12-04, owner: the lag is Firefox-only): no backdrop blur anywhere once the game runs (the
    'ff' class is set when the engine starts, after the access gate). A blur over the live 3D canvas (HUD music pill, toasts,
    glass panels, title chip, store) is re-computed every frame by Firefox's compositor; Chrome/Edge are unaffected and keep

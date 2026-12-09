@@ -788,13 +788,14 @@ if (MODE === 'durability') { // 2026-12-09 #7: gear + weapons wear, broken = no 
   r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 8); res.durability = r; console.log('DURABILITY', JSON.stringify(r)); await ctx.close();
 }
 if (MODE === 'deskhud') { // 2026-12-09: narrow desktop window, mouse mode: the music pill must not cover the hearts (5th heart at 800 px)
-  const { ctx, pg, errs } = await boot('climb'); const r = {};
+  const { ctx, pg, errs } = await boot('climb', process.env.SAVE ? JSON.parse(process.env.SAVE) : null); const r = {};
+  if (process.env.SAVE) await pg.waitForFunction(() => window.RTH.world && window.RTH.world.levelSpec, null, { timeout: 120000 });
   await pg.evaluate(() => window.__clearUI());
   r.rects = await pg.evaluate(async () => { const I = window.__I; I.setDevice('kbm'); const UI = (await import('/game/dev/js/ui.js')).UI; UI.applyTouchVisibility && UI.applyTouchVisibility(); window.RTH.s.maxHearts = Math.max(5, window.RTH.s.maxHearts); window.RTH.s.hearts = window.RTH.s.maxHearts; UI.updateHud(); UI._rowW && UI._rowW(); window.__step(6, true); await new Promise(r => setTimeout(r, 200));
     const rc = e => { if (!e) return null; const b = e.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)]; };
     const hs = [...document.querySelectorAll('.hearts .h')]; const out = { vw: innerWidth, vh: innerHeight, device: I.device, touchBody: document.body.classList.contains('dev-touch'), hearts: hs.map(rc), music: rc(document.querySelector('.hud-tc')), icons: rc(document.getElementById('iconRow')), stats: rc(document.querySelector('.hud-tl .stats')) };
     const ov = (a, b) => a && b && a[0] < b[0] + b[2] && a[0] + a[2] > b[0] && a[1] < b[1] + b[3] && a[1] + a[3] > b[1];
-    out.musicOverHearts = out.hearts.map((h, i) => ov(h, out.music) ? i + 1 : 0).filter(Boolean); out.musicOverStats = ov(out.stats, out.music); out.musicOverIcons = ov(out.icons, out.music); return out; });
+    out.musicOverHearts = out.hearts.map((h, i) => ov(h, out.music) ? i + 1 : 0).filter(Boolean); out.musicOverStats = ov(out.stats, out.music); out.musicOverIcons = ov(out.icons, out.music); out.tod = rc(document.getElementById('todPill')); out.musicOverTod = ov(out.tod, out.music); out.todOverIcons = ov(out.tod, out.icons); return out; });
   await pg.screenshot({ path: `${OUT}/desk_hud_${process.env.VW || 800}.png` });
   r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 8); res.deskhud = r; console.log('DESKHUD', JSON.stringify(r)); await ctx.close();
 }
