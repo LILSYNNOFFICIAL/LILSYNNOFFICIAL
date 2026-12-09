@@ -17,7 +17,8 @@ import { Store } from './save.js';
 import { setupLevelQuests, levelQuestsDone, renderLevelTracker } from './quests.js';
 import { installCatBoard } from './catquests.js';
 import { gateCheck, gateMessage, trackRespawn, recLevel } from './progression.js';   // owner 2026-12-09 #7: the +2 level rule, grinding
-import { installNpcQuests } from './npcquests.js';   // owner 2026-12-09 #4 #5: NPC quest chains, fetch quests, bounties
+import { installNpcQuests } from './npcquests.js';
+import { heartStatus, missingText } from './hearts.js';   // 2026-12-09: placed + reachable hearts for the finale   // owner 2026-12-09 #4 #5: NPC quest chains, fetch quests, bounties
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -29,7 +30,7 @@ export function installLevels(g) {
   g.enterLevel = (n, fromSave = false) => enterLevel(n, fromSave);
   g.levelGate = n => gateCheck(g, n);
   g.openWorldMap = () => openWorldMap();
-  const base = g.heartsInGame.bind(g); g.heartsInGame = () => base() + totalLevelHearts();
+  g.enterMeadow = () => enterMeadow(g);   // 2026-12-09: Level 0 revisit from the Pink Whale (PROPOSED for the owner)
 }
 export function totalLevelHearts() { let t = 0; for (let n = 3; n <= TOTAL_LEVELS; n++) t += levelSpec(n).hearts; return t; }
 function lv(s) { if (!s.lvl) s.lvl = { cur: 3, max: 3, done: {}, intro: {}, travel: {}, items: {}, whale: 0 }; return s.lvl; }
@@ -43,8 +44,21 @@ function teardown(g) {
   for (const k of ['KEEPER', 'SHARDWRIGHT']) if (g.actors[k]) g.actors[k].setEnabled(false);
   if (g.actors.WHALE) g.actors.WHALE.setEnabled(false); if (g.actors.DRAGON) g.actors.DRAGON.setEnabled(false);
   if (g._guardian) { g._guardian.dispose(); g._guardian = null; } if (g._mirror) { g._mirror.setEnabled(false); }
-  if (g.world) g.world.dispose(); if (g.whaleCloud) g.whaleCloud.setEnabled(false);
+  const track = g.world && g.world.trackNew; if (g.world) g.world.dispose(); if (track) freeNew(track); if (g.whaleCloud) g.whaleCloud.setEnabled(false);
   g.companions = []; g._lvUpd && g._lvUpd(); g._lvUpd = null;
+}
+// GPU rule (README START HERE): a world built on demand (a level, the Level 0 visit) must give back everything it made. World.dispose()
+// keeps textures (the boot meadow's stay cached for the whole session) and any material still bound somewhere, so each visit
+// added ~54 MB of textures and ~20 materials (and each level change ~11-23 MB). snapNew() records what exists before the build; freeNew() disposes what the
+// build added that nothing left in the scene still uses (cached procedural textures rebuild on next use, gfx.js texCache).
+function snapNew() { const sc = G.scene; return { tex: new Set(sc.textures.map(t => t.uniqueId)), mats: new Set(sc.materials.map(m => m.uniqueId)) }; }
+function freeNew(track) {
+  const sc = G.scene; if (!sc) return;
+  for (const m of sc.materials.slice()) { if (track.mats.has(m.uniqueId)) continue; const users = m.getBindedMeshes ? m.getBindedMeshes().filter(x => !x.isDisposed()) : [];
+    if (!users.length && !(sc.meshes.some(x => x.material && x.material.subMaterials && x.material.subMaterials.includes(m)))) { try { m.dispose(false, false); } catch (e) {} } }
+  const used = new Set(); for (const m of sc.materials) { try { for (const t of m.getActiveTextures()) used.add(t); } catch (e) {} }
+  for (const ps of sc.particleSystems) { if (ps.particleTexture) used.add(ps.particleTexture); } if (sc.environmentTexture) used.add(sc.environmentTexture);
+  for (const t of sc.textures.slice()) { if (track.tex.has(t.uniqueId) || t.isRenderTarget || used.has(t)) continue; try { t.dispose(); } catch (e) {} }
 }
 function teardownExtras(g) { if (g.story) g.story.r1BossReset = null; if (g.bossFight) { g.bossFight.reset && g.bossFight.reset(); g.bossFight = null; } for (const k of ['WHALE', 'DRAGON', 'KEEPER', 'SHARDWRIGHT']) if (g.actors[k]) g.actors[k].setEnabled(false); if (g._guardian) { g._guardian.dispose(); g._guardian = null; } }
 async function actor(g, key, file) { if (!g.actors[key]) g.actors[key] = await (await import('./actors.js')).loadActor(file); return g.actors[key]; }
@@ -53,12 +67,12 @@ async function actor(g, key, file) { if (!g.actors[key]) g.actors[key] = await (
 async function enterLevel(n, fromSave) {
   const g = game, s = g.s; const L = levelSpec(n); const S = lv(s);
   // the +2 rule (owner 2026-12-09 #7): a new level needs player level = recommended + 2. Blocked: stay here, grind, try again.
-  if (!fromSave) { const chk = gateCheck(g, n); if (chk) { gateMessage(g, n, chk, true); offerRetry(g, n); return false; } }
+  if (!fromSave && n !== S.cur) { const chk = gateCheck(g, n); if (chk) { gateMessage(g, n, chk, true); offerRetry(g, n); return false; } }
   if (n <= 2) { teardownExtras(g); s.area = 'realm1'; s.pos = null; s.checkpoint = null; s.realm1 = Object.assign(s.realm1 || {}, { level: n }); return g.enterRealm1(true); }
   UI.fade(true); await wait(500);
   teardown(g);
   s.area = 'level'; S.cur = n; if (!L.secret) S.max = Math.max(S.max || 3, n); s.trainingDone = true; if (!fromSave) { s.checkpoint = null; s.pos = null; }
-  g.world = await buildLevel(g, n); const w = g.world, P = w.layout; setTimeout(scopeAllLights, 50); freezeStaticMaterials();
+  const track = snapNew(); g.world = await buildLevel(g, n); const w = g.world, P = w.layout; w.trackNew = track;   // GPU rule: freed on leave setTimeout(scopeAllLights, 50); freezeStaticMaterials();
   const sp = s.checkpoint && fromSave ? V3(s.checkpoint.x, 0, s.checkpoint.z) : (fromSave && s.pos ? V3(s.pos.x, s.pos.y, s.pos.z) : P.start);
   g.player.teleport(V3(sp.x, w.groundAt(sp.x, sp.z), sp.z), fromSave && s.pos ? s.pos.yaw : 0); g.cam.recenter(g.player.yaw);
   const cat = g.story.cat; cat.place(sp.add(V3(1.2, 0, -1))); cat.mode = 'follow'; g.companions = [cat];
@@ -191,6 +205,38 @@ async function tryExit(g, L) { if (!g.world.goal.met || !levelQuestsDone(g.world
   if (left) { UI.toast('The portal is still closed. Required: ' + left); objective(g, L); return; } }
   if (!g.world.goal.met || !g.world.exit.open) { UI.toast('The portal is still closed. ' + L.objText); objective(g, L); return; } await completeLevel(g, L); }
 
+// ---------------- Level 0 revisit: the Enchanted Meadow from the Pink Whale (2026-12-09, PROPOSED for the owner) ----------------
+// Saves that finished training had no way back to the meadow (its 18 broken hearts, the Underground, the range, the Merchant),
+// and the finale needs every placed heart (hearts.js). The visit frees the current level first (teardown), then builds ONE
+// meadow with the same buildMeadow() + story.setupMeadow() path as a new game (Underground included), marked as a visit:
+// no lessons, no Girl, no day/night, and a save made here stores the spot he left (a reload continues in that level).
+// Leaving (the beacon at the start, the portal stones or the Pink Whale map) goes through enterLevel(), whose teardown
+// disposes the meadow world (World.dispose frees its meshes, cave and per-world quest hooks).
+async function enterMeadow(g) {
+  const s = g.s, S = lv(s); if (!s.trainingDone) { UI.toast('The meadow is where you are.'); return false; }
+  if (g.world && g.world.name === 'meadow') { UI.toast('You are already in the Enchanted Meadow.'); return false; }
+  g.save(); const ret = { pos: s.pos ? Object.assign({}, s.pos) : null, checkpoint: s.checkpoint ? Object.assign({}, s.checkpoint) : null, area: s.area };
+  UI.fade(true); await wait(500);
+  teardown(g); const track = snapNew();
+  const { buildMeadow, P: MP } = await import('./meadow.js');
+  g.world = await buildMeadow(); const w = g.world; w.visitRet = ret; w.trackNew = track; w._noCycle = true; s.checkpoint = null;
+  const st = g.story; st.lesson = null; st.girl.mode = 'idle'; st.girl.a.setEnabled(false); st.sm.a.setEnabled(false); st.smoke && st.smoke.stop();
+  st.setupMeadow(); g.removeInteract('portalSealed'); setTimeout(scopeAllLights, 50); freezeStaticMaterials();
+  w.setPortal && w.setPortal('purple'); if (w.portalParticles) w.portalParticles.emitRate = 60;
+  const sp = MP.start; g.player.teleport(V3(sp.x, w.groundAt(sp.x, sp.z), sp.z), 0); g.cam.recenter(g.player.yaw);
+  const cat = st.cat; cat.place(sp.add(V3(1.2, 0, -1))); cat.mode = 'follow'; g.companions = [cat];
+  // the way back: a Pink Whale beacon beside the start and the portal stones both open the world map
+  const bp = sp.add(V3(-2.4, 0, 1.5)), by = w.groundAt(bp.x, bp.z); const bc = B.MeshBuilder.CreateCylinder('whaleBeacon', { height: 0.2, diameter: 1.4, tessellation: 24 }, G.scene); bc.position.set(bp.x, by + 0.1, bp.z); bc.material = glowMat('whaleBeacon', '#ff8ad8', 1.4); bc.parent = w.root;
+  g.addInteract('whale', bp, 'Call the Pink Whale (world map)', () => openWorldMap(), { verb: 'Call', r: 2.4 });
+  g.addInteract('meadowPortal', MP.portal, 'Step through the portal (Pink Whale map)', () => openWorldMap(), { verb: 'Enter', r: 4.5 });
+  g.mmPoints = [{ pos: MP.merchant, col: '#ffcf5a' }, { pos: MP.portal, col: '#c04dff', r: 5 }, { pos: bp, col: '#ff8ad8', r: 4 }];
+  const hs = heartStatus(s), left = hs.missing.find(m => m.key === 'meadow');
+  UI.showHud(true); UI.fade(false); UI.updateHud();
+  UI.objective(left ? `Broken hearts still here: ${left.left}. The Pink Whale beacon by the start takes you back.` : 'Every heart here is found. The Pink Whale beacon by the start takes you back.', 'ENCHANTED MEADOW · LEVEL 0');
+  g.setMarker(null); await UI.card(`<small>Level 0 · a visit</small><h2>THE ENCHANTED MEADOW</h2><p>${left ? `${left.left} broken heart${left.left > 1 ? 's' : ''} still here.` : 'Home. Quiet now.'}</p>`, 2400);
+  if (Input.device === 'kbm') Input.requestLock(); UI.applyTouchVisibility(); g.refreshContext && g.refreshContext(); return true;
+}
+
 // ---------------- secret levels (Trailer Park 1001 -> Fresno 1002 -> wake on the Pink Whale) ----------------
 async function completeSecret(g, L) { const S = lv(g.s); S.done[L.n] = 1; g.save(); if (L.n === 1001) return enterLevel(1002, false); S.cur = Math.max(3, S.max || 3); g.save(); openWorldMap(); }
 async function wakeOnWhale(g) { const W = await actor(g, 'WHALE', 'WHALE'); const p = g.player.pos; const y = g.world.groundAt(p.x, p.z);
@@ -231,13 +277,16 @@ export function openWorldMap() {
   g.paused = true; Input.uiOpen = true;
   const realmTabs = REALMS.map(R => `<button class="btn ${R.id === Math.ceil(Math.max(3, S.cur) / 41) ? 'primary' : ''}" data-realm="${R.id}">${R.id}. ${R.name}</button>`).join('');
   const fresnoOpen = !!(g.cheats && g.cheats.FRESNO) || Store.codes.unlocked.includes('FRESNO') || Store.codes.unlocked.includes('ICECREAM') || !!(lv(g.s).done && lv(g.s).done[1001]); // owner 2026-12-07 6:00 PM PT: cheat FRESNO unlocks the map
-  const secretBtn = (trailerUnlocked(g) ? `<button class="btn" data-secret="1001">🐾 Secret: The Trailer Park</button>` : '') + (fresnoOpen ? `<button class="btn" data-secret="1002">🎄 Secret: Christmas Tree Lane, Fresno</button>` : '');
+  const mh = heartStatus(s).missing.find(m => m.key === 'meadow');
+  const meadowBtn = s.trainingDone ? `<button class="btn" data-meadow="1" title="Training grounds, the Underground, the range">🌸 Enchanted Meadow (Level 0)${mh ? ' 💔' : ''}</button>` : '';   // 2026-12-09 revisit (PROPOSED)
+  const secretBtn = meadowBtn + (trailerUnlocked(g) ? `<button class="btn" data-secret="1001">🐾 Secret: The Trailer Park</button>` : '') + (fresnoOpen ? `<button class="btn" data-secret="1002">🎄 Secret: Christmas Tree Lane, Fresno</button>` : '');
   UI.openModal(`<h2>THE PINK WHALE</h2><p>Where to? Any level you have unlocked. Hearts you missed are marked.</p><div class="row" style="flex-wrap:wrap;gap:6px">${realmTabs}${secretBtn}</div><div id="wmLevels" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;max-height:48vh;overflow:auto"></div>`, () => close());
   const close = () => { UI.closeModal(); g.paused = false; Input.uiOpen = false; };
   const show = rid => { const box = document.getElementById('wmLevels'); const a = (rid - 1) * 41 + 1; let h = '';
     for (let n = a; n < a + 41; n++) { const L = levelSpec(n); const open = n <= Math.max(S.max || 3, 3) || (n <= 2); const got = Object.keys(s.collected).filter(k => k.startsWith(`L${n}_`)).length; const miss = n > 2 && got < L.hearts;
       h += `<button class="btn" ${open ? '' : 'disabled'} data-go="${n}" title="${L.name}" style="min-width:54px">${n}${L.kind === 'boss' ? ' ★' : L.kind === 'guardian' ? ' ◆' : ''}${open && miss ? ' 💔' : ''}${S.done[n] ? ' ✓' : ''}</button>`; }
     box.innerHTML = h; box.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { close(); enterLevel(+b.dataset.go, false); }); };
+  document.querySelectorAll('[data-meadow]').forEach(b => b.onclick = () => { close(); enterMeadow(g); });
   document.querySelectorAll('[data-secret]').forEach(b => b.onclick = () => { close(); enterLevel(+b.dataset.secret || 1001, false); });
   document.querySelectorAll('[data-realm]').forEach(b => b.onclick = () => show(+b.dataset.realm)); show(Math.min(9, Math.ceil(Math.max(3, S.cur) / 41)));
 }
@@ -359,9 +408,11 @@ async function startMirror(g, L) {
     { cam: { pos: [A.x - 3, y + 2, A.z - 9], look: [A.x, y + 1.4, A.z + 5] }, dur: 3, line: ['', 'THE MIRROR. Him at his worst: the voice that said "That\'s why you\'re stupid".'], act: () => w.barrier.setEnabled(true) },
     { cam: { pos: [A.x + 1.4, y + 2, A.z + 0.5], look: [A.x, y + 1.6, A.z + 5] }, line: ['SHADOW MAN', R9.bossLines[0]] },
   ]).run();
-  const need = g.heartsInGame();
+  // 2026-12-09: "every broken heart" = every PLACED heart he can still reach (hearts.js), not s.brokenTotal (loot drops counted,
+  // and the 18 meadow hearts were unreachable after Realm 1). The guard names where the missing ones are.
   const mirror = new ShadowBoss(g, M, { center: A, name: 'THE MIRROR', phases: R9.phases, phaseHp: [200, 230, 260, 290], dmg: 1, orbColor: '#9a4dff', minion: 'mirror', minionHp: 1.4,
-    guard: (ph, np) => ph === np - 1 && s.brokenTotal < need ? `The last blow is forgiveness. It only lands with every broken heart: ${s.brokenTotal} / ${need}. The Pink Whale can fly you back for the rest.` : null });
+    guard: (ph, np) => { if (ph !== np - 1) return null; const hs = heartStatus(s); if (hs.have >= hs.need) return null;
+      return `The last blow is forgiveness. It only lands with every broken heart: ${hs.have} / ${hs.need}. Still missing: ${missingText(hs)}. The Pink Whale can fly you back for them.`; } });
   g.boss = mirror; mirror.onDefeated = () => reunion(g, L); mirror.begin();
 }
 async function reunion(g, L) {

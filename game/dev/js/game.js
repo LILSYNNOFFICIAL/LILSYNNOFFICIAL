@@ -15,6 +15,7 @@ import { rollDrops, takeLoot, isLoot } from './loot.js';
 import { openForge, blockTick, blockCut, blockStats } from './forge.js';
 import { npcQuestLines } from './npcquests.js';
 import { icon as _icon } from './icons.js';
+import { heartStatus } from './hearts.js';   // placed, reachable broken hearts (finale requirement, 2026-12-09)
 setUiHelpers(_icon, c => (CARDS[c] ? CARDS[c].name : c));
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
@@ -58,8 +59,11 @@ export class Game {
   save() { if (!this.s) return; const s = this.s; if (this.player) s.pos = { x: this.player.pos.x, y: this.player.pos.y, z: this.player.pos.z, yaw: this.player.yaw };
     // 2026-12-09: never save a spot inside a temporary area (underground cavern, cat mini map): save where he comes back up instead
     if (this.catPlay) s.pos = Object.assign({}, this.catPlay.ret); else if (this.world && this.world.cave && this.world.cave.under(this.player.pos.y) && this.world.cave.ret) s.pos = Object.assign({}, this.world.cave.ret);
-    Store.saveGame(s); }
-  heartsInGame() { return 18 + (this.world && this.world.name === 'realm1' ? 0 : 0) + 24; }
+    // 2026-12-09: a Level 0 visit (Pink Whale -> meadow) saves the spot he left, so a reload continues in that level
+    let cp; const vr = this.world && this.world.visitRet; if (vr) { s.pos = vr.pos ? Object.assign({}, vr.pos) : null; cp = s.checkpoint; s.checkpoint = vr.checkpoint; }
+    Store.saveGame(s); if (vr) s.checkpoint = cp; }
+  heartsInGame() { return heartStatus(this.s).need; }   // 2026-12-09: every PLACED heart (meadow 18 + Realm 1 Levels 1-2 28 + Levels 3-369), hearts.js
+  heartStatus() { return heartStatus(this.s); }
   xpNeeded() { return xpCurve(this.s.level); }   // PROPOSED curve 2026-12-09 (progression.js)
   addXP(n) { const s = this.s; s.xp += n; while (s.xp >= this.xpNeeded()) { s.xp -= this.xpNeeded(); s.level++; s.syn += 1; UI.toast(`✦ LEVEL UP · Lv ${s.level} · +1 SYN · +3% damage`); Audio.sfx('levelup'); FX.burst(this.player.pos.add(V3(0, 1, 0)), '#ffcf5a', 50); this._lvUp = true; } if (this._lvUp) { this._lvUp = false; onLevelUp(this); } UI.updateHud(); }
   speedMul() { return (this.blocking ? 0.45 : 1) * (this.speedBuff > 0 ? 1.5 : 1) * (this.elephant() ? 1.4 : 1) * (this.catPlay ? 1.3 : 1); }

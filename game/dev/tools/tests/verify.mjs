@@ -589,4 +589,85 @@ if (MODE === 'grind') { // owner 2026-12-09 #5 #7: NPC giver on a level, hunt qu
   } catch (e) { r.error = String(e).slice(0, 400); }
   r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 8); res.grind = r; console.log('GRIND', JSON.stringify(r)); await ctx.close();
 }
+if (MODE === 'meadowvisit') { // 2026-12-09 finale softlock: Level 0 revisit from the Pink Whale (GPU rule: one meadow, freed on leave) + the heart requirement
+  const n = +(process.env.LEVEL || 369);
+  const save = { area: 'level', trainingDone: true, flags: { prologue: true, bowGiven: 1, portalBlack: 1, portalPurple: 1, trainSong: true }, realm1: { cleared: true, level: 2, intro: 1, level2Intro: true, level2Cleared: true }, lvl: { cur: n, max: n, done: {}, intro: { ['r' + Math.ceil(n / 41)]: 1, [n]: 1 }, travel: {}, items: {}, whale: 1 } };
+  const { ctx, pg, errs } = await boot('move', save); const r = {};
+  try {
+    await pg.waitForFunction(() => window.RTH.world && window.RTH.world.levelSpec, null, { timeout: 120000 }); await pg.evaluate(() => window.__clearUI()); await pg.evaluate(r => { window.__ROUNDS = r; }, !!process.env.ROUNDS);
+    r.a = await pg.evaluate(async () => { const g = window.RTH, s = g.s, sleep = ms => new Promise(r => setTimeout(r, ms)); const H = await import('/game/dev/js/hearts.js'); const out = {}; const process = { env: { ROUNDS: window.__ROUNDS } };
+      const count = () => ({ meshes: BABYLON.EngineStore.LastCreatedScene.meshes.length, meadowGrounds: BABYLON.EngineStore.LastCreatedScene.meshes.filter(m => m.name === 'meadow_ground').length, world: g.world.name, mats: BABYLON.EngineStore.LastCreatedScene.materials.length });
+      window.__step(10, true); out.before = count(); out.psLevel = window.RTH_perfStats(); out.need = H.heartStatus(s).need; out.areas = H.heartAreas().length;
+      // the map offers the meadow
+      g.openWorldMap(); out.mapButton = !!document.querySelector('[data-meadow]'); document.querySelector('[data-meadow]').click();
+      for (let k = 0; k < 200 && !(g.world && g.world.name === 'meadow' && g.world.visitRet); k++) await sleep(100); await sleep(3000);
+      for (let k = 0; k < 40 && (g.cut || document.querySelector('#card:not(.hidden)')); k++) { if (g.cut) g.cut.skip(); window.__step(2); await sleep(80); }
+      out.inMeadow = count(); out.cave = !!(g.world.cave); out.visit = !!g.world.visitRet; out.lesson = g.story.lesson ? g.story.lesson.id : null;
+      const ids = g.pickups.items.filter(it => it.kind === 'broken' && it.id).map(it => it.id); out.meadowPickupIds = ids.length; out.idsMatch = ids.every(id => H.MEADOW_HEART_IDS.includes(id)) && ids.length === H.MEADOW_HEART_IDS.length;
+      out.interacts = ['whale', 'meadowPortal', 'merchant'].map(k => !!g.interactables.find(i => i.id === k));
+      // pick up one heart, save: the save keeps the level area + the level spot
+      const it = g.pickups.items.find(x => x.kind === 'broken'); g.onPickup(it); out.collected = !!s.collected[it.id];
+      g.player.teleport(new BABYLON.Vector3(3, 0, 3)); g.save(); const sv = JSON.parse(localStorage.getItem('rth3_save_v1')); out.saved = { area: sv.area, cur: sv.lvl.cur, pos: sv.pos && [Math.round(sv.pos.x), Math.round(sv.pos.z)], col: !!sv.collected[it.id] };
+      window.__step(30, true); out.ps = window.RTH_perfStats();
+      // the guard: everything but the meadow hearts -> message names the meadow; all -> no block
+      for (const a of H.heartAreas()) if (a.key !== 'meadow') for (const id of a.ids) s.collected[id] = 1;
+      const st = H.heartStatus(s); out.missingText = H.missingText(st); s.brokenTotal = 999999; out.oldCountWouldPass = s.brokenTotal >= st.need;
+      for (const id of H.MEADOW_HEART_IDS) s.collected[id] = 1; out.allHave = H.heartStatus(s).have === H.heartStatus(s).need;
+      // leave: map -> the level again
+      g.openWorldMap(); const b = document.querySelector(`[data-go="${g.s.lvl.cur}"]`); b.click();
+      for (let k = 0; k < 200 && !(g.world && g.world.levelSpec); k++) await sleep(100); await sleep(2500);
+      for (let k = 0; k < 40 && g.cut; k++) { g.cut.skip(); window.__step(2); await sleep(80); }
+      window.__step(10, true); out.after = count(); out.psAfter = window.RTH_perfStats(); out.visitGone = !g.world.visitRet;
+      if (process.env.ROUNDS) { const texSet = () => new Map(BABYLON.EngineStore.LastCreatedScene.textures.filter(t => !t.isRenderTarget && t.getSize).map(t => [t.uniqueId, t.name + ':' + t.getSize().width])); const t1 = texSet();
+        for (let k = 0; k < 2; k++) { await g.enterMeadow(); await sleep(1500); for (let j = 0; j < 30 && g.cut; j++) { g.cut.skip(); window.__step(2); await sleep(50); } await g.enterLevel(g.s.lvl.cur, false); await sleep(1500); for (let j = 0; j < 30 && g.cut; j++) { g.cut.skip(); window.__step(2); await sleep(50); } window.__step(10, true); out['round' + (k + 2)] = Object.assign(count(), { texMB: +window.RTH_perfStats().texMB.toFixed(1) }); }
+        const t2 = texSet(); out.newTex = [...t2].filter(([k]) => !t1.has(k)).map(([, v]) => v).slice(0, 30); out.goneTex = [...t1].filter(([k]) => !t2.has(k)).length; }
+      return out; });
+    await pg.evaluate(() => window.__step(2, true)); await pg.screenshot({ path: `${OUT}/back_in_level.png` });
+  } catch (e) { r.error = String(e).slice(0, 400); }
+  r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 8); res.meadowvisit = r; console.log('MEADOWVISIT', JSON.stringify(r)); await ctx.close();
+}
+if (MODE === 'grovenight') { // 2026-12-09: Level 2 grove must not stall at night (night mobs are not the grove's creatures)
+  const save = { area: 'realm1', trainingDone: true, flags: { prologue: true, bowGiven: 1, portalBlack: 1, portalPurple: 1, trainSong: true }, realm1: { cleared: true, level: 2, intro: 1, level2Intro: true, level2Cleared: false } };
+  const { ctx, pg, errs } = await boot('move', save); const r = {};
+  try {
+    await pg.waitForFunction(() => window.RTH.world && window.RTH.world.name === 'realm1' && window.RTH.interactables.find(i => i.id === 'grove'), null, { timeout: 120000 }); await pg.evaluate(() => window.__clearUI());
+    r.a = await pg.evaluate(async () => { const g = window.RTH, dn = g.dayNight, sleep = ms => new Promise(r => setTimeout(r, ms)); const out = {}; const grove = () => g.interactables.find(i => i.id === 'grove');
+      out.lvl2Mobs = g.enemies.length; out.enabledWithMobs = grove().enabled();
+      for (const e of g.enemies.slice()) if (e.alive) e.die(g); window.__step(30);
+      window.RTH_dn.setTime('night'); window.__step(5); dn.spawnT = 0; dn.updateNight(1, 'night'); dn.spawnT = 0; dn.updateNight(1, 'night'); window.__step(2);
+      out.nightMobs = g.enemies.filter(e => e.alive && e.night).length; out.otherMobs = g.enemies.filter(e => e.alive && !e.night).length;
+      out.enabledAtNight = grove().enabled(); g.player.teleport(grove().pos.clone()); grove().action(); await sleep(400); for (let k = 0; k < 40 && (g.cut); k++) { g.cut.skip(); window.__step(2); await sleep(50); }
+      out.cleared = !!g.s.realm1.level2Cleared; return out; });
+  } catch (e) { r.error = String(e).slice(0, 400); }
+  r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 8); res.grovenight = r; console.log('GROVENIGHT', JSON.stringify(r)); await ctx.close();
+}
+if (MODE === 'netevents') { // 2026-12-09: one module per online event (no double "Which progress?" dialog / toast)
+  const { ctx, pg, errs } = await boot('move', null); const r = {};
+  try {
+    await pg.evaluate(() => window.__clearUI());
+    r.a = await pg.evaluate(async () => { const { Net } = await import('/game/dev/js/online.js'); const sleep = ms => new Promise(r => setTimeout(r, ms)); const out = {};
+      const sm = { level: 3, area: 'x', at: 0, hearts: 1 }; const ch = () => ({ choose: { cloud: sm, local: sm, pick: async () => {} } });
+      const dialogs = () => ({ gate: document.querySelectorAll('.ag-choose').length, ui: document.querySelectorAll('#rxAcct [data-pick]').length > 0 && getComputedStyle(document.getElementById('rxAcct')).display !== 'none' ? 1 : 0 });
+      const toasts = t => [...document.querySelectorAll('.rx-toast, #toast, .toast')].filter(e => e.textContent.includes(t)).length;
+      Net.gateUp = true; Net.emit(ch()); await sleep(300); out.gateUp = dialogs(); Net.emit({ toast: 'TOAST-A' }); await sleep(200); out.toastA = toasts('TOAST-A');
+      document.querySelectorAll('.ag-choose').forEach(e => e.remove());
+      Net.gateUp = false; Net.emit(ch()); await sleep(300); out.gateDown = dialogs(); Net.emit({ toast: 'TOAST-B' }); await sleep(200); out.toastB = toasts('TOAST-B');
+      return out; });
+  } catch (e) { r.error = String(e).slice(0, 400); }
+  r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 8); res.netevents = r; console.log('NETEVENTS', JSON.stringify(r)); await ctx.close();
+}
+if (MODE === 'levelchain') { // 2026-12-09 GPU rule: walk Level 3 -> 4 -> 5 -> 4 (Pink Whale) and watch textures / materials / meshes
+  const n = +(process.env.LEVEL || 3);
+  const save = { area: 'level', trainingDone: true, flags: { prologue: true, bowGiven: 1, portalBlack: 1, portalPurple: 1, trainSong: true }, realm1: { cleared: true, level: 2, intro: 1, level2Intro: true, level2Cleared: true }, lvl: { cur: n, max: n + 3, done: {}, intro: { r1: 1, 3: 1, 4: 1, 5: 1, 6: 1 }, travel: {}, items: {}, whale: 1 } };
+  const { ctx, pg, errs } = await boot('move', save); const r = {};
+  try {
+    await pg.waitForFunction(() => window.RTH.world && window.RTH.world.levelSpec, null, { timeout: 120000 }); await pg.evaluate(() => window.__clearUI());
+    r.a = await pg.evaluate(async () => { const g = window.RTH, sleep = ms => new Promise(r => setTimeout(r, ms)); const out = [];
+      const snap = () => { window.__step(10, true); const sc = BABYLON.EngineStore.LastCreatedScene, ps = window.RTH_perfStats(); return { lvl: g.world.levelSpec && g.world.levelSpec.n, meshes: sc.meshes.length, mats: sc.materials.length, tex: sc.textures.length, texMB: +ps.texMB.toFixed(1), tris: ps.tris }; };
+      out.push(snap()); for (const n of [4, 5, 4, 3]) { await g.enterLevel(n, true); await sleep(1200); for (let j = 0; j < 40 && g.cut; j++) { g.cut.skip(); window.__step(2); await sleep(50); } out.push(snap()); }
+      return out; });
+    await pg.evaluate(() => window.__step(2, true)); await pg.screenshot({ path: `${OUT}/chain_end.png` });
+  } catch (e) { r.error = String(e).slice(0, 400); }
+  r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 8); res.levelchain = r; console.log('LEVELCHAIN', JSON.stringify(r)); await ctx.close();
+}
 await b.close(); srv.close();

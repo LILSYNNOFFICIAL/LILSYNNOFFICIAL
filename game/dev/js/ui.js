@@ -412,12 +412,12 @@ export const UI = {
   // ---------- journal ----------
   openJournal() {
     const g = this.game, s = g.s;
-    const quests = g.questLines(); const xpN = g.xpNeeded(); const tot = g.heartsInGame();
+    const quests = g.questLines(); const xpN = g.xpNeeded(); const hs = g.heartStatus(); const tot = hs.need;   // 2026-12-09: placed hearts found / all placed hearts (hearts.js)
     const bar = f => `<div class="pbar"><i style="transform:scaleX(${Math.max(0, Math.min(1, f)).toFixed(3)})"></i></div>`;
     this.openModal(`${this.head('Journal', 'book', 'Patience remembers what anger forgets.')}
       <div class="jstats">
         <div class="stat">${icon('star')}<div><b>Level ${s.level}</b><small>${s.xp} / ${xpN} XP</small>${bar(s.xp / xpN)}</div></div>
-        <div class="stat">${icon('broken')}<div><b>${s.brokenTotal} / ${tot}</b><small>Broken hearts · you need them all for the end</small>${bar(s.brokenTotal / tot)}</div></div>
+        <div class="stat">${icon('broken')}<div><b>${hs.have} / ${tot}</b><small>Broken hearts · you need them all for the end${hs.missing.length && hs.missing.length <= 6 ? ' · missing: ' + esc(hs.missing.map(m => m.label + ' ' + m.left).join(', ')) : hs.missing.length ? ` · missing in ${hs.missing.length} places (the Pink Whale map marks them 💔)` : ''}</small>${bar(hs.have / tot)}</div></div>
       </div>
       <h3>Quests</h3><div class="list">${quests.map(q => `<div class="item quest ${q.done ? 'done' : ''}"><div class="ic">${icon(q.done ? 'check' : 'flag')}</div><div class="nm"><b>${esc(q.t)}</b><small>${esc(q.d || '')}</small></div></div>`).join('') || '<p class="muted">No quests yet.</p>'}</div>
       <h3>Backpack</h3><div class="list"><div class="item"><div class="ic">${icon('potion')}</div><div class="nm"><b>Heart Potions × ${s.potions}</b><small>Mend 2 hearts each</small></div></div>
