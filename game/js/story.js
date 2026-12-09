@@ -291,7 +291,7 @@ export class Story {
   controlsLesson() {
     const g = this.g, me = this; const G_ = a => Input.glyph(a);
     const CTL = [
-      { k: 'move', t: 'Move', keys: () => G_('move') + (Input.freeCursor() ? ' or <span class="glyph">Click</span> the ground' : ''), sm: 'Walk with me. Feel the ground under you first.', begin: c => { c.d = 0; }, tick: (c, dt) => { if (g.player.onGround) c.d += Math.hypot(g.player.vel.x, g.player.vel.z) * dt; }, ok: c => c.d > 4 },
+      { k: 'move', t: 'Move', keys: () => G_('move') + (Input.freeCursor() ? ' or <span class="glyph">Click</span> the ground' : ''), sm: 'Walk with me. Feel the ground under you first.', begin: c => { c.d = 0; }, tick: (c, dt) => { if (g.player.onGround) c.d += Math.hypot(g.player.vel.x, g.player.vel.z) * dt; }, ok: c => c.d > 3 },
       { k: 'look', t: 'Look around', keys: () => G_('look'), sm: 'Now look around. Turn the camera all the way.', begin: c => { c.y = g.cam.yaw; c.acc = 0; }, tick: c => { c.acc += Math.abs(Math.atan2(Math.sin(g.cam.yaw - c.y), Math.cos(g.cam.yaw - c.y))); c.y = g.cam.yaw; }, ok: c => c.acc > 2.6 },
       { k: 'jump', t: 'Jump, then jump again in the air', keys: () => G_('jump') + ' ' + G_('jump'), sm: 'Jump. Then jump again while you are in the air. Like this.', demo: 'hop', begin: c => { c.dbl = false; }, tick: c => { if (g.player.jumps === 2) c.dbl = true; }, ok: c => c.dbl },
       { k: 'sprint', t: 'Sprint', keys: () => G_('sprint') + (Input.device === 'kbm' ? ' hold while moving' : ''), sm: 'When you need to move, move. Sprint.', begin: c => { c.d = 0; }, tick: (c, dt) => { if (g.player.speedN > 0.95 && g.player.onGround) c.d += Math.hypot(g.player.vel.x, g.player.vel.z) * dt; }, ok: c => c.d > 9 },
