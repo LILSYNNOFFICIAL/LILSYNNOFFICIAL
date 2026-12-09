@@ -268,9 +268,19 @@ function ensurePost(scene) {
   if (!G.P.post) {
     if (G.pipeline) { G.pipeline.dispose(); G.pipeline = null; }
     if (G.glow) { G.glow.dispose(); G.glow = null; }
+    // Firefox LOW (2026-12-08, owner: garden draws on HIGH, not on LOW, Firefox + AMD iGPU): HIGH renders into an offscreen
+    // target and applies tone mapping/curves/vignette as a post pass; LOW drew straight to the canvas with all of that
+    // compiled into every material. On his GPU only the HIGH path draws. So Firefox LOW now takes the HIGH path's
+    // structure with one cheap full-screen pass (no bloom/FXAA/sharpen/glow): same look as LOW, same shaders as HIGH.
+    if (isFirefox) {
+      if (!G.ffIP) { G.ffIP = new B.ImageProcessingPostProcess('ffIP', 1.0, G.postCam, B.Texture.BILINEAR_SAMPLINGMODE, G.engine, false, B.Constants.TEXTURETYPE_UNSIGNED_BYTE, scene.imageProcessingConfiguration); }
+      scene.imageProcessingConfiguration.applyByPostProcess = true; scene.imageProcessingConfiguration.isEnabled = true;
+      return;
+    }
     scene.imageProcessingConfiguration.applyByPostProcess = false; scene.imageProcessingConfiguration.isEnabled = true;
     return;
   }
+  if (G.ffIP) { G.ffIP.dispose(G.postCam); G.ffIP = null; }
   if (!G.pipeline) {
     const p = new B.DefaultRenderingPipeline('post', true, scene, [G.postCam]);
     p.samples = 1; p.fxaaEnabled = true; p.imageProcessingEnabled = true;

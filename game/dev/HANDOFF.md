@@ -1,5 +1,9 @@
 # ROAD TO HER — Handoff prompt for the next AI
 
+## 2026-12-08 4:20 PM PT (Hark): Firefox LOW takes the HIGH render path
+
+Owner 4:16 PM PT: after 83b13af the garden draws on HIGH but NOT on LOW (Firefox, AMD iGPU), and HIGH is very laggy. HIGH renders into an offscreen RTT and applies image processing as a post pass; LOW drew straight to the canvas with image processing compiled into every material. Fix (gfx.js ensurePost): Firefox with post off now adds one ImageProcessingPostProcess (`G.ffIP`; applyByPostProcess = true; no bloom/FXAA/glow), so LOW uses HIGH's structure for the cost of one full-screen pass. Verified in real Firefox (Xvfb, ff.mjs): LOW and HIGH both draw the meadow. Chromium/other browsers unchanged. Next: owner retests LOW; if still laggy, get F3 overlay numbers.
+
 ## 2026-12-08 8:30 AM PT (Hark): Firefox/AMD "empty meadow" (sky + ground only, no characters/house/garden), fix attempt
 
 Owner 8:17 AM PT screenshot: lesson 1, sky + ground only, no player/girl/house/garden, no diag panel. Same as old README log #18. Real Firefox now runs in the sandbox (Xvfb + llvmpipe, tools/tests/ff.mjs; `xvfb-run -a node ff.mjs`, env PRESET/LESSON/SAVE/LOSE/URL) and draws the garden fine, so not reproduced. Pattern fits "PBR materials never ready" (Babylon silently skips them; custom-shader sky/ground still draw). Suspect: the env ReflectionProbe was a mipmapped FLOAT cube RT. Changes: probe now 8-bit (gfx.js createEnvProbe); main.js not-ready watchdog: if >15 visible meshes stay not-ready for ~9 s in play it shows the diag panel with stuck material types and drops the env probe. Chromium verify could not run (browser cache gone); Firefox meadow HIGH verified.
