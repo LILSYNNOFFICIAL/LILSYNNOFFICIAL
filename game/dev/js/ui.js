@@ -32,12 +32,14 @@ export const WEAPONS = {
 // Every touch control is placed from the viewport's SHORT side (u) and the safe-area insets, so the cluster has the same
 // physical feel on an 800×360 phone and a 1024×600 tablet. The HUD editor stores only offsets (in u units) + size + opacity
 // on top of this default, so a saved layout still fits when the screen changes.
-export const HUD_VERSION = 4;   // 4: owner 2026-12-05 7:07 AM PT, controls higher and spread out   // bump to reset every saved HUD-editor layout to the new default once
+export const HUD_VERSION = 5;   // 5: owner 2026-12-09 #1, smaller buttons that fit the screen; attacks live on the bottom tray
+// (was 4: owner 2026-12-05 7:07 AM PT, controls higher and spread out)   // bump to reset every saved HUD-editor layout to the new default once
 const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
 export function touchDefaults(W, H, ins = { t: 0, r: 0, b: 0, l: 0 }, bs = 1) {
   const u = Math.min(W, H), D = Math.PI / 180;
-  const A = clampN(u * 0.235, 80, 88) * bs, S = clampN(u * 0.17, 56, 64) * bs, J = clampN(u * 0.19, 64, 72) * bs, M = 48 * Math.max(1, bs * 0.92);
-  const G = clampN(u * 0.06, 18, 26), m = clampN(u * 0.035, 10, 20), lift = clampN(u * 0.075, 16, 32);
+  // owner 2026-12-09: "the buttons must not be huge, they must fit the screen": ~30% smaller than HUD v4 (attack 84 -> ~58 px on a 360 px tall phone)
+  const A = clampN(u * 0.16, 54, 62) * bs, S = clampN(u * 0.125, 42, 48) * bs, J = clampN(u * 0.15, 50, 56) * bs, M = 40 * Math.max(1, bs * 0.92);
+  const G = clampN(u * 0.05, 14, 20), m = clampN(u * 0.03, 8, 16), lift = clampN(u * 0.06, 12, 24);
   const right = W - ins.r - m - lift * 0.5, bottom = H - ins.b - m - lift;
   // JUMP sits in the thumb's resting spot: bottom-right corner, just right of and below the attack button (Genshin style)
   const jx = right - J / 2, jy = bottom - J / 2;
@@ -50,11 +52,12 @@ export function touchDefaults(W, H, ins = { t: 0, r: 0, b: 0, l: 0 }, bs = 1) {
   const out = {
     attack: { ...at(0, 0), d: A }, jump: { x: jx, y: jy, d: J },
     dodge: { ...at(42, R), d: S },
-    bolt: { ...at(92, R), d: S }, // attack 2: Lightning Bolt (2026-12-09), shown once unlocked
+    block: { ...at(92, R), d: S },  // BLOCK (owner 2026-12-09 #2): hold to block every attack type
+    bolt: { ...at(142, R), d: S },  // attack 2 lives on the bottom tray now (owner 2026-12-09 #1); kept only for saved HUD layouts, hidden
   };
   // outer ring: small utility buttons + the interact button, which only appears when something is in range
   const R2 = R + S / 2 + G + M / 2, Ri = R + S / 2 + G + 30;
-  out.interact = { ...at(112, Ri + 2), d: 60 * Math.max(1, bs * 0.92), ctx: true };
+  out.interact = { ...at(122, Ri + 2), d: 50 * Math.max(1, bs * 0.92), ctx: true };
   out.mic = { ...at(150, R2 + 4), d: M };
   // keep everything inside the safe area
   for (const k in out) { const o = out[k]; o.x = clampN(o.x, ins.l + m + o.d / 2, W - ins.r - m - o.d / 2); o.y = clampN(o.y, ins.t + m + o.d / 2, H - ins.b - m - o.d / 2); }
@@ -165,7 +168,7 @@ export const UI = {
     const targets = g.allTargets ? g.allTargets() : [];
     const pinks = g.pickups && g.pickups.items ? g.pickups.items.filter(i => i.kind === 'pink') : [];
     Input.setTouchVisible('mic', false);
-    Input.setTouchVisible('bolt', !!(s.flags && s.flags.lightning) && !g.catPlay); Input.attack2Slot = (s.hotbar.indexOf('lightning') + 1) || 2;   // microphone removed (owner 2026-12-05)
+    Input.setTouchVisible('bolt', false); Input.setTouchVisible('block', !g.catPlay && !!g.blockReady);   // attacks are cards on the bottom tray (owner 2026-12-09 #1) Input.attack2Slot = (s.hotbar.indexOf('lightning') + 1) || 2;   // microphone removed (owner 2026-12-05)
     const multi = Object.keys(s.weapons || {}).length > 1;
     if (this._multiW !== multi) { this._multiW = multi; $('#btnWeapon').classList.toggle('off', !multi); this._rowW(); }
     const lk = !!g.player.lockTarget; if (this._lk !== lk) { this._lk = lk; const el = document.querySelector('#touch .tctl[data-id=lock]'); el && el.classList.toggle('on', lk); }

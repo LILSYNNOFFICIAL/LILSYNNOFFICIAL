@@ -495,4 +495,15 @@ if (MODE === 'dialog') { // owner 2026-12-09 #9: NEXT / BACK / SKIP in the dialo
   } catch (e) { r.error = String(e).slice(0, 400); }
   r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 8); res.dialog = r; console.log('DIALOG', JSON.stringify(r)); await ctx.close();
 }
+if (MODE === 'phonehud') { // owner 2026-12-09 #1: touch buttons small enough to fit, attacks on the bottom tray (800x360 Moto G landscape)
+  const { ctx, pg, errs } = await boot(process.env.LESSON || 'climb', process.env.SAVE ? JSON.parse(process.env.SAVE) : null); const r = {};
+  await pg.evaluate(() => window.__clearUI());
+  r.rects = await pg.evaluate(async () => { const I = window.__I; I.setDevice('touch'); const UI = (await import('/game/dev/js/ui.js')).UI; UI.applyTouchLayout(); UI.applyTouchVisibility(); window.__step(12, true);
+    const rc = e => { const b = e.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)]; };
+    const out = {}; document.querySelectorAll('#touch .tctl').forEach(e => { if (!e.classList.contains('off')) out[e.dataset.id] = rc(e); }); out.hotbar = rc(document.getElementById('hotbar')); out.iconRow = rc(document.getElementById('iconRow')); out.vw = innerWidth; out.vh = innerHeight;
+    const hb = out.hotbar; out.overlapHotbar = Object.entries(out).filter(([k, v]) => Array.isArray(v) && k !== 'hotbar' && k !== 'iconRow' && v[0] < hb[0] + hb[2] && v[0] + v[2] > hb[0] && v[1] < hb[1] + hb[3] && v[1] + v[3] > hb[1]).map(([k]) => k);
+    out.offscreen = Object.entries(out).filter(([k, v]) => Array.isArray(v) && (v[0] < 0 || v[1] < 0 || v[0] + v[2] > innerWidth || v[1] + v[3] > innerHeight)).map(([k]) => k); return out; });
+  await pg.screenshot({ path: `${OUT}/phone_hud.png` });
+  r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 8); res.phone = r; console.log('PHONE', JSON.stringify(r)); await ctx.close();
+}
 await b.close(); srv.close();

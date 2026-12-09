@@ -681,4 +681,13 @@ body.dev-touch .dctl{margin-top:6px;gap:6px}
 body.dev-touch .dbtn{min-height:32px;min-width:56px;padding:5px 10px;font-size:11px}
 body.dev-touch .cs-nav{bottom:calc(11vh + 6px)}
 @media (max-height:420px){.cs-sub{width:min(860px,64vw)}}
-body.dev-touch .dialog{bottom:calc(78px + var(--sab));padding:12px 14px 10px}
+body.dev-touch .dialog{bottom:calc(84px + var(--sab));padding:12px 14px 10px}
+
+/* owner 2026-12-09 #1: attacks are cards on the bottom tray, so the tray is the main attack surface on phones: bigger tap
+   targets sized from the screen's short side, centred between the joystick and the (smaller) right-hand buttons */
+body.dev-touch .hotbar{gap:4px;padding:3px}
+body.dev-touch .hotbar .slot{width:clamp(38px,calc(var(--u,360px)*.12),48px);height:clamp(38px,calc(var(--u,360px)*.12),48px);border-radius:11px}
+body.dev-touch .hotbar .slot .svg,body.dev-touch .hotbar .slot svg{width:58%;height:58%}
+body.dev-touch .tctl em{font-size:7.5px;letter-spacing:.12em}
+body.dev-touch .tctl.jump em{font-size:8px}
+.slot .lv{position:absolute;right:3px;top:1px;font-size:9px;font-weight:800;color:var(--gold);font-family:var(--f-display);text-shadow:0 1px 2px #000}
