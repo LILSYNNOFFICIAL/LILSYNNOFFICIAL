@@ -370,10 +370,10 @@ export const UI = {
     $('#sBack').onclick = () => back();
   },
   // ---------- codes ----------
-  openCodes(onSubmit, back, pauseOnly = false) {
+  openCodes(onSubmit, back, pauseOnly = false) {   // pauseOnly only picks the label (2026-12-09: the old 'Only MESS works here.' was stale: MESS is retired, every code works in both places)
     const rows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM', '123456789'];
     const kb = rows.map((r, i) => `<div class="krow">${r.split('').map(k => `<button data-key="${k}">${k}</button>`).join('')}${i === 2 ? `<button data-key="DEL" class="wide" aria-label="Delete">${icon('back')}</button>` : ''}${i === 3 ? `<button data-key=" " class="wide">SPACE</button>` : ''}</div>`).join('');
-    this.openModal(`${this.head('Codes', 'sparkle', pauseOnly ? 'Only MESS works here.' : 'Case and spaces don\'t matter.')}
+    this.openModal(`${this.head('Codes', 'sparkle', pauseOnly ? 'Every code works here too. Case and spaces don\'t matter.' : 'Every code works here and in the pause menu. Case and spaces don\'t matter.')}
       <div class="codebox"><input type="text" id="codeIn" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="64" placeholder="ENTER A CODE"><i class="caret"></i></div>
       <div class="kbd">${kb}</div><div id="codeMsg" class="codemsg"></div>
       <footer class="pf"><button class="btn sm ghost" id="cBack">${icon('back')}Back</button><button class="btn sm primary" id="cGo">${icon('check')}Enter code</button></footer>`, back, 'narrow');

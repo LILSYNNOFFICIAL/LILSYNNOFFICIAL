@@ -18,9 +18,14 @@ export const FX = {
   },
   ring(pos, radius, color = '#ff4fd8', dur = 0.5, y = 0.15) {
     const s = G.scene; const r = B.MeshBuilder.CreateGround('ringfx', { width: 2, height: 2 }, s); r.position.copyFrom(pos); r.position.y += y;
-    r.material = spriteMat('ringM' + color, Tex.ring(s), color, 2.2); r.isPickable = false;
+    r.material = this._ringMat(color); r.isPickable = false;
     this.list.push({ t: 0, dur, upd: (k) => { r.scaling.setAll(0.2 + k * radius); r.visibility = 1 - k; }, end: () => r.dispose() });
   },
+  // one material per ring colour, made once and shared (2026-12-09: FX.ring used to create a new material on every call and
+  // never disposed it: every attack, bell and boss ring leaked one). Rebuilt if a level teardown disposed it or its texture.
+  _rm: {},
+  _ringMat(color) { const c = this._rm[color]; if (c && !c._rthDead && c.diffuseTexture && !c.diffuseTexture._rthDead && c.getScene() === G.scene) return c;
+    const m = spriteMat('ringM' + color, Tex.ring(G.scene), color, 2.2); m.onDisposeObservable.addOnce(() => { m._rthDead = true; }); this._rm[color] = m; return m; },
   notes(pos, n = 6, color = '#ff4fd8') { this.burst(pos, color, n, { tex: Tex.note(G.scene), min: 0.25, max: 0.45, g: 1, up: 1, p0: 0.8, p1: 2 }); },
   floatText(text, worldPos, cls = '') {
     const cam = G.scene.activeCamera; if (!cam) return; const eng = G.engine;

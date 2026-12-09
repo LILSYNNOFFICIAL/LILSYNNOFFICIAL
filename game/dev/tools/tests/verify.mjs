@@ -787,4 +787,37 @@ if (MODE === 'durability') { // 2026-12-09 #7: gear + weapons wear, broken = no 
   } catch (e) { r.error = String(e).slice(0, 400); }
   r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 8); res.durability = r; console.log('DURABILITY', JSON.stringify(r)); await ctx.close();
 }
+if (MODE === 'deskhud') { // 2026-12-09: narrow desktop window, mouse mode: the music pill must not cover the hearts (5th heart at 800 px)
+  const { ctx, pg, errs } = await boot('climb'); const r = {};
+  await pg.evaluate(() => window.__clearUI());
+  r.rects = await pg.evaluate(async () => { const I = window.__I; I.setDevice('kbm'); const UI = (await import('/game/dev/js/ui.js')).UI; UI.applyTouchVisibility && UI.applyTouchVisibility(); window.RTH.s.maxHearts = Math.max(5, window.RTH.s.maxHearts); window.RTH.s.hearts = window.RTH.s.maxHearts; UI.updateHud(); UI._rowW && UI._rowW(); window.__step(6, true); await new Promise(r => setTimeout(r, 200));
+    const rc = e => { if (!e) return null; const b = e.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)]; };
+    const hs = [...document.querySelectorAll('.hearts .h')]; const out = { vw: innerWidth, vh: innerHeight, device: I.device, touchBody: document.body.classList.contains('dev-touch'), hearts: hs.map(rc), music: rc(document.querySelector('.hud-tc')), icons: rc(document.getElementById('iconRow')), stats: rc(document.querySelector('.hud-tl .stats')) };
+    const ov = (a, b) => a && b && a[0] < b[0] + b[2] && a[0] + a[2] > b[0] && a[1] < b[1] + b[3] && a[1] + a[3] > b[1];
+    out.musicOverHearts = out.hearts.map((h, i) => ov(h, out.music) ? i + 1 : 0).filter(Boolean); out.musicOverStats = ov(out.stats, out.music); out.musicOverIcons = ov(out.icons, out.music); return out; });
+  await pg.screenshot({ path: `${OUT}/desk_hud_${process.env.VW || 800}.png` });
+  r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 8); res.deskhud = r; console.log('DESKHUD', JSON.stringify(r)); await ctx.close();
+}
+if (MODE === 'cleanup') { // 2026-12-09: FX.ring shares one material per colour, projectiles die with their world, enterRealm1 uses the shared teardown, Keeper lantern made once
+  const save = { area: 'level', trainingDone: true, flags: { prologue: true, bowGiven: 1, portalBlack: 1, portalPurple: 1, trainSong: true }, realm1: { cleared: true, level: 2, intro: 1, level2Intro: true, level2Cleared: true }, lvl: { cur: 3, max: 5, done: {}, intro: { r1: 1, 3: 1, 4: 1 }, travel: {}, items: {}, whale: 1 } };
+  const { ctx, pg, errs } = await boot('move', save); const r = {};
+  try {
+    await pg.waitForFunction(() => window.RTH.world && window.RTH.world.levelSpec, null, { timeout: 120000 }); await pg.evaluate(() => window.__clearUI());
+    r.a = await pg.evaluate(async () => { const g = window.RTH, sc = window.RTH_G.scene, V = BABYLON.Vector3, sleep = ms => new Promise(r => setTimeout(r, ms)); const out = {};
+      const { FX } = await import('/game/dev/js/entities.js'); const skip = async () => { await sleep(1200); for (let j = 0; j < 60 && g.cut; j++) { g.cut.skip && g.cut.skip(); window.__step(2); await sleep(50); } };
+      FX.ring(g.player.pos, 2, '#ff4fd8'); window.__step(40); const m0 = sc.materials.length; for (let i = 0; i < 25; i++) { FX.ring(g.player.pos, 2, '#ff4fd8'); FX.ring(g.player.pos, 2, '#6ab8ff'); } window.__step(60);
+      out.ring = { matsAdded50: sc.materials.length - m0, ringMats: sc.materials.filter(m => /^ringM/.test(m.name)).length };
+      const proj = BABYLON.MeshBuilder.CreateSphere('testProj', { diameter: 0.3 }, sc); g.projectiles.push({ m: proj, dir: new V(0, 0, 1), speed: 0, life: 99, dmg: 1 }); let resetCalled = false; g.bossFight = { reset() { resetCalled = true; } };
+      await g.enterLevel(1, true); await skip();
+      const lights = () => sc.lights.filter(l => l.name === 'keeperL').length;
+      out.toRealm1 = { area: g.s.area, projectiles: g.projectiles.length, projDisposed: proj.isDisposed(), bossReset: resetCalled, bossFight: g.bossFight ? 'kept' : null, comps: (g.companions || []).length, keeperOn: !!(g.actors.KEEPER && g.actors.KEEPER.pivot.isEnabled()), keeperL: lights(), shardOn: !!(g.actors.SHARDWRIGHT && g.actors.SHARDWRIGHT.pivot && g.actors.SHARDWRIGHT.pivot.isEnabled()) };
+      FX.ring(g.player.pos, 2, '#ff4fd8'); window.__step(40); out.ringAfterTeardown = { ok: sc.materials.filter(m => /^ringMff4fd8|^ringM#ff4fd8/.test(m.name) && !m._rthDead).length };
+      await g.enterLevel(2, true); await skip(); out.toLevel2 = { keeperL: lights(), comps: (g.companions || []).length, projectiles: g.projectiles.length };
+      await g.enterLevel(3, true); await skip(); out.backTo3 = { lvl: g.world.levelSpec && g.world.levelSpec.n, keeperOn: !!(g.actors.KEEPER && g.actors.KEEPER.pivot.isEnabled()), keeperL: lights() };
+      await g.enterLevel(1, true); await skip(); out.toRealm1Again = { keeperL: lights() };
+      return out; });
+    await pg.evaluate(() => window.__step(2, true)); await pg.screenshot({ path: `${OUT}/cleanup_end.png` });
+  } catch (e) { r.error = String(e).slice(0, 400); }
+  r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 8); res.cleanup = r; console.log('CLEANUP', JSON.stringify(r)); await ctx.close();
+}
 await b.close(); srv.close();

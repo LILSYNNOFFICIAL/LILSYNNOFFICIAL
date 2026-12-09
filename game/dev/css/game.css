@@ -579,6 +579,11 @@ body.cam-drag, body.cam-drag #c{cursor:grabbing}
 /* narrow desktop windows (2026-12-04): keep the music controls clear of the icon row */
 @media (max-width:1100px){ body:not(.dev-touch) .hud-tc{left:auto;right:calc(var(--sar,0px) + var(--row-w,400px) + 18px);transform:none}
   body:not(.dev-touch) .hud-tc .mtitle{max-width:clamp(60px,calc(100vw - var(--row-w,400px) - 420px),160px)} }
+/* 2026-12-09: below ~960 px (800 px desktop window, mouse mode) there is no room between the hearts and the icon row, and the pill
+   covered hearts 2-5. It drops to its own row under the icon row, right-aligned; the boss bar narrows to stay clear of it. */
+@media (max-width:960px){ body:not(.dev-touch) .hud-tc{right:calc(12px + var(--sar,0px));top:calc(56px + var(--sat));max-width:min(260px,40vw)}
+  body:not(.dev-touch) .hud-tc .mtitle{max-width:110px}
+  body:not(.dev-touch) .bossbar{width:min(520px,calc(100vw - 440px))} }
 /* Firefox only (perf pass 2026-12-04, owner: the lag is Firefox-only): no backdrop blur anywhere once the game runs (the
    'ff' class is set when the engine starts, after the access gate). A blur over the live 3D canvas (HUD music pill, toasts,
    glass panels, title chip, store) is re-computed every frame by Firefox's compositor; Chrome/Edge are unaffected and keep

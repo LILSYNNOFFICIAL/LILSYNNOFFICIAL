@@ -512,7 +512,7 @@ export class Game {
       `, () => this.resume(), 'narrow');
     const q = s => document.querySelector(s);
     q('#pRes').onclick = () => this.resume();
-    q('#pCodes').onclick = () => UI.openCodes(v => { const r = this.enterCode(v); if (this.s) { this.applyCodesToState(); UI.updateHud(); } return r; }, () => { this.paused = false; this.pause(); }, false); // owner 2026-12-09 1:56 AM PT: every code works in the pause menu too
+    q('#pCodes').onclick = () => UI.openCodes(v => { const r = this.enterCode(v); if (this.s) { this.applyCodesToState(); UI.updateHud(); } return r; }, () => { this.paused = false; this.pause(); }, true); // owner 2026-12-09 1:56 AM PT: every code works in the pause menu too (true = pause-menu label only, no code is filtered)
     if (this.catPlay) q('#pCatLeave').onclick = () => { this.resume(); this.catPlay.leave(false); }; q('#pJ').onclick = () => this.openJournal(); q('#pForge').onclick = () => { UI.closeModal(); this.paused = false; this.openForge(); }; q('#pC').onclick = () => this.openCards();
     q('#pSet').onclick = () => UI.openSettings(() => { this.paused = false; this.pause(); }); q('#pHud').onclick = () => { this.paused = false; UI.openHudEditor(); };
     q('#pSave').onclick = () => { this.save(); UI.toast('Saved'); };

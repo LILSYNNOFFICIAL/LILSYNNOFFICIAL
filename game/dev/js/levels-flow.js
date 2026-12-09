@@ -30,7 +30,8 @@ export function installLevels(g) {
   g.enterLevel = (n, fromSave = false) => enterLevel(n, fromSave);
   g.levelGate = n => gateCheck(g, n);
   g.openWorldMap = () => openWorldMap();
-  g.enterMeadow = () => enterMeadow(g);   // 2026-12-09: Level 0 revisit from the Pink Whale (PROPOSED for the owner)
+  g.enterMeadow = () => enterMeadow(g);
+  g.teardownWorld = () => teardown(g); g.trackWorld = () => snapNew();   // 2026-12-09: ONE teardown for every world change (main.js enterRealm1 uses it too)   // 2026-12-09: Level 0 revisit from the Pink Whale (PROPOSED for the owner)
 }
 export function totalLevelHearts() { let t = 0; for (let n = 3; n <= TOTAL_LEVELS; n++) t += levelSpec(n).hearts; return t; }
 function lv(s) { if (!s.lvl) s.lvl = { cur: 3, max: 3, done: {}, intro: {}, travel: {}, items: {}, whale: 0 }; return s.lvl; }
@@ -39,6 +40,7 @@ function lv(s) { if (!s.lvl) s.lvl = { cur: 3, max: 3, done: {}, intro: {}, trav
 function teardown(g) {
   if (g.story) g.story.r1BossReset = null;
   g.enemies.forEach(e => e.root.dispose()); g.enemies = []; g.pickups.clear(); g.interactables = []; g.targets = []; FX.clear(); g.setMarker(null); g.setLock(null);
+  (g.projectiles || []).forEach(p => p.m && p.m.dispose()); g.projectiles = [];   // 2026-12-09: notes / stars in flight never outlive their world
   if (g.bossFight) { g.bossFight.reset && g.bossFight.reset(); g.bossFight = null; } g.boss = null; UI.boss(null);
   const st = g.story; if (st) { st.girl && st.girl.a.setEnabled(false); st.sm && st.sm.a.setEnabled(false); st.smoke && st.smoke.stop(); st.lesson = null; }
   for (const k of ['KEEPER', 'SHARDWRIGHT']) if (g.actors[k]) g.actors[k].setEnabled(false);
