@@ -34,6 +34,8 @@ const P = {
   heart: '<path d="M12 20.3s-8.2-4.9-8.2-11a4.6 4.6 0 018.2-2.9 4.6 4.6 0 018.2 2.9c0 6.1-8.2 11-8.2 11z"/>',
   broken: '<path d="M12 20.3s-8.2-4.9-8.2-11a4.6 4.6 0 018.2-2.9 4.6 4.6 0 018.2 2.9c0 6.1-8.2 11-8.2 11z"/><path d="M12 6.4l-1.6 4.4 2.8 2-1.6 4.2"/>',
   star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+  bolt: '<path d="M13.6 2.5L5 13.4h6.2L9.8 21.5l9.2-11.6h-6.4z"/>',
+  paw: '<circle cx="6.5" cy="10" r="1.8"/><circle cx="10" cy="6.2" r="1.8"/><circle cx="14" cy="6.2" r="1.8"/><circle cx="17.5" cy="10" r="1.8"/><path d="M12 11.5c-3 0-5.5 3.6-5.5 6 0 1.6 1.3 2.5 2.8 2.5 1 0 1.8-.6 2.7-.6s1.7.6 2.7.6c1.5 0 2.8-.9 2.8-2.5 0-2.4-2.5-6-5.5-6z"/>',
   shock: '<circle cx="12" cy="12" r="2"/><path d="M7.6 7.6a6.2 6.2 0 000 8.8M16.4 7.6a6.2 6.2 0 010 8.8M4.6 4.6a10.5 10.5 0 000 14.8M19.4 4.6a10.5 10.5 0 010 14.8"/>',
   sonic: '<path d="M6 17V6.5l8-1.8V15"/><circle cx="4" cy="17" r="2"/><circle cx="12" cy="15" r="2"/><path d="M17.5 8.5a4.5 4.5 0 010 6M20 6a8 8 0 010 11"/>',
   healnote: '<path d="M8 18V6l8-1.8v11.3"/><circle cx="5.8" cy="18" r="2.2"/><circle cx="13.8" cy="15.5" r="2.2"/><path d="M19.5 3v6M16.5 6h6"/>',
@@ -68,7 +70,7 @@ const P = {
 export const ICON_NAMES = Object.keys(P);
 export const icon = (n, cls = '') => `<svg class="ic ${cls}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 // semantic maps shared by the HUD and the menus
-export const CARD_ICON = { strike: 'sword', shockwave: 'shock', potion: 'potion', sonic: 'sonic', healnote: 'healnote', speed: 'speed', bassdrop: 'bass', cello: 'cello' };
+export const CARD_ICON = { lightning: 'bolt', strike: 'sword', shockwave: 'shock', potion: 'potion', sonic: 'sonic', healnote: 'healnote', speed: 'speed', bassdrop: 'bass', cello: 'cello' };
 export const WEAPON_ICON = { notes: 'sonic', mic: 'mic', blade: 'blade', wand: 'wand', hammer: 'hammer' };
 export function verbIcon(v) { v = String(v || '').toLowerCase();
   if (/talk|speak|ask|listen/.test(v)) return 'chat'; if (/dive|swim/.test(v)) return 'dive'; if (/crawl|duck/.test(v)) return 'crawl';

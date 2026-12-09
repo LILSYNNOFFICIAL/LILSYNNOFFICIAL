@@ -15,6 +15,7 @@ export class World {
   // highest standable surface at (x,z) not above y+step
   swimAt(x, z) { for (const s of this.swimZones) if (x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1) return s; return null; }
   groundAt(x, z, y = 1e9, step = 0.5) {
+    if (this.cave && this.cave.under(y)) return this.cave.floorAt(x, z); // the Underground (cave.js, 2026-12-09)
     const sz = this.swimZones.length ? this.swimAt(x, z) : null; if (sz) return sz.floor; // the basin floor replaces the terrain inside deep water
     let g = this.heightFn(x, z);
     for (const o of this.groundOverrides) { const h = o(x, z); if (h != null && h <= y + step && h > g) g = h; }
@@ -25,6 +26,7 @@ export class World {
   _boxLocal(b, x, z) { const dx = x - b.x, dz = z - b.z; if (!b.rot) return { x: dx, z: dz }; const c = Math.cos(-b.rot), s = Math.sin(-b.rot); return { x: dx * c - dz * s, z: dx * s + dz * c }; }
   // push a moving circle (player) out of obstacles; y = feet height
   collide(pos, r, y) {
+    if (this.cave && this.cave.under(y)) { this.cave.constrain(pos, r); return; }
     for (const c of this.circles) {
       if (c.top != null && y >= c.top - 0.15) continue; if (c.bottom != null && y + 1.6 < c.bottom) continue;
       const dx = pos.x - c.x, dz = pos.z - c.z; const d2 = dx * dx + dz * dz, rr = c.r + r;

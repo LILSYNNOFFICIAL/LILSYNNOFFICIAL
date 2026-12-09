@@ -14,11 +14,13 @@ import { Audio } from './audio.js';
 import { Cutscene } from './story.js';
 import { yaleScene } from './yale.js'; import { daytonScene, daytonGate } from './dayton.js';
 import { levelSpec, catQuestLevels } from './levels-data.js';
+import { catMiniDone } from './catquests.js';
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
 const wait = ms => new Promise(r => setTimeout(r, ms));
 export const SPELL = 'hiddenspell';
-export function catQuestsDone(s) { const done = (s.lvl && s.lvl.done) || {}; return catQuestLevels().every(n => done[n]); }
+// 2026-12-09: "all of the cat's side quests" now also means the three play-as-Cat side quests (catquests.js), PROPOSED reading
+export function catQuestsDone(s) { const done = (s.lvl && s.lvl.done) || {}; return catMiniDone(s) && catQuestLevels().every(n => done[n]); }
 export function trailerUnlocked(g) { return !!(g.cheats && g.cheats.TRAILERPARK) || !!(g.s.flags && g.s.flags.trailerOpen) || catQuestsDone(g.s); }
 
 const box = (name, w, h, d, mat, x, y, z, parent, ry = 0) => { const m = B.MeshBuilder.CreateBox(name, { width: w, height: h, depth: d }, G.scene); m.position.set(x, y, z); m.rotation.y = ry; m.material = mat; m.parent = parent; m.receiveShadows = true; return m; };
