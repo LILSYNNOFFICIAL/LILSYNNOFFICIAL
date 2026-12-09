@@ -75,7 +75,7 @@ export class Player {
     const want = mag > 0.05 ? move.normalize().scale(speed * Math.min(1, mag * 1.4)) : V3(0, 0, 0);
     // dash
     if (I.pressed.dodge && !this.frozen && !this.swimming && this.dashCd <= 0 && (this.onGround || this.airDash)) {
-      this.dashT = 0.24; this.dashCd = 0.5; this.inv = Math.max(this.inv, 0.32); if (!this.onGround) this.airDash = false;
+      this.dashT = 0.24; this.dashCd = 0.5 * (this.game.dashCdMul ? this.game.dashCdMul() : 1); this.inv = Math.max(this.inv, 0.32); if (!this.onGround) this.airDash = false;
       this.dashDir = mag > 0.1 ? move.normalize() : V3(Math.sin(this.a.yaw), 0, Math.cos(this.a.yaw)); this.dashCount++;
       Audio.sfx('dash'); this.game.onDash && this.game.onDash(); this._dashTrail();
     }

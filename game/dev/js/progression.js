@@ -85,7 +85,8 @@ export function onLevelUp(g) {
 export function progressionTick(g, dt) {
   const s = g.s; if (!s || s.mana >= s.maxMana) return;
   const av = (s.gear && s.gear.lv && s.gear.lv.aviators) || 0;
-  s.mana = Math.min(s.maxMana, s.mana + (MANA_REGEN + av * 0.3) * dt);
+  const avOn = av && !(g.gearBroken && g.gearBroken('g.aviators'));   // a broken item gives no stats (2026-12-09)
+  s.mana = Math.min(s.maxMana, s.mana + (MANA_REGEN + (avOn ? av * 0.3 : 0)) * (g.manaRegenMul ? g.manaRegenMul() : 1) * dt);   // store gear mana_regen_pct (gear.js)
 }
 
 // ---------------- grinding: camps come back ----------------

@@ -421,6 +421,8 @@ export const UI = {
       </div>
       <h3>Quests</h3><div class="list">${quests.map(q => `<div class="item quest ${q.done ? 'done' : ''}"><div class="ic">${icon(q.done ? 'check' : 'flag')}</div><div class="nm"><b>${esc(q.t)}</b><small>${esc(q.d || '')}</small></div></div>`).join('') || '<p class="muted">No quests yet.</p>'}</div>
       <h3>Backpack</h3><div class="list"><div class="item"><div class="ic">${icon('potion')}</div><div class="nm"><b>Heart Potions × ${s.potions}</b><small>Mend 2 hearts each</small></div></div>
+      ${(() => { const ss = g.storeSummary ? g.storeSummary() : { n: 0 }; return ss.n ? `<div class="item"><div class="ic">${icon('bag')}</div><div class="nm"><b>Store gear · ${ss.n} equipped</b><small>${esc(ss.text)}</small></div></div>` : ''; })()}
+      ${s.revives || s.keys ? `<div class="item"><div class="ic">${icon('sparkle')}</div><div class="nm"><b>${s.revives ? `Revive Tokens × ${s.revives}` : ''}${s.revives && s.keys ? ' · ' : ''}${s.keys ? `Skeleton Keys × ${s.keys}` : ''}</b><small>A token gets you up where you fell; a key opens a level portal once its goal is done</small></div></div>` : ''}
       ${s.flags.cello ? `<div class="item"><div class="ic">${icon('cello')}</div><div class="nm"><b>The Pink Cello</b><small>Secondary weapon · area at 30% of attack · 10-minute cooldown</small></div></div>` : ''}
       ${s.flags.bowKept ? `<div class="item"><div class="ic">${icon('bow')}</div><div class="nm"><b>The yellow bow</b><small>She lost it chasing the duck. Keep it safe.</small></div></div>` : ''}</div>
       <footer class="pf"><span></span><button class="btn sm primary" id="jBack">${icon('check')}Close</button></footer>`, () => { this.closeModal(); g.resume(); });

@@ -734,4 +734,29 @@ if (MODE === 'synhole') { // 2026-12-09 SECURITY: cheat SYN never syncs, cap bac
   } catch (e) { r.error = String(e).slice(0, 400); }
   r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 8); res.synhole = r; console.log('SYNHOLE', JSON.stringify(r)); await ctx.close();
 }
+if (MODE === 'storegear') { // 2026-12-09 #6: equipped store items + boosts change gameplay (catalogue stats via gear.js)
+  const save = { area: 'level', trainingDone: true, boosts: { bh_boost_revive_token: 1 }, flags: { prologue: true, bowGiven: 1, portalBlack: 1, portalPurple: 1, trainSong: true }, realm1: { cleared: true, level: 2, intro: 1, level2Intro: true, level2Cleared: true }, lvl: { cur: 3, max: 3, done: {}, intro: { r1: 1, 3: 1 }, travel: {}, items: {}, whale: 1 } };
+  const { ctx, pg, errs } = await boot('move', save); const r = {};
+  try {
+    await pg.waitForFunction(() => window.RTH.world && window.RTH.world.levelSpec, null, { timeout: 120000 }); await pg.evaluate(() => window.__clearUI());
+    r.a = await pg.evaluate(async () => { const g = window.RTH, s = g.s; const { Net } = await import('/game/dev/js/online.js'); const Gm = await import('/game/dev/js/gear.js'); const out = {};
+      window.__step(5); out.pendingRevive = s.revives || 0; out.boostsLeft = Object.keys(s.boosts || {}).length;
+      const base = { speed: g.speedMul(), block: g.blockChance(), cd: Gm.Gear.cdMul(g), dmg: Gm.Gear.dmgMul(g, {}), hearts: s.maxHearts, xp: Gm.Gear.xpMul(g), pick: g.pickupR() };
+      Net.items = new Map([['bh_cloth_galaxy_hoodie', { qty: 1, equipped: true }], ['bh_cloth_neon_boots', { qty: 1, equipped: true }], ['bh_acc_star_earring', { qty: 1, equipped: true }], ['g5_ring_05', { qty: 1, equipped: true }], ['bh_outfit_synthwave', { qty: 1, equipped: true }], ['bh_wpn_heartsteal_blade', { qty: 1, equipped: true }], ['bh_shades_neon_visor', { qty: 1, equipped: true }], ['g5_jeans_01', { qty: 1, equipped: false }]]);
+      Gm.resetStoreStatsCache(); g._ghT = 0; window.__step(3);
+      const now = { speed: g.speedMul(), block: g.blockChance(), cd: Gm.Gear.cdMul(g), dmg: Gm.Gear.dmgMul(g, {}), hearts: s.maxHearts, xp: Gm.Gear.xpMul(g), pick: g.pickupR(), strikeBase: Gm.Gear.strikeBase(g, 0) };
+      out.base = base; out.equipped = now; out.summary = Gm.storeSummary(g);
+      // a strike that lands heals a little (Heartsteal Blade) and hits harder than the Notes
+      s.hearts = 2; const e0 = g.enemies.find(x => x.alive); if (e0) { Gm.Gear.onStrikeHit(g, e0, 10); out.lifesteal = +(s.hearts - 2).toFixed(2); } const e = g.enemies.find(x => x.alive); if (e) { e.state = 'idle'; e.update = () => {}; g.player.teleport(e.pos.add(new BABYLON.Vector3(0, 0, -1.2)), 0); const hp0 = e.hp; g.cool.strike = 0; g.strike(); for (let k = 0; k < 20; k++) window.__step(1); await new Promise(r => setTimeout(r, 200)); window.__step(2); out.strike = { hit: e.hp < hp0 || !e.alive, dmg: +(hp0 - e.hp).toFixed(1), heartsAfter: +s.hearts.toFixed(2) }; }
+      // unequip: hearts come back off
+      Net.items = new Map(); Gm.resetStoreStatsCache(); g._ghT = 0; window.__step(3); out.heartsAfterUnequip = s.maxHearts;
+      // boosts: revive token from an old save was applied; fade -> get up in place
+      const p0 = g.player.pos.clone(); await g.faded(); out.revive = { left: s.revives, hearts: s.hearts, moved: +BABYLON.Vector3.Distance(p0, g.player.pos).toFixed(2) };
+      // skeleton key at an exit with the goal done but extra quests left
+      Gm.useBoost(g, 'bh_boost_skeleton_key'); out.keys = s.keys; g.world.goal.met = true; const ex = g.interactables.find(i => i.id === 'exit'); const qLeft = (g.world.quests || []).filter(q => !q.done()).length; out.questsLeft = qLeft;
+      ex.action(); await new Promise(r => setTimeout(r, 4500)); out.keyUsed = { keys: s.keys, nowLevel: g.world.levelSpec && g.world.levelSpec.n, done3: !!s.lvl.done[3] };
+      return out; });
+  } catch (e) { r.error = String(e).slice(0, 400); }
+  r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 8); res.storegear = r; console.log('STOREGEAR', JSON.stringify(r)); await ctx.close();
+}
 await b.close(); srv.close();

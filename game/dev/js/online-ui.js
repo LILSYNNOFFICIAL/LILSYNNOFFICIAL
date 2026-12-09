@@ -4,6 +4,7 @@
 import { Net, CFG, PACKS, TERMS, initNet, signIn, signUp, magicLink, resetPassword, setNewPassword, google, signOut,
   refreshWallet, loadCatalog, buyItem, equipItem, useItem, unequipAll, startCheckout, awaitPurchase, syncNow, errText, saveSummary } from './online.js';
 import { Input } from './input.js';
+import { useBoost, itemStats } from './gear.js';   // store boosts in gameplay (2026-12-09)
 import { UI, WEAPONS } from './ui.js';
 import { Audio } from './audio.js';
 import { Store } from './save.js';
@@ -280,12 +281,15 @@ function openDetail(id) {
   });
   void act;
 }
+function boostLine(id) { const st = itemStats(id); return st.heal === 'full' ? 'hearts full' + (st.shield_s ? `, shield ${st.shield_s} s` : '') : st.heal_hearts ? `+${st.heal_hearts} hearts` : st.heart_mult ? `hearts count x${st.heart_mult} for ${st.minutes || 10} min` : st.revive ? 'a revive is ready when you fade' : st.keys ? 'a key for one level gate' : 'used'; }
 function applyBoost(it) {
   const g = game(); const s = g && g.s; const st = it.stats || {};
   // 2026-12-09 (owner #8): premium-store forge cards (rows in docs/FORGE_STORE_TODO.md, NOT live yet) land in the Forge's card pouch
   if (s && st.forge_card) { s.inv = s.inv || {}; s.inv[st.forge_card] = (s.inv[st.forge_card] || 0) + (st.qty || 1); try { g.save(); UI.updateHud(); } catch (e) {} toast(`${esc(it.name)}: added to your Forge card pouch.`, 'ok'); sfx('heart'); return; }
-  if (s && g.state === 'play' && st.heal === 'full') { s.hearts = s.maxHearts; try { UI.updateHud(); } catch (e) {} toast(`${esc(it.name)}: hearts full.`, 'ok'); }
-  else if (s) { s.boosts = s.boosts || {}; s.boosts[it.id] = (s.boosts[it.id] || 0) + 1; toast(`${esc(it.name)} is ready in your journey.`, 'ok'); }
+  // 2026-12-09 (#6): a boost acts at once in play (gear.js useBoost: heal, shield, Double Hearts, Revive Token, Skeleton Key);
+  // on the title screen it waits in s.boosts and is applied when play starts (gear.js applyPendingBoosts)
+  if (s && g.state === 'play' && useBoost(g, it.id)) { try { g.save(); } catch (e) {} toast(`${esc(it.name)}: ${esc(boostLine(it.id))}`, 'ok'); }
+  else if (s) { s.boosts = s.boosts || {}; s.boosts[it.id] = (s.boosts[it.id] || 0) + 1; toast(`${esc(it.name)} is ready: it works as soon as you play.`, 'ok'); }
   else toast(`${esc(it.name)} used.`, 'ok');
   sfx('heart');
 }

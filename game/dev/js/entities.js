@@ -92,7 +92,8 @@ export class Pickups {
       const absorbing = it.kind === 'pink' && d < 5;   // no mic (owner 2026-12-05): hearts fly in when he is near
       if (absorbing) { const dir = pp.add(V3(0, 1.5, 0)).subtract(it.base); it.base.addInPlace(dir.scale(Math.min(1, dt * 6))); it.base.addInPlace(V3(Math.cos(it.t * 9) * 0.05, 0, Math.sin(it.t * 9) * 0.05)); }
       const auto = it.kind !== 'pink' && it.kind !== 'bow';
-      if ((auto && d < 1.2) || (absorbing && d < 0.9) ) { this.take(it, game); this.items.splice(i, 1); continue; }
+      // store gear pickup_radius_pct widens the pickup reach (gear.js, 2026-12-09)
+      if ((auto && d < (game.pickupR ? game.pickupR() : 1.2)) || (absorbing && d < 0.9) ) { this.take(it, game); this.items.splice(i, 1); continue; }
       if ((it.kind === 'pink' && it.t > 25) || (it.life && it.t > it.life)) { m.dispose(); this.items.splice(i, 1); }
     }
   }

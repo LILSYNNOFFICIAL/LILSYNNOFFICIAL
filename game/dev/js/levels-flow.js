@@ -202,7 +202,9 @@ function objective(g, L) {
   g.setMarker(G0.met ? w.layout.exit : w.layout.hub);
 }
 async function tryExit(g, L) { if (!g.world.goal.met || !levelQuestsDone(g.world)) { const left = (g.world.quests || []).filter(q => !q.done()).map(q => q.t()).join(' · ');
-  if (left) { UI.toast('The portal is still closed. Required: ' + left); objective(g, L); return; } }
+  // store Skeleton Key (gear.js, PROPOSED reading of "opens one locked gate"): goal done, only extra required quests left
+  if (left && g.world.goal.met && g.s.keys > 0 && !L.secret) { g.s.keys--; g.world.exit.setOpen(true); g.world._exitOpen = true; Audio.sfx('chest'); UI.toast(`🗝 Skeleton Key: the portal opens (${g.s.keys} left)`, 3200); g.save(); await completeLevel(g, L); return; }
+  if (left) { UI.toast('The portal is still closed. Required: ' + left + (g.s.keys > 0 && !g.world.goal.met ? ' (a Skeleton Key works once the goal is done)' : '')); objective(g, L); return; } }
   if (!g.world.goal.met || !g.world.exit.open) { UI.toast('The portal is still closed. ' + L.objText); objective(g, L); return; } await completeLevel(g, L); }
 
 // ---------------- Level 0 revisit: the Enchanted Meadow from the Pink Whale (2026-12-09, PROPOSED for the owner) ----------------
