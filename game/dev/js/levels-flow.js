@@ -16,6 +16,8 @@ import { secretGoal, trailerUnlocked } from './secret.js';
 import { Store } from './save.js';
 import { setupLevelQuests, levelQuestsDone, renderLevelTracker } from './quests.js';
 import { installCatBoard } from './catquests.js';
+import { gateCheck, gateMessage, trackRespawn, recLevel } from './progression.js';   // owner 2026-12-09 #7: the +2 level rule, grinding
+import { installNpcQuests } from './npcquests.js';   // owner 2026-12-09 #4 #5: NPC quest chains, fetch quests, bounties
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -25,6 +27,7 @@ export function installLevels(g) {
   game = g;
   const up = g.update.bind(g); g.update = dt => { up(dt); levelTick(dt); };
   g.enterLevel = (n, fromSave = false) => enterLevel(n, fromSave);
+  g.levelGate = n => gateCheck(g, n);
   g.openWorldMap = () => openWorldMap();
   const base = g.heartsInGame.bind(g); g.heartsInGame = () => base() + totalLevelHearts();
 }
@@ -49,6 +52,8 @@ async function actor(g, key, file) { if (!g.actors[key]) g.actors[key] = await (
 // ---------------- enter a level ----------------
 async function enterLevel(n, fromSave) {
   const g = game, s = g.s; const L = levelSpec(n); const S = lv(s);
+  // the +2 rule (owner 2026-12-09 #7): a new level needs player level = recommended + 2. Blocked: stay here, grind, try again.
+  if (!fromSave) { const chk = gateCheck(g, n); if (chk) { gateMessage(g, n, chk, true); offerRetry(g, n); return false; } }
   if (n <= 2) { teardownExtras(g); s.area = 'realm1'; s.pos = null; s.checkpoint = null; s.realm1 = Object.assign(s.realm1 || {}, { level: n }); return g.enterRealm1(true); }
   UI.fade(true); await wait(500);
   teardown(g);
@@ -68,6 +73,10 @@ async function enterLevel(n, fromSave) {
   if (Input.device === 'kbm') Input.requestLock();
   UI.applyTouchVisibility();
 }
+
+// after a blocked level start: a "Continue to Level n" spot right where he stands, so he can try again after grinding
+function offerRetry(g, n) { const p = g.player.pos.clone(); g.removeInteract('lvRetry');
+  g.addInteract('lvRetry', p, `Continue to Level ${n} (needs Lv ${recLevel(n) + 2})`, () => { const chk = gateCheck(g, n); if (chk) { gateMessage(g, n, chk, true); return; } g.removeInteract('lvRetry'); enterLevel(n, false); }, { verb: 'Go', r: 3 }); }
 
 async function realmIntro(g, L, w, P) {
   const R = L.R, h = w.groundAt(0, 8);
@@ -92,8 +101,10 @@ function setupEntities(g, L, w, P) {
   if (L.kind === 'level') for (let c = 0; c < Math.min(L.camps, campAt.length); c++) { const [cx, cz] = campAt[c]; const cy = H(cx + 2.2, cz + 2);
     const tent = B.MeshBuilder.CreateCylinder('tent', { height: 1.8, diameterTop: 0, diameterBottom: 2.2, tessellation: 4 }, G.scene); tent.position.set(cx + 2.2, cy + 0.9, cz + 2); tent.material = tentM; tent.parent = w.root; w.addCircle(cx + 2.2, cz + 2, 1);
     const fire = B.MeshBuilder.CreateCylinder('campfire', { height: 0.5, diameterTop: 0, diameterBottom: 0.5, tessellation: 6 }, G.scene); fire.position.set(cx + 0.6, H(cx + 0.6, cz + 0.4) + 0.25, cz + 0.4); fire.material = fireM; fire.parent = w.root;
-    if (!done) for (let k = 0; k < L.perCamp; k++) { const kind = L.mobs[(c + k) % L.mobs.length]; const a = k / L.perCamp * 6.28; const x = cx + Math.cos(a) * 2.2, z = cz + Math.sin(a) * 2.2;
-      const e = new Enemy(kind, V3(x, H(x, z), z), { aggro: L.n <= 10 ? 7 : 9, leash: 15, hpMul: d, dmgMul: d }); g.enemies.push(e); w.camps.push(e); } }
+    // 2026-12-09 (owner #6 #7 grinding): cleared levels keep half their camps, and every camp mob comes back 45 s after it falls
+    const per = done ? Math.ceil(L.perCamp / 2) : L.perCamp;
+    for (let k = 0; k < per; k++) { const kind = L.mobs[(c + k) % L.mobs.length]; const a = k / per * 6.28; const x = cx + Math.cos(a) * 2.2, z = cz + Math.sin(a) * 2.2;
+      const o = { aggro: L.n <= 10 ? 7 : 9, leash: 15, hpMul: d, dmgMul: d }; const e = new Enemy(kind, V3(x, H(x, z), z), o); g.enemies.push(e); if (!done) w.camps.push(e); trackRespawn(g, w, e, kind, V3(x, H(x, z), z), o, w.respawns || (w.respawns = [])); } }
   // the Merchant at the rest stop; checkpoint lamp; shrine; obelisk; chest
   const mc = makeHooded('merchant', '#2a1f3a', { lantern: true }); mc.root.position.set(P.merchant.x, H(P.merchant.x, P.merchant.z), P.merchant.z); mc.root.rotation.y = -Math.PI * 0.6; mc.root.parent = w.root; w.addCircle(P.merchant.x, P.merchant.z, 0.45);
   g.addInteract('merchant', P.merchant, 'Trade with the Merchant', () => { g.emit('npcTalk', 'merchant'); g.paused = true; UI.openMerchant('trade'); }, { verb: 'Trade', r: 2.6 });
@@ -123,6 +134,9 @@ function setupEntities(g, L, w, P) {
   setupGoal(g, L, w, P);
   // 2026-12-09: every level has required quests (goal + 1-2 extras, quests.js) and the Cat's side-quest bed beside the Merchant
   setupLevelQuests(g, L, w, P, S); if (!L.secret) installCatBoard(g, P.merchant.add(V3(2.4, 0, 1.6)), w);
+  // 2026-12-09: the realm's traveler gives optional quest chains + a bounty (npcquests.js); not on boss / guardian / their own find-quest levels
+  if (!L.secret) { const giver = L.kind === 'level' && !L.traveler && L.i >= 3 ? P.merchant.add(V3(-3.2, 0, 2.6)) : null;
+    installNpcQuests(g, { key: 'r' + L.realm, w, pos: giver, mobs: L.mobs.slice(), levelN: L.n }); }
 }
 function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
@@ -192,7 +206,8 @@ async function completeLevel(g, L) {
   if (L.whale && !S.whale) { await whaleCutscene(g); S.whale = 1; }
   if (L.n >= TOTAL_LEVELS) return;
   S.max = Math.max(S.max, L.n + 1); g.save();
-  await enterLevel(L.n + 1, false);
+  const ok = await enterLevel(L.n + 1, false);
+  if (ok === false) g.addInteract('exit', g.world.layout.exit, 'Step through the portal', () => tryExit(g, L), { verb: 'Enter', r: 3.2 });   // gated: grind, then try again
 }
 
 // ---------------- Pink Whale (README 3.6 / 5.4) ----------------

@@ -168,7 +168,7 @@ export const UI = {
     const targets = g.allTargets ? g.allTargets() : [];
     const pinks = g.pickups && g.pickups.items ? g.pickups.items.filter(i => i.kind === 'pink') : [];
     Input.setTouchVisible('mic', false);
-    Input.setTouchVisible('bolt', false); Input.setTouchVisible('block', !g.catPlay && !!g.blockReady);   // attacks are cards on the bottom tray (owner 2026-12-09 #1) Input.attack2Slot = (s.hotbar.indexOf('lightning') + 1) || 2;   // microphone removed (owner 2026-12-05)
+    Input.setTouchVisible('bolt', false); Input.setTouchVisible('block', !g.catPlay);   // attacks are cards on the bottom tray (owner 2026-12-09 #1) Input.attack2Slot = (s.hotbar.indexOf('lightning') + 1) || 2;   // microphone removed (owner 2026-12-05)
     const multi = Object.keys(s.weapons || {}).length > 1;
     if (this._multiW !== multi) { this._multiW = multi; $('#btnWeapon').classList.toggle('off', !multi); this._rowW(); }
     const lk = !!g.player.lockTarget; if (this._lk !== lk) { this._lk = lk; const el = document.querySelector('#touch .tctl[data-id=lock]'); el && el.classList.toggle('on', lk); }
@@ -227,7 +227,8 @@ export const UI = {
   renderHotbar() {
     const s = this.game.s; if (!s) return; const hb = $('#hotbar'); let html = '';
     for (let i = 0; i < 8; i++) { const c = s.hotbar[i]; const cd = c ? this.game.cdFrac(c) : 0; const ic = c ? (c === 'strike' ? wepIc(s.weapon) : cardIc(c)) : '';
-      const extra = c === 'potion' ? `<small class="cnt">${s.potions}</small>` : '';
+      const lv = c && s.cardLv && s.cardLv[c] > 1 ? `<small class="lv">${s.cardLv[c]}</small>` : '';   // forged card level (2026-12-09)
+      const extra = (c === 'potion' ? `<small class="cnt">${s.potions}</small>` : c === 'manapotion' ? `<small class="cnt">${s.mpotions || 0}</small>` : '') + lv;
       html += `<div class="slot ${c ? (cd <= 0 ? 'ready' : 'cool') : 'empty'}" data-slot="${i}" title="${c ? CARDS[c].name : 'empty'}"><span class="k">${i + 1}</span>${ic}${extra}<i class="cdm" style="--p:${(cd * 100).toFixed(0)}%"></i></div>`; }
     if (hb._last !== html) { hb.innerHTML = html; hb._last = html; }
     this.updateTouchContext();
@@ -389,7 +390,12 @@ export const UI = {
     const it = (ic, name, desc, btn, dis, cost) => `<div class="item">${ic ? `<div class="ic">${icon(ic)}</div>` : '<div class="ic ghost"></div>'}<div class="nm"><b>${name}</b><small>${desc}</small></div>${price(cost)}${btn ? `<button class="btn sm ${dis ? '' : 'primary'}" ${dis ? 'disabled' : ''} data-buy="${btn}">${btn.split(':')[2] || 'Buy'}</button>` : ''}</div>`;
     if (tab === 'trade') { const batches = Math.floor(s.brokenBank / 10);
       body = it('broken', `Broken hearts · ${s.brokenBank}`, '10 broken hearts = 1 SYN. They still count toward your journal total.', 'trade:one:Trade 10', batches < 1) + it('trade', 'Trade every full batch', `${batches} batch${batches === 1 ? '' : 'es'} → ${batches} SYN`, 'trade:all:Trade all', batches < 1); }
-    if (tab === 'items') body = it('potion', 'Heart Potion', 'Mends 2 hearts', 'item:potion:Buy', s.syn < 2, 2) + it('healnote', 'Healing Note card', 'Mends 1 heart, no potion needed', 'card:healnote:Buy', s.syn < 6 || s.cards.includes('healnote'), 6) + it('speed', 'Speed Tempo card', '+50% speed for 6 s', 'card:speed:Buy', s.syn < 8 || s.cards.includes('speed'), 8) + it('bass', 'Bass Drop card', 'Huge purple ring', 'card:bassdrop:Buy', s.syn < 12 || s.cards.includes('bassdrop'), 12);
+    if (tab === 'items') body = it('potion', 'Heart Potion', 'Mends 2 hearts', 'item:potion:Buy', s.syn < 2, 2) + it('healnote', 'Healing Note card', 'Mends 1 heart, no potion needed', 'card:healnote:Buy', s.syn < 6 || s.cards.includes('healnote'), 6) + it('speed', 'Speed Tempo card', '+50% speed for 6 s', 'card:speed:Buy', s.syn < 8 || s.cards.includes('speed'), 8) + it('bass', 'Bass Drop card', 'Huge purple ring', 'card:bassdrop:Buy', s.syn < 12 || s.cards.includes('bassdrop'), 12)
+      // owner 2026-12-09 #8: forge cards + mana potions at the Merchant (PROPOSED prices; premium-store rows: docs/FORGE_STORE_TODO.md)
+      + it('potion', `Mana Potion · have ${s.mpotions || 0}`, '+50 mana (Lightning, Sonic Blast and every mana card)', 'item:mpotion:Buy', s.syn < 3, 3)
+      + it('fcard', `Forge Card · Lucky Note · have ${(s.inv && s.inv.forge_minor) || 0}`, '+10% success at the Forge', 'fcard:forge_minor:Buy', s.syn < 15, 15)
+      + it('fcard', `Forge Card · Harmony · have ${(s.inv && s.inv.forge_major) || 0}`, '+20% success at the Forge', 'fcard:forge_major:Buy', s.syn < 40, 40)
+      + it('fcard', `Forge Card · Perfect Pitch · have ${(s.inv && s.inv.forge_perfect) || 0}`, '+40% success at the Forge', 'fcard:forge_perfect:Buy', s.syn < 100, 100);
     if (tab === 'weapons') body = Object.entries(WEAPONS).map(([k, w]) => { const lv = s.weapons[k]; if (lv) { const cost = lv * 3; return it(WEAPON_ICON[k], `${w.name} · Lv ${lv}`, `Damage ${Math.round(w.dmg * Math.pow(1.16, lv - 1))} · max Lv 10${s.weapon === k ? ' · equipped' : ''}`, `upg:${k}:Upgrade`, s.syn < cost || lv >= 10, lv < 10 ? cost : null) + (s.weapon !== k ? it('', '', '', `equip:${k}:Equip`) : ''); }
       return it(WEAPON_ICON[k], w.name, w.kind === 'ranged' ? 'Ranged star shots' : 'Melee', `wbuy:${k}:Buy`, s.syn < w.price, w.price); }).join('');
     if (tab === 'armor') { const lv = s.hoodie; body = it('hoodie', `Neon Hoodie · Lv ${lv}`, `+${(lv * 5.5).toFixed(1)}% block · +1 max heart at Lv 4, 7, 10`, 'hood:x:Upgrade', s.syn < lv * 4 || lv >= 10, lv < 10 ? lv * 4 : null); }
@@ -425,13 +431,13 @@ export const UI = {
     const g = this.game, s = g.s; let pick = null;
     const draw = () => {
       const slots = s.hotbar.map((c, i) => `<button class="hslot ${c ? '' : 'empty'} ${pick ? 'target' : ''}" data-slot="${i}"><span class="k">${i + 1}</span>${c ? (c === 'strike' ? wepIc(s.weapon) : cardIc(c)) : ''}</button>`).join('');
-      const cards = s.cards.map(c => `<button class="ctile ${pick === c ? 'active' : ''} ${s.hotbar.includes(c) ? 'onbar' : ''}" data-card="${c}"><span class="ci">${cardIc(c)}</span><b>${CARDS[c].name}</b><small>${CARDS[c].desc}</small></button>`).join('');
+      const cards = s.cards.filter(c => CARDS[c]).map(c => `<button class="ctile ${pick === c ? 'active' : ''} ${s.hotbar.includes(c) ? 'onbar' : ''}" data-card="${c}"><span class="ci">${cardIc(c)}</span><b>${CARDS[c].name}${s.cardLv && s.cardLv[c] > 1 ? ` · Lv ${s.cardLv[c]}` : ''}</b><small>${CARDS[c].desc}</small></button>`).join('');
       const weps = Object.keys(s.weapons).map(k => `<button class="ctile wep ${s.weapon === k ? 'active' : ''}" data-wep="${k}"><span class="ci">${wepIc(k)}</span><b>${WEAPONS[k].name}</b><small>Lv ${s.weapons[k]} · ${WEAPONS[k].kind}</small></button>`).join('');
       this.openModal(`${this.head('Cards &amp; Gear', 'cards', pick ? `Now tap a slot for ${CARDS[pick].name}` : 'Pick a card, then a slot. A slot with no card chosen clears it.')}
         <h3>Attack bar</h3><div class="hslots">${slots}</div>
         <h3>Your cards</h3><div class="tiles">${cards}</div>
         <h3>Weapon</h3><div class="tiles">${weps}</div>
-        <h3>Gear</h3><div class="list"><div class="item"><div class="ic">${icon('hoodie')}</div><div class="nm"><b>Neon Hoodie · Lv ${s.hoodie}</b><small>Look never changes: gear changes stats only.</small></div></div>${(s.gear && (s.gear.items || []).includes('blueElephant')) ? `<div class="item"><div class="ic">🐘</div><div class="nm"><b>Blue Elephant · shield</b><small>+1000 damage · half damage taken · attackers take 4000 · +40% speed · float · hold Jump in the air to fly</small></div><button class="btn sm ${s.gear.shield === 'blueElephant' ? '' : 'primary'}" id="cgEle">${s.gear.shield === 'blueElephant' ? 'Take off' : 'Equip'}</button></div>` : ''}</div>
+        <h3>Gear</h3><div class="list"><div class="item"><div class="ic">${icon('hoodie')}</div><div class="nm"><b>Neon Hoodie · Lv ${s.hoodie}</b><small>Look never changes: gear changes stats only.</small></div></div>${s.gear && s.gear.lv && s.gear.lv.aviators ? `<div class="item"><div class="ic">${icon('eye')}</div><div class="nm"><b>Pink Aviators · Lv ${s.gear.lv.aviators}</b><small>+${s.gear.lv.aviators * 3}% critical hits · +${(s.gear.lv.aviators * 0.3).toFixed(1)} mana/s</small></div></div>` : ''}<div class="item"><div class="ic">${icon('shield')}</div><div class="nm"><b>Block · Lv ${(s.block && s.block.lv) || 1}</b><small>Hold BLOCK (R · RB / R1 · the BLOCK button) to block every attack type. Forge it at the workbench.</small></div><button class="btn sm primary" id="cgForge">${icon('anvil')}Forge</button></div>${(s.gear && (s.gear.items || []).includes('blueElephant')) ? `<div class="item"><div class="ic">🐘</div><div class="nm"><b>Blue Elephant · shield</b><small>+1000 damage · half damage taken · attackers take 4000 · +40% speed · float · hold Jump in the air to fly</small></div><button class="btn sm ${s.gear.shield === 'blueElephant' ? '' : 'primary'}" id="cgEle">${s.gear.shield === 'blueElephant' ? 'Take off' : 'Equip'}</button></div>` : ''}</div>
         <footer class="pf"><span></span><button class="btn sm primary" id="cgBack">${icon('check')}Close</button></footer>`, () => { this.closeModal(); g.resume(); }, 'wide');
       const P = $('#panel');
       P.querySelectorAll('[data-card]').forEach(b => b.onclick = () => { pick = pick === b.dataset.card ? null : b.dataset.card; Audio.sfx('ui'); draw(); });
@@ -439,6 +445,7 @@ export const UI = {
       P.querySelectorAll('[data-slot]').forEach(b => b.onclick = () => { const i = +b.dataset.slot; if (s.hotbar[i] === 'strike' && pick !== 'strike') { this.toast("Strike can't be removed"); return; }
         if (pick) { const prev = s.hotbar.indexOf(pick); if (prev >= 0) s.hotbar[prev] = null; s.hotbar[i] = pick; g.onHotbarChanged(pick); } else s.hotbar[i] = null; pick = null; Audio.sfx('uiOk'); draw(); this.renderHotbar(); });
       $('#cgBack').onclick = () => { this.closeModal(); g.resume(); };
+      const fg = $('#cgForge'); if (fg) fg.onclick = () => { this.closeModal(); g.paused = false; g.openForge && g.openForge('block'); };
       const ele = $('#cgEle'); if (ele) ele.onclick = () => { s.gear.shield = s.gear.shield === 'blueElephant' ? null : 'blueElephant'; Audio.sfx('uiOk'); g.save && g.save(); draw(); };
     };
     draw();

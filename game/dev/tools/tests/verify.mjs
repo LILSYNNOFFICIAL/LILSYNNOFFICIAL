@@ -504,6 +504,66 @@ if (MODE === 'phonehud') { // owner 2026-12-09 #1: touch buttons small enough to
     const hb = out.hotbar; out.overlapHotbar = Object.entries(out).filter(([k, v]) => Array.isArray(v) && k !== 'hotbar' && k !== 'iconRow' && v[0] < hb[0] + hb[2] && v[0] + v[2] > hb[0] && v[1] < hb[1] + hb[3] && v[1] + v[3] > hb[1]).map(([k]) => k);
     out.offscreen = Object.entries(out).filter(([k, v]) => Array.isArray(v) && (v[0] < 0 || v[1] < 0 || v[0] + v[2] > innerWidth || v[1] + v[3] > innerHeight)).map(([k]) => k); return out; });
   await pg.screenshot({ path: `${OUT}/phone_hud.png` });
+  if (process.env.FORGE) { await pg.evaluate(() => { const s = window.RTH.s; s.brokenBank = 120; s.inv = { forge_minor: 2, unlock_drumblast: 1 }; window.RTH.openForge('cards'); document.querySelector('[data-t="card:shockwave"]').click(); window.__step(1, true); }); await pg.waitForTimeout(700); await pg.screenshot({ path: `${OUT}/phone_forge.png` });
+    await pg.evaluate(async () => { const UI = (await import('/game/dev/js/ui.js')).UI; UI.closeModal(); window.RTH.paused = false; UI.say('SHADOW MAN', 'Phone check: the dialogue box sits above the tray.', () => {}); window.__step(2, true); }); await pg.waitForTimeout(300); await pg.screenshot({ path: `${OUT}/phone_dialog.png` }); }
   r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 8); res.phone = r; console.log('PHONE', JSON.stringify(r)); await ctx.close();
+}
+if (MODE === 'systems') { // owner 2026-12-09 #2-#8: save v2 migration, Forge, Block, loot, progression/+2 rule, class choice, cards, NPC quests, Merchant
+  const phone = !!process.env.PHONE; const { ctx, pg, errs } = await boot('climb'); const r = {};
+  await pg.evaluate(() => window.__clearUI());
+  try {
+    r.a = await pg.evaluate(async () => { const g = window.RTH, s = g.s, I = window.__I, V = BABYLON.Vector3; const out = {};
+      const F = await import('/game/dev/js/forge.js'), P = await import('/game/dev/js/progression.js'), C = await import('/game/dev/js/cards.js'), Lo = await import('/game/dev/js/loot.js');
+      out.save = { v: s.v, block: s.block, cardLv: typeof s.cardLv, inv: typeof s.inv, npcq: !!s.npcq };
+      // forge: success, fail, forge cards
+      s.brokenBank = 300; const T = () => ({ type: 'card', id: 'shockwave', name: 'Shockwave', lv: C.cardLv(s, 'shockwave'), max: 10 });
+      const ok = F.forgeAttempt(g, T(), [], () => 0); out.forgeOk = { ok: ok.ok, lv: C.cardLv(s, 'shockwave'), bank: s.brokenBank };
+      const bad = F.forgeAttempt(g, T(), [], () => 0.999); out.forgeFail = { ok: bad.ok, chance: bad.chance, lv: C.cardLv(s, 'shockwave'), bank: s.brokenBank };
+      C.addItem(s, 'forge_minor', 1); C.addItem(s, 'forge_perfect', 1); out.chanceWithCards = F.forgeChance(2, ['forge_minor', 'forge_perfect']);
+      const withC = F.forgeAttempt(g, T(), ['forge_minor', 'forge_perfect'], () => 0.95); out.forgeCards = { ok: withC.ok, chance: withC.chance, lv: C.cardLv(s, 'shockwave'), invLeft: JSON.stringify(s.inv) };
+      out.chances = [1, 2, 5, 10].map(l => F.forgeChance(l).total);
+      const bt = { type: 'block', id: 'block', name: 'Block', lv: 1, max: 10 }; F.forgeAttempt(g, bt, [], () => 0); out.blockLv = s.block.lv; out.block1 = F.blockStats(1); out.block2 = F.blockStats(2);
+      // block: hold R, take a melee and a magic hit (random fixed so no dodge)
+      s.block.lv = 1; s.hearts = 5; const rnd = Math.random; Math.random = () => 0.5; I.down.add('KeyR'); window.__step(3);
+      out.blocking = g.blocking; out.speedMul = +g.speedMul().toFixed(2); g.player.inv = 0; g.hurt(1, g.player.pos.add(new V(1, 0, 0)), 'melee'); out.afterMelee = +s.hearts.toFixed(3); g.player.inv = 0; g.hurt(1, g.player.pos.add(new V(1, 0, 0)), 'magic'); out.afterMagic = +s.hearts.toFixed(3);
+      Math.random = () => 0.01; g.player.inv = 0; g.hurt(1, g.player.pos, 'melee'); out.afterDodge = +s.hearts.toFixed(3); Math.random = rnd;
+      window.__step(2, true); out.bubble = !!BABYLON.EngineStore.LastCreatedScene.getMeshByName('blockBubble')?.isEnabled();
+      I.down.delete('KeyR'); window.__step(3); out.unblocked = !g.blocking; s.hearts = 5;
+      // loot: a mob that drops everything (random 0)
+      const { Enemy } = await import('/game/dev/js/entities.js'); const e = new Enemy('gloomling', g.player.pos.add(new V(2, 0, 0))); g.enemies.push(e);
+      const xp0 = s.xp + s.level * 1000; Math.random = () => 0; e.die(g); Math.random = rnd; out.dropKinds = g.pickups.items.map(i => i.kind).sort().join(',');
+      for (let k = 0; k < 120; k++) { for (const it of g.pickups.items) { it.base.copyFrom(g.player.pos.add(new V(0, 0.6, 0))); it.vel = null; } window.__step(1); }
+      out.afterLoot = { mpotions: s.mpotions, inv: JSON.stringify(s.inv), aviators: s.gear.lv.aviators, crystalbow: s.weapons.crystalbow, left: g.pickups.items.length };
+      // progression
+      out.xp = [1, 2, 3, 10].map(l => P.xpNeeded(l)); out.rec = [1, 2, 3, 10, 41, 42, 123, 369].map(n => [n, P.recLevel(n), P.gateLevel(n)]);
+      s.level = 1; out.gateTrain = P.gateCheck(g, 1); s.level = 3; out.gateTrainOk = P.gateCheck(g, 1); out.gate50 = P.gateCheck(g, 50);
+      // new cards: Drum Blast (area), Note Storm (mana), Lightning mana
+      C.giveCard(s, 'drumblast'); g.cool.drumblast = 0; g.useCard('drumblast'); out.drumCd = +(g.cool.drumblast || 0).toFixed(2);
+      C.giveCard(s, 'harmony'); g.useCard('harmony'); out.shieldT = +(g.shieldT || 0).toFixed(2); g.player.inv = 0; const h0 = s.hearts; g.hurt(1, g.player.pos, 'magic'); out.shieldBlocked = s.hearts === h0; g.shieldT = 0;
+      s.cardLv.drumblast = 4; out.drumCdLv4 = +C.cardCd(s, 'drumblast').toFixed(2); out.drumMulLv4 = C.cardMul(s, 'drumblast');
+      // Merchant forge cards
+      s.syn = 200; const inv0 = (s.inv.forge_major || 0); g.merchantAction('fcard:forge_major'); out.merchant = { syn: s.syn, major: (s.inv.forge_major || 0) - inv0 }; g.merchantAction('item:mpotion'); out.mpotionBuy = s.mpotions;
+      // NPC quest: the Wanderer's chain
+      s.flags.wanderer = 1; s.flags.rangeDone = 1; const UI = (await import('/game/dev/js/ui.js')).UI;
+      g.story.npcq.talk(); UI.advanceDialog(true); UI.advanceDialog(true); out.npcAct = JSON.stringify(s.npcq.act.train || null); out.drops = (g.questDrops || []).map(q => q.mob + ':' + q.item);
+      C.addItem(s, 'q_wisp', 3); const fm0 = s.inv.forge_minor || 0; g.story.npcq.talk(); UI.advanceDialog(true); UI.advanceDialog(true); out.npcStep = s.npcq.step.train; out.npcReward = (s.inv.forge_minor || 0) - fm0; UI.closeDialog();
+      out.journal = g.questLines().slice(-2).map(q => q.t);
+      // class choice: reach level 10
+      s.level = 9; s.xp = 0; s.flags.classAsked = 0; g.addXP(P.xpNeeded(9) + 1); out.level = s.level;
+      return out; });
+    await pg.waitForTimeout(2600); await pg.evaluate(() => window.__step(2, true));
+    r.classModal = await pg.evaluate(() => document.getElementById('panel').textContent.includes('Choose your class'));
+    await pg.screenshot({ path: `${OUT}/sys_class.png` });
+    r.cls = await pg.evaluate(() => { document.querySelector('[data-cls=ranger]').click(); document.getElementById('clsGo').click(); const s = window.RTH.s; return { cls: s.cls, volley: s.cards.includes('volley'), starbow: !!s.weapons.starbow, weapon: s.weapon }; });
+    await pg.evaluate(() => { window.RTH.openForge('cards'); }); await pg.evaluate(() => { document.querySelector('[data-t="card:shockwave"]').click(); window.__step(1, true); }); await pg.screenshot({ path: `${OUT}/sys_forge.png` });
+    await pg.evaluate(() => { document.querySelector('[data-fc="+forge_major"]')?.click(); window.__step(1, true); }); await pg.screenshot({ path: `${OUT}/sys_forge_card.png` });
+    r.forgeClick = await pg.evaluate(() => { const b = document.getElementById('fgGo'); b && b.click(); return document.getElementById('fgMsg').textContent; });
+    await pg.evaluate(() => { document.querySelector('[data-tab=pouch]').click(); window.__step(1, true); }); await pg.screenshot({ path: `${OUT}/sys_pouch.png` });
+    await pg.evaluate(async () => { const UI = (await import('/game/dev/js/ui.js')).UI; UI.closeModal(); window.RTH.paused = false; UI.openMerchant('items'); window.__step(1, true); }); await pg.screenshot({ path: `${OUT}/sys_merchant.png` });
+    await pg.evaluate(async () => { const UI = (await import('/game/dev/js/ui.js')).UI; UI.closeModal(); window.RTH.paused = false; window.__I.down.add('KeyR'); window.__step(4, true); });
+    await pg.screenshot({ path: `${OUT}/sys_block_hud.png` });
+    r.hudForgeBtn = await pg.evaluate(() => { window.__I.down.delete('KeyR'); window.__step(2); const b = document.getElementById('btnForge'); const rc = b.getBoundingClientRect(); return [Math.round(rc.left), Math.round(rc.top), b.offsetParent !== null]; });
+  } catch (e) { r.error = String(e).slice(0, 500); }
+  r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 8); res.systems = r; console.log('SYSTEMS', JSON.stringify(r)); await ctx.close();
 }
 await b.close(); srv.close();

@@ -691,3 +691,19 @@ body.dev-touch .hotbar .slot .svg,body.dev-touch .hotbar .slot svg{width:58%;hei
 body.dev-touch .tctl em{font-size:7.5px;letter-spacing:.12em}
 body.dev-touch .tctl.jump em{font-size:8px}
 .slot .lv{position:absolute;right:3px;top:1px;font-size:9px;font-weight:800;color:var(--gold);font-family:var(--f-display);text-shadow:0 1px 2px #000}
+/* the Forge + class choice (owner 2026-12-09 #3 #7) */
+.forgebtn:before{border-color:rgba(255,207,90,.7)!important;box-shadow:0 0 10px rgba(255,207,90,.35)}
+.forgebtn .ic{color:#ffe08a}
+.forgepanel .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
+.forge .bench{margin-top:12px;padding:12px;border-radius:14px;border:1px solid rgba(255,207,90,.35);background:linear-gradient(180deg,rgba(60,30,10,.35),rgba(20,8,30,.5));display:grid;gap:10px}
+.forge .bslot{display:flex;align-items:center;gap:10px}.forge .bslot .ic{width:28px;height:28px;color:#ffe08a}.forge .bslot small{margin-left:auto;color:var(--gold);font-weight:700}
+.forge .bslots{display:flex;gap:8px}.forge .fslot{flex:1;min-height:48px;border-radius:10px;border:1px dashed rgba(255,255,255,.25);display:grid;place-items:center;font-size:11px;color:var(--ink-3)}
+.forge .fslot.on{border:1px solid var(--gold);color:#fff;background:rgba(255,207,90,.12)}.forge .fslot .ic{width:20px;height:20px;color:var(--gold)}
+.forge .bstat small{display:block;color:var(--ink-2);margin-bottom:4px}
+.forge .fcrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px}
+.forge .fcpick{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:10px;background:rgba(10,4,22,.5)}.forge .fcpick b{font-size:12px}.forge .fcpick small{flex:1;font-size:11px;color:var(--ink-3)}
+.forge .fcpick .btn{min-width:30px;padding:2px 8px}
+.clsgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.ctile.cls{align-items:flex-start;text-align:left}.ctile.cls .perk{color:var(--gold);font-weight:700}
+body.dev-touch .forgepanel .tiles{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
+body.dev-touch .forge .bench{margin-bottom:58px}

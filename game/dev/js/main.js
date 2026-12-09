@@ -13,7 +13,9 @@ import { buildRealm1, setupRealm1Entities, ShadowBoss, R1 } from './realm1.js';
 import { Story, Cutscene } from './story.js';
 import { Player, CameraRig } from './player.js';
 import { FX } from './entities.js';
-import { installLevels } from './levels-flow.js';   // Levels 3-369 (2026-12-07)
+import { installLevels } from './levels-flow.js';
+import { onLevelUp } from './progression.js';   // class choice at Level 10 (owner 2026-12-09 #7)
+import { installNpcQuests } from './npcquests.js';   // NPC quests (owner 2026-12-09 #5)   // Levels 3-369 (2026-12-07)
 import { installDayNight } from './daynight.js';   // day/night + weather + twilight flashbacks (owner 2026-12-07 2:14 PM PT)
 import { authGate } from './auth-gate.js';   // sign-in gate: shown first unless a session is saved (owner 2026-12-04)
 import './online-ui.js';   // premium STORE + account overlays (title, pause, Merchant, O key, HUD); styles in css/online.css (wired 2026-12-04)
@@ -260,7 +262,7 @@ async function startGame(fresh) {
   if (window.RTH_intro && window.RTH_intro.hide) window.RTH_intro.hide();   // the 3D game takes over: stop the title art, free its GPU memory
   game.s = fresh ? newGameState() : (Store.loadGame() || newGameState()); if (fresh) Store.clearGame();
   if (fresh && Store.rosie) game.s.flags.prologue = true; // ROSIE drops straight into training
-  game.applyCodesToState(); game.attachWeapon(); game.state = 'play'; Input.uiOpen = false; UI.updateHud(); UI.updateMusic();
+  game.applyCodesToState(); game.attachWeapon(); game.state = 'play'; Input.uiOpen = false; UI.updateHud(); UI.updateMusic(); onLevelUp(game);
   const s = game.s; Audio.onTrainHeard = () => { if (game.s) { game.s.flags.trainSong = true; try { game.save(); } catch (e) {} } };
   if (!s.trainingDone && !s.flags.trainSong && Audio.list && Audio.list.trainingTrackId) Audio.fixedId = Audio.list.trainingTrackId; // training owns its song
   Audio.start(true);
@@ -275,7 +277,7 @@ async function startGame(fresh) {
   if (s.flags.bowGiven) { st.tieBow(); st.girl.mode = 'follow'; st.cat.mode = 'follow'; st.tears.emitRate = 0; } else { st.girl.place(MP.girlGarden, Math.PI); st.cat.mode = 'follow'; }
   if (!s.flags.portalBlack) { st.sm.a.setEnabled(true); if (!s.flags.prologue || s.lesson === 0) st.sm.place(V3(3, 0.43, -17.5)); else st.sm.place(game.player.pos.add(V3(2.5, 0, 2.5))); st.startTraining(s.lesson || 0); }
   else { st.sm.a.setEnabled(false); st.smoke.stop(); st.girl.a.setEnabled(false); game.world.setPortal(s.flags.portalPurple ? 'purple' : 'black');
-    if (s.flags.portalPurple) { UI.objective('Step through the purple portal with the Cat.', 'THE PORTAL'); game.addInteract('enterPortal', MP.portal, 'Step through the portal', () => game.enterRealm1(), { verb: 'Enter', r: 4.5 }); game.world.portalParticles.emitRate = 120; }
+    if (s.flags.portalPurple) { UI.objective('Step through the purple portal with the Cat.', 'THE PORTAL'); game.addInteract('enterPortal', MP.portal, 'Step through the portal', () => { if (game.story.levelReady()) game.enterRealm1(); }, { verb: 'Enter', r: 4.5 }); game.world.portalParticles.emitRate = 120; }
     else { UI.objective('The portal is black. Play the Pink Cello at the stones.', 'THE PORTAL'); game.addInteract('playCello', MP.portal, 'Play the Pink Cello', () => st.playCello(), { verb: 'Play', r: 7 }); }
     game.setMarker(MP.portal); }
   if (Store.rosie && !s.trainingDone) UI.toast('YELLOW DRESS: you are Her. Back to my game is on the title screen.');
@@ -343,6 +345,7 @@ async function enterRealm1(fromSave) {
     s.realm1.level2Intro = true; g.save();
   }
   realm1Objective();
+  installNpcQuests(g, { key: 'r1', w: g.world, pos: R1.merchant.add(V3(-3.2, 0, 2.6)), mobs: ['moss', 'fox'], levelN: level });   // Rosa's quests start here (2026-12-09)
   g.addInteract('keeper', R1.keeper, 'Look at the cloaked figure', () => UI.say('???', '(One golden eye watches you from behind the mask. The lantern holds no light at all. Something inside it moves, like a memory.)'), { verb: 'Look', r: 3 });
   g.story.r1BossReset = () => { realm1Objective(); };
   if (Input.device === 'kbm') Input.requestLock();

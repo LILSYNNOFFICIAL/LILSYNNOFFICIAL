@@ -33,7 +33,7 @@ window.__rthMusic = fetch('tracklist.json', { cache: 'no-cache' }).then(function
 // 2026-12-08: list was missing 17 newer modules (fresno, fresnostreet, realms, meadow-*, levels-flow...), so Firefox ran a stale mix again
 // (empty garden, black Fresno). Keep every js/*.js except intro.js in this list.
 window.RTH_V = String(Date.now());
-(function () { var v = window.RTH_V, mods = ['actors','audio','auth-gate','biomes','cat','credits','cryptids','daynight','dayton','entities','fresno','fresnostreet','game','gfx','icons','input','levels-data','levels-flow','main','materials','meadow','meadow-grounds','meadow-house','meadow-property','meadow-rooms','meadow-scenery','meadow-training','online','online-ui','player','realm1','realms','save','secret','story','ui','world','yale','lightning','cave','range','quests','catquests'], im = {};
+(function () { var v = window.RTH_V, mods = ['actors','audio','auth-gate','biomes','cat','credits','cryptids','daynight','dayton','entities','fresno','fresnostreet','game','gfx','icons','input','levels-data','levels-flow','main','materials','meadow','meadow-grounds','meadow-house','meadow-property','meadow-rooms','meadow-scenery','meadow-training','online','online-ui','player','realm1','realms','save','secret','story','ui','world','yale','lightning','cave','range','quests','catquests','cards','progression','loot','forge','npcquests'], im = {};
   mods.forEach(function (m) { im['/game/dev/js/' + m + '.js'] = '/game/dev/js/' + m + '.js?v=' + v; });
   document.write('<link rel="stylesheet" href="css/game.css?v=' + v + '"><link rel="stylesheet" href="css/online.css?v=' + v + '">');
   document.write('<script type="importmap">' + JSON.stringify({ imports: im }) + '<\/script>'); })();
@@ -193,6 +193,7 @@ html.tbg-mode.ff .cg-card{background:rgba(10,4,22,.8)}
     <button class="tbtn" data-a="autorun" id="btnAuto" title="Auto-run" aria-label="Auto-run"><svg class="ic"><use href="#i-autorun"/></svg></button>
     <button class="tbtn" data-a="view" id="btnView" title="View mode" aria-label="View mode"><svg class="ic"><use href="#i-eye"/></svg></button>
     <button class="tbtn off" data-a="weapon" id="btnWeapon" title="Switch weapon" aria-label="Switch weapon"><svg class="ic"><use href="#i-swap"/></svg></button>
+    <button class="tbtn forgebtn" data-a="forge" id="btnForge" title="The Forge (K)" aria-label="The Forge"><svg class="ic"><use href="#i-anvil"/></svg></button>
     <button class="tbtn" data-a="map" id="btnMap" title="World map" aria-label="World map"><svg class="ic"><use href="#i-map"/></svg></button>
     <button class="tbtn" data-a="journal" id="btnJournal" title="Journal" aria-label="Journal"><svg class="ic"><use href="#i-book"/></svg></button>
     <button class="tbtn" data-a="inventory" id="btnCards" title="Cards &amp; Gear" aria-label="Cards and gear"><svg class="ic"><use href="#i-cards"/></svg></button>
@@ -219,6 +220,7 @@ html.tbg-mode.ff .cg-card{background:rgba(10,4,22,.8)}
   <div class="tctl big" data-id="attack" id="tAttack" aria-label="Attack"><svg class="charge" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" pathLength="100"/></svg><svg class="ic"><use href="#i-note"/></svg></div>
   <div class="tctl jump" data-id="jump" aria-label="Jump"><svg class="ic"><use href="#i-jump"/></svg><em>JUMP</em></div>
   <div class="tctl" data-id="dodge" aria-label="Dodge"><svg class="ic"><use href="#i-dash"/></svg><em>DASH</em></div>
+  <div class="tctl off" data-id="block" aria-label="Block"><svg class="ic"><use href="#i-shield"/></svg><em>BLOCK</em></div>
   <div class="tctl off" data-id="bolt" aria-label="Lightning Bolt"><svg class="ic"><use href="#i-bolt"/></svg><em>BOLT</em></div>
   <div class="tctl small" data-id="mic" aria-label="Raise the microphone"><svg class="ic"><use href="#i-mic"/></svg></div>
   <div class="tctl ctx off" data-id="interact" aria-label="Interact"><svg class="ic" id="tCtxIcon"><use href="#i-hand"/></svg><em id="tCtxLabel">USE</em></div>

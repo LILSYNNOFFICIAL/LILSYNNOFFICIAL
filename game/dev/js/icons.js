@@ -65,6 +65,10 @@ const P = {
   chat: '<path d="M4 5h16v11H10l-4.5 3.8V16H4z"/>',
   pickup: '<path d="M12 3.5v11"/><path d="M7.5 10L12 14.5 16.5 10"/><path d="M4.5 16.5v3.5h15v-3.5"/>',
   dive: '<path d="M12 3v13.5"/><path d="M7 11.5l5 5 5-5"/><path d="M3 20.5c1.5 0 1.5-1 3-1s1.5 1 3 1 1.5-1 3-1 1.5 1 3 1 1.5-1 3-1 1.5 1 3 1"/>',
+  // 2026-12-09: workbench (the Forge, HUD top), archery bow (Crystal Bow / Starbow / volley), forge card, block
+  anvil: '<path d="M3 8.5h13.5c0 2.6-1.8 4.3-4.5 4.6V16h3v2.5H6.5V16h3v-2.9C6.6 12.8 4.6 11.3 3 8.5z"/><path d="M16.5 8.5h3.5l-1.3 2.3"/><path d="M15 3.2l3.8 3.8M17.2 2.5l-3.4 3.4"/>',
+  bow2: '<path d="M6 3.5c6 2.5 6 14.5 0 17"/><path d="M6 3.5v17"/><path d="M4 12h15.5"/><path d="M17 9.5l2.5 2.5-2.5 2.5"/>',
+  fcard: '<rect x="5" y="3" width="14" height="18" rx="2.2"/><path d="M8.5 9.5h7c0 1.6-1.1 2.6-2.8 2.8V14h1.8v1.6H9.5V14h1.8v-1.7c-1.7-.2-2.8-1.2-2.8-2.8z"/>',
   crawl: '<path d="M3 18.5h18"/><circle cx="17.5" cy="11.5" r="2"/><path d="M15 13.5l-4 2.5H5.5"/><path d="M11 16l-2-3"/>',
 };
 export const ICON_NAMES = Object.keys(P);
