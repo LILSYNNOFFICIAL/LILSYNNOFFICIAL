@@ -209,7 +209,7 @@ Status words: **done** = in code and live (md5 checked); **verified** = owner co
 | 34 | Vortex true continuous rotation + longer seamless loop (60–120 s) | **open, queued #3** (see #31). |
 | 35 | 2:43 AM PT: new `/game/admin`, only contact@lilsynn.com (same password as his game account) | **open, queued #4, not started:** server-side admin check (edge functions + admin table by UUID, service role in secrets only), RLS, noindex, TOTP; player counts/online, give items/SYN, Stripe orders/webhooks/regrant, mass message (mailbox), ban/unban server-enforced, + search, audit log, anti-cheat flags, maintenance mode, gate codes, MOTD, revenue (test), log viewer. See HANDOFF. |
 | ✅ 36 | ~~2026-12-05 4:09 AM PT: "figure out the logic yourself - have it make sense"~~ | **done (design):** Hark resolved D1–D9 and 15 more questions; see [docs/DECISIONS_2026-12-05.md](docs/DECISIONS_2026-12-05.md). Owner may overrule any line. |
-| 37 | 4:11–4:13 AM PT: ending order | **canon:** he defeats HIMSELF first, then the Purple Dragon at her tower as the last fight (overrides CD Part 9 'dragon is not the final boss'); both are real playable boss fights, cut-scenes and dialogue around them; then bow returned, reunion, concert. NOT IMPLEMENTED in code. |
+| 37 | 4:11–4:13 AM PT: ending order | **canon:** he defeats HIMSELF first, then the Purple Dragon at her tower as the last fight (overrides CD Part 9 'dragon is not the final boss'); both are real playable boss fights, cut-scenes and dialogue around them; then bow returned, reunion, concert. **IMPLEMENTED in sandbox only (2026-12-09, levels-flow.js, headless `verify finale`): The Mirror first, then the Purple Dragon, crown necklace, reunion, concert, credits (as the ending), back to the title. How the bow comes back from the duck: UNRESOLVED (existing line kept).** |
 | 38 | 4:16 AM PT: heart song | **canon:** each broken heart unlocks a few bars of Rescue You (Acoustic); at the concert the full song is the one the player rebuilt. NOT IMPLEMENTED. Owner wants more ideas like it (4 PROPOSED in DECISIONS). |
 | 39 | 4:17 AM PT: hard stop at 90% daily usage; update all docs and push to main | **standing rule.** |
 | 40 | 5:29–6:28 AM PT: models look waxy/dark vs original art; "use the original glbs", "rig them" | **PARTIALLY IMPLEMENTED 6:40 AM PT, /game/dev only (not published).** Originals of LIL SYNN, Girl, Shadow Man rigged with the runtime skeleton and clips; ULTRA ~250k tris, HIGH ~120-217k, 4K textures; phones/MEDIUM/LOW keep 60k. Needs owner check on his PC (Firefox/AMD) before publishing to /game. See HANDOFF NEWEST. |
@@ -512,18 +512,19 @@ Two mysterious figures appear on the road between realms. Neither is a villain, 
 - **The Shardwright, Architect of Broken Worlds,** appears where worlds are cracked: the Skybound Isles, the Cosmic Frontier, the Shadow Dimension, secret worlds. He **reconstructs broken memories**, reveals hidden pathways and opens portals between fractured dimensions. But **he cannot restore anything without changing it slightly**: a memory he mends comes back a little different from how LIL SYNN remembered it. His whole existence asks the game's central question: ***If you could put something broken back together, would it ever be the same again?*** The ending answers it: not the same. Better, if you are kind.
 
 ### 3.8 The finale: Level 369
-- **Every broken heart.** LIL SYNN must have **picked up every broken heart in the game** to win the final fight. Hearts are never required to finish an individual level; they are required **in total** for the end. The final fight can be entered any time, but its last phase only breaks when the count is complete. The journal shows **"Broken hearts: X / total"** and the world map marks every level that still has hearts missing. The Pink Whale flies him back to collect them.
+> **Order (owner canon, DECISIONS 2026-12-05 owner confirmations 4:12-4:13 AM PT; owner log row 37): he fights HIMSELF first (The Mirror), THEN the Purple Dragon at her tower (the last fight), then the reunion (bow returned), the Rescue You (Acoustic) concert and the credits.** Both fights are real, playable boss fights. Built in this order on 2026-12-09 (levels-flow.js; before that the Dragon came first). Status: IMPLEMENTED in sandbox only (headless test `verify finale`), not checked on the owner's hardware.
+- **Every broken heart.** LIL SYNN must have **picked up every broken heart in the game** to win the final fight. Hearts are never required to finish an individual level; they are required **in total** for the end. The final fight can be entered any time, but The Mirror's last phase only breaks when the count is complete. Since 2026-12-09 the count is every heart **placed** in the world that he can still reach (js/hearts.js: the Enchanted Meadow 18, Whispering Woods Levels 1-2 28, Levels 3-369), not the running total (loot-drop hearts no longer stand in for placed ones). When the last blow is refused, the message names where hearts are still missing. The journal shows **"Broken hearts: X / total"** with the places, the world map marks every level that still has hearts missing, and the Pink Whale flies him back to collect them, **including the Enchanted Meadow (Level 0)** (PROPOSED 2026-12-09, owner to confirm).
 - **The tower.** At the heart of the Dragon's Realm, inside the old portal, the Girl is held in a tower, a cage of crystal. *("I'll show up and rescue you from your tower... I'll lead you past the dragon to my land." from "Rescue You".)*
-- **The Purple Dragon** guards it: majestic, never grotesque, **80,000,000 HP**, aerial phases, pink fireballs, energy waves, crystals, hazards, telegraphed attacks and weaknesses the player discovers. Leveled weapons and gear are enough to beat it.
+- **First: himself.** **The Mirror** is LIL SYNN's own shadow self, him at his worst, the voice that said "That's why you're stupid". It mirrors his moves and his weapons. He does not win by out-hitting it, but by what Shadow Man taught him: to love and respect **himself first**. The last blow is not an attack; it is forgiveness, and it only lands with every broken heart collected. Shadow Man: *"That's it. That's who you are now."*
+- **Then, the last fight: the Purple Dragon** at her tower: majestic, never grotesque, aerial phases, pink fireballs, energy waves, crystals, hazards, telegraphed attacks and weaknesses the player discovers. Leveled weapons and gear are enough to beat it. In this build it has **3 phases, 220 + 260 + 300 = 780 HP**, and the boss bar shows that real number (the old "80,000,000 HP" was a cosmetic label that did not match the fight; removed 2026-12-09).
 - **The crown necklace.** When the Dragon falls, Shadow Man gives LIL SYNN the **crown necklace**. He keeps the golden cross on too.
-- **The final boss: himself.** **The Mirror** is LIL SYNN's own shadow self, him at his worst, the voice that said "That's why you're stupid". It mirrors his moves and his weapons. He does not win by out-hitting it, but by what Shadow Man taught him: to love and respect **himself first**. The last blow is not an attack; it is forgiveness, and it only lands with every broken heart collected.
 - **Reunion.** The cage cracks like ice in the sun.
   - The Girl: *"You came. All this way."*
   - LIL SYNN: *"I'm sorry. For what I said, and for how long it took me to learn how to say this. I'm sorry."*
-  - He holds out **the yellow bow** she lost chasing the duck.
+  - He holds out **the yellow bow** she lost chasing the duck. **UNRESOLVED:** how he gets the bow back from the duck (DECISIONS 4 says "in the final realm, just before the reunion"); no scene is built, the line stays as it is until the owner decides.
 - **The reveal.** Shadow Man's shadows fall away. Underneath there is no monster, only a soft light shaped like a man: *"I was never your enemy, LIL SYNN. I was the patient part of you. The part that never gave up on you. Every lesson was yours. Kindness for her. Patience for you."*
 - She ties the bow back in her hair: *"I forgive you. Let's go home."*
-- **The concert.** The adventure becomes a concert: a stage, the lights rise, and the real recording of **"Rescue You (Acoustic)"** plays. The Girl reacts, LIL SYNN performs, and Shadow Man watches from a distance, his purpose understood. Credits.
+- **The concert.** The adventure becomes a concert: a stage, the lights rise, and the real recording of **"Rescue You (Acoustic)"** plays. The Girl reacts, LIL SYNN performs, and Shadow Man watches from a distance, his purpose understood. Credits (run as the ending: a Skip button, no early Close), then **back to the title screen** (2026-12-09; the save is kept, Continue returns to the castle).
 - **Final line:** ***"Be kind. Be patient. And when you hurt someone, be brave enough to make it right."***
 
 ### 3.9 Endings
@@ -561,7 +562,7 @@ A **True** clear (no cheat codes, section 10.4) unlocks a New Game+ that starts 
 **The Wish**
 - An area attack that deals **over 99,000,000 damage** to any target.
 - **3 uses per playthrough.** It never refills.
-- The Purple Dragon has 80,000,000 HP, so The Wish can end it, but the Dragon is beatable without it. The Wish is the reward for a true clear.
+- The Purple Dragon has 80,000,000 HP in the design, so The Wish can end it, but the Dragon is beatable without it. The Wish is the reward for a true clear. *(Build note 2026-12-09: the fight as built has 780 HP over 3 phases and the boss bar shows that real number; the 80,000,000 scale is open question 6 below.)*
 
 ### 3.12 Memories
 Golden picture frames tell the couple's story. Picking one up plays a short card, and it is kept in the **Journal → MEMORIES**. The Keeper's lantern reveals some of them; some are found **cracked**, and The Shardwright restores them, a little changed.
@@ -651,8 +652,8 @@ In-game sizes: LIL SYNN **1.80 m**, the Girl **1.68 m**, Shadow Man **2.00 m** w
 - He brings something the game didn't have: an ancient, almost supernatural guide.
 
 ### 4.7 The Purple Dragon
-- The final guardian of the Dragon's Realm and the boss before the final fight. **Majestic and beautiful, never grotesque.** Purple, with the Dragon's **vivid magenta** energy. Four legs, great spread wings, a long tail, sharp teeth.
-- About **6 m tall** standing. **80,000,000 HP.**
+- The final guardian of the Dragon's Realm and **the last fight of the game, after The Mirror** (owner canon 2026-12-05 4:12 AM PT: himself first, then the Dragon; built in that order 2026-12-09). **Majestic and beautiful, never grotesque.** Purple, with the Dragon's **vivid magenta** energy. Four legs, great spread wings, a long tail, sharp teeth.
+- About **6 m tall** standing. **80,000,000 HP** in the design (the built fight: 780 HP, 3 phases, and the bar shows the real HP; see open question 6).
 - Foreshadowed from the very first meadow as a constellation in the sky. Dives through the black portal after the Girl. In the Secret Opening, Shadow Man rides it.
 - Its lore comes from "Rescue You" and is pending LIL SYNN's confirmation (3.13). There is **no pink dragon**; the pink creature is the Whale.
 
@@ -762,7 +763,7 @@ Owner, verbatim: "the flashbacks should resemble the house in training lol - and
 <!-- LEVELS:BEGIN (generated by tools/gen-levels-md.mjs from js/levels-data.js; edit the data file, not this table) -->
 ### 5.6 All 369 levels (themes)
 
-Owner brief 2026-12-07: every level as polished as training, each with its own theme; Levels 1-10 easy, then slightly harder, never impossible; not every level has a boss, every level has mobs. Bosses: Level 41 of each realm (Shadow Man wearing one part of LIL SYNN) and Level 369 (the Purple Dragon at the castle, then The Mirror). Realm guardians: Level 21 of each realm (owner 2026-12-07). Travelers: levels 3, 14, 25, 36 of each realm. The Keeper stands at the realm gate (level 1) and at levels 20 and 40; The Shardwright appears in the Skybound Isles, Cosmic Frontier and Shadow Dimension (levels 1 and 30). The Pink Whale airship joins after Level 15. Difficulty is the enemy health/damage multiplier (1.0 = training).
+Owner brief 2026-12-07: every level as polished as training, each with its own theme; Levels 1-10 easy, then slightly harder, never impossible; not every level has a boss, every level has mobs. Bosses: Level 41 of each realm (Shadow Man wearing one part of LIL SYNN) and Level 369 (The Mirror, LIL SYNN himself, first; then the Purple Dragon at her tower as the last fight; owner canon). Realm guardians: Level 21 of each realm (owner 2026-12-07). Travelers: levels 3, 14, 25, 36 of each realm. The Keeper stands at the realm gate (level 1) and at levels 20 and 40; The Shardwright appears in the Skybound Isles, Cosmic Frontier and Shadow Dimension (levels 1 and 30). The Pink Whale airship joins after Level 15. Difficulty is the enemy health/damage multiplier (1.0 = training).
 
 #### Realm 1: Whispering Woods (Levels 1-41) · boss Fear · guardian the ancient corrupted tree spirit
 Deep emerald, god rays, glowing plants, mist. vines, hidden paths, secret caves; Lost Kittens begins. Hazard: shadow pool. Traveler: Rosa the Swing Keeper (glowing marbles).
@@ -1185,7 +1186,7 @@ Spectacular pink-gold sky, crystal spires, sunset clouds, the castle in the port
 | 366 | The Golden Stair | The Castle Approach | warm wind | Gather the broken hearts to wake the gate | mirror-shades, comet critters, rune sentinels, hulking brutes, shade drivers (6x6) | 2.79 |  |
 | 367 | The Glass Stair | The Castle Approach · lake shore | crystal glitter | Race the light to the exit (no penalty, just try again) | mirror-shades, comet critters, rune sentinels, hulking brutes, shade drivers, creepy gnomes (6x6) | 2.79 |  |
 | 368 | The Ember Hall | The Castle Approach · jungle | pink-gold sunset | Stand on the three pressure plates to open the gate | mirror-shades, comet critters, rune sentinels, hulking brutes, shade drivers, giant spiders (6x6) | 2.80 | The Keeper |
-| 369 | The Castle of the Purple Dragon | The Castle Approach | sunrise over the castle | boss fight | mirror-shades, comet critters, rune sentinels, hulking brutes, shade drivers (1x6) | 2.80 | **FINAL: Purple Dragon, then The Mirror; rescue + concert**; reveal: Rescue, reunion, the concert. |
+| 369 | The Castle of the Purple Dragon | The Castle Approach | sunrise over the castle | boss fight | mirror-shades, comet critters, rune sentinels, hulking brutes, shade drivers (1x6) | 2.80 | **FINAL: The Mirror (himself) first, then the Purple Dragon (last fight); reunion + concert + credits**; reveal: Rescue, reunion, the concert. |
 
 <!-- LEVELS:END -->
 
@@ -1467,8 +1468,8 @@ His **LYRICS book** can block and reflect.
 | **Shame** | Level 246 | summon + hands · hands + ring + fan + orbs · summon + sweep + hands + charge | 🏺 Relic Echo |
 | **The Void** | Level 287 | charge + ring + orbs · sweep + rain + hands · summon + charge + sweep + fan + ring | 🌌 Nebula Nova |
 | **The Record** | Level 328 | orbs + rain + fan · sweep + charge + hands · rain + ring + sweep + orbs + fan | 🔁 Archive Loop |
-| **The Purple Dragon** | Level 369 | Aerial phases, pink fireballs, energy waves, crystals, hazards, telegraphed attacks, discoverable weaknesses · **80,000,000 HP** | the crown necklace |
-| **The Mirror** (LIL SYNN himself, final boss) | Level 369 | 4 phases, everything, mirroring his moves and weapons; last phase needs every broken heart | 🪞 Mirror Chorus + the rescue |
+| **The Mirror** (LIL SYNN himself; fought FIRST at Level 369, owner canon) | Level 369 | 4 phases (200 / 230 / 260 / 290 HP), everything, mirroring his moves and weapons; last phase needs every placed broken heart | 🪞 Mirror Chorus |
+| **The Purple Dragon** (the LAST fight, at her tower) | Level 369 | Aerial phases, pink fireballs, energy waves, crystals, hazards, telegraphed attacks, discoverable weaknesses · 3 phases, **780 HP** (220 / 260 / 300; the bar shows the real HP) | the crown necklace + the rescue |
 | Realm guardians | Inside each realm | See 5.3 (tree spirit, Gate Golem, Thunder Kite, rooftop duel, optional bosses, Constellation Beast) | rare drops, earnable store-grade gear |
 
 Code **BOSS MASTER** opens every boss for replay.
@@ -1823,7 +1824,7 @@ These are the places where Broken Hearts and Road To Her disagreed, and how this
 2. **The realms:** Road To Her's eight realms plus the Dragon's Realm make nine realms of 41 levels each (369 total, which is also how LIL SYNN first described it). Each realm carries one of Broken Hearts' lessons and Shadow Man boss forms, its scene beats, memories and traveler. Broken Hearts' neon world names (Neon Playground, Graffiti Alley, Sunrise Rooftops, Sunset City, Rainy Neon Street, Underground Relics, Archive Vault, Nebula Path, Cosmic Portal) are retired; their best moments live on inside the matching realms. To fit the settings, Road To Her's realm order changed (Skybound Isles 3rd, Shadow City 4th, Sunken World 5th) and two lessons swapped (The Void now comes before The Record).
 3. **369 means both:** 369 playable levels **and** a magic sword with 369 levels.
 4. **The portal:** both versions combined. The magical duck and the lost bow (Broken Hearts) lead her to the portal; it turns black and takes her, with Shadow Man and the Dragon following (Road To Her); it turns purple only after LIL SYNN finds the Pink Cello. Shadow Man no longer takes the bow.
-5. **The ending:** Broken Hearts' Purple Dragon → crown necklace → final fight against himself (the heart-gated "Mirror") → reunion, followed by Road To Her's concert to "Rescue You (Acoustic)". The Mirror and "himself" are now the same final boss.
+5. **The ending:** Broken Hearts' Purple Dragon → crown necklace → final fight against himself (the heart-gated "Mirror") → reunion, followed by Road To Her's concert to "Rescue You (Acoustic)". The Mirror and "himself" are now the same boss. *(Order superseded by the owner 2026-12-05 4:12 AM PT: himself FIRST, then the Purple Dragon as the last fight; built that way 2026-12-09, see 3.8.)*
 6. **The Secret Opening and The Wish** used to unlock by clearing Broken Hearts. With one game, they unlock on a **New Game+** after a **True** (no-cheat) clear.
 7. **The house** is the big wooden house in the Enchanted Meadow (an older summary called it a little brick house).
 8. **The Girl** follows LIL SYNN in training (not Shadow Man, as an earlier Road To Her prototype had it).
@@ -1852,7 +1853,7 @@ These are the places where Broken Hearts and Road To Her disagreed, and how this
 3. **ROSIE:** what The Keeper knows about it, and whether ROSIE is the Girl's name.
 4. **The Keeper's** final allegiance and payoff.
 5. **The bench scene:** which LIL SYNN music video is the "screaming at the water" flashback, and how many yellow bows calm her.
-6. **Balance for the Purple Dragon's 80,000,000 HP**: how high forged weapons and the magic sword should hit so the Dragon is "easy with leveled gear".
+6. **Balance for the Purple Dragon's 80,000,000 HP** (built fight is 780 HP and shows that; decide whether to scale damage and HP up to the design number): how high forged weapons and the magic sword should hit so the Dragon is "easy with leveled gear".
 7. **"23 realms":** LIL SYNN once mentioned 23 realms. This bible uses 9 realms + the meadow + the Pink Whale + 7 secret worlds + the SYNTIENT room. Name the rest if 23 is wanted.
 8. **The $100 launch deal's end date.**
 9. **Attacking mounts and legendary sets** for the store.

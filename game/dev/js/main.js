@@ -288,6 +288,9 @@ function placeInMeadow() {
   game.player.teleport(p, s.pos ? s.pos.yaw : 0); game.cam.recenter(game.player.yaw); UI.fade(false);
 }
 
+// after the ending (levels-flow.js reunion -> credits): save and go back to the title screen, the same way Pause -> Main menu does
+game.toTitle = () => { try { game.save(); } catch (e) {} location.reload(); };
+
 // ---------------- Realm 1 ----------------
 game.enterRealm1 = (fromSave = false) => enterRealm1(fromSave);
 async function enterRealm1(fromSave) {

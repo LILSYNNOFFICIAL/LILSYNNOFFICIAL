@@ -324,6 +324,7 @@ if (MODE === 'levelflow') { // fights + completion (2026-12-07)
       await pg.waitForFunction(() => window.RTH.world && window.RTH.world.levelSpec, null, { timeout: 120000 }); await pg.evaluate(() => window.__clearUI());
       r = await pg.evaluate(async () => { const g = window.RTH, w = g.world, L = w.levelSpec, out = { obj: L.obj }; g.cheats.GODMODE = true; const sleep = ms => new Promise(r => setTimeout(r, ms));
         const skipCuts = async () => { for (let k = 0; k < 80; k++) { if (g.cut) g.cut.skip(); window.__step(2); await sleep(30); } };
+        if (L.n === 369) { const H = await import('/game/dev/js/hearts.js'); for (const a of H.heartAreas()) for (const id of a.ids) g.s.collected[id] = 1; g.toTitle = () => { window.__toTitle = 1; }; }   // 2026-12-09: the finale needs every placed heart
         if (L.obj === 'boss' || L.obj === 'guardian') { const it = g.interactables.find(i => i.id === 'boss'); it.action(); await sleep(400); await skipCuts();
           const b = g.boss; out.bossName = b && b.name; out.phases = b && b.phases.length; const atk = new Set();
           for (let k = 0; k < 900; k++) { window.__step(1); if (b.seq) b.seq.forEach(a => atk.add(a)); if (k % 60 === 0) await sleep(5); }
@@ -331,7 +332,7 @@ if (MODE === 'levelflow') { // fights + completion (2026-12-07)
           // force the win: walk every phase down
           for (let ph = 0; ph < 6 && b.state !== 'done'; ph++) { b.state = 'stagger'; b.stagger = 5; b.hp = 0.5; b.onHit(5, {}); window.__step(200); await sleep(20); if (L.n === 369 && g.s.brokenTotal < 999999) g.s.brokenTotal = 999999; }
           out.bossState = b.state; await sleep(600); await skipCuts(); out.after = { boss: g.boss && g.boss.name, exitOpen: g.world.exit && g.world.exit.open, done: !!g.s.lvl.done[L.n], crown: !!g.s.flags.crownNecklace };
-          if (L.n === 369) { for (let k = 0; k < 4 && !g.s.flags.finished; k++) { const b2 = g.boss; if (b2 && b2.state !== 'done') { for (let ph = 0; ph < 6 && b2.state !== 'done'; ph++) { b2.state = 'stagger'; b2.stagger = 5; b2.hp = 0.5; b2.onHit(5, {}); window.__step(200); await sleep(20); } } await sleep(600); await skipCuts(); } out.finished = !!g.s.flags.finished; }
+          if (L.n === 369) { for (let k = 0; k < 4 && !g.s.flags.finished; k++) { const b2 = g.boss; if (b2 && b2.state !== 'done') { for (let ph = 0; ph < 6 && b2.state !== 'done'; ph++) { b2.state = 'stagger'; b2.stagger = 5; b2.hp = 0.5; b2.onHit(5, {}); window.__step(200); await sleep(20); } } await sleep(600); await skipCuts(); } out.finished = !!g.s.flags.finished; const cr = document.getElementById('crClose'); if (cr) cr.click(); }
         } else { w.goal.met = true; w.exit.setOpen(true); g.interactables.find(i => i.id === 'exit').action(); await sleep(4500); await skipCuts(); await sleep(1500); out.nowLevel = g.world.levelSpec && g.world.levelSpec.n; out.saveCur = g.s.lvl.cur; }
         return out; });
       await pg.screenshot({ path: `${OUT}/flow_${n}.png` });
@@ -669,5 +670,31 @@ if (MODE === 'levelchain') { // 2026-12-09 GPU rule: walk Level 3 -> 4 -> 5 -> 4
     await pg.evaluate(() => window.__step(2, true)); await pg.screenshot({ path: `${OUT}/chain_end.png` });
   } catch (e) { r.error = String(e).slice(0, 400); }
   r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 8); res.levelchain = r; console.log('LEVELCHAIN', JSON.stringify(r)); await ctx.close();
+}
+if (MODE === 'finale') { // 2026-12-09 owner canon: The Mirror (himself) FIRST, then the Purple Dragon, reunion, concert, credits (fromEnding), title
+  const save = { area: 'level', trainingDone: true, flags: { prologue: true, bowGiven: 1, portalBlack: 1, portalPurple: 1, trainSong: true }, realm1: { cleared: true, level: 2, intro: 1, level2Intro: true, level2Cleared: true }, lvl: { cur: 369, max: 369, done: {}, intro: { r9: 1, 369: 1 }, travel: {}, items: {}, whale: 1 } };
+  const { ctx, pg, errs } = await boot('move', save); const r = {};
+  try {
+    await pg.waitForFunction(() => window.RTH.world && window.RTH.world.levelSpec, null, { timeout: 120000 }); await pg.evaluate(() => window.__clearUI());
+    r.a = await pg.evaluate(async () => { const g = window.RTH, s = g.s, sleep = ms => new Promise(r => setTimeout(r, ms)); const H = await import('/game/dev/js/hearts.js'); const out = { order: [] }; g.cheats.GODMODE = true;
+      let toTitle = 0; g.toTitle = () => { toTitle++; };
+      const skipCuts = async () => { for (let k = 0; k < 80; k++) { if (g.cut) g.cut.skip(); window.__step(2); await sleep(25); } };
+      const it = () => g.interactables.find(i => i.id === 'boss'); out.label1 = it() && it().label; it().action(); await sleep(400); await skipCuts();
+      let b = g.boss; out.order.push(b.name);
+      // walk to the last phase with hearts missing: the last blow is refused and the message names where
+      for (let ph = 0; ph < b.phases.length - 1; ph++) { b.state = 'stagger'; b.stagger = 5; b.hp = 0.5; b.onHit(5, {}); window.__step(100); await sleep(10); }
+      b.state = 'stagger'; b.stagger = 5; const blocked = b.onHit(5, {}); out.lastPhaseBlocked = blocked === 'block'; out.guardText = document.querySelector('#toasts') ? document.querySelector('#toasts').textContent.slice(-220) : '';
+      for (const a of H.heartAreas()) for (const id of a.ids) s.collected[id] = 1;
+      for (let k = 0; k < 4 && b.state !== 'done'; k++) { b.state = 'stagger'; b.stagger = 5; b.hp = 0.5; b.onHit(5, {}); window.__step(100); await sleep(20); }
+      await sleep(500); await skipCuts(); await sleep(800); await skipCuts();
+      b = g.boss; out.order.push(b && b.name); out.mirrorDone = !!s.flags.mirrorDone; window.__step(5); out.dragonBar = document.getElementById('bossName').textContent;
+      b.state = 'stagger'; b.stagger = 5; b.onHit(100, {}); window.__step(3); out.dragonBarHit = document.getElementById('bossName').textContent;
+      for (let k = 0; k < 6 && b.state !== 'done'; k++) { b.state = 'stagger'; b.stagger = 5; b.hp = 0.5; b.onHit(5, {}); window.__step(100); await sleep(20); }
+      for (let k = 0; k < 30 && !document.getElementById('credits'); k++) { await skipCuts(); await sleep(200); }
+      out.crown = !!s.flags.crownNecklace; out.finished = !!s.flags.finished; const cr = document.getElementById('crClose'); out.creditsButton = cr && cr.textContent;
+      if (cr) cr.click(); await sleep(400); out.toTitle = toTitle; out.saved = JSON.parse(localStorage.getItem('rth3_save_v1')).flags.finished;
+      return out; });
+  } catch (e) { r.error = String(e).slice(0, 400); }
+  r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 8); res.finale = r; console.log('FINALE', JSON.stringify(r)); await ctx.close();
 }
 await b.close(); srv.close();

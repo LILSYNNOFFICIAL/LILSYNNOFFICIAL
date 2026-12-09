@@ -187,7 +187,7 @@ function setupGoal(g, L, w, P) {
 function armBoss(g, L) { const P = g.world.layout; g.removeInteract('boss');
   g.story.r1BossReset = () => { if (g._guardian) { g._guardian.dispose(); g._guardian = null; } if (g.actors.DRAGON) g.actors.DRAGON.setEnabled(false); if (g._mirror) g._mirror.setEnabled(false); if (L.obj === 'boss' && L.n !== 369) { g.actors.SHADOW_MAN.setEnabled(false); } armBoss(g, L); objective(g, L); };
   if (L.obj === 'guardian') g.addInteract('boss', P.arena, 'Face the guardian', () => startGuardian(g, L), { verb: 'Face', r: 7 });
-  else g.addInteract('boss', P.arena, L.n === 369 ? (g.s.flags.crownNecklace ? 'Face The Mirror' : 'Face the Purple Dragon') : 'Face Shadow Man', () => L.n === 369 ? finale(g, L) : startRealmBoss(g, L), { verb: 'Face', r: 7 }); }
+  else g.addInteract('boss', P.arena, L.n === 369 ? (g.s.flags.mirrorDone ? 'Face the Purple Dragon' : 'Face The Mirror') : 'Face Shadow Man', () => L.n === 369 ? finale(g, L) : startRealmBoss(g, L), { verb: 'Face', r: 7 }); }
 const r2 = n => { const x = Math.sin(n * 91.7) * 43758.5; return x - Math.floor(x); };
 
 function objective(g, L) {
@@ -371,22 +371,56 @@ async function startGuardian(g, L) {
   boss.begin();
 }
 
-// ---------------- Level 369: the castle, the Purple Dragon, The Mirror, the reunion, the concert (README 3.8) ----------------
-async function finale(g, L) {
+// ---------------- Level 369: the castle, The Mirror, the Purple Dragon, the reunion, the concert (README 3.8) ----------------
+// Owner canon (docs/DECISIONS_2026-12-05.md owner confirmations 4:12-4:13 AM PT; README owner log row 37): he fights HIMSELF
+// first (The Mirror), THEN the Purple Dragon at her tower as the last fight, then the reunion (bow returned), the Rescue You
+// (Acoustic) concert and the credits. Both fights are real, playable boss fights. (2026-12-09 reorder; before this build the
+// Dragon came first.) Save: flags.mirrorDone after the Mirror, flags.crownNecklace after the Dragon. An older save that beat
+// the Dragon under the old order (crownNecklace, no mirrorDone) faces the Mirror next and then the Dragon again, so the
+// last fight is always the Dragon.
+async function finale(g, L) { g.removeInteract('boss'); return g.s.flags.mirrorDone ? startDragon(g, L) : startMirror(g, L); }
+async function startMirror(g, L) {
   const s = g.s, w = g.world, A = w.layout.arena, y = w.groundAt(A.x, A.z); g.removeInteract('boss');
-  if (s.flags.crownNecklace) return startMirror(g, L);
-  const D = await actor(g, 'DRAGON', 'DRAGON'); D.setEnabled(true); D.setPos(A.x, y, A.z + 7); D.setYaw(Math.PI);
-  g.player.teleport(V3(A.x, y, A.z - 7), 0);
-  const C = w.castle; const cp = C.cage.getAbsolutePosition();
+  // The Mirror: LIL SYNN's own shadow self (README 3.8). Last phase needs every broken heart.
+  const M = g._mirror || (g._mirror = await (await import('./actors.js')).loadActor('LIL_SYNN')); M.setEnabled(true); if (!M._mirrorMat) { M._mirrorMat = 1; M.meshes.forEach(m => { if (m.material) { m.material = m.material.clone('mirrorMat'); m.material.albedoColor = new B.Color3(0.08, 0.04, 0.14); m.material.emissiveColor = new B.Color3(0.25, 0.05, 0.4); } }); }
+  M.setPos(A.x, y, A.z + 5); M.setYaw(Math.PI); g.player.teleport(V3(A.x, y, A.z - 6), 0);
+  const R9 = REALMS[8], C = w.castle, cp = C.cage.getAbsolutePosition();
   await new Cutscene(g, [
     { cam: { pos: [A.x + 6, y + 4, A.z - 14], look: [cp.x, cp.y, cp.z], pos2: [A.x + 3, y + 3, A.z - 11] }, dur: 3.6, line: ['', 'The castle. At the top of its tower, a cage of crystal. She is inside.'] },
+    { cam: { pos: [A.x - 3, y + 2, A.z - 9], look: [A.x, y + 1.4, A.z + 5] }, dur: 3, line: ['', 'THE MIRROR. Him at his worst: the voice that said "That\'s why you\'re stupid".'], act: () => w.barrier.setEnabled(true) },
+    { cam: { pos: [A.x + 1.4, y + 2, A.z + 0.5], look: [A.x, y + 1.6, A.z + 5] }, line: ['SHADOW MAN', R9.bossLines[0]] },
+  ]).run();
+  // 2026-12-09: "every broken heart" = every PLACED heart he can still reach (hearts.js), not s.brokenTotal (loot drops counted,
+  // and the 18 meadow hearts were unreachable after Realm 1). The guard names where the missing ones are.
+  const mirror = new ShadowBoss(g, M, { center: A, name: 'THE MIRROR', phases: R9.phases, phaseHp: [200, 230, 260, 290], dmg: 1, orbColor: '#9a4dff', minion: 'mirror', minionHp: 1.4,
+    guard: (ph, np) => { if (ph !== np - 1) return null; const hs = heartStatus(s); if (hs.have >= hs.need) return null;
+      return `The last blow is forgiveness. It only lands with every broken heart: ${hs.have} / ${hs.need}. Still missing: ${missingText(hs)}. The Pink Whale can fly you back for them.`; } });
+  g.boss = mirror; mirror.onDefeated = () => afterMirror(g, L); mirror.begin();
+}
+async function afterMirror(g, L) {
+  const s = g.s, w = g.world, A = w.layout.arena, y = w.groundAt(A.x, A.z); const M = g._mirror, sm = g.actors.SHADOW_MAN, R9 = REALMS[8];
+  sm.setEnabled(true); sm.setPos(A.x + 3, y, A.z); sm.setYaw(-Math.PI / 2);
+  await new Cutscene(g, [
+    { cam: { pos: [A.x + 2.4, y + 1.9, A.z + 1], look: [A.x, y + 1.4, A.z + 5] }, dur: 3, line: ['', 'The Mirror lowers its hands. The dark goes out of it like smoke, and it is gone.'], tick: (dt, t) => M && M.pivot.scaling.setAll(Math.max(0.05, 1 - t / 3)), end: () => { if (M) { M.setEnabled(false); M.pivot.scaling.setAll(1); } } },
+    { cam: { pos: [A.x + 4.5, y + 1.8, A.z - 2], look: [A.x + 3, y + 1.4, A.z] }, line: ['SHADOW MAN', R9.bossLines[1]], end: () => sm.setEnabled(false) },
+  ]).run();
+  s.flags.mirrorDone = 1; g.save();
+  await startDragon(g, L);
+}
+async function startDragon(g, L) {
+  const s = g.s, w = g.world, A = w.layout.arena, y = w.groundAt(A.x, A.z); g.removeInteract('boss');
+  const D = await actor(g, 'DRAGON', 'DRAGON'); D.setEnabled(true); D.setPos(A.x, y, A.z + 7); D.setYaw(Math.PI);
+  g.player.teleport(V3(A.x, y, A.z - 7), 0);
+  await new Cutscene(g, [
     { cam: { pos: [A.x - 5, y + 2.5, A.z - 6], look: [A.x, y + 4, A.z + 7] }, dur: 3.2, line: ['', 'The Purple Dragon lands between them: majestic, never cruel, its wings spread wide.'], act: () => w.barrier.setEnabled(true) },
     { cam: { pos: [A.x - 1, y + 1.8, A.z - 4], look: [A.x, y + 1.5, A.z - 7] }, line: ['LIL SYNN', 'Where is she?'] },
   ]).run();
-  const total = 80000000; const dragon = new ShadowBoss(g, D, { center: A, name: 'THE PURPLE DRAGON', phases: [['orbs', 'rain'], ['sweep', 'ring', 'orbs'], ['rain', 'charge', 'sweep', 'ring']], phaseHp: [220, 260, 300], dmg: 1, orbColor: '#ff4fd8', minion: 'comet', minionHp: 1.2 });
-  const bar = () => { const frac = (dragon.phase + Math.max(0, 1 - dragon.hp / dragon.phaseHp[Math.min(dragon.phase, 2)])) / 3; UI.boss(`THE PURPLE DRAGON · ${Math.round(total * (1 - frac)).toLocaleString()} HP`, 1 - frac); };
-  const upd = () => { if (g.bossFight === dragon) bar(); }; w.updaters.push(upd);
-  g.boss = dragon; dragon.onDefeated = () => afterDragon(g, L, D); dragon.begin();
+  const dragon = new ShadowBoss(g, D, { center: A, name: 'THE PURPLE DRAGON', phases: [['orbs', 'rain'], ['sweep', 'ring', 'orbs'], ['rain', 'charge', 'sweep', 'ring']], phaseHp: [220, 260, 300], dmg: 1, orbColor: '#ff4fd8', minion: 'comet', minionHp: 1.2 });
+  // 2026-12-09: the bar shows the Dragon's real HP (3 phases, 220 + 260 + 300 = 780), not the old cosmetic "80,000,000 HP"
+  const total = dragon.phaseHp.reduce((a, b) => a + b, 0);
+  const bar = () => { const ph = Math.min(dragon.phase, dragon.phaseHp.length - 1); const left = Math.max(0, dragon.hp) + dragon.phaseHp.slice(ph + 1).reduce((a, b) => a + b, 0); UI.boss(`THE PURPLE DRAGON · ${Math.ceil(left).toLocaleString()} / ${total.toLocaleString()} HP`, left / total); };
+  const upd = () => { if (g.bossFight === dragon) bar(); }; w.updaters.push(upd); g._dragonBar = bar;
+  g.boss = dragon; dragon.onDefeated = () => afterDragon(g, L, D); dragon.begin(); bar();
 }
 async function afterDragon(g, L, D) {
   const s = g.s, w = g.world, A = w.layout.arena, y = w.groundAt(A.x, A.z); const sm = g.actors.SHADOW_MAN;
@@ -396,24 +430,7 @@ async function afterDragon(g, L, D) {
     { cam: { pos: [A.x + 4.5, y + 1.8, A.z - 2], look: [A.x + 3, y + 1.4, A.z] }, dur: 3.4, line: ['', 'Shadow Man gives LIL SYNN the crown necklace. He keeps the golden cross on too.'] },
   ]).run();
   s.flags.crownNecklace = 1; sm.setEnabled(false); g.save();
-  await startMirror(g, L);
-}
-async function startMirror(g, L) {
-  const s = g.s, w = g.world, A = w.layout.arena, y = w.groundAt(A.x, A.z);
-  // The Mirror: LIL SYNN's own shadow self (README 3.8). Last phase needs every broken heart.
-  const M = g._mirror || (g._mirror = await (await import('./actors.js')).loadActor('LIL_SYNN')); M.setEnabled(true); M.meshes.forEach(m => { if (m.material) { m.material = m.material.clone('mirrorMat'); m.material.albedoColor = new B.Color3(0.08, 0.04, 0.14); m.material.emissiveColor = new B.Color3(0.25, 0.05, 0.4); } });
-  M.setPos(A.x, y, A.z + 5); M.setYaw(Math.PI); g.player.teleport(V3(A.x, y, A.z - 6), 0);
-  const R9 = REALMS[8];
-  await new Cutscene(g, [
-    { cam: { pos: [A.x - 3, y + 2, A.z - 9], look: [A.x, y + 1.4, A.z + 5] }, dur: 3, line: ['', 'THE MIRROR. Him at his worst: the voice that said "That\'s why you\'re stupid".'], act: () => w.barrier.setEnabled(true) },
-    { cam: { pos: [A.x + 1.4, y + 2, A.z + 0.5], look: [A.x, y + 1.6, A.z + 5] }, line: ['SHADOW MAN', R9.bossLines[0]] },
-  ]).run();
-  // 2026-12-09: "every broken heart" = every PLACED heart he can still reach (hearts.js), not s.brokenTotal (loot drops counted,
-  // and the 18 meadow hearts were unreachable after Realm 1). The guard names where the missing ones are.
-  const mirror = new ShadowBoss(g, M, { center: A, name: 'THE MIRROR', phases: R9.phases, phaseHp: [200, 230, 260, 290], dmg: 1, orbColor: '#9a4dff', minion: 'mirror', minionHp: 1.4,
-    guard: (ph, np) => { if (ph !== np - 1) return null; const hs = heartStatus(s); if (hs.have >= hs.need) return null;
-      return `The last blow is forgiveness. It only lands with every broken heart: ${hs.have} / ${hs.need}. Still missing: ${missingText(hs)}. The Pink Whale can fly you back for them.`; } });
-  g.boss = mirror; mirror.onDefeated = () => reunion(g, L); mirror.begin();
+  await reunion(g, L);
 }
 async function reunion(g, L) {
   const s = g.s, w = g.world; const C = w.castle; const kp = C.keepFront; const y = w.groundAt(kp.x, kp.z);
@@ -423,6 +440,8 @@ async function reunion(g, L) {
     { cam: { pos: [kp.x + 3, y + 2.2, kp.z - 5], look: [kp.x, y + 1.6, kp.z + 1.5] }, dur: 3, line: ['', 'The cage cracks like ice in the sun.'], act: () => C.cage.setEnabled(false) },
     { cam: { pos: [kp.x - 1.2, y + 1.7, kp.z - 1], look: [kp.x, y + 1.5, kp.z + 1.5] }, line: ['HER', 'You came. All this way.'], dof: 2 },
     { cam: { pos: [kp.x + 1.2, y + 1.7, kp.z + 0.8], look: [kp.x, y + 1.5, kp.z - 2] }, line: ['LIL SYNN', "I'm sorry. For what I said, and for how long it took me to learn how to say this. I'm sorry."], dof: 2 },
+    // UNRESOLVED (owner): how LIL SYNN gets the yellow bow back from the duck is not decided (DECISIONS 4 / README D2: "recovers
+    // it from the duck in the final realm"); no recovery scene is built. The line below is kept as it was; do not invent a scene.
     { cam: { pos: [kp.x + 2, y + 1.6, kp.z - 0.5], look: [kp.x, y + 1.2, kp.z] }, dur: 3, line: ['', 'He holds out the yellow bow she lost chasing the duck.'] },
     { cam: { pos: [kp.x + 7, y + 2, kp.z - 4], look: [kp.x + 6, y + 1.6, kp.z - 1] }, dur: 3.2, line: ['', "Shadow Man's shadows fall away. Underneath there is no monster, only a soft light shaped like a man."] },
     { cam: { pos: [kp.x + 5, y + 2, kp.z - 2.5], look: [kp.x + 6, y + 1.6, kp.z - 1] }, line: ['SHADOW MAN', 'I was never your enemy, LIL SYNN. I was the patient part of you. The part that never gave up on you. Every lesson was yours. Kindness for her. Patience for you.'] },
@@ -430,8 +449,11 @@ async function reunion(g, L) {
     { cam: { pos: [kp.x, y + 6, kp.z - 14], look: [kp.x, y + 2, kp.z] }, dur: 4, line: ['', 'The adventure becomes a concert: a stage, the lights rise, and "Rescue You (Acoustic)" plays.'] },
     { cam: { pos: [kp.x, y + 3, kp.z - 8], look: [kp.x, y + 1.6, kp.z] }, dur: 5, line: ['', 'Be kind. Be patient. And when you hurt someone, be brave enough to make it right.'] },
   ]).run();
-  lv(s).done[369] = 1; s.flags.finished = 1; g.save();
-  try { Input.uiOpen = true; await rollCredits(); } finally { Input.uiOpen = false; }
+  lv(s).done[369] = 1; s.flags.finished = 1; s.checkpoint = null; g.save();
+  // 2026-12-09: the end credits run as the ending (credits.js fromEnding: Skip, not Close), then back to the title screen
+  // instead of leaving him standing in the Level 369 world (the save is kept; Continue returns to the castle)
+  try { Input.uiOpen = true; await rollCredits({ fromEnding: true }); } finally { Input.uiOpen = false; }
+  if (g.toTitle) g.toTitle(); else location.reload();
 }
 
 // keep the HUD objective fresh (progress counters)
