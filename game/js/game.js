@@ -7,6 +7,7 @@ import { UI, CARDS, WEAPONS } from './ui.js';
 import { FX, Pickups, Enemy, makeWeaponMesh, makeHooded } from './entities.js';
 import { lerpAngle } from './actors.js';
 import { catAssist } from './cat.js';
+import { castLightning } from './lightning.js';
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
 const flat = v => V3(v.x, 0, v.z);
@@ -28,6 +29,12 @@ export const CODES = {
   LILLEGEND: { mark: false, msg: 'Legendary outfit (later build).' }, GOLDENTICKET: { mark: false, msg: 'Bonus areas unlocked (later build).' },
 };
 
+// Lightning Bolt (attack 2, unlocked in the underground under the meadow, 2026-12-09): a card that lives in hotbar slot 2
+export function giveLightning(s) {
+  if (!s.cards.includes('lightning')) s.cards.push('lightning');
+  if (!s.hotbar.includes('lightning')) { const old = s.hotbar[1]; s.hotbar[1] = 'lightning'; if (old && old !== 'lightning') { const e = s.hotbar.indexOf(null); if (e >= 0) s.hotbar[e] = old; } }
+}
+
 export class Game {
   constructor() {
     this.state = 'boot'; this.s = null; this.world = null; this.timeScale = 1; this.paused = false; this.talking = false;
@@ -37,11 +44,14 @@ export class Game {
   }
   // ---------------- state ----------------
   get cheats() { return Store.codes.toggles; }
-  save() { if (!this.s) return; const s = this.s; if (this.player) s.pos = { x: this.player.pos.x, y: this.player.pos.y, z: this.player.pos.z, yaw: this.player.yaw }; Store.saveGame(s); }
+  save() { if (!this.s) return; const s = this.s; if (this.player) s.pos = { x: this.player.pos.x, y: this.player.pos.y, z: this.player.pos.z, yaw: this.player.yaw };
+    // 2026-12-09: never save a spot inside a temporary area (underground cavern, cat mini map): save where he comes back up instead
+    if (this.catPlay) s.pos = Object.assign({}, this.catPlay.ret); else if (this.world && this.world.cave && this.world.cave.under(this.player.pos.y) && this.world.cave.ret) s.pos = Object.assign({}, this.world.cave.ret);
+    Store.saveGame(s); }
   heartsInGame() { return 18 + (this.world && this.world.name === 'realm1' ? 0 : 0) + 24; }
   xpNeeded() { return 10 + (this.s.level - 1) * 12; }
   addXP(n) { const s = this.s; s.xp += n; while (s.xp >= this.xpNeeded()) { s.xp -= this.xpNeeded(); s.level++; s.syn += 1; UI.toast(`✦ LEVEL UP · Lv ${s.level} · +1 SYN · +3% damage`); Audio.sfx('levelup'); FX.burst(this.player.pos.add(V3(0, 1, 0)), '#ffcf5a', 50); } UI.updateHud(); }
-  speedMul() { return (this.speedBuff > 0 ? 1.5 : 1) * (this.elephant() ? 1.4 : 1); }
+  speedMul() { return (this.speedBuff > 0 ? 1.5 : 1) * (this.elephant() ? 1.4 : 1) * (this.catPlay ? 1.3 : 1); }
   // the Blue Elephant shield (605 E Yale, Fresno; owner 2026-12-07 5:33 PM PT): equipped when s.gear.shield === 'blueElephant'
   elephant() { const g = this.s && this.s.gear; return !!(g && g.shield === 'blueElephant'); }
   dmgMul() { return Math.pow(1.03, this.s.level - 1); }
@@ -101,6 +111,8 @@ export class Game {
     if (I.pressed.interact && this.near && !this.talking) { const it = this.near; it.action(); this.emit('interact', it.id); return; }
     // microphone removed (owner 2026-12-05): pink hearts are absorbed by walking near them
     // attack: tap = combo strike, hold = charge, release = charged attack
+    if (this.catPlay) { if (I.pressed.attack) this.catPlay.scratch && this.catPlay.scratch(); return; } // play-as-Cat: scratch only (catquests.js)
+    if (I.pressed.attack2) this.useCard('lightning'); // attack 2: Lightning Bolt (G; slot 2 on pad / touch)
     if (I.pressed.attack) this.strike();
     if (I.charging > 0 && !this._chargeFx) { this._chargeFx = true; }
     if (I.charging > 0) { this._chargeGlow(I.charging); } else if (this._chargeFx) { this._chargeFx = false; this._chargeGlow(0); }
@@ -156,7 +168,7 @@ export class Game {
   damage(e, dmg, opts = {}) {
     if (this.elephant() && !opts.reflect) dmg += 1000; // Blue Elephant: +1000 damage
     { const fl = this.s && this.s.flags; if (fl && fl.dadCoffee && !opts.reflect && (opts.ranged || opts.area || opts.magic)) dmg += 72; } // Dad's coffee (637 E Dayton): +72 magic damage (spells + ranged)
-    const p = this.player; const pos = e.pos.add(V3(0, (e.h || 0.8), 0));
+    const p = this.player; const pos = e.pos.add(V3(0, (e.h || 0.8), 0)); e._lastBy = opts.lightning ? 'bolt' : 'std';
     if (e.onHit) { const r = e.onHit(dmg, opts); if (r === 'block') { FX.floatText('BLOCK', pos, 'cyan'); Audio.sfx('bonk'); return; } FX.burst(pos, '#ffd6f5', 10, { min: 0.05, max: 0.12 }); FX.floatText(Math.round(dmg) + (opts.onBeat ? ' ♪' : ''), pos, opts.onBeat ? 'gold' : ''); Audio.sfx('hit'); return; }
     const killed = e.hit(dmg, p.pos, this, { kb: opts.kb ?? 6, stun: opts.stun }); FX.burst(pos, '#ffd6f5', 12, { min: 0.05, max: 0.14 });
     FX.floatText(Math.round(dmg) + (opts.onBeat ? ' ♪ ON BEAT' : ''), pos, opts.onBeat ? 'gold' : ''); Audio.sfx(killed ? 'hitBig' : 'hit');
@@ -190,6 +202,7 @@ export class Game {
       case 'healnote': if (s.hearts >= s.maxHearts) { UI.toast('Your hearts are already whole.'); return; } this.heal(1); FX.notes(p.pos.add(V3(0, 1.4, 0)), 8, '#7affc8'); break;
       case 'speed': this.speedBuff = 6; UI.toast('⏩ Speed Tempo'); FX.ring(p.pos, 2, '#29e0ff'); break;
       case 'sonic': { const cost = this.cheats.SONICBOOM ? 0 : 10; if (s.mana < cost) { UI.toast('Not enough pink mana: collect pink hearts'); return; } s.mana -= cost; const t = this.autoFace(16); p.a.attack(2.2); this.shoot('note', 12 * this.dmgMul() * (this.cheats.SONICBOOM ? 3 : 1), t, Audio.onBeatNow()); break; }
+      case 'lightning': if (!castLightning(this)) return; break; // attack 2 (2026-12-09): auto-targets the nearest foe in front, js/lightning.js
       case 'hiddenspell': { // owner 2026-12-07: 95% of a target's overall HP, more than any weapon
         const t = this.autoFace(22); if (!t) { UI.toast('No target in range'); return; } const full = t.maxHp || t.hpMax || (t.boss && t.boss.phaseHp ? Math.max(...t.boss.phaseHp) : 0) || (t.hp || 300);
         p.a.attack(2.4); FX.burst(p.pos.add(V3(0, 1.4, 0)), '#ffe36a', 30, { up: 2 }); this.shoot('star', full * 0.95, t, false, 'hiddenspell'); Audio.sfx('portal'); break; }
@@ -362,20 +375,26 @@ export class Game {
     UI.updateHud(); this.save();
   }
   // ---------------- interactables ----------------
-  addInteract(id, pos, label, action, opts = {}) { const it = { id, pos, label, action, r: opts.r || 2.2, enabled: opts.enabled || (() => true), verb: opts.verb || label }; this.interactables.push(it); return it; }
+  addInteract(id, pos, label, action, opts = {}) { const it = { id, pos, label, action, r: opts.r || 2.2, enabled: opts.enabled || (() => true), verb: opts.verb || label, cave: !!opts.cave }; this.interactables.push(it); return it; }
   removeInteract(id) { this.interactables = this.interactables.filter(i => i.id !== id); }
   updateInteract() {
     let best = null, bd = 1e9; const p = this.player.pos;
-    for (const it of this.interactables) { if (!it.enabled()) continue; const pp = typeof it.pos === 'function' ? it.pos() : it.pos; const d = B.Vector3.Distance(flat(pp), flat(p)); if (d < it.r && d < bd) { bd = d; best = it; } }
+    const cv = this.world && this.world.cave, under = !!(cv && cv.under(p.y));
+    for (const it of this.interactables) { if (!it.enabled()) continue; if (!!it.cave !== under) continue; const pp = typeof it.pos === 'function' ? it.pos() : it.pos; const d = B.Vector3.Distance(flat(pp), flat(p)); if (d < it.r && d < bd) { bd = d; best = it; } }
     if (best !== this.near) { this.near = best; this.refreshContext(); }
   }
   refreshContext() { const n = this.near; Input.setContext(n && !this.talking ? n.verb : null); UI.prompt(n ? () => `${Input.glyph('interact')} ${n.label}` : null); }
   // ---------------- quest marker + minimap ----------------
-  setMarker(pos) { this.markerPos = pos; if (!this.marker) { const m = B.MeshBuilder.CreateCylinder('arrow', { height: 0.08, diameterTop: 0, diameterBottom: 0.5, tessellation: 3 }, G.scene); m.scaling.set(1, 1, 1.8); m.material = glowMat('arrowM', '#ffcf5a', 2.2); m.isPickable = false; this.marker = m; } this.marker.setEnabled(!!pos); }
+  setMarker(pos) { this.markerPos = pos; if (!this.marker) { const m = B.MeshBuilder.CreateCylinder('arrow', { height: 0.08, diameterTop: 0, diameterBottom: 0.5, tessellation: 3 }, G.scene); m.scaling.set(1, 1, 1.8); m.material = glowMat('arrowM', '#ffcf5a', 2.2); m.isPickable = false; this.marker = m;
+      // 2026-12-09 quest marker: a soft gold beam standing on the objective (one mesh, no light)
+      const bm = B.MeshBuilder.CreateCylinder('questBeam', { height: 7, diameterTop: 0.15, diameterBottom: 0.55, tessellation: 10, cap: B.Mesh.NO_CAP }, G.scene); bm.material = glowMat('questBeamM', '#ffcf5a', 1.6, 0.32); bm.material.disableDepthWrite = true; bm.material.backFaceCulling = false; bm.isPickable = false; this.beam = bm; }
+    this.marker.setEnabled(!!pos); this.beam.setEnabled(!!pos); }
   updateMarker(dt) {
     if (this._lockRing && this.player.lockTarget) { const t = this.player.lockTarget; this._lockRing.position.set(t.pos.x, this.world.groundAt(t.pos.x, t.pos.z, t.pos.y + 1) + 0.06, t.pos.z); this._lockRing.rotation.y += dt * 2; this._lockRing.scaling.setAll(t.big ? 3 : 1); }
     if (!this.marker || !this.markerPos) return; const p = this.player.pos; const mp = typeof this.markerPos === 'function' ? this.markerPos() : this.markerPos; const d = flat(mp.subtract(p)); const L = d.length();
-    this.marker.setEnabled(L > 2.5); if (L < 2.5) return; const yaw = Math.atan2(d.x, d.z);
+    this.marker.setEnabled(L > 2.5); this.markerDist = L;
+    if (this.beam) { const by = mp.y && Math.abs(mp.y) > 0.01 ? mp.y : this.world.groundAt(mp.x, mp.z, p.y + 2); this.beam.setEnabled(L > 3); this.beam.position.set(mp.x, by + 3.5, mp.z); }
+    if (L < 2.5) return; const yaw = Math.atan2(d.x, d.z);
     this.marker.position.set(p.x + Math.sin(yaw) * 1.1, p.y + 0.12, p.z + Math.cos(yaw) * 1.1); this.marker.rotation.y = yaw;
   }
   drawMinimap() {
@@ -398,11 +417,13 @@ export class Game {
     const I = (n) => `<svg class="ic"><use href="#i-${n}"/></svg>`;
     const mi = (id, ic, l, cls = '') => `<button class="mitem ${cls}" id="${id}">${I(ic)}<span>${l}</span></button>`;
     const songs = Store.codes.unlocked.includes('JUNE23') ? mi('pSongs', 'note', 'Songs') : '';
-    UI.openModal(`${UI.head('Paused', 'pause', this.s ? `Level ${this.s.level} · ${this.s.syn} SYN` : '')}<div class="pause-grid"><nav class="menu pmenu">${mi('pRes', 'play', 'Resume', 'primary')}${mi('pJ', 'book', 'Journal')}${mi('pC', 'cards', 'Cards &amp; Gear')}
+    UI.openModal(`${UI.head('Paused', 'pause', this.s ? `Level ${this.s.level} · ${this.s.syn} SYN` : '')}<div class="pause-grid"><nav class="menu pmenu">${mi('pRes', 'play', 'Resume', 'primary')}${mi('pJ', 'book', 'Journal')}${mi('pC', 'cards', 'Cards &amp; Gear')}${mi('pCodes', 'sparkle', 'Codes')}${this.catPlay ? mi('pCatLeave', 'back', 'Leave the Cat quest') : ''}
       ${mi('pSet', 'gear', 'Settings')}${mi('pHud', 'grid', 'Edit touch HUD')}${songs}${mi('pSave', 'save', 'Save')}${mi('pRestart', 'replay', 'Restart from checkpoint')}${mi('pMain', 'home', 'Main menu', 'quiet')}</nav></div>
       `, () => this.resume(), 'narrow');
     const q = s => document.querySelector(s);
-    q('#pRes').onclick = () => this.resume(); q('#pJ').onclick = () => this.openJournal(); q('#pC').onclick = () => this.openCards();
+    q('#pRes').onclick = () => this.resume();
+    q('#pCodes').onclick = () => UI.openCodes(v => { const r = this.enterCode(v); if (this.s) { this.applyCodesToState(); UI.updateHud(); } return r; }, () => { this.paused = false; this.pause(); }, false); // owner 2026-12-09 1:56 AM PT: every code works in the pause menu too
+    if (this.catPlay) q('#pCatLeave').onclick = () => { this.resume(); this.catPlay.leave(false); }; q('#pJ').onclick = () => this.openJournal(); q('#pC').onclick = () => this.openCards();
     q('#pSet').onclick = () => UI.openSettings(() => { this.paused = false; this.pause(); }); q('#pHud').onclick = () => { this.paused = false; UI.openHudEditor(); };
     q('#pSave').onclick = () => { this.save(); UI.toast('Saved'); };
     q('#pRestart').onclick = () => { this.resume(); this.faded(); }; q('#pMain').onclick = () => { this.save(); location.reload(); };
@@ -418,14 +439,15 @@ export class Game {
     document.getElementById('sgBack').onclick = () => { this.paused = false; this.pause(); };
     document.getElementById('sgRandom').onclick = () => { delete Store.codes.toggles.songRepeat; Store.saveCodes(); Audio.repeatId = null; Audio.next(); UI.toast('Back to random songs.'); };
   }
-  masterUnlock() { const C = Store.codes; C.master = 1; for (const k of Object.keys(CODES)) if (!CODES[k].toggle && !C.unlocked.includes(k)) C.unlocked.push(k); Store.saveCodes(); if (this.s) { this.applyCodesToState(); UI.updateHud && UI.updateHud(); }
+  masterUnlock() { const C = Store.codes; C.master = 1; C.toggles.LEVELSELECT = true; for (const k of Object.keys(CODES)) if (!CODES[k].toggle && !C.unlocked.includes(k)) C.unlocked.push(k); Store.saveCodes(); if (this.s) { this.applyCodesToState(); UI.updateHud && UI.updateHud(); }
     return '✔ MASTER: everything in the game is unlocked on this device.'; }
   enterCode(raw, pauseMenu = false) {
     const code = String(raw || '').toUpperCase().replace(/\s+/g, '');
     if (!code) return '';
-    if (code === 'ROSIE' || code === 'MESS') return 'That code is retired for now. Nothing changed.';
-    if (pauseMenu) return 'Codes go in the main menu.';
-    if (code === 'YELLOWDRESS') { const C = Store.codes; if (!C.unlocked.includes(code)) C.unlocked.push(code); Store.saveCodes(); setTimeout(() => Store.setRosie(true, true), 900); return '✔ YELLOW DRESS: starting over in training as Her. Your LIL SYNN save is kept: pick "Back to my game" on the title screen anytime.'; }
+    if (code === 'MESS') return 'That code is retired for now. Nothing changed.';
+    // owner 2026-12-09 1:56 AM PT: "cheat code ROSIE unlocks everything in the game" (the old ROSIE play-as-Her slot stays retired: YELLOW DRESS does that)
+    if (code === 'ROSIE') { const C = Store.codes; if (!C.unlocked.includes(code)) C.unlocked.push(code); C.cheated = true; Store.saveCodes(); this.masterUnlock(); return '✔ ROSIE: everything in the game is unlocked. <small style="color:#bba7e8">(cheat: this save can\'t earn the True ending)</small>'; }
+    if (code === 'YELLOWDRESS') { const C = Store.codes; if (!C.unlocked.includes(code)) C.unlocked.push(code); Store.saveCodes(); if (this.s) this.save(); setTimeout(() => Store.setRosie(true, true), 900); return '✔ YELLOW DRESS: starting over in training as Her. Your LIL SYNN save is kept: pick "Back to my game" on the title screen anytime.'; }
     const c = CODES[code]; if (!c) return 'Hmm, that code doesn\'t do anything. Nothing changed.';
     const C = Store.codes; if (!C.unlocked.includes(code)) C.unlocked.push(code);
     let msg = c.msg; if (c.toggle) { C.toggles[code] = !C.toggles[code]; msg += C.toggles[code] ? ' ON' : ' OFF'; }
@@ -444,7 +466,12 @@ export class Game {
       s.potions = Math.max(s.potions, 99); s.syn = Math.max(s.syn, 999999); s.level = Math.max(s.level, 99);
       s.flags.skipTraining = 1; s.flags.allLevels = 1; s.flags.celloCode = 1; s.flags.shadowDouble = 1;
       s.realm1 = Object.assign(s.realm1 || {}, { cleared: true, level2Intro: true, level2Cleared: true });
+      // 2026-12-09 systems: Lightning Bolt (attack 2), the underground, every training quest, every Cat side quest, the Pink Whale level select
+      s.flags.lightning = 1; s.flags.caveFound = 1; s.flags.catQuestsOpen = 1; s.flags.trailerOpen = 1; s.flags.allQuests = 1;
+      giveLightning(s);
+      s.lvl = Object.assign({ cur: 3, max: 3, done: {}, intro: {}, travel: {}, items: {}, whale: 0 }, s.lvl || {}); s.lvl.max = 369; s.lvl.whale = 1;
     }
+    if (s.flags.lightning) giveLightning(s);
     if (C.unlocked.includes('MUSICBOX')) for (const k of ['blade', 'wand', 'hammer']) s.weapons[k] = s.weapons[k] || 1;
   }
   // ---------------- tiny event bus for lessons ----------------

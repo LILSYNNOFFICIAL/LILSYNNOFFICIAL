@@ -2,6 +2,7 @@
 
 **Where to work (2026-12-05):** `game/dev/` (https://lilsynn.com/game/dev/). Publish to the release `/game/` with `bash game/dev/tools/publish.sh`, commit `game/`. `game3/`/`game4/` removed (last commit `0b6c74e`). Full open list: HANDOFF.md → "OWNER WANTS, NOT DONE".
 
+- [ ] 2026-12-09 ~2:45 AM: owner 92-94 BUILT + pushed (training quests + tracker, Shadow Man escort/controls, 6.5 m pool + the Underground, Lightning Bolt attack 2, target range, required quests in every level, 3 play-as-Cat side quests, ROSIE = unlock everything, Codes in the pause menu). Open: owner playtest + FPS on his PC/phone; confirm Shadow Man quest lines; decide if finished saves can revisit the meadow for the Underground; Cat jump animation.
 - [ ] 2026-12-08 4:45 PM STOP (owner: stop building, docs only). Open: Firefox LOW verify on owner PC (2f8a352) + lag (need F3 overlay); CHRISTMAS TREE LANE sign mirrored; per-house Mapillary look; Belmont trailer start; demon boss under Dayton; THE KEEPER dialogue/portal; save portals; ctxloss/levels verify not re-run since bb526ed; Chromium verify needs `npx playwright install chromium` after sandbox reset.
 - [ ] 2026-12-08 4:45 AM: real street objects from Mapillary + cheat ICE CREAM DONE (HANDOFF top). Open: per-house look from Mapillary photos, Belmont trailer start, demon boss, owner hardware FPS.
 - [ ] 2026-12-07 7:15 PM: Fresno render fix + 605 E Yale + Blue Elephant DONE (HANDOFF top). Open: owner confirms houses/line, blue eyes, house close-up art, 1002 FPS on owner hardware.

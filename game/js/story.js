@@ -8,6 +8,10 @@ import { P as MP } from './meadow.js';
 import { PROP } from './meadow-property.js';
 import { TRAIN } from './meadow-training.js';
 import { lerpAngle } from './actors.js';
+import { TRAINING_QUESTS, questOfLesson, questTracker, trainingQuestsDone, NEW_REQUIRED } from './quests.js';
+import { installCave, CAVE_NODES } from './cave.js';
+import { installRange, RANGE, rangeBoardsHit } from './range.js';
+import { installCatBoard } from './catquests.js';
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
 const flat = v => V3(v.x, 0, v.z);
@@ -46,6 +50,7 @@ class CatCompanion extends Companion {
   constructor(game, actor) { super(game, actor, { walk: 2.2, run: 6.5, dist: 1.3, side: 1, sideDist: 1.0 }); this.sit = 0; this.hissT = 0; this.pointAt = null; this.fetching = null; }
   onEnemyGone() {}
   update(dt) {
+    if (this.g.catPlay) return; // play-as-Cat (catquests.js) drives this actor
     super.update(dt); const g = this.g;
     const near = g.enemies.find(e => e.alive && !e.passive && B.Vector3.Distance(e.pos, this.pos) < 9 && e.state !== 'chase');
     if (near && this.hissT <= 0 && g.combatEnabled) { this.hissT = 6; Audio.sfx('hiss'); const d = near.pos.subtract(g.player.pos); const ang = Math.atan2(d.x, d.z) - g.cam.yaw; const arrows = ['⬆', '↗', '➡', '↘', '⬇', '↙', '⬅', '↖']; const i = ((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8; UI.toast(`🐈‍⬛ The Cat hisses ${arrows[i]}`); }
@@ -96,7 +101,7 @@ export class Story {
     const g = game;
     this.girl = new Companion(g, actors.GIRL, { walk: 1.9, run: 5.0, dist: 2.2, side: -1, sideDist: 1.2 });
     this.cat = new CatCompanion(g, actors.CAT);
-    this.sm = new Companion(g, actors.SHADOW_MAN, { walk: 2.4, run: 5.5 });
+    this.sm = new Companion(g, actors.SHADOW_MAN, { walk: 2.4, run: 5.8, dist: 3.2, side: 1, sideDist: 2.2 }); // escorts: follows at his side when no station (2026-12-09)
     g.cat = this.cat; g.companions = [this.girl, this.cat, this.sm];
     // Shadow Man: smoke + purple glow
     const smoke = new B.ParticleSystem('smSmoke', 120, G.scene); smoke.particleTexture = Tex.dot(G.scene); smoke.emitter = actors.SHADOW_MAN.pivot; smoke.minEmitBox = V3(-0.4, 0, -0.4); smoke.maxEmitBox = V3(0.4, 1.4, 0.4);
@@ -112,7 +117,10 @@ export class Story {
   tieBow() { const head = this.A.GIRL.bone('head'); const b = this.yBow; b.setEnabled(true); if (head) { b.parent = head; b.scaling.set(2 / this.A.GIRL.scale, 1 / this.A.GIRL.scale, 1 / this.A.GIRL.scale); b.position.set(0, 0.17 / this.A.GIRL.scale, -0.06 / this.A.GIRL.scale); }
     else { b.parent = this.A.GIRL.body; b.position.set(0, 1.62, -0.08); } }
   smSay(text, cb) { UI.say('SHADOW MAN', text, cb); }
-  smStation(p, face = true) { this.sm.goto(p, B.Vector3.Distance(p, this.sm.pos) > 10).then(() => { if (face) this.sm.mode = 'face'; }); }
+  smStation(p, face = true) { const cv = this.g.world && this.g.world.cave; const smUnder = !!(cv && cv.under(this.sm.pos.y)), pUnder = !!(cv && cv.active && p.y < cv.top);
+    if (smUnder !== pUnder) this.sm.place(p.add(V3(1.2, 0, -1.2)));
+    this.sm.goto(p, B.Vector3.Distance(flat(p), flat(this.sm.pos)) > 6).then(() => { if (face) this.sm.mode = 'face'; }); }
+  smFollow() { this.sm.mode = 'follow'; }
 
   // ---------------- meadow props that belong to the story ----------------
   setupMeadow() {
@@ -136,6 +144,11 @@ export class Story {
     // bows for her hair (she turns them into mana for him)
     for (const [x, z] of [[3, 10], [-3, 16], [6, 33], [-4, 46], [10, 60], [-8, 62], [4, 88], [-12, 30]]) g.pickups.add('bow', V3(x, W.groundAt(x, z) + 0.35, z));
     if (W.rooms) W.rooms.setup(g); // hidden doors + secret-room chests (meadow-rooms.js)
+    // 2026-12-09: target practice range, the Underground under the pool, the Cat's side-quest bed, the sealed portal
+    installRange(g, W); if (W.poolInfo) installCave(g, W, W.poolInfo); installCatBoard(g, V3(-4.2, 0, -12.2));
+    if (!this._caveHook) { this._caveHook = 1; g.on('cave', () => setTimeout(() => this.escort(), 60)); }
+    g.addInteract('portalSealed', MP.portal, 'The portal stones', () => { const done = this.list ? TRAINING_QUESTS.filter(q => q.lessons.every(id => { const k = this.list.findIndex(l => l.id === id); return k >= 0 && k < this.idx; })).length : 0;
+      UI.say('SHADOW MAN', `Sealed. Not until every quest is done: ${done} / ${TRAINING_QUESTS.length}.`); }, { verb: 'Look', r: 5, enabled: () => !s.flags.portalBlack && !(this.lesson && this.lesson.id === 'portal') });
     g.mmPoints = [{ pos: MP.merchant, col: '#ffcf5a' }, { pos: MP.portal, col: '#c04dff', r: 5 }, { pos: MP.house, col: '#ffffff', r: 4 }];
   }
 
@@ -196,11 +209,7 @@ export class Story {
         hint: () => Input.freeCursor() ? `${Input.glyph('move')} or <span class="glyph">Click</span> to move · <span class="glyph">Drag</span> to look` : `${Input.glyph('move')} move · ${Input.glyph('look')} look`, check: () => near(g.player.pos, this.girl.pos, 2.6) },
       { id: 'bow', obj: 'Give her the yellow bow. Gently.', sm: 'Give her the yellow bow. Gently.', at: V3(3.5, 0, -12), marker: () => this.girl.pos,
         start: () => g.addInteract('girlBow', () => this.girl.pos, 'Give the yellow bow', () => this.bowScene(), { verb: 'Give' }), check: () => s.flags.bowGiven },
-      { id: 'look', obj: 'Look around, then try VIEW.', sm: 'Look around: this is the home you almost broke. Take it in.', hint: () => Input.freeCursor() ? `<span class="glyph">Drag</span> or <span class="glyph">Right-drag</span> to look · <span class="glyph">Wheel</span> zoom · ${Input.glyph('view')} view mode` : `${Input.glyph('look')} look · ${Input.glyph('view')} view mode`,
-        start: () => { this.tmp = { yaw: g.cam.yaw, acc: 0, view: false }; this.off = g.on('view', () => this.tmp.view = true); }, tick: () => { const d = Math.abs(Math.atan2(Math.sin(g.cam.yaw - this.tmp.yaw), Math.cos(g.cam.yaw - this.tmp.yaw))); this.tmp.acc += d; this.tmp.yaw = g.cam.yaw; },
-        check: () => this.tmp.acc > 2.2 && this.tmp.view, done: () => { this.off(); if (g.cam.mode !== 'normal') { g.cam.mode = 'normal'; g.player.a.setAlpha(1); document.getElementById('reticle').classList.add('hidden'); } } },
-      { id: 'run', obj: 'Run down the garden path.', sm: 'When you need to move, move. Run.', hint: () => `${Input.glyph('sprint')} ${Input.device === 'kbm' ? (Input.freeCursor() ? 'hold to sprint · or double-click to run there' : 'hold to sprint') : Input.device === 'touch' ? '' : 'click to sprint'}`, at: V3(3, 0, 6),
-        start: () => { this.tmp = { d: 0 }; }, tick: (dt) => { if (g.player.speedN > 0.95 && g.player.onGround) this.tmp.d += Math.hypot(g.player.vel.x, g.player.vel.z) * dt; }, check: () => this.tmp.d > 14, marker: () => V3(0, 0, 8) },
+      this.controlsLesson(),
       { id: 'letter', obj: 'Read the letter in the mailbox.', sm: 'She left you a letter this morning. Read it.', at: V3(6.5, 0, -1), marker: () => MP.mailbox,
         start: () => g.addInteract('mailbox', MP.mailbox, 'Read the letter', () => { g.removeInteract('mailbox'); UI.say('HER LETTER', '"Good morning, star. Breakfast is on the table. I\'ll be in the garden if you want to show me the sunrise song later. I love you. Even when you\'re grumpy."', () => { s.flags.letter = 1; }); }, { verb: 'Read' }), check: () => s.flags.letter },
       // lesson 6 (README 6.15 "Explore"), added 2026-12-05 (Hark): Shadow Man's line is the README's own; any hidden door counts (meadow-rooms.js)
@@ -260,7 +269,7 @@ export class Story {
       { id: 'lockdodge', obj: 'Lock on to a target, then dodge-roll twice.', sm: 'Keep your eyes on what matters. Then move out of the way of what doesn\'t.', hint: () => `${Input.glyph('lock')} lock-on · ${Input.glyph('dodge')} dodge`, at: V3(4, 0, 58),
         start: () => { this.tmp = { lock: false, d0: g.player.dashCount }; this.off = g.on('lock', () => this.tmp.lock = true); this.drumTargets(false); }, check: () => (this.tmp.lock || Input.device === 'touch') && g.player.dashCount - this.tmp.d0 >= 2, done: () => { this.off(); g.setLock(null); } },
       { id: 'combat', obj: 'Free the gloomlings and defeat the shadow blobs in the meadow.', sm: 'These shadows feed on unkind words. Clear them out of her meadow.', at: V3(0, 0, 66), marker: () => { const e = g.enemies[0]; return e ? e.pos : MP.field; },
-        start: () => { this.drumTargets(false); this.spawnField(); }, check: () => g.enemies.length === 0 && this.tmp && this.tmp.spawned },
+        start: () => { this.drumTargets(false); this.spawnField(); }, check: () => g.enemies.filter(e => !e.rangeMob).length === 0 && this.tmp && this.tmp.spawned },
       { id: 'mana', obj: 'Walk through the pink hearts to turn them into mana.', sm: 'They left something behind. Walk close. Let the music come home.', hint: () => 'Pink hearts fly to you when you are close · each is +20 mana',
         start: () => { this.tmp = { n: 0 }; this.off = g.on('mana', () => this.tmp.n++); if (!g.pickups.items.some(i => i.kind === 'pink')) for (let i = 0; i < 3; i++) g.pickups.add('pink', g.player.pos.add(V3(Math.cos(i * 2) * 3, 0.8, Math.sin(i * 2) * 3))); }, check: () => this.tmp.n >= 2 || !g.pickups.items.some(i => i.kind === 'pink'), done: () => this.off() },
       { id: 'health', obj: 'Pick up the health pack on the crate.', sm: 'Even strong hearts crack. Look after yours.', at: V3(6, 0, 55), marker: () => MP.healthPack,
@@ -269,29 +278,117 @@ export class Story {
         start: () => { this.tmp = { done: false }; this.off = g.on('buy', () => this.tmp.done = true); this.off2 = g.on('trade', () => this.tmp.done = true); }, check: () => this.tmp.done && !g.paused, done: () => { this.off(); this.off2(); } },
       { id: 'equip', obj: 'Equip the Melody Blade.', sm: 'A gift: the Melody Blade. Use it to protect, never to hurt.', hint: () => `${Input.glyph('weapon')} switch weapon`,
         start: () => { s.weapons.blade = s.weapons.blade || 1; UI.toast('🗡️ Received the Melody Blade'); this.off = g.on('equip', k => { if (k === 'blade') s.flags.blade = 1; }); }, check: () => s.weapon === 'blade' || s.flags.blade, done: () => this.off() },
+      ...this.newLessons(),
       { id: 'cello', obj: 'Free roam: explore the meadow and find the Pink Cello.', sm: "The portal won't open for you yet. Something of yours is hidden in this meadow. Explore. The cat will help.", at: V3(2, 0, 92),
         start: () => { this.celloSetup(); }, marker: () => s.flags.celloHint ? MP.cello : null, check: () => s.flags.cello },
       { id: 'portal', obj: 'Walk her to the portal. Together.', sm: 'Walk her to the portal. Together.', at: V3(8, 0, 96), marker: () => MP.portal,
-        check: () => near(g.player.pos, MP.portal, 9) && near(this.girl.pos, MP.portal, 11), done: () => this.portalScene() },
+        check: () => near(g.player.pos, MP.portal, 9) && near(this.girl.pos, MP.portal, 11) && trainingQuestsDone(this), done: () => this.portalScene() },
+    ];
+  }
+  // ---------------- QUEST 2: Shadow Man shows every control (owner 2026-12-09: "shadow man needs to show him the controls") ----------------
+  // Each step: Shadow Man says it (and shows it where he can), the tracker shows the real key / button for the device in use, the step
+  // completes only when the player actually does it. Replaces the old 'look' + 'run' lessons (their saves map here).
+  controlsLesson() {
+    const g = this.g, me = this; const G_ = a => Input.glyph(a);
+    const CTL = [
+      { k: 'move', t: 'Move', keys: () => G_('move') + (Input.freeCursor() ? ' or <span class="glyph">Click</span> the ground' : ''), sm: 'Walk with me. Feel the ground under you first.', begin: c => { c.d = 0; }, tick: (c, dt) => { if (g.player.onGround) c.d += Math.hypot(g.player.vel.x, g.player.vel.z) * dt; }, ok: c => c.d > 4 },
+      { k: 'look', t: 'Look around', keys: () => G_('look'), sm: 'Now look around. Turn the camera all the way.', begin: c => { c.y = g.cam.yaw; c.acc = 0; }, tick: c => { c.acc += Math.abs(Math.atan2(Math.sin(g.cam.yaw - c.y), Math.cos(g.cam.yaw - c.y))); c.y = g.cam.yaw; }, ok: c => c.acc > 2.6 },
+      { k: 'jump', t: 'Jump, then jump again in the air', keys: () => G_('jump') + ' ' + G_('jump'), sm: 'Jump. Then jump again while you are in the air. Like this.', demo: 'hop', begin: c => { c.dbl = false; }, tick: c => { if (g.player.jumps === 2) c.dbl = true; }, ok: c => c.dbl },
+      { k: 'sprint', t: 'Sprint', keys: () => G_('sprint') + (Input.device === 'kbm' ? ' hold while moving' : ''), sm: 'When you need to move, move. Sprint.', begin: c => { c.d = 0; }, tick: (c, dt) => { if (g.player.speedN > 0.95 && g.player.onGround) c.d += Math.hypot(g.player.vel.x, g.player.vel.z) * dt; }, ok: c => c.d > 9 },
+      { k: 'dodge', t: 'Dodge-roll', keys: () => G_('dodge'), sm: 'Something coming at you? Roll out of its way.', demo: 'dash', begin: c => { c.d0 = g.player.dashCount; }, ok: c => g.player.dashCount > c.d0 },
+      { k: 'crouch', t: 'Crouch', keys: () => Input.device === 'kbm' ? G_('crouch') + ' hold' : '<span class="glyph">automatic at low gaps</span>', sm: 'Get low. You will need it for tight places.', begin: c => { c.t = 0; }, tick: (c, dt) => { if (g.player.crouching) c.t += dt; }, ok: c => Input.device !== 'kbm' || c.t > 0.3 },
+      { k: 'view', t: 'Change the view', keys: () => G_('view'), sm: 'You can see the world three ways. Try another view.', begin: c => { c.v = false; c.off = g.on('view', () => c.v = true); }, ok: c => c.v,
+        end: c => { c.off && c.off(); if (g.cam.mode !== 'normal') { g.cam.mode = 'normal'; g.player.a.setAlpha(1); document.getElementById('reticle').classList.add('hidden'); } } },
+      { k: 'interact', t: 'Talk to Shadow Man', keys: () => G_('interact'), sm: 'Come here. Talk to me. That button talks, opens, picks up and uses.', begin: c => { c.v = false; g.addInteract('smTalk', () => me.sm.pos, 'Talk to Shadow Man', () => { c.v = true; g.removeInteract('smTalk'); UI.say('SHADOW MAN', 'Good. Anything that shows a prompt, you can use with that.'); }, { verb: 'Talk', r: 2.6 }); }, ok: c => c.v, end: () => g.removeInteract('smTalk') },
+      { k: 'attack', t: 'Attack: throw a music note', keys: () => G_('attack'), sm: 'Music is how you fight here. Throw a note. Anywhere.', demo: 'notes', begin: c => { c.v = false; c.off = g.on('strike', () => c.v = true); }, ok: c => c.v, end: c => c.off && c.off() },
+    ];
+    const st = { i: -1, c: {} };
+    const next = () => { const cur = CTL[st.i]; if (cur && cur.end) cur.end(st.c); st.i++; st.c = {}; const n = CTL[st.i]; if (!n) return; n.begin && n.begin(st.c); this.smSay(n.sm); this.demo(n.demo); this.refreshObjective(); };
+    return { id: 'controls', obj: 'Learn every control with Shadow Man', sm: null,
+      start: () => { st.i = -1; me.sm.mode = 'follow'; next(); },
+      tick: (dt) => { const n = CTL[st.i]; if (!n) return; n.tick && n.tick(st.c, dt); if (n.ok(st.c)) { Audio.sfx('uiOk'); UI.toast('✔ ' + n.t); next(); } },
+      check: () => st.i >= CTL.length, done: () => { g.removeInteract('smTalk'); },
+      prog: () => `${Math.min(st.i, CTL.length)} / ${CTL.length}`,
+      steps: () => CTL.map((n, k) => ({ t: n.t, state: k < st.i ? 'done' : k === st.i ? 'cur' : 'todo', keys: n.keys() })),
+      hint: () => { const n = CTL[st.i]; return n ? `${n.t}: ${n.keys()}` : ''; } };
+  }
+  // Shadow Man shows a move himself (cheap: a hop, a smoke dash, a burst of notes)
+  demo(kind) { const sm = this.sm; if (!kind || !sm.a.pivot.isEnabled()) return; const p0 = sm.pos.clone();
+    if (kind === 'hop') { let t = 0; sm.custom = dt => { t += dt; const k = t < 0.45 ? Math.sin(t / 0.45 * Math.PI) * 0.9 : t < 0.9 ? Math.sin((t - 0.45) / 0.45 * Math.PI) * 1.2 : 0; sm.a.body.position.y = k; if (t > 0.95) { sm.a.body.position.y = 0; sm.custom = null; } return 0; }; }
+    if (kind === 'dash') { FX.burst(p0.add(V3(0, 0.8, 0)), '#5a2a8a', 20, { min: 0.05, max: 0.2 }); FX.ring(p0, 1.6, '#9a4dff', 0.4); }
+    if (kind === 'notes') { FX.notes(p0.add(V3(0, 1.5, 0)), 8, '#5bbcff'); Audio.sfx('note'); } }
+
+  // ---------------- QUESTS 9-11 (2026-12-09): target practice, the Underground + the Lightning Bolt, storm practice ----------------
+  newLessons() {
+    const g = this.g, s = g.s, W = g.world; const flags = s.flags;
+    const pool = () => W.poolInfo; const holeM = () => pool() ? V3(pool().hole.x, pool().floor + 0.2, pool().hole.z) : null;
+    const cave = () => W.cave; const under = () => !!(cave() && cave().under(g.player.pos.y));
+    const nearMob = (bolt) => { const ms = g.enemies.filter(e => e.rangeMob && e.alive); let b = null, bd = 1e9; for (const e of ms) { const d = B.Vector3.Distance(e.pos, g.player.pos); if (d < bd) { bd = d; b = e; } } return b ? b.pos : RANGE.pen; };
+    const F = CAVE_NODES.F;
+    return [
+      { id: 'range', obj: 'Target practice: hit all 5 boards', sm: 'Stand behind the rope. Hit every board once. Breathe between shots.', at: RANGE.line.add(V3(2.5, 0, -1.2)),
+        hint: () => `${Input.glyph('attack')} attack · aim picks the nearest board`, marker: () => { const b = W.range && W.range.boards.find(b => !b.hits); return b ? b.pos : RANGE.line; },
+        prog: () => `${rangeBoardsHit(g)} / 5`, check: () => rangeBoardsHit(g) >= 5, done: () => { flags.rangeDone = 1; } },
+      { id: 'rangeMobs', obj: 'Defeat 4 practice shadows with your attack', sm: 'Now the little shadows in the pen. They are slow and weak. Do not get careless.', at: RANGE.pen.add(V3(-3, 0, -10)),
+        hint: () => `${Input.glyph('attack')} attack · ${Input.glyph('lock')} lock-on · ${Input.glyph('dodge')} dodge`, marker: () => nearMob(),
+        start: () => { flags.rangeOpen = 1; this.tmpR = { n: 0 }; this.offR = g.on('defeat', e => { if (e.rangeMob && e._lastBy !== 'bolt') this.tmpR.n++; }); },
+        prog: () => `${Math.min(4, this.tmpR ? this.tmpR.n : 0)} / 4`, check: () => this.tmpR && this.tmpR.n >= 4, done: () => { this.offR && this.offR(); flags.rangeMobsDone = 1; } },
+      { id: 'dive', obj: 'Dive to the bottom of the pool and find the hidden passage', sm: 'The pool goes deeper than it looks. Something is down there. Dive to the very bottom.', at: V3(13.6, 0, -19.5),
+        hint: () => `${Input.device === 'touch' ? 'Hold DASH to dive' : `${Input.glyph('dodge')} / ${Input.glyph('crouch')} hold to dive`} · ${Input.glyph('interact')} at the dark opening`, marker: () => under() ? null : holeM(),
+        check: () => !!flags.caveFound },
+      { id: 'cavern', obj: 'Follow the gold stones to the Storm Sanctum and touch the Storm Crystal', sm: 'Stay close to me. Follow the gold stones. The sanctum lies under the portal hill.',
+        hint: () => under() ? `${Input.glyph('interact')} at the crystal` : 'Dive back into the pool (or climb down the old well)', marker: () => under() ? V3(F.x, F.y, F.z) : holeM(),
+        check: () => !!flags.lightning },
+      { id: 'bolt', obj: 'Break the 3 storm shards with the Lightning Bolt', sm: 'Break the three storm shards. Aim with your eyes; the bolt finds what is in front of you.',
+        hint: () => `${Input.glyph('attack2')} Lightning Bolt · auto-aims the nearest target in front`, marker: () => { if (!under()) return holeM(); const b = cave().built; const sh = b && b.shards.find(x => !flags['shard' + x.i]); return sh ? sh.pos : null; },
+        prog: () => `${[0, 1, 2].filter(i => flags['shard' + i]).length} / 3`, check: () => [0, 1, 2].every(i => flags['shard' + i]), done: () => { flags.boltDone = 1; } },
+      { id: 'rangeBolt', obj: 'Climb out at the range and defeat 3 practice shadows with the Lightning Bolt', sm: 'The roots by the range will take you up. Then show those shadows the storm.', at: RANGE.line.add(V3(-2, 0, 2)),
+        hint: () => under() ? `${Input.glyph('interact')} at the root ladder (Range Hollow)` : `${Input.glyph('attack2')} Lightning Bolt`, marker: () => under() ? V3(CAVE_NODES.Gn.x, CAVE_NODES.Gn.y, CAVE_NODES.Gn.z + 2.5) : nearMob(),
+        start: () => { flags.rangeOpen = 1; this.tmpB = { n: 0 }; this.offB = g.on('defeat', e => { if (e.rangeMob && e._lastBy === 'bolt') this.tmpB.n++; }); },
+        prog: () => `${Math.min(3, this.tmpB ? this.tmpB.n : 0)} / 3`, check: () => this.tmpB && this.tmpB.n >= 3, done: () => { this.offB && this.offB(); flags.rangeBoltDone = 1; } },
     ];
   }
   startTraining(index) {
     this.list = this.lessons();
     // saves keep the lesson id too, so inserting a lesson never shifts an old save. Old saves without an id or version (pre lessonV): +1 from index 5
     // (lesson 6 'secret', 2026-12-05) on top of the older shifts (+3 from 8 for climb/crawl/swim, +1 more from 12 for puzzle). lessonV 3 saves always carry an id.
-    const sv = this.g.s; let k = index || 0; const byId = sv.lessonId ? this.list.findIndex(x => x.id === sv.lessonId) : -1;
-    if (byId >= 0) k = byId; else if (!sv.lessonV) { if (k >= 12) k += 5; else if (k >= 8) k += 4; else if (k >= 5) k += 1; } sv.lessonV = 4; this.go(k);
+    const sv = this.g.s; let k = index || 0; if (sv.lessonId === 'look' || sv.lessonId === 'run') sv.lessonId = 'controls'; // 2026-12-09: both became the controls quest
+    const byId = sv.lessonId ? this.list.findIndex(x => x.id === sv.lessonId) : -1;
+    if (byId >= 0) k = byId; else if (!sv.lessonV) { if (k >= 12) k += 4; else if (k >= 8) k += 3; else if (k >= 5) k += 0; } sv.lessonV = 5;
+    // saves made before the 2026-12-09 quests may sit past them: send them back to the first required one they skipped
+    for (const [id, f] of NEW_REQUIRED) { const li = this.list.findIndex(x => x.id === id); if (li >= 0 && k > li && !sv.flags[f]) { k = li; break; } }
+    k = Math.max(0, Math.min(this.list.length - 1, k)); this.go(k);
   }
   go(i) {
     const g = this.g; this.idx = i; g.s.lesson = i; const L = this.list[i]; if (L) g.s.lessonId = L.id; this.lesson = L; if (!L) return;
     if (L.start) L.start(); this.refreshObjective();
-    if (L.sm) { this.smSay(L.sm); }
-    if (L.at) this.smStation(L.at);
-    g.save();
+    const Q = questOfLesson(L.id); const intro = Q && Q.q.intro && Q.q.lessons[0] === L.id && !this._noIntro;
+    const say = () => { if (L.sm && this.lesson === L) this.smSay(L.sm); };
+    if (intro) this.questIntro(Q).then(say); else say();
+    this.escort(); g.save();
   }
-  refreshObjective() { const L = this.lesson; if (!L) return; UI.objective(L.obj + (L.hint ? `<br><span style="font-size:14px;color:#e6dbff">${L.hint()}</span>` : ''), `LESSON ${this.idx + 1} / ${this.list.length}`); }
+  // Shadow Man walks to every objective (or stays at his side when the step has no place); across the Underground he follows him down
+  escort() { const L = this.lesson; if (!L || !this.sm.a.pivot.isEnabled()) return; const cv = this.g.world && this.g.world.cave; const under = !!(cv && cv.under(this.g.player.pos.y));
+    if (L.at && !under) this.smStation(L.at); else this.smFollow(); }
+  async questIntro(Q) {
+    const g = this.g, sm = this.sm; if (g.cut) return; const p = g.player.pos;
+    if (B.Vector3.Distance(sm.pos, p) > 12 || Math.abs(sm.pos.y - p.y) > 3) { const f = V3(Math.sin(g.player.yaw), 0, Math.cos(g.player.yaw)); sm.place(p.add(f.scale(3)), g.player.yaw + Math.PI); }
+    sm.a.faceTowards(p, 100, 1); const cam = () => { const d = flat(p.subtract(sm.pos)); const L = d.length() || 1; const n = d.scale(1 / L); const sd = V3(n.z, 0, -n.x);
+      const c = sm.pos.add(n.scale(2.6)).add(sd.scale(0.9)); return { pos: [c.x, sm.pos.y + 1.75, c.z], look: [sm.pos.x, sm.pos.y + 1.55, sm.pos.z] }; };
+    await new Cutscene(g, [
+      { cam, dur: 1.9, line: ['', `QUEST ${Q.i + 1} / ${TRAINING_QUESTS.length} · ${Q.q.title.toUpperCase()}`], act: () => Audio.sfx('bell') },
+      { cam, line: ['SHADOW MAN', Q.q.intro], dur: Math.min(6, Math.max(3, Q.q.intro.length * 0.045)), dof: 2.6 },
+    ]).run();
+    this.escort();
+  }
+  refreshObjective() { const L = this.lesson; if (!L) return; const g = this.g; const Q = questOfLesson(L.id);
+    if (!Q) { UI.objective(L.obj + (L.hint ? `<br><span style="font-size:14px;color:#e6dbff">${L.hint()}</span>` : ''), `LESSON ${this.idx + 1} / ${this.list.length}`); return; }
+    const steps = Q.q.lessons.map(id => { const k = this.list.findIndex(l => l.id === id); const X = this.list[k]; const state = k < this.idx ? 'done' : k === this.idx ? 'cur' : 'todo';
+      return { t: X ? X.obj.replace(/\s*\(.*?\)/g, '') : id, state, prog: state === 'cur' && X.prog ? X.prog() : '', sub: state === 'cur' && X.steps ? X.steps() : null }; });
+    questTracker({ head: `TRAINING · QUEST ${Q.i + 1} / ${TRAINING_QUESTS.length}`, title: Q.q.title, steps, hint: L.hint ? L.hint() : '', dist: g.marker && g.marker.isEnabled() ? g.markerDist : null }); }
   update(dt) {
-    const g = this.g; if (this._lockLesson) return;
+    const g = this.g; if (g.catPlay) return; if (this.lesson && (this._trT = (this._trT || 0) - dt) <= 0) { this._trT = 0.25; this.refreshObjective(); }
+    if (this._lockLesson) return;
     if (this.lesson) {
       const L = this.lesson; if (L.tick) L.tick(dt);
       g.setMarker(L.marker ? L.marker() : null);
@@ -420,9 +517,9 @@ export class Story {
   }
   questLines() {
     const out = []; if (!this.list) return out; const g = this.g;
-    this.list.forEach((L, i) => { if (i < this.idx) out.push({ t: L.obj, done: true }); else if (i === this.idx) out.push({ t: L.obj, d: 'Current lesson' }); });
+    TRAINING_QUESTS.forEach((Q, qi) => { const ks = Q.lessons.map(id => this.list.findIndex(l => l.id === id)); const done = ks.every(k => k >= 0 && k < this.idx); const cur = ks.includes(this.idx); if (done) out.push({ t: `Quest ${qi + 1}: ${Q.title}`, done: true }); else if (cur) out.push({ t: `Quest ${qi + 1}: ${Q.title}`, d: 'Current: ' + this.lesson.obj }); else out.push({ t: `Quest ${qi + 1}: ${Q.title}`, d: 'Required' }); });
     if (g.s.flags.portalBlack && !g.s.flags.portalPurple) out.push({ t: 'Play the Pink Cello at the black portal', d: 'Current' });
     if (g.s.trainingDone) out.push({ t: 'Level 1 · Whispering Woods: follow the broken hearts', d: g.s.realm1.cleared ? 'Done' : 'Current' });
-    return out.slice(-12);
+    return out.slice(-16);
   }
 }

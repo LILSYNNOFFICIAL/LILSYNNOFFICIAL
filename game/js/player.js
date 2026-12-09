@@ -68,7 +68,7 @@ export class Player {
     speed *= this.game.speedMul();
     if (w.water && w.water(this.pos.x, this.pos.z) && this.pos.y < 0.3) speed *= 0.6;
     // ---- deep water (lesson 12, owner brief 2026-12-05): float at the surface, hold dodge/crouch to dive, jump to rise / climb out ----
-    const sz = w.swimAt ? w.swimAt(this.pos.x, this.pos.z) : null;
+    const sz = w.swimAt && !(w.cave && w.cave.under(this.pos.y)) ? w.swimAt(this.pos.x, this.pos.z) : null;
     this.swimming = !!(sz && this.pos.y < sz.surface - 0.85);
     if (this.swimming) speed *= 0.55;
     if (this.game.attacking > 0 && this.onGround) speed *= 0.35;
@@ -100,8 +100,8 @@ export class Player {
     // jump (coyote + buffer), double jump
     this.jumpBuf = I.pressed.jump && !this.frozen ? 0.13 : Math.max(0, this.jumpBuf - dt);
     if (this.jumpBuf > 0) {
-      if (this.onGround || this.coyote > 0) { this.vy = 6.6; this.onGround = false; this.coyote = 0; this.jumps = 1; this.jumpBuf = 0; Audio.sfx('jump'); this.jumpCount++; this.a.land(0.6); }
-      else if (this.jumps < 2) { this.vy = 6.0; this.jumps = 2; this.jumpBuf = 0; Audio.sfx('jump'); FX.burst(this.pos.add(V3(0, 0.2, 0)), '#ff9ae6', 14, { up: -0.2, g: 0 }); this.jumpCount++; }
+      if (this.onGround || this.coyote > 0) { this.vy = 6.6 * (this.jumpMul || 1); this.onGround = false; this.coyote = 0; this.jumps = 1; this.jumpBuf = 0; Audio.sfx('jump'); this.jumpCount++; this.a.land(0.6); }
+      else if (this.jumps < 2) { this.vy = 6.0 * (this.jumpMul || 1); this.jumps = 2; this.jumpBuf = 0; Audio.sfx('jump'); FX.burst(this.pos.add(V3(0, 0.2, 0)), '#ff9ae6', 14, { up: -0.2, g: 0 }); this.jumpCount++; }
     }
     // Blue Elephant flight (owner 2026-12-07): hold Jump in the air to rise, let go to float down, Crouch to drop
     const flyOK = this.game.elephant && this.game.elephant() && !this.frozen && !this.onGround;
@@ -209,7 +209,7 @@ export class CameraRig {
     let want = this.zoom + (sp > 5.5 ? 0.9 : 0) - (sp < 0.2 ? 0.3 : 0); if (this.game && this.game.talking) want = Math.min(want, 3.6);
     if (this.game && this.game.bossFight) want = Math.max(want, 6.5);
     this.dist += (want - this.dist) * Math.min(1, dt * 2.5);
-    const head = player.pos.add(V3(0, 1.55, 0));
+    const head = player.pos.add(V3(0, player.headH || 1.55, 0));
     let pos, look;
     if (this.mode === 'fp') {
       pos = player.pos.add(V3(Math.sin(this.yaw) * 0.12, 1.66, Math.cos(this.yaw) * 0.12));
@@ -230,6 +230,7 @@ export class CameraRig {
       // ease out (slow) but snap in (fast) so the camera never clips walls
       this.curDist = d < this.curDist ? d : this.curDist + (d - this.curDist) * Math.min(1, dt * 3);
       pos = this.target.add(back.scale(this.curDist));
+      if (world.cave && world.cave.under(player.pos.y)) pos = world.cave.camClamp(this.target, pos); // stay inside the Underground
       const gy = world.groundAt(pos.x, pos.z, pos.y) + 0.35; if (pos.y < gy) pos.y = gy;
       look = this.target.add(V3(0, -0.15, 0));
       if (lockT && this.mode === 'normal') look = B.Vector3.Lerp(look, lockT.pos.add(V3(0, 1.0, 0)), 0.25);

@@ -4,13 +4,13 @@ import { Store } from './save.js';
 import { icon, verbIcon } from './icons.js';
 
 export const ACTIONS = [
-  'moveF', 'moveB', 'moveL', 'moveR', 'sprint', 'walk', 'jump', 'dodge', 'crouch', 'attack', 'lock', 'interact',
+  'moveF', 'moveB', 'moveL', 'moveR', 'sprint', 'walk', 'jump', 'dodge', 'crouch', 'attack', 'attack2', 'lock', 'interact',
   'skillA', 'skillB', 'mic', 'headbutt', 'potion', 'weapon', 'view', 'recenter', 'inventory', 'journal', 'map', 'store',
   'nextSong', 'pause', 'autorun', 'skill1', 'skill2', 'skill3', 'skill4', 'skill5', 'skill6', 'skill7', 'skill8',
 ];
 export const ACTION_LABEL = {
   moveF: 'Move forward', moveB: 'Move back', moveL: 'Move left', moveR: 'Move right', sprint: 'Sprint', walk: 'Walk (toggle)',
-  jump: 'Jump / double jump', dodge: 'Dodge / dash', crouch: 'Crouch', attack: 'Attack (tap combo, hold charged)', lock: 'Lock-on',
+  jump: 'Jump / double jump', dodge: 'Dodge / dash', crouch: 'Crouch', attack: 'Attack (tap combo, hold charged)', attack2: 'Attack 2: Lightning Bolt', lock: 'Lock-on',
   interact: 'Interact / talk', skillA: 'Quick skill A (slot 2)', skillB: 'Quick skill B (slot 4)', mic: 'Raise the microphone',
   headbutt: 'Headbutt', potion: 'Heart Potion', weapon: 'Switch weapon', view: 'View mode', recenter: 'Recenter camera',
   inventory: 'Cards & Gear', journal: 'Journal', map: 'World map', store: 'Store', nextSong: 'Next song', pause: 'Pause', autorun: 'Auto-run',
@@ -19,7 +19,7 @@ export const ACTION_LABEL = {
 export const DEFAULT_KEYS = {
   moveF: ['KeyW', 'ArrowUp'], moveB: ['KeyS', 'ArrowDown'], moveL: ['KeyA', 'ArrowLeft'], moveR: ['KeyD', 'ArrowRight'],
   sprint: ['ShiftLeft', 'ShiftRight'], walk: ['AltLeft'], jump: ['Space'], dodge: ['ControlLeft', 'Mouse3', 'KeyX'], crouch: ['KeyC'],
-  attack: ['Mouse0', 'KeyJ'], lock: ['Mouse2', 'Tab'], interact: ['KeyE'], skillA: ['KeyQ'], skillB: ['KeyF'], mic: ['KeyR'],
+  attack: ['Mouse0', 'KeyJ'], attack2: ['KeyG'], lock: ['Mouse2', 'Tab'], interact: ['KeyE'], skillA: ['KeyQ'], skillB: ['KeyF'], mic: ['KeyR'],
   headbutt: ['KeyB'], potion: ['KeyH'], weapon: ['KeyT'], view: ['KeyV'], recenter: ['KeyZ'], inventory: ['KeyI'], journal: ['KeyL'],
   map: ['KeyM'], store: ['KeyO'], nextSong: ['KeyN'], pause: ['Escape', 'KeyP'], autorun: ['KeyU'],
   skill1: ['Digit1'], skill2: ['Digit2'], skill3: ['Digit3'], skill4: ['Digit4'], skill5: ['Digit5'], skill6: ['Digit6'], skill7: ['Digit7'], skill8: ['Digit8'],
@@ -379,7 +379,7 @@ export const Input = {
     };
     R.addEventListener('touchend', endLook); R.addEventListener('touchcancel', endLook);
     // buttons
-    const map = { attack: 'attack', jump: 'jump', dodge: 'dodge', interact: 'interact', mic: 'mic', headbutt: 'headbutt', skill1: 'skillT1', skill2: 'skillT2', skill3: 'skillT3' };
+    const map = { attack: 'attack', bolt: 'attack2', jump: 'jump', dodge: 'dodge', interact: 'interact', mic: 'mic', headbutt: 'headbutt', skill1: 'skillT1', skill2: 'skillT2', skill3: 'skillT3' };
     document.querySelectorAll('#touch .tctl').forEach(el => {
       const id = el.dataset.id;
       el.addEventListener('touchstart', e => {
@@ -441,7 +441,7 @@ export const Input = {
   glyph(action) {
     const d = this.device;
     if (d === 'touch') {
-      const T = { attack: ['note', 'ATTACK'], jump: ['jump', 'JUMP'], dodge: ['dash', 'DASH'], interact: ['hand', 'USE'], lock: ['target', 'LOCK'], mic: ['mic', 'MIC'], headbutt: ['impact', 'HEADBUTT'],
+      const T = { attack2: ['bolt', 'BOLT'], crouch: ['crawl', 'AUTO AT LOW GAPS'], attack: ['note', 'ATTACK'], jump: ['jump', 'JUMP'], dodge: ['dash', 'DASH'], interact: ['hand', 'USE'], lock: ['target', 'LOCK'], mic: ['mic', 'MIC'], headbutt: ['impact', 'HEADBUTT'],
         potion: ['potion', 'POTION'], view: ['eye', 'VIEW'], weapon: ['swap', 'SWITCH'], pause: ['pause', ''], journal: ['book', 'JOURNAL'], inventory: ['cards', 'CARDS'], map: ['map', 'MAP'],
         store: ['bag', 'STORE'], autorun: ['autorun', 'AUTO'], move: ['move', 'LEFT THUMB'], look: ['eye', 'SWIPE RIGHT SIDE'], sprint: ['autorun', 'STICK TO THE EDGE'] }[action];
       if (!T) return `<span class="glyph">${action}</span>`;
@@ -458,6 +458,7 @@ export const Input = {
     if (action === 'look') return `<span class="glyph">${ps ? 'R' : 'RS'}</span>`;
     if (action === 'sprint') return `<span class="glyph">${ps ? 'L3' : 'LS'}</span>`;
     if (action.startsWith('skill') && /\d/.test(action)) { const n = +action.slice(5); const trig = n <= 4 ? (ps ? 'R2' : 'RT') : (ps ? 'L2' : 'LT'); const face = [2, 3, 1, 0][(n - 1) % 4]; return `<span class="glyph">${trig}</span>+<span class="glyph round ${ps ? 'ps ' : ''}${cls[face]}">${names[face]}</span>`; }
+    if (action === 'attack2') return this.glyph('skill' + (this.attack2Slot || 2));
     if (action === 'skillA') return this.glyph('skill2'); if (action === 'skillB') return this.glyph('skill4');
     const i = this.pad[action]; if (i === undefined) return `<span class="glyph">${ps ? 'Options' : 'Menu'}</span>`;
     const c = i < 4 ? `round ${ps ? 'ps ' : ''}${cls[i]}` : '';

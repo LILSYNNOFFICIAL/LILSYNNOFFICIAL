@@ -3,7 +3,8 @@ import { World, makeLantern } from './world.js';
 import { buildProperty, propClear } from './meadow-property.js';
 import { buildTraining, TRAIN_CLEAR } from './meadow-training.js';
 import { buildCombatRing, buildAgility, groundsClear, ringPostAngles } from './meadow-grounds.js';
-const trainClear = (x, z) => TRAIN_CLEAR.some(([a, b, c, d]) => x > a && x < c && z > b && z < d) || groundsClear(x, z); // + combat ring sand and agility course (2026-12-06)
+import { buildRange, RANGE_CLEAR } from './range.js';
+const trainClear = (x, z) => TRAIN_CLEAR.some(([a, b, c, d]) => x > a && x < c && z > b && z < d) || groundsClear(x, z) || RANGE_CLEAR.some(([a, b, c, d]) => x > a && x < c && z > b && z < d); // + combat ring sand and agility course (2026-12-06)
 import { buildHouse } from './meadow-house.js';
 import { buildRooms } from './meadow-rooms.js';
 import { ROAD, TRAILS, buildFlowerSpecies, buildMountains, pineTemplate, buildLeafCarpet, buildStonePath, buildPathLanterns, buildFallingLeaves, buildLightShafts, buildDoorTree, buildTreeline } from './meadow-scenery.js';
@@ -116,6 +117,7 @@ export async function buildMeadow(opts = {}) {
   buildProperty(w, meadowHeight);
   // ---- training pieces: vine wall, crawl culvert, stones-and-lever grove (README 6.15 #10, #11, #17) ----
   buildTraining(w, meadowHeight);
+  buildRange(w, meadowHeight); // target practice range, east meadow (2026-12-09)
   // ---- named flowers: roses, peonies, morning glories, passion flowers, jasmine (CD 11.3) ----
   buildFlowerSpecies(w, meadowHeight, P);
   // ---- trees ----

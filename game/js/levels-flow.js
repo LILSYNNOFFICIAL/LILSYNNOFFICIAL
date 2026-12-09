@@ -14,6 +14,8 @@ import { rollCredits } from './credits.js';
 import { placeCryptids } from './cryptids.js';
 import { secretGoal, trailerUnlocked } from './secret.js';
 import { Store } from './save.js';
+import { setupLevelQuests, levelQuestsDone, renderLevelTracker } from './quests.js';
+import { installCatBoard } from './catquests.js';
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -94,11 +96,11 @@ function setupEntities(g, L, w, P) {
       const e = new Enemy(kind, V3(x, H(x, z), z), { aggro: L.n <= 10 ? 7 : 9, leash: 15, hpMul: d, dmgMul: d }); g.enemies.push(e); w.camps.push(e); } }
   // the Merchant at the rest stop; checkpoint lamp; shrine; obelisk; chest
   const mc = makeHooded('merchant', '#2a1f3a', { lantern: true }); mc.root.position.set(P.merchant.x, H(P.merchant.x, P.merchant.z), P.merchant.z); mc.root.rotation.y = -Math.PI * 0.6; mc.root.parent = w.root; w.addCircle(P.merchant.x, P.merchant.z, 0.45);
-  g.addInteract('merchant', P.merchant, 'Trade with the Merchant', () => { g.paused = true; UI.openMerchant('trade'); }, { verb: 'Trade', r: 2.6 });
+  g.addInteract('merchant', P.merchant, 'Trade with the Merchant', () => { g.emit('npcTalk', 'merchant'); g.paused = true; UI.openMerchant('trade'); }, { verb: 'Trade', r: 2.6 });
   g.addInteract('cp', P.checkpoint, 'Light the checkpoint lamp', () => { if (w.lamp.lit) return; w.lamp.lit = true; w.lamp.lan.light.intensity = 1.6; s.checkpoint = { x: P.checkpoint.x + 1.5, z: P.checkpoint.z + 1.5 }; Audio.sfx('bell'); UI.toast('✦ Checkpoint'); g.save(); }, { verb: 'Light' });
   g.addInteract('shrine', P.shrine, 'Rest at the heart shrine', () => { if (w.shrine.used) { UI.toast('The shrine is resting. (Once per level)'); return; } w.shrine.used = true; g.heal(s.maxHearts); }, { verb: 'Rest' });
-  g.addInteract('obelisk', P.obelisk, 'Touch the landmark obelisk', () => { g.removeInteract('obelisk'); w.obRune.material = glowMat('obRuneOn', R.accent, 2); Audio.sfx('bell'); UI.say('THE OBELISK', `"${L.lesson}"`); g.addXP(4); }, { verb: 'Touch' });
-  if (!S.done[L.n] || !S['chest' + L.n]) g.addInteract('chest', P.chest, 'Open the chest', () => { g.removeInteract('chest'); S['chest' + L.n] = 1; w.chest.open(); Audio.sfx('chest'); const syn = 3 + Math.floor(L.n / 30); s.syn += syn; if (L.n % 3 === 0) s.potions += 1; g.addXP(6 + Math.floor(L.n / 20)); UI.toast(`Chest: +${syn} SYN` + (L.n % 3 === 0 ? ' · +1 Heart Potion' : '')); UI.updateHud(); g.save(); }, { verb: 'Open' });
+  g.addInteract('obelisk', P.obelisk, 'Touch the landmark obelisk', () => { g.removeInteract('obelisk'); g.emit('obelisk'); w.obRune.material = glowMat('obRuneOn', R.accent, 2); Audio.sfx('bell'); UI.say('THE OBELISK', `"${L.lesson}"`); g.addXP(4); }, { verb: 'Touch' });
+  if (!S.done[L.n] || !S['chest' + L.n]) g.addInteract('chest', P.chest, 'Open the chest', () => { g.removeInteract('chest'); S['chest' + L.n] = 1; g.emit('levelChest'); w.chest.open(); Audio.sfx('chest'); const syn = 3 + Math.floor(L.n / 30); s.syn += syn; if (L.n % 3 === 0) s.potions += 1; g.addXP(6 + Math.floor(L.n / 20)); UI.toast(`Chest: +${syn} SYN` + (L.n % 3 === 0 ? ' · +1 Heart Potion' : '')); UI.updateHud(); g.save(); }, { verb: 'Open' });
   // pocket guard
   if (!done && L.kind === 'level') { const kind = L.mobs[L.mobs.length - 1]; const e = new Enemy(kind, V3(P.pocket.x, H(P.pocket.x, P.pocket.z), P.pocket.z), { aggro: 8, leash: 12, hpMul: d * 1.2, dmgMul: d }); g.enemies.push(e); }
   // traveler side quest (levels 3, 14, 25, 36 of each realm): README 4.10 lines verbatim
@@ -119,13 +121,15 @@ function setupEntities(g, L, w, P) {
   // exit portal
   g.addInteract('exit', P.exit, 'Step through the portal', () => tryExit(g, L), { verb: 'Enter', r: 3.2 });
   setupGoal(g, L, w, P);
+  // 2026-12-09: every level has required quests (goal + 1-2 extras, quests.js) and the Cat's side-quest bed beside the Merchant
+  setupLevelQuests(g, L, w, P, S); if (!L.secret) installCatBoard(g, P.merchant.add(V3(2.4, 0, 1.6)), w);
 }
 function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
 // ---------------- level goals (README 5.2: rescue, race, puzzle, arena, chase, music rhythm...) ----------------
 function setupGoal(g, L, w, P) {
   const s = g.s, S = lv(s), H = (x, z) => w.groundAt(x, z); const G0 = w.goal = { met: !!S.done[L.n], text: L.objText, progress: () => '' };
-  const open = () => { if (G0.met) return; G0.met = true; w.exit.setOpen(true); Audio.sfx('bell'); UI.toast('✦ The exit portal is open'); objective(g, L); };
+  const open = () => { if (G0.met) return; G0.met = true; w.exit.setOpen(true); Audio.sfx('bell'); UI.toast(levelQuestsDone(w) ? '✦ The exit portal is open' : '✦ Goal done. Finish the other required quests to open the exit.'); objective(g, L); };
   if (L.secret) { secretGoal(g, L, w, P, { objective: () => objective(g, L), complete: () => completeSecret(g, L), wakeOnWhale: () => wakeOnWhale(g) }); return; }
   if (G0.met || L.obj === 'reach') { G0.met = true; w.exit.setOpen(true); }
   else if (L.obj === 'camps') { G0.progress = () => `${w.camps.filter(e => e.alive).length} left`; w.updaters.push(() => { if (!G0.met && w.camps.length && w.camps.every(e => !e.alive)) open(); else if (!w.camps.length) open(); }); }
@@ -161,11 +165,17 @@ const r2 = n => { const x = Math.sin(n * 91.7) * 43758.5; return x - Math.floor(
 function objective(g, L) {
   const w = g.world, G0 = w.goal; const head = `${L.R.name.toUpperCase()} · LEVEL ${L.i} / 41`;
   if (L.secret) { UI.objective(G0.text, 'SECRET · ' + L.name.toUpperCase()); return; }
-  if (L.obj === 'boss' || L.obj === 'guardian') { UI.objective(lv(g.s).done[L.n] ? 'Step through the exit portal.' : (L.obj === 'boss' ? (L.n === 369 ? 'Reach the castle. The Purple Dragon guards her tower.' : `Find Shadow Man in the arena. ${L.R.boss}.`) : `Face ${L.R.guardian} in the arena.`), head); g.setMarker(lv(g.s).done[L.n] ? w.layout.exit : w.layout.arena); return; }
-  if (G0.met) { UI.objective(L.obj === 'race' ? `${L.objText} · ${G0.progress()}` : 'The exit portal is open. Step through when you are ready (broken hearts are optional).', head); g.setMarker(w.layout.exit); return; }
-  UI.objective(`${L.objText} · ${G0.progress()}`, head); g.setMarker(w.layout.hub);
+  // required quests (2026-12-09): the exit opens only when the goal AND every extra quest are done
+  const all = !!G0.met && levelQuestsDone(w); const want = all || (lv(g.s).done[L.n] && L.kind !== 'level');
+  if (w._exitOpen !== want) { w._exitOpen = want; w.exit.setOpen(!!want); }
+  const cur = renderLevelTracker(g, L, head);
+  if (cur && cur.id !== 'goal' && cur.marker) { g.setMarker(cur.marker()); return; }
+  if (L.obj === 'boss' || L.obj === 'guardian') { g.setMarker(lv(g.s).done[L.n] && all ? w.layout.exit : w.layout.arena); return; }
+  g.setMarker(G0.met ? w.layout.exit : w.layout.hub);
 }
-async function tryExit(g, L) { if (!g.world.goal.met || !g.world.exit.open) { UI.toast('The portal is still closed. ' + L.objText); objective(g, L); return; } await completeLevel(g, L); }
+async function tryExit(g, L) { if (!g.world.goal.met || !levelQuestsDone(g.world)) { const left = (g.world.quests || []).filter(q => !q.done()).map(q => q.t()).join(' · ');
+  if (left) { UI.toast('The portal is still closed. Required: ' + left); objective(g, L); return; } }
+  if (!g.world.goal.met || !g.world.exit.open) { UI.toast('The portal is still closed. ' + L.objText); objective(g, L); return; } await completeLevel(g, L); }
 
 // ---------------- secret levels (Trailer Park 1001 -> Fresno 1002 -> wake on the Pink Whale) ----------------
 async function completeSecret(g, L) { const S = lv(g.s); S.done[L.n] = 1; g.save(); if (L.n === 1001) return enterLevel(1002, false); S.cur = Math.max(3, S.max || 3); g.save(); openWorldMap(); }
@@ -359,4 +369,4 @@ async function reunion(g, L) {
 }
 
 // keep the HUD objective fresh (progress counters)
-let _t = 0; export function levelTick(dt) { if (!game || !game.world || !game.world.levelSpec || !game.world.goal) return; _t += dt; if (_t > 0.5) { _t = 0; if (!game.cut) objective(game, game.world.levelSpec); } }
+let _t = 0; export function levelTick(dt) { if (!game || game.catPlay || !game.world || !game.world.levelSpec || !game.world.goal) return; _t += dt; if (_t > 0.5) { _t = 0; if (!game.cut) objective(game, game.world.levelSpec); } }

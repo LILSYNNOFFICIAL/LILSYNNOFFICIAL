@@ -264,6 +264,9 @@ Status words: **done** = in code and live (md5 checked); **verified** = owner co
 | 89 | 2026-12-08 4:43 PM PT: "Stop building, update documents and readme and push all to main on /game" | DONE: building stopped; README, WORKLIST, HANDOFF updated and pushed |
 | 90 | 2026-12-09 1:44 AM PT: training song "I Did It Again" must play once, then random songs forever | FIXED: once per save (flags.trainSong set when it ends; Continue no longer re-fixes it) |
 | 91 | 2026-12-09 1:39 AM PT: character models look like clay | PROPOSED: wire in the next/ LIL SYNN retopo with normal+AO maps, then rebuild the others the same way (awaiting owner go-ahead) |
+| 92 | 2026-12-09 1:49 AM PT: "in training have there be quests he needs to do to pass the level - shadow man needs to guide him through all of training and the pool needs to be deeper and have a secret underground area that goes across the whole map underground.. where you unlock your second attack - a lightning bolt that strikes targets - also have small easy to defeat mobs on the map further out where he target practices - shadow man needs to show him the controls - also for every level have there be quests you gotta do in order to pass the level - and side quests for the cat where the cat has his own mini map and you play as cat - make this into a video game come on man i already explained this" | BUILT 2026-12-09 (see 6.16-6.20): 12 required training quests with a quest tracker + gold marker; Shadow Man escorts every step and opens every quest with a short cutscene; controls quest (move, look, jump, sprint, dodge, crouch, view, interact, attack) with live key/button prompts; pool 6.5 m deep with a hidden passage to THE UNDERGROUND (8 chambers, 9 tunnels under the whole meadow, 4 exits); ATTACK 2 Lightning Bolt (G / hotbar 2 / BOLT on touch) unlocked in the Storm Sanctum; target practice range with 5 boards and small slow mobs; every level 3-369 has 2-3 required quests; 3 play-as-Cat side quests in their own mini maps. Owner to playtest on his PC + phone. Quest lines for Shadow Man are PROPOSED wording |
+| 93 | 2026-12-09 1:56 AM PT: "cheat code ROSIE unlocks everything in the game" | DONE: ROSIE runs the master unlock on this device (every weapon, card, level, the Pink Whale level select, the Lightning Bolt, the Underground, all training quests counted done, Cat quests + Trailer Park open). Marks the save as cheated. MESS stays retired; the old ROSIE play-as-Her slot stays retired (YELLOW DRESS does that) |
+| 94 | 2026-12-09 1:56 AM PT: put a Codes button back in the PAUSE menu; every code works there like on the title screen | DONE: Pause → Codes (after Cards & Gear). Same code box as the title; toggles apply at once; YELLOW DRESS saves first, then reloads into Her mode; ICE CREAM from the pause menu unlocks the Fresno map button (the jump straight into Fresno is a title-screen thing) |
 
 Standing owner rules: work only in `game/dev/` (publish to `/game/` with `bash game/dev/tools/publish.sh`), root `HANDOFF.md`, `docs/road-to-her/`; `game3/`/`game4/` removed 2026-12-05 (owner, last hash `0b6c74e`); never touch `/Suno/`, `.github/workflows/`, the website root; `vercel.json` only for the owner-approved /game3, /game4 redirects; main only, no force-push; Babylon.js only; no API keys or music in the repo; Stripe test mode only; daytime almost always; never call something fixed without screenshots and F3 numbers from the owner's hardware; moving to `/game/` needs his approval.
 
@@ -1370,6 +1373,36 @@ Training never changes level progress. A save that has finished training can ski
 
 ---
 
+### 6.16 Training quests and the quest tracker (owner 2026-12-09, js/quests.js + story.js)
+- The Level 0 lessons are grouped into **12 required quests**: 1 Make It Right · 2 Shadow Man Shows You the Controls · 3 Home Truths · 4 Body and Balance · 5 Pieces of Her · 6 Patience · 7 Music Is How You Fight · 8 Ready for the Road · 9 Target Practice · 10 What Lies Beneath · 11 Storm Practice · 12 The Portal. The portal stays **sealed** until every quest is done (the stones say how many).
+- **Quest tracker HUD** (top left under the minimap): quest number and name, a checklist (✔ done, ▸ current, ○ next), the live key/button for the current step, and the distance to the objective. The objective is marked three ways: a gold arrow at his feet, a soft gold beam standing on the objective, and a gold dot on the minimap.
+- **Shadow Man escorts every step:** each quest opens with a short skippable cutscene (quest title + one line from him), every lesson opens with his line, he walks to every objective (runs ahead when it is far), stays at your side when a step has no place, and follows you down into the Underground and back up.
+- **Quest 2, the controls:** Move, Look around, Jump + double jump, Sprint, Dodge-roll, Crouch (keyboard; automatic at low gaps on pad/touch), Change the view, Talk to Shadow Man (interact), Attack. Each step shows the real binding for the device in use (keyboard/mouse, Xbox, PlayStation, touch) and completes only when you do it. Shadow Man shows the jump, the dash and the notes himself. (Replaces the old "look" and "run" lessons; saves on those continue here.)
+- Older saves that were already past the new quests are sent back to the first one they skipped (target practice, the dive, the crystal, the shards, storm practice).
+- Shadow Man's quest lines are PROPOSED wording (instructions only, no new lore): owner can change them in js/quests.js TRAINING_QUESTS.
+
+### 6.17 The Underground and the Lightning Bolt (owner 2026-12-09, js/cave.js + lightning.js)
+- **The pool** is now **6.5 m deep** (was 2.6). At the bottom, at the house end, there is a dark opening with an old grate pushed aside and a faint gold rune ring: dive down and press interact ("Swim into the hidden passage").
+- **THE UNDERGROUND** runs ~40 m under the whole meadow: Pool Grotto (under the pool) · Root Hall (under the garden) · Well Chamber (under the old well) · Glow Garden (under the waterfall side) · Crossroads · Crystal Pocket (a chest: +5 SYN, +1 Heart Potion) · Range Hollow (under the target range) · **Storm Sanctum** (deepest, under the portal hill). 9 tunnels make a loop with branches. Glowing crystals and mushrooms light it; gold stones mark the way from the grotto to the sanctum. **Exits back up:** swim up into the pool, the rope up the old well, the roots up to the waterfall hollow, the root ladder up to the target range. After the first visit the old well also leads down.
+- **ATTACK 2, the Lightning Bolt:** touch the Storm Crystal in the sanctum (short Shadow Man scene). The bolt auto-targets the nearest enemy or target **in front of you within 18 m** (camera or facing), strikes it from the sky outdoors (from his hand underground), flash + thunder, 26 base damage (scales with level like other attacks), jumps to one more foe within 6 m for half, **2.2 s cooldown**, no mana. Keys: **G** on keyboard, **hotbar slot 2** (1-8 keys; RT+Y / R2+△ on a controller), the **BOLT** button on touch (appears once unlocked). Saved in s.flags.lightning + the 'lightning' card; works in every later level. Storm shards (3 in the sanctum) only break to lightning.
+
+### 6.18 Target practice range (owner 2026-12-09, js/range.js)
+- East meadow, past Echo Rock and the agility course. A rope shooting line, a TARGET PRACTICE sign, **5 bullseye boards** on posts, and a fenced **mob pen** where small, slow, weak gloomlings (about 10 HP, half speed, half-heart hits) keep appearing, up to 4 at a time, while you are near. Open from training quest 9 on, and any time after training.
+- Quest steps: hit all 5 boards with attack 1 → defeat 4 practice shadows with attack 1 → (after the Underground) defeat 3 with the Lightning Bolt.
+
+### 6.19 Required quests in every level (owner 2026-12-09, js/quests.js + levels-flow.js)
+- Levels 3-369: the level's own goal plus **1-2 extra required quests**, picked from the level number (same every time): defeat N shadows, touch the landmark obelisk, find the lost memory shard (a glowing crystal off the path), talk to the Merchant, open the hidden chest. Boss and guardian levels add the obelisk. Secret levels have none.
+- The **exit portal opens only when all are done**; the tracker lists them with progress and the gold marker points at the next one. Saved per level in s.lvl.q[n]; a level you already cleared counts as done.
+
+### 6.20 The Cat's side quests: play as the Cat (owner 2026-12-09, js/catquests.js)
+- At **the Cat's bed** (paw-print cushion with a gold paw floating over it): by the porch in the meadow (after you give her the bow) and beside the Merchant in every level. Optional.
+- Accepting one: LIL SYNN waits; **you control the Cat** in its own small map (smaller, 30% faster, jumps much higher, double jump, no weapons: attack = **scratch**). Leave any time from the pause menu.
+  1. **Rooftop Run:** climb the crates, hop roof to roof, gather 8 fish treats, then sit on the moonlit chimney. Reward +6 SYN.
+  2. **The Garden Yarn:** find 5 balls of yarn (shed roof, greenhouse, fence posts...), scratch 3 shadow mice, curl up in the basket. Reward +6 SYN.
+  3. **Alley Kittens:** find 3 lost kittens (on a dumpster, on a crate stack...), each follows you; lead them to the basket. Reward +8 SYN, +1 Heart Potion.
+- Saved in s.catq. **Secret Trailer Park (1001):** "all of the cat's side quests" now means these three AND every Cat level (rescue / rhythm levels). PROPOSED reading; cheats TRAILERPARK and ROSIE still open it.
+- Each mini map is built when you start and disposed when you leave (one box mesh per material, drawn as instances; no lights, no shadows).
+
 ## 7. Enemies and bosses
 
 ### 7.1 Creatures
@@ -1657,8 +1690,8 @@ Mouse, controller and touch sensitivity; invert X / Y; controller deadzone and r
 ## 10. Cheat codes
 
 ### 10.1 Rules
-- Entered from the **MAIN MENU**: the **CODES** button (Ctrl on keyboard, the CODES button or a long-press on the title on touch, the CODES menu item on a controller). **Never** in gameplay or combat.
-- **One exception:** **MESS** works only in the **pause menu** code box.
+- Entered from the **MAIN MENU** (the **CODES** button: Ctrl on keyboard, the CODES button or a long-press on the title on touch, the CODES menu item on a controller) **or from the PAUSE menu** (Pause → Codes). Owner 2026-12-09 1:56 AM PT: every code works in both places. Never during combat input itself (the game is paused while you type).
+- **MESS** is retired. **ROSIE** unlocks everything (owner 2026-12-09).
 - **Case-insensitive**, spaces ignored. A wrong code shows a friendly message and changes nothing.
 - Codes **never delete or damage progress**. Unlocked codes are saved.
 - A code that starts a quest **activates the quest**; it does not hand over the reward (PINK).
@@ -1786,7 +1819,7 @@ These are the places where Broken Hearts and Road To Her disagreed, and how this
 17. **Not a platformer:** Road To Her's "platforming", "moving platforms" and "wall jumps" are removed; those realms use climbing routes, gliding and puzzles instead. Every level stays walkable.
 18. **Hearts:** level-placed broken hearts count toward the finale and trade for SYN; the pink hearts creatures drop are absorbed into mana.
 19. **Gear levels:** Merchant gear caps at Lv 10, store gear at Lv 15; the Pink Whale forge takes any gear to Lv 30, which is what the Magic Book needs.
-20. **Cheat code entry:** main menu only (Road To Her's rule), with MESS as the single pause-menu code. Broken Hearts had allowed codes in the pause menu.
+20. **Cheat code entry:** main menu AND pause menu (owner 2026-12-09 1:56 AM PT: every code works in the pause menu too). Replaces the older "main menu only" rule.
 21. **Codes with two meanings combined:** ROSIE (all levels and rewards + sword 369), LIL SYNN (sword level 5 + blade dash), CELLO (unlock the Cello early).
 22. **Music:** nothing hosted in the repo; streamed and random. Broken Hearts' fixed boss track and per-world jukebox are dropped in favour of random play.
 23. **Controls:** one layout for keyboard and mouse, Xbox and PlayStation. Interact is E (Road To Her used F); the old V melee became the VIEW key; dodge is X/quick Shift (Road To Her used C, which is now crawl/dive).

@@ -181,6 +181,8 @@ export const Audio = {
       case 'portal': this.tone({ f: 80, f2: 300, type: 'sawtooth', filt: 'lowpass', t: 2.5, v: 0.2, a: 0.6 }); break;
       case 'boom': this.tone({ f: 70, f2: 30, type: 'sine', t: 0.8, v: 0.5 }); this.tone({ noise: true, f: 300, filt: 'lowpass', t: 0.6, v: 0.3 }); break;
       case 'warn': this.tone({ f: 440, type: 'square', t: 0.08, v: 0.06 }); break;
+      case 'zap': this.tone({ noise: true, f: 4200, filt: 'highpass', t: 0.18, v: 0.22 }); this.tone({ f: 1800, f2: 220, type: 'sawtooth', t: 0.2, v: 0.12 }); break;
+      case 'thunder': this.tone({ noise: true, f: 260, filt: 'lowpass', t: 1.1, v: 0.4, a: 0.02 }); this.tone({ f: 60, f2: 28, type: 'sine', t: 0.9, v: 0.4 }); break;
       case 'meow': this.tone({ f: 700, f2: 500, type: 'triangle', t: 0.35, v: 0.12 }); break;
       case 'hiss': this.tone({ noise: true, f: 3000, filt: 'highpass', t: 0.5, v: 0.1 }); break;
       case 'quack': this.tone({ f: 420, f2: 300, type: 'sawtooth', filt: 'bandpass', q: 3, t: 0.15, v: 0.2 }); break;

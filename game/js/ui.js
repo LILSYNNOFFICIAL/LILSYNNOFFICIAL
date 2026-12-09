@@ -17,6 +17,7 @@ export const CARDS = {
   speed: { ic: '⏩', name: 'Speed Tempo', desc: '+50% speed for 6 s', cd: 20 },
   bassdrop: { ic: '🔊', name: 'Bass Drop', desc: 'Huge purple ring, 6.5 m, ×2.4', cd: 12 },
   cello: { ic: '🎻', name: 'Cello Wave', desc: 'Pink Cello wave: area at 30% of attack', cd: 600 },
+  lightning: { ic: '⚡', name: 'Lightning Bolt', desc: 'Attack 2: a bolt strikes the nearest foe in front of you (18 m) and jumps to one more', cd: 2.2 },
   hiddenspell: { ic: '✨', name: 'Hidden Spell', desc: "Takes 95% of a target's full health (secret Trailer Park reward)", cd: 45 },
 };
 export const WEAPONS = {
@@ -49,6 +50,7 @@ export function touchDefaults(W, H, ins = { t: 0, r: 0, b: 0, l: 0 }, bs = 1) {
   const out = {
     attack: { ...at(0, 0), d: A }, jump: { x: jx, y: jy, d: J },
     dodge: { ...at(42, R), d: S },
+    bolt: { ...at(92, R), d: S }, // attack 2: Lightning Bolt (2026-12-09), shown once unlocked
   };
   // outer ring: small utility buttons + the interact button, which only appears when something is in range
   const R2 = R + S / 2 + G + M / 2, Ri = R + S / 2 + G + 30;
@@ -148,7 +150,8 @@ export const UI = {
     const p = g.player.pos; const near = (list, r) => list.some(e => { const q = e.pos || e.base; return q && Math.hypot(q.x - p.x, q.z - p.z) < r; });
     const targets = g.allTargets ? g.allTargets() : [];
     const pinks = g.pickups && g.pickups.items ? g.pickups.items.filter(i => i.kind === 'pink') : [];
-    Input.setTouchVisible('mic', false);   // microphone removed (owner 2026-12-05)
+    Input.setTouchVisible('mic', false);
+    Input.setTouchVisible('bolt', !!(s.flags && s.flags.lightning) && !g.catPlay); Input.attack2Slot = (s.hotbar.indexOf('lightning') + 1) || 2;   // microphone removed (owner 2026-12-05)
     const multi = Object.keys(s.weapons || {}).length > 1;
     if (this._multiW !== multi) { this._multiW = multi; $('#btnWeapon').classList.toggle('off', !multi); this._rowW(); }
     const lk = !!g.player.lockTarget; if (this._lk !== lk) { this._lk = lk; const el = document.querySelector('#touch .tctl[data-id=lock]'); el && el.classList.toggle('on', lk); }

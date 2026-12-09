@@ -28,8 +28,9 @@ export function buildProperty(w, H) {
   for (const [x, z, wd, d] of [[P0.x, P0.z - pd / 2, pw + 0.6, 0.3], [P0.x, P0.z + pd / 2, pw + 0.6, 0.3], [P0.x - pw / 2, P0.z, 0.3, pd], [P0.x + pw / 2, P0.z, 0.3, pd]]) {
     addShadowCaster(box('poolRim', wd, rimH, d, stone, x, py + rimH / 2, z)); }
   const pool = B.MeshBuilder.CreateGround('pool', { width: pw - 0.3, height: pd - 0.3 }, s); pool.position.set(P0.x, py + rimH - 0.08, P0.z); pool.material = water; pool.parent = root; pool.isPickable = false; pool.metadata = { dynamic: true };
-  // ---- deep basin: swim + dive (lesson 12; owner brief 2026-12-05). 2.6 m deep, tiled walls and floor, Moon Pearl on the bottom ----
-  const SURF = py + rimH - 0.08, DEPTH = 2.6, FLOOR = SURF - DEPTH, iw = pw - 0.3, id = pd - 0.3;
+  // ---- deep basin: swim + dive (lesson 12; owner brief 2026-12-05). Tiled walls and floor, Moon Pearl on the bottom ----
+  // 2026-12-09 owner: "the pool needs to be deeper": 2.6 m -> 6.5 m, with the hidden passage to the Underground (cave.js) in the floor
+  const SURF = py + rimH - 0.08, DEPTH = 6.5, FLOOR = SURF - DEPTH, iw = pw - 0.3, id = pd - 0.3;
   // glazed tile: own canvas grid (8x8 tiles per 2 m), UVs projected from world position so floor + walls share one material
   const tileTex = artTex('poolTileTex', 256, (c, S) => { const Q = rng(17); const n = 8, t = S / n; c.fillStyle = '#6f979b'; c.fillRect(0, 0, S, S);
     for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const v = Q(); const col = v < 0.12 ? [32, 120, 150] : v < 0.2 ? [70, 170, 190] : [44, 142, 170]; const k = 0.9 + Q() * 0.2;
@@ -43,10 +44,16 @@ export function buildProperty(w, H) {
   worldUV(box('poolFloor', iw, 0.1, id, tile, P0.x, FLOOR - 0.05, P0.z));
   for (const [x, z, wd, d] of [[P0.x, P0.z - id / 2, iw, 0.1], [P0.x, P0.z + id / 2, iw, 0.1], [P0.x - iw / 2, P0.z, 0.1, id], [P0.x + iw / 2, P0.z, 0.1, id]]) worldUV(box('poolWall', wd, DEPTH + 0.3, d, tile, x, FLOOR + (DEPTH + 0.3) / 2 - 0.1, z));
   // dark waterline band (tile trim)
-  const trim = pbr('poolTrim', { color: '#123f52', rough: 0.4 });
+  const trim = pbr('poolTrim', { color: '#123f52', rough: 0.4 }); const trimMat = () => trim;
   for (const [x, z, wd, d] of [[P0.x, P0.z - id / 2 + 0.06, iw - 0.1, 0.02], [P0.x, P0.z + id / 2 - 0.06, iw - 0.1, 0.02], [P0.x - iw / 2 + 0.06, P0.z, 0.02, id - 0.1], [P0.x + iw / 2 - 0.06, P0.z, 0.02, id - 0.1]]) box('poolBand', wd, 0.18, d, trim, x, SURF - 0.12, z);
   const led = glowMat('poolLed', '#8ff2ff', 0.7);
-  for (let i = 0; i < 4; i++) { const l = B.MeshBuilder.CreateCylinder('poolLight', { diameter: 0.18, height: 0.03, tessellation: 12 }, s); l.rotation.z = Math.PI / 2; l.position.set(P0.x - iw / 2 + 0.065, FLOOR + 0.9, P0.z - id / 2 + 1.2 + i * 1.9); l.material = led; l.parent = root; }
+  for (let i = 0; i < 8; i++) { const l = B.MeshBuilder.CreateCylinder('poolLight', { diameter: 0.18, height: 0.03, tessellation: 12 }, s); l.rotation.z = Math.PI / 2; l.position.set(P0.x - iw / 2 + 0.065, FLOOR + (i < 4 ? 0.9 : 4.2), P0.z - id / 2 + 1.2 + (i % 4) * 1.9); l.material = led; l.parent = root; }
+  // the hidden passage: a dark opening in the floor at the house end, an old grate pushed aside, a faint rune ring (Underground entrance)
+  const HOLE = V3(P0.x - 0.6, 0, P0.z - id / 2 + 1.25);
+  const hole = B.MeshBuilder.CreateDisc('poolHole', { radius: 0.62, tessellation: 18 }, s); hole.rotation.x = Math.PI / 2; hole.position.set(HOLE.x, FLOOR + 0.012, HOLE.z); hole.material = pbr('poolHoleM', { color: '#020406', rough: 1 }); hole.parent = root;
+  const grate = box('poolGrate', 0.9, 0.04, 0.9, trimMat(), HOLE.x + 0.95, FLOOR + 0.03, HOLE.z + 0.2); grate.rotation.y = 0.5;
+  const rune = B.MeshBuilder.CreateTorus('poolRune', { diameter: 1.5, thickness: 0.05, tessellation: 28 }, s); rune.scaling.y = 0.3; rune.position.set(HOLE.x, FLOOR + 0.03, HOLE.z); rune.material = glowMat('poolRuneM', '#ffd27a', 0.9); rune.parent = root;
+  w.poolInfo = { x: P0.x, z: P0.z, floor: FLOOR, surface: SURF, hole: HOLE };
   // ladder (visual) on the house side; climbing out is jump at any edge
   for (const dz of [-0.35, 0.35]) box('ladderRail', 0.06, 1.6, 0.06, pbr('chrome', { color: '#d8dde3', metal: 1, rough: 0.2 }), P0.x - iw / 2 + 0.18, SURF - 0.3, P0.z + 2.5 + dz);
   w.swimZones.push({ x0: P0.x - iw / 2, x1: P0.x + iw / 2, z0: P0.z - id / 2, z1: P0.z + id / 2, surface: SURF, floor: FLOOR });
@@ -60,8 +67,8 @@ export function buildProperty(w, H) {
   // under the surface: teal fog and a slow bob on the pearl
   const fog0 = {}; let wasUnder = false;
   w.updaters.push((dt, t) => { pearl.position.y = FLOOR + 0.25 + Math.sin(t * 2) * 0.04; pearl.rotation.y += dt;
-    const c = G.scene.activeCamera; if (!c) return; const cp = c.globalPosition || c.position; const under = !!(w.swimAt(cp.x, cp.z) && cp.y < SURF);
-    if (under !== wasUnder) { const sc = G.scene; if (under) { fog0.c = sc.fogColor.clone(); fog0.d = sc.fogDensity; sc.fogColor = new B.Color3(0.03, 0.24, 0.31); sc.fogDensity = 0.2; water.environmentIntensity = 0.15; water.albedoColor.set(0.03, 0.22, 0.26); } else if (fog0.c) { sc.fogColor = fog0.c; sc.fogDensity = fog0.d; water.environmentIntensity = 0.7; water.albedoColor = B.Color3.FromHexString('#0a4a55'); } wasUnder = under; } });
+    const c = G.scene.activeCamera; if (!c) return; const cp = c.globalPosition || c.position; const under = !!(w.swimAt(cp.x, cp.z) && cp.y < SURF && cp.y > FLOOR - 1);
+    if (under !== wasUnder) { const sc = G.scene; if (under) { fog0.c = sc.fogColor.clone(); fog0.d = sc.fogDensity; sc.fogColor = new B.Color3(0.03, 0.24, 0.31); sc.fogDensity = 0.11; water.environmentIntensity = 0.15; water.albedoColor.set(0.03, 0.22, 0.26); } else if (fog0.c) { sc.fogColor = fog0.c; sc.fogDensity = fog0.d; water.environmentIntensity = 0.7; water.albedoColor = B.Color3.FromHexString('#0a4a55'); } wasUnder = under; } });
   // loungers: dark wood frame (rails, legs, raised back), taupe cushion seat + angled back, rust pillow and a folded towel
   const cushion = pbr('loungerCushion', { color: '#3f342b', rough: 0.95 }); const frame = pbr('houseWoodDark'); const accent = pbr('loungerAccent', { color: '#5e1e12', rough: 0.9 });
   for (const dz of [-2.5, 0.5, 3.5]) { const lx = P0.x - 4.2, ly = py + 0.12, z0 = P0.z + dz;
