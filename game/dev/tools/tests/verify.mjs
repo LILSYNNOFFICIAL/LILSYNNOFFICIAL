@@ -759,4 +759,32 @@ if (MODE === 'storegear') { // 2026-12-09 #6: equipped store items + boosts chan
   } catch (e) { r.error = String(e).slice(0, 400); }
   r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 8); res.storegear = r; console.log('STOREGEAR', JSON.stringify(r)); await ctx.close();
 }
+if (MODE === 'durability') { // 2026-12-09 #7: gear + weapons wear, broken = no stats (not deleted), repair at the Forge or Merchant (SYN or hearts)
+  const save = { area: 'level', trainingDone: true, weapons: { notes: 1, blade: 3 }, weapon: 'blade', hoodie: 4, syn: 50, brokenBank: 80, flags: { prologue: true, bowGiven: 1, portalBlack: 1, portalPurple: 1, trainSong: true }, realm1: { cleared: true, level: 2, intro: 1, level2Intro: true, level2Cleared: true }, lvl: { cur: 3, max: 3, done: {}, intro: { r1: 1, 3: 1 }, travel: {}, items: {}, whale: 1 } };
+  const { ctx, pg, errs } = await boot('move', save); const r = {};
+  try {
+    await pg.waitForFunction(() => window.RTH.world && window.RTH.world.levelSpec, null, { timeout: 120000 }); await pg.evaluate(() => window.__clearUI());
+    r.a = await pg.evaluate(async () => { const g = window.RTH, s = g.s, V = BABYLON.Vector3, sleep = ms => new Promise(r => setTimeout(r, ms)); const D = await import('/game/dev/js/durability.js'); const out = {};
+      g.enemies.forEach(e => { e.alive = false; e.root.dispose(); }); g.enemies = []; g.cheats.GODMODE = false;
+      out.oldSave = { dura: s.dura || null, blade: D.dura(s, 'w.blade'), hoodie: D.dura(s, 'g.hoodie'), rows: g.repairRows().length };
+      const hits = []; const tgt = { pos: g.player.pos.add(new V(0, 0, 1.1)), h: 1, r: 0.6, onHit: d => { hits.push(d); return 'ok'; } }; g.targets.push(tgt);
+      const swing = async () => { g.player.a.setYaw(0); g.player.yaw = 0; tgt.pos = g.player.pos.add(new V(0, 0, 1.1)); g.cool.strike = 0; g.combo = { n: 0, t: 0 }; g.strike(); window.__step(1); await sleep(220); window.__step(2); return hits[hits.length - 1]; };
+      const d1 = await swing(); out.wear1 = D.dura(s, 'w.blade');
+      s.dura = Object.assign(s.dura || {}, { 'w.blade': 0.2 }); const d2 = await swing(); out.brokenNow = g.gearBroken('w.blade'); const d3 = await swing();
+      out.strike = { full: d1 && Math.round(d1), lastBeforeBreak: d2 && Math.round(d2), broken: d3 && Math.round(d3), stillOwned: !!s.weapons.blade, equipped: s.weapon };
+      // gear wears when a hit gets through; broken hoodie gives no block chance
+      const b0 = g.blockChance(); g.player.inv = 0; const mr = Math.random; Math.random = () => 0.99; try { g.hurt(0.5, g.player.pos.add(new V(1, 0, 0)), 'melee'); } finally { Math.random = mr; } /* no random dodge/block: the hit gets through */ out.hoodieAfterHit = D.dura(s, 'g.hoodie'); s.dura['g.hoodie'] = 0; out.block = { before: +b0.toFixed(3), broken: g.blockChance() };
+      // repairs: Merchant with hearts, Merchant with SYN, Forge panel
+      const bank0 = s.brokenBank, syn0 = s.syn; g.merchantAction('repairh:w.blade'); out.repairHearts = { blade: D.dura(s, 'w.blade'), heartsPaid: bank0 - s.brokenBank };
+      g.merchantAction('repair:g.hoodie'); out.repairSyn = { hoodie: D.dura(s, 'g.hoodie'), synPaid: syn0 - s.syn, blockBack: +g.blockChance().toFixed(3) };
+      const d4 = await swing(); out.afterRepair = Math.round(d4);
+      s.dura['g.hoodie'] = 30; UI_open: { g.openForge('repair'); await sleep(200); const P = document.getElementById('panel'); out.forgeTab = { rows: P.querySelectorAll('[data-rep]').length, text: P.textContent.includes('30%') }; P.querySelector('[data-rep="g.hoodie|hearts"]').click(); await sleep(100); out.forgeRepaired = D.dura(s, 'g.hoodie'); window.RTH.resume(); }
+      const UIm = (await import('/game/dev/js/ui.js')).UI; UIm.openMerchant('repair'); await sleep(150); out.merchantTab = document.getElementById('panel').textContent.includes('Repair'); UIm.closeModal(); g.paused = false;
+      g.save(); out.savedDura = JSON.parse(localStorage.getItem('rth3_save_v1')).dura;
+      return out; });
+    await pg.evaluate(() => { const g = window.RTH; g.s.dura['w.blade'] = 0; g.openForge('repair'); const sw0 = document.getElementById('swNotice'); if (sw0) sw0.remove(); }); await pg.waitForTimeout(300); await pg.screenshot({ path: `${OUT}/forge_repair_tabs_phone.png` });
+    await pg.evaluate(() => { const l = document.querySelector('#panel .forge .list'); if (l) l.scrollIntoView({ block: 'end' }); const sw = document.getElementById('swNotice'); if (sw) sw.remove(); }); await pg.waitForTimeout(300); await pg.screenshot({ path: `${OUT}/forge_repair_phone.png` });
+  } catch (e) { r.error = String(e).slice(0, 400); }
+  r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 8); res.durability = r; console.log('DURABILITY', JSON.stringify(r)); await ctx.close();
+}
 await b.close(); srv.close();

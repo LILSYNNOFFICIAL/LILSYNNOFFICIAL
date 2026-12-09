@@ -519,6 +519,8 @@ body.dev-touch .tbtn:before{inset:4px}
   .ctile{padding:9px}.ctile .ci{width:34px;height:34px;font-size:19px}
   .hslots{gap:6px}.hslot{min-height:40px;border-radius:11px;font-size:20px}
   .dname{top:-12px}
+  /* 2026-12-09: 6 tabs (Forge/Merchant + Repair) stay on ONE row on a phone and scroll sideways instead of wrapping over the list */
+  .tabs{flex:none;flex-wrap:nowrap;overflow-x:auto;margin:2px 0 8px;scrollbar-width:none}.tab{flex:none;min-height:34px;padding:4px 10px;gap:6px}
 }
 @media (max-width:640px){
   .settings{grid-template-columns:1fr}

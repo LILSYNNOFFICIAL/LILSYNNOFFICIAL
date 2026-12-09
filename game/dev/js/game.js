@@ -17,7 +17,8 @@ import { npcQuestLines } from './npcquests.js';
 import { icon as _icon } from './icons.js';
 import { heartStatus } from './hearts.js';
 import { Net } from './online.js';   // signed-in check for server-confirmed SYN spends (2026-12-09)
-import { Gear, applyPendingBoosts, heartBoostTick, storeSummary } from './gear.js';   // store gear + boosts in gameplay (2026-12-09 #6)   // placed, reachable broken hearts (finale requirement, 2026-12-09)
+import { Gear, applyPendingBoosts, heartBoostTick, storeSummary } from './gear.js';   // store gear + boosts in gameplay (2026-12-09 #6)
+import { wearWeapon, wearGear, isBroken, repairAt, repairRows } from './durability.js';   // gear durability + repair (README 6.9, 2026-12-09 #7)
 setUiHelpers(_icon, c => (CARDS[c] ? CARDS[c].name : c));
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
@@ -67,6 +68,8 @@ export class Game {
   heartsInGame() { return heartStatus(this.s).need; }   // 2026-12-09: every PLACED heart (meadow 18 + Realm 1 Levels 1-2 28 + Levels 3-369), hearts.js
   heartStatus() { return heartStatus(this.s); }
   // store gear (gear.js, 2026-12-09): hooks read by progression.js (mana), entities.js (pickups), player.js (dash), ui.js (journal)
+  gearBroken(key) { return isBroken(this.s, key); }   // durability.js: a broken item gives no stats
+  repairRows() { return repairRows(this.s); } repairAt(key, pay, where) { return repairAt(this, key, pay, where); }
   manaRegenMul() { return Gear.manaMul(this); } pickupR() { return Gear.pickupR(this); } dashCdMul() { return Gear.dashCdMul(this); } storeSummary() { return storeSummary(this); }
   xpNeeded() { return xpCurve(this.s.level); }   // PROPOSED curve 2026-12-09 (progression.js)
   addXP(n) { const s = this.s; if (n > 0) n = Math.round(n * Gear.xpMul(this)); s.xp += n; while (s.xp >= this.xpNeeded()) { s.xp -= this.xpNeeded(); s.level++; s.syn += 1; UI.toast(`✦ LEVEL UP · Lv ${s.level} · +1 SYN · +3% damage`); Audio.sfx('levelup'); FX.burst(this.player.pos.add(V3(0, 1, 0)), '#ffcf5a', 50); this._lvUp = true; } if (this._lvUp) { this._lvUp = false; onLevelUp(this); } UI.updateHud(); }
@@ -74,7 +77,7 @@ export class Game {
   // the Blue Elephant shield (605 E Yale, Fresno; owner 2026-12-07 5:33 PM PT): equipped when s.gear.shield === 'blueElephant'
   elephant() { const g = this.s && this.s.gear; return !!(g && g.shield === 'blueElephant'); }
   dmgMul() { return Math.pow(1.03, this.s.level - 1); }
-  blockChance() { return Math.min(Gear.blockCap(this) / 100, (this.s.hoodie - 1) * 0.055 + Gear.blockPct(this) / 100); }   // Neon Hoodie + store gear block_pct (cap 50%, or the outfit's block_cap_pct)
+  blockChance() { return Math.min(Gear.blockCap(this) / 100, (this.gearBroken('g.hoodie') ? 0 : (this.s.hoodie - 1) * 0.055) + Gear.blockPct(this) / 100); }   // Neon Hoodie + store gear block_pct (cap 50%, or the outfit's block_cap_pct)
   dashColor() { return this.cheats.PURPLERAIN ? '#9a4dff' : '#ff4fd8'; }
   cdFrac(card) { const c = this.cool[card]; if (!c) return 0; const tot = card === 'strike' ? WEAPONS[this.s.weapon].cd : cardCd(this.s, card) * Gear.cdMul(this); return Math.max(0, c / tot); }
 
@@ -174,8 +177,9 @@ export class Game {
     if (Input.device === 'touch' && this.story && this.story.lesson && this.story.lesson.id === 'headbutt') { this.cool.strike = 0; return this.headbutt(); }
     this.combo.n = this.combo.t > 0 ? this.combo.n + 1 : 1; this.combo.t = 3;
     this.player.a.attack(w.kind === 'ranged' ? 2.2 : 1.9); this.attacking = 0.22; Audio.sfx('swing'); this._wpnShow = true;
-    const mult = this.dmgMul() * Math.pow(1.16, (s.weapons[s.weapon] || 1) - 1) * cardMul(s, 'strike');   // Strike is a card too: forge it
-    let dmg = Math.max(w.dmg * mult, Gear.strikeBase(this, 0) * this.dmgMul() * cardMul(s, 'strike')); let tag = '';   // a store weapon strikes at least best-Merchant x its value (gear.js)
+    const wBroken = s.weapon !== 'notes' && this.gearBroken('w.' + s.weapon);   // a broken weapon keeps its reach and style but loses its stats: bare Notes damage, no level bonus
+    const mult = this.dmgMul() * (wBroken ? 1 : Math.pow(1.16, (s.weapons[s.weapon] || 1) - 1)) * cardMul(s, 'strike');   // Strike is a card too: forge it
+    let dmg = Math.max((wBroken ? WEAPONS.notes.dmg : w.dmg) * mult, Gear.strikeBase(this, 0) * this.dmgMul() * cardMul(s, 'strike')); let tag = '';   // a store weapon strikes at least best-Merchant x its value (gear.js)
     if (this.combo.n === 3) { dmg *= 1.5; tag = 'TRIPLE VERSE'; this.combo.n = 0; }
     const onBeat = Audio.onBeatNow(); if (onBeat) { dmg *= 1.25; }
     if (w.kind === 'ranged') { this.shoot(w.proj || 'star', dmg, t, onBeat, tag); const pr = this.projectiles[this.projectiles.length - 1]; if (pr) pr.strike = true; this.emit('strike'); return; }
@@ -191,7 +195,7 @@ export class Game {
       if (opts.splash) for (const o of this.enemies) if (o !== e && B.Vector3.Distance(o.pos, e.pos) < opts.splash) this.damage(o, dmg * 0.5, {});
       if (opts.strike) Gear.onStrikeHit(this, e, dmg);   // store weapon effects (chain lightning, lifesteal, burn)
     }
-    if (hitAny) { this.hitStop(0.05); Input.rumble(0.5, 0.3, 90); this.cam.shake(0.06); }
+    if (hitAny) { this.hitStop(0.05); Input.rumble(0.5, 0.3, 90); this.cam.shake(0.06); if (opts.strike) wearWeapon(this); }
     if (opts.tag && hitAny) FX.floatText(opts.tag, p.pos.add(V3(0, 2.3, 0)), 'gold big');
     return hitAny;
   }
@@ -284,7 +288,7 @@ export class Game {
       if (pr.target && pr.target.alive !== false && pr.target.pos) { const want = pr.target.pos.add(V3(0, pr.target.h || 0.8, 0)).subtract(pr.m.position).normalize(); pr.dir = B.Vector3.Lerp(pr.dir, want, Math.min(1, dt * 6)).normalize(); }
       pr.m.position.addInPlace(pr.dir.scale(pr.speed * dt)); pr.m.rotation.z += dt * 8;
       let hit = null; for (const e of this.allTargets()) { if (B.Vector3.Distance(pr.m.position, e.pos.add(V3(0, e.h || 0.8, 0))) < (e.r || 0.5) + 0.45) { hit = e; break; } }
-      if (hit) { this.damage(hit, pr.dmg, { onBeat: pr.onBeat, ranged: pr.kind, kb: 4 }); if (pr.strike) Gear.onStrikeHit(this, hit, pr.dmg); FX.burst(pr.m.position, pr.kind === 'note' ? '#5bbcff' : '#ffe26a', 16); }
+      if (hit) { this.damage(hit, pr.dmg, { onBeat: pr.onBeat, ranged: pr.kind, kb: 4 }); if (pr.strike) { Gear.onStrikeHit(this, hit, pr.dmg); wearWeapon(this); } FX.burst(pr.m.position, pr.kind === 'note' ? '#5bbcff' : '#ffe26a', 16); }
       if (hit || pr.life <= 0) { pr.m.dispose(); this.projectiles.splice(i, 1); }
     }
   }
@@ -299,7 +303,7 @@ export class Game {
       if (this.blocking) { const lv = (s.block && s.block.lv) || 1; const st = blockStats(lv);   // BLOCK (owner 2026-12-09 #2), forge.js
         if (Math.random() * 100 < st.dodge) { FX.floatText('DODGE', p.pos.add(V3(0, 2, 0)), 'cyan'); p.inv = 0.35; Audio.sfx('swing'); this.emit('block', type); return false; }
         const cut = blockCut(lv, type); dmg *= 1 - cut; FX.floatText(`BLOCK -${Math.round(cut * 100)}%`, p.pos.add(V3(0, 2, 0)), 'cyan'); Audio.sfx('bonk'); this.emit('block', type);
-        s.hearts -= dmg; p.inv = 0.5; UI.updateHud(); if (this.cheats.INFINITEHEARTS && s.hearts < 0.5) s.hearts = 0.5; if (s.hearts <= 0) this.faded(); return true; }
+        s.hearts -= dmg; p.inv = 0.5; wearGear(this); UI.updateHud(); if (this.cheats.INFINITEHEARTS && s.hearts < 0.5) s.hearts = 0.5; if (s.hearts <= 0) this.faded(); return true; }
       const cd = classDef(s); if (cd) dmg *= 1 - cd;   // Echo Guardian
     }
     if (this.elephant()) { dmg *= 0.5; // Blue Elephant: magic + all-element resistance (half damage, PROPOSED reading)
@@ -307,7 +311,7 @@ export class Game {
         if (tg) { this._reflecting = true; try { this.damage(tg, 4000, { kb: 10, reflect: true }); FX.floatText('REFLECT', p.pos.add(V3(0, 2.3, 0)), 'cyan'); FX.ring(p.pos, 2.2, '#6ab8ff', 0.35); } finally { this._reflecting = false; } } } }
     if (type !== 'env' && Math.random() * 100 < Gear.dodgePct(this)) { FX.floatText('DODGE', p.pos.add(V3(0, 2, 0)), 'cyan'); p.inv = 0.35; Audio.sfx('swing'); return false; }   // store gear dodge_pct
     if (Math.random() < this.blockChance()) { FX.floatText('BLOCK', p.pos.add(V3(0, 2, 0)), 'cyan'); p.inv = 0.4; return false; }
-    s.hearts -= dmg; p.inv = 0.9; Audio.sfx('hurt'); this.cam.shake(0.18); Input.rumble(1, 0.8, 220);
+    s.hearts -= dmg; p.inv = 0.9; wearGear(this); Audio.sfx('hurt'); this.cam.shake(0.18); Input.rumble(1, 0.8, 220);
     if (from) { const d = flat(p.pos.subtract(from)); if (d.length() > 0.01) p.vel.addInPlace(d.normalize().scale(6)); }
     FX.burst(p.pos.add(V3(0, 1.2, 0)), '#ff2d55', 16);
     if (this.cheats.INFINITEHEARTS && s.hearts < 0.5) s.hearts = 0.5;
@@ -449,6 +453,7 @@ export class Game {
     if (kind === 'upg' && WEAPONS[a] && s.weapons[a] < 10 && pay(s.weapons[a] * 3, `${WEAPONS[a].name} Lv ${s.weapons[a] + 1}`, () => { s.weapons[a] = Math.max(1, s.weapons[a] - 1); hud(); })) { s.weapons[a]++; UI.toast(`${WEAPONS[a].name} → Lv ${s.weapons[a]}`); this.emit('buy'); }
     if (kind === 'fcard' && pay(FORGE_PRICES[a], 'The forge card', () => { if (s.inv && s.inv[a] > 0) s.inv[a]--; hud(); })) { s.inv = s.inv || {}; s.inv[a] = (s.inv[a] || 0) + 1; UI.toast(`✦ ${a === 'forge_minor' ? 'Lucky Note' : a === 'forge_major' ? 'Harmony' : 'Perfect Pitch'} forge card`); this.emit('buy'); }   // owner 2026-12-09 #8
     if (kind === 'item' && a === 'mpotion' && pay(3, 'The Mana Potion', () => { s.mpotions = Math.max(0, (s.mpotions || 0) - 1); hud(); })) { s.mpotions = (s.mpotions || 0) + 1; giveCard(s, 'manapotion'); this.emit('buy'); }
+    if (kind === 'repair' || kind === 'repairh') repairAt(this, a, kind === 'repairh' ? 'hearts' : 'syn', 'merchant');   // durability (README 6.9, 2026-12-09)
     if (kind === 'equip') this.equipWeapon(a);
     if (kind === 'hood' && s.hoodie < 10 && pay(s.hoodie * 4, `Neon Hoodie Lv ${s.hoodie + 1}`, () => { if ([4, 7, 10].includes(s.hoodie)) { s.maxHearts--; s.hearts = Math.min(s.hearts, s.maxHearts); } s.hoodie = Math.max(1, s.hoodie - 1); hud(); })) { s.hoodie++; if ([4, 7, 10].includes(s.hoodie)) { s.maxHearts++; s.hearts++; UI.toast('+1 max heart'); } this.emit('buy'); }
     UI.updateHud(); this.save();

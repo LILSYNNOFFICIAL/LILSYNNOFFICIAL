@@ -66,11 +66,14 @@ export function useUnlock(g, id) {
 // ---------------- the Forge panel ----------------
 export function openForge(g, tab = 'cards') {
   const s = g.s; if (!s) return; g.paused = true; let sel = null, slots = [];
-  const TABS = [['cards', 'cards', 'Attack cards'], ['block', 'shield', 'Block'], ['gear', 'hoodie', 'Gear'], ['weapons', 'sword', 'Weapons'], ['pouch', 'fcard', 'Card pouch']];
+  const TABS = [['cards', 'cards', 'Attack cards'], ['block', 'shield', 'Block'], ['gear', 'hoodie', 'Gear'], ['weapons', 'sword', 'Weapons'], ['repair', 'anvil', 'Repair'], ['pouch', 'fcard', 'Card pouch']];
   const draw = () => {
     const all = targets(s); const list = all.filter(t => ({ cards: 'card', block: 'block', gear: 'gear', weapons: 'weapon' })[tab] === t.type);
     let body = '';
-    if (tab === 'pouch') {
+    if (tab === 'repair') {   // 2026-12-09 (#7): durability (durability.js, README 6.9): repair to 100% with broken hearts or SYN
+      const rows = (g.repairRows ? g.repairRows() : []).map(r => `<div class="item"><div class="ic">${icon(r.ic)}</div><div class="nm"><b>${r.name} · Lv ${r.lv} · ${Math.ceil(r.d)}%${r.d <= 0 ? ' · BROKEN' : ''}</b><small>${r.cost ? `Repair to 100%: ${r.cost.hearts} 💔 or ${r.cost.syn} SYN${r.d <= 0 ? ' · gives no stats until repaired' : ''}` : 'Like new'}</small></div>${r.cost ? `<button class="btn sm primary" data-rep="${r.key}|hearts" ${s.brokenBank < r.cost.hearts ? 'disabled' : ''}>${r.cost.hearts} 💔</button><button class="btn sm" data-rep="${r.key}|syn" ${s.syn < r.cost.syn ? 'disabled' : ''}>${r.cost.syn} SYN</button>` : ''}</div>`).join('');
+      body = `<p class="muted">Weapons wear a little with every strike that lands; the hoodie and aviators wear when a hit gets through. Broken gear gives no stats, but it is never lost.</p><div class="list">${rows}</div>`;
+    } else if (tab === 'pouch') {
       const inv = s.inv || {}; const rows = Object.keys(inv).filter(k => inv[k] > 0).map(k => { const d = ITEM_CARDS[k]; const qi = !d;
         return `<div class="item"><div class="ic">${icon(d ? d.ic : 'flag')}</div><div class="nm"><b>${itemName(qi && g.questItemName ? g.questItemName(k) : k)} × ${inv[k]}</b><small>${d ? d.desc : 'Quest item: bring it to whoever asked for it'}</small></div>${d && d.kind === 'unlock' ? `<button class="btn sm primary" data-use="${k}">Use</button>` : ''}</div>`; }).join('');
       body = `<p class="muted">Forge cards raise a forge's success chance (slot up to ${FORGE.maxCards}). Unlock cards add an attack, gear, a weapon or a permanent boost. Earn them from NPC quests and mob drops; forge cards are also at the Merchant.</p><div class="list">${rows || '<p class="muted">No cards yet.</p>'}</div>
@@ -98,6 +101,7 @@ export function openForge(g, tab = 'cards') {
     P.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { const [type, id] = b.dataset.t.split(':'); sel = targets(s).find(t => t.type === type && t.id === id); slots = []; Audio.sfx('ui'); draw(); });
     P.querySelectorAll('[data-fc]').forEach(b => b.onclick = () => { const v = b.dataset.fc, k = v.slice(1); if (v[0] === '+') { if (slots.length < FORGE.maxCards) slots.push(k); } else { const i = slots.lastIndexOf(k); if (i >= 0) slots.splice(i, 1); } Audio.sfx('ui'); draw(); });
     P.querySelectorAll('[data-use]').forEach(b => b.onclick = () => { useUnlock(g, b.dataset.use); draw(); });
+    P.querySelectorAll('[data-rep]').forEach(b => b.onclick = () => { const [k, pay] = b.dataset.rep.split('|'); g.repairAt && g.repairAt(k, pay, 'forge'); draw(); });
     const cl = document.getElementById('fgCls'); if (cl) cl.onclick = () => { close(); openClassChoice(g); };
     const go = document.getElementById('fgGo'); if (go) go.onclick = () => { const t = targets(s).find(x => x.type === sel.type && x.id === sel.id); const r = forgeAttempt(g, t, slots.slice()); slots = [];
       if (r.err) { Audio.sfx('warn'); draw(); return; }
