@@ -25,6 +25,10 @@ function storedSession() {
 try { if (Store.rosie && sessionStorage.getItem('rth_autostart') === 'new') Net.freshSlot = true; } catch (e) {}
 
 const G = { el: null, view: 'loading', mode: 'in', email: '', busy: false, msg: '', offline: false, pass: null, passed: false };
+// 2026-12-09: ONE owner per online event. While this gate is up it handles {choose} (Which progress?), {toast} and
+// 'recovery'; once it has passed, online-ui.js handles them (it checks Net.gateUp). Before this both modules answered
+// every event, so a guest-vs-account save conflict showed two "Which progress?" dialogs and every toast twice.
+Net.gateUp = true;
 const done = new Promise(r => { G.pass = r; });
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -69,7 +73,7 @@ async function afterSignIn() {
   finish('ok');
 }
 function finish(how) {
-  if (G.passed) return; G.passed = true;
+  if (G.passed) return; G.passed = true; Net.gateUp = false;
   if (how === 'offline') G.offlinePlay = true;
   if (G.el) { G.el.classList.remove('in'); setTimeout(() => { if (G.el) G.el.classList.add('gone'); }, 450); }
   G.pass(how);
@@ -208,9 +212,10 @@ function hookSettings() {
 
 // ---------------------------------------------------------------------------------------------------------------
 Net.on(w => {
+  if (w === 'restored') { refreshContinue(); return; }
+  if (!Net.gateUp) return;   // after the gate: online-ui.js owns {choose}, {toast} and 'recovery'
   if (w && typeof w === 'object') { if (w.choose) choosePrompt(w.choose); else if (w.toast) toast(w.toast); return; }
-  if (w === 'recovery' && !G.passed) render('recovery');
-  if (w === 'restored') refreshContinue();
+  if (w === 'recovery') render('recovery');
 });
 hookSettings();
 connect();

@@ -570,8 +570,8 @@ function hookGame(g) {
 function boot() {
   buildDom(); initNet();
   Net.on(w => {
-    if (w && typeof w === 'object') { if (w.toast) toast(w.toast, 'ok'); if (w.choose) { A.choose = w.choose; openAccount({ view: 'choose' }); } return; }
-    if (w === 'recovery') { openAccount({ view: 'recovery' }); return; }
+    if (w && typeof w === 'object') { if (Net.gateUp) return; if (w.toast) toast(w.toast, 'ok'); if (w.choose) { A.choose = w.choose; openAccount({ view: 'choose' }); } return; }   // 2026-12-09: the sign-in gate owns these while it is up (auth-gate.js)
+    if (w === 'recovery') { if (Net.gateUp) return; openAccount({ view: 'recovery' }); return; }
     if (w === 'restored') { const c = $('#btnContinue'); if (c) { c.disabled = false; const sp = c.querySelector('span'); (sp || c).textContent = 'Continue'; } toast('Your cloud progress is ready. Press Continue.', 'ok'); }
     if (w === 'auth' || w === 'signedin') { if (open === acctEl && A.view === 'signin' && Net.user) { if (A.back) { closeAcct(true); } else { A.view = 'account'; renderAcct(); } } if (open === storeEl) renderStore(); }
     if ((w === 'wallet' || w === 'balance' || w === 'catalog') && open === storeEl) { if (!S.sheet) { const y = $('[data-rx=body]', storeEl).scrollTop; renderStore(); $('[data-rx=body]', storeEl).scrollTop = y; } else countUp($('[data-rx=bal]', storeEl), Net.syn); }
