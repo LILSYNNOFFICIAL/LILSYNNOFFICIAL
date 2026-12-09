@@ -261,7 +261,8 @@ async function startGame(fresh) {
   game.s = fresh ? newGameState() : (Store.loadGame() || newGameState()); if (fresh) Store.clearGame();
   if (fresh && Store.rosie) game.s.flags.prologue = true; // ROSIE drops straight into training
   game.applyCodesToState(); game.attachWeapon(); game.state = 'play'; Input.uiOpen = false; UI.updateHud(); UI.updateMusic();
-  const s = game.s; if (!s.trainingDone && Audio.list && Audio.list.trainingTrackId) Audio.fixedId = Audio.list.trainingTrackId; // training owns its song
+  const s = game.s; Audio.onTrainHeard = () => { if (game.s) { game.s.flags.trainSong = true; try { game.save(); } catch (e) {} } };
+  if (!s.trainingDone && !s.flags.trainSong && Audio.list && Audio.list.trainingTrackId) Audio.fixedId = Audio.list.trainingTrackId; // training owns its song
   Audio.start(true);
   if (s.area === 'realm1') { await enterRealm1(true); return; }
   if (s.area === 'level' && s.lvl) { await game.enterLevel(s.lvl.cur, true); return; }

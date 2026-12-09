@@ -262,6 +262,8 @@ Status words: **done** = in code and live (md5 checked); **verified** = owner co
 | 87 | 2026-12-08 8:17 AM PT: meadow still empty (sky + ground only) on Firefox | 83b13af: 8-bit env probe + not-ready watchdog (pink diag panel). Owner 4:16 PM: garden shows on HIGH, not LOW |
 | 88 | 2026-12-08 4:16-4:19 PM PT: garden missing on LOW; laggy on HIGH and LOW | 2f8a352: Firefox LOW renders through one image-processing post pass (HIGH's path). Lag OPEN: needs owner F3 overlay screenshot on LOW |
 | 89 | 2026-12-08 4:43 PM PT: "Stop building, update documents and readme and push all to main on /game" | DONE: building stopped; README, WORKLIST, HANDOFF updated and pushed |
+| 90 | 2026-12-09 1:44 AM PT: training song "I Did It Again" must play once, then random songs forever | FIXED: once per save (flags.trainSong set when it ends; Continue no longer re-fixes it) |
+| 91 | 2026-12-09 1:39 AM PT: character models look like clay | PROPOSED: wire in the next/ LIL SYNN retopo with normal+AO maps, then rebuild the others the same way (awaiting owner go-ahead) |
 
 Standing owner rules: work only in `game/dev/` (publish to `/game/` with `bash game/dev/tools/publish.sh`), root `HANDOFF.md`, `docs/road-to-her/`; `game3/`/`game4/` removed 2026-12-05 (owner, last hash `0b6c74e`); never touch `/Suno/`, `.github/workflows/`, the website root; `vercel.json` only for the owner-approved /game3, /game4 redirects; main only, no force-push; Babylon.js only; no API keys or music in the repo; Stripe test mode only; daytime almost always; never call something fixed without screenshots and F3 numbers from the owner's hardware; moving to `/game/` needs his approval.
 

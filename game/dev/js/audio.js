@@ -26,6 +26,7 @@ export const Audio = {
     if (this.els.includes(el)) return el; el._id = id; this.els.push(el);
     // owner 2026-12-04: a finished song never repeats (training and last level included); it moves on to a random song. Only the title-screen song and the credits song loop. JUNE23 Song Selector still repeats the chosen song.
     el.addEventListener('ended', () => { if (el !== this.el) return; const c = this.current, L = this.list || {}; if (c) this.heard.add(c.id);
+      if (c && c.id === L.trainingTrackId && this.onTrainHeard) { try { this.onTrainHeard(); } catch (e) {} } // owner 2026-12-09: training song plays once per save, then random songs forever
       if (this.creditsOn || (c && c.id === L.titleTrackId && this.fixedId === L.titleTrackId)) { this.playId(c.id, true); return; }
       if (this.repeatId) { this.playId(this.repeatId, true); return; }
       this._unfix(); this.next(true); });
