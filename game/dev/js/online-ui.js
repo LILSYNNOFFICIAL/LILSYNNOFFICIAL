@@ -282,6 +282,8 @@ function openDetail(id) {
 }
 function applyBoost(it) {
   const g = game(); const s = g && g.s; const st = it.stats || {};
+  // 2026-12-09 (owner #8): premium-store forge cards (rows in docs/FORGE_STORE_TODO.md, NOT live yet) land in the Forge's card pouch
+  if (s && st.forge_card) { s.inv = s.inv || {}; s.inv[st.forge_card] = (s.inv[st.forge_card] || 0) + (st.qty || 1); try { g.save(); UI.updateHud(); } catch (e) {} toast(`${esc(it.name)}: added to your Forge card pouch.`, 'ok'); sfx('heart'); return; }
   if (s && g.state === 'play' && st.heal === 'full') { s.hearts = s.maxHearts; try { UI.updateHud(); } catch (e) {} toast(`${esc(it.name)}: hearts full.`, 'ok'); }
   else if (s) { s.boosts = s.boosts || {}; s.boosts[it.id] = (s.boosts[it.id] || 0) + 1; toast(`${esc(it.name)} is ready in your journey.`, 'ok'); }
   else toast(`${esc(it.name)} used.`, 'ok');

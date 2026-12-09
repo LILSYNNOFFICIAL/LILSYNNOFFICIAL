@@ -566,4 +566,27 @@ if (MODE === 'systems') { // owner 2026-12-09 #2-#8: save v2 migration, Forge, B
   } catch (e) { r.error = String(e).slice(0, 500); }
   r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 8); res.systems = r; console.log('SYSTEMS', JSON.stringify(r)); await ctx.close();
 }
+if (MODE === 'grind') { // owner 2026-12-09 #5 #7: NPC giver on a level, hunt quest, camp respawn, +2 gate on the next level
+  const n = +(process.env.LEVEL || 6);
+  const save = { area: 'level', trainingDone: true, level: 1, flags: { prologue: true, bowGiven: 1, portalBlack: 1, portalPurple: 1 }, realm1: { cleared: true, level: 2, intro: 1, level2Intro: true, level2Cleared: true }, lvl: { cur: n, max: n, done: {}, intro: { ['r' + Math.ceil(n / 41)]: 1, [n]: 1 }, travel: {}, items: {}, whale: 0 } };
+  const { ctx, pg, errs } = await boot('move', save); const r = {};
+  try {
+    await pg.waitForFunction(() => window.RTH.world && window.RTH.world.levelSpec, null, { timeout: 120000 }); await pg.evaluate(() => window.__clearUI());
+    r.a = await pg.evaluate(async () => { const g = window.RTH, s = g.s, w = g.world, V = BABYLON.Vector3; const UI = (await import('/game/dev/js/ui.js')).UI; const out = {};
+      const giver = g.interactables.find(i => i.id === 'npcq'); out.giver = !!giver; out.respawnTracked = (w.respawns || []).length;
+      if (giver) { g.player.teleport(giver.pos.add(new V(1, 0, 0)), 0); window.__step(5); giver.action(); UI.advanceDialog(true); UI.advanceDialog(true); out.act = JSON.stringify(s.npcq.act['r' + w.levelSpec.realm] || null); }
+      const a = s.npcq.act['r' + w.levelSpec.realm]; const xp0 = s.xp + s.level * 1000;
+      for (const e of g.enemies.slice()) if (e.alive && (!a || e.kind === a.mob)) e.die(g);
+      window.__step(5); out.have = a ? a.have : null; out.xpGain = (s.xp + s.level * 1000) - xp0; out.level = s.level;
+      // respawn: walk far away, wait 46 s of game time
+      const R = w.respawns || []; const dead = R.filter(x => !x.e.alive).length; g.player.teleport(w.layout.exit.clone ? w.layout.exit.clone() : w.layout.exit, 0);
+      window.__step(60 * 47); out.respawned = R.filter(x => x.e.alive && x.e.respawned).length; out.deadBefore = dead;
+      // gate: player level 1 finishing this level -> next level blocked
+      s.level = 1; g.world.goal.met = true; w.exit.setOpen(true); w.quests.forEach(q => { q.done = () => true; }); out.gateNext = JSON.stringify(g.levelGate(w.levelSpec.n + 1));
+      return out; });
+    r.exitTry = await pg.evaluate(async () => { const g = window.RTH; const it = g.interactables.find(i => i.id === 'exit'); g.player.teleport(g.world.layout.exit, 0); it.action(); await new Promise(r => setTimeout(r, 9000)); return { stillHere: g.world.levelSpec.n, exitBack: !!g.interactables.find(i => i.id === 'exit'), retry: !!g.interactables.find(i => i.id === 'lvRetry'), dlg: document.getElementById('dText').textContent.slice(0, 160) }; });
+    await pg.evaluate(() => window.__step(2, true)); await pg.screenshot({ path: `${OUT}/grind_gate.png` });
+  } catch (e) { r.error = String(e).slice(0, 400); }
+  r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 8); res.grind = r; console.log('GRIND', JSON.stringify(r)); await ctx.close();
+}
 await b.close(); srv.close();
