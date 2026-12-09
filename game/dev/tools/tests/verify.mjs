@@ -697,4 +697,41 @@ if (MODE === 'finale') { // 2026-12-09 owner canon: The Mirror (himself) FIRST, 
   } catch (e) { r.error = String(e).slice(0, 400); }
   r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 8); res.finale = r; console.log('FINALE', JSON.stringify(r)); await ctx.close();
 }
+if (MODE === 'synhole') { // 2026-12-09 SECURITY: cheat SYN never syncs, cap back-off, merchant spend refused -> item revoked, pay(undefined), ?shoptest=1 gone, no 4242 note
+  const save = { area: 'level', trainingDone: true, flags: { prologue: true, bowGiven: 1, portalBlack: 1, portalPurple: 1, trainSong: true }, realm1: { cleared: true, level: 2, intro: 1, level2Intro: true, level2Cleared: true }, lvl: { cur: 3, max: 3, done: {}, intro: { r1: 1, 3: 1 }, travel: {}, items: {}, whale: 1 } };
+  const { ctx, pg, errs } = await boot('move', save); const r = {};
+  try {
+    await pg.waitForFunction(() => window.RTH.world && window.RTH.world.levelSpec, null, { timeout: 120000 }); await pg.evaluate(() => window.__clearUI());
+    r.a = await pg.evaluate(async () => { const g = window.RTH, s = g.s; const O = await import('/game/dev/js/online.js'); const Net = O.Net; const out = {};
+      // a fake server: balance 100, earn cap 50 per day, spend refused while srv.refuse
+      const srv = { bal: 100, earned: 0, cap: 50, refuse: false, calls: { rth_earn: 0, rth_spend: 0 } };
+      Net.sb = { rpc: async (name, a) => { srv.calls[name] = (srv.calls[name] || 0) + 1;
+        if (name === 'rth_earn') { const grant = Math.max(0, Math.min(a.p_amount, srv.cap - srv.earned)); srv.earned += grant; srv.bal += grant; return { data: { ok: true, syn: srv.bal, granted: grant, capped: grant < a.p_amount }, error: null }; }
+        if (name === 'rth_spend') { if (srv.refuse || srv.bal < a.p_amount) return { data: { ok: false, error: 'not_enough_syn' }, error: null }; srv.bal -= a.p_amount; return { data: { ok: true, syn: srv.bal }, error: null }; }
+        return { data: { ok: false, error: 'offline' }, error: null }; } };
+      Net.user = { id: 'test-user' }; Net.syn = 100; Net.base = null; Net.bound = null; s.syn = 0; s.cheatSyn = 0;
+      const tick = async n => { for (let k = 0; k < n; k++) await O._walletTick(); };
+      await tick(1); out.bound = { syn: s.syn, base: Net.base };
+      // (a) ROSIE: 999,999 SYN on the device, none of it synced
+      g.enterCode('ROSIE'); out.afterRosie = { syn: s.syn, cheatSyn: s.cheatSyn }; await tick(40); out.rosieEarnCalls = srv.calls.rth_earn; out.rosieServer = srv.bal;
+      // earned SYN: 80 earned -> server grants 50 (cap) -> back-off: further earnings are not sent
+      s.syn += 80; await tick(3); out.earn1 = { calls: srv.calls.rth_earn, bal: srv.bal }; s.syn += 10; await tick(20); out.earnAfterCap = { calls: srv.calls.rth_earn, bal: srv.bal };
+      // (b) a merchant buy the server refuses is taken back (no cheat SYN in play here)
+      s.cheatSyn = 0; s.syn = Net.base; const hood0 = s.hoodie; srv.refuse = true;
+      g.merchantAction('hood:1'); out.boughtLocally = s.hoodie === hood0 + 1; await tick(2); out.refused = { hoodie: s.hoodie, back: s.hoodie === hood0, syn: s.syn, base: Net.base, spends: (g._spends || []).length };
+      srv.refuse = false; await new Promise(r => setTimeout(r, 1700)); g.merchantAction('hood:1'); await tick(2); out.accepted = { hoodie: s.hoodie, syn: s.syn, server: srv.bal };
+      // (b2) cheat SYN pays first, nothing goes to the server
+      s.cheatSyn = 50; s.syn += 50; const sp0 = srv.calls.rth_spend; g.merchantAction('item:potion'); await tick(2); out.cheatPays = { spendCalls: srv.calls.rth_spend - sp0, cheatSyn: s.cheatSyn };
+      // (f) pay(undefined)
+      const syn0 = s.syn; g.merchantAction('fcard:nope'); out.payUndefined = { syn: s.syn, same: s.syn === syn0, nan: Number.isNaN(s.syn) };
+      // (c) ?shoptest=1 no longer switches the web shop to test mode
+      history.replaceState(null, '', location.pathname + '?shoptest=1'); const SC = await import('/game/shop/shop-core.js?x=1'); out.shopTestMode = SC.TEST_MODE; out.lsFlag = localStorage.getItem('lsshop_test');
+      // (e) no 4242 note in the in-game store unless CFG.testMode
+      out.cfgTestMode = O.CFG.testMode; Net.user = null; Net.sb = null;
+      return out; });
+    // open the store to look for the test card note
+    r.b = await pg.evaluate(async () => { try { window.RTHOnline && window.RTHOnline.openStore && window.RTHOnline.openStore('packs'); } catch (e) {} await new Promise(r => setTimeout(r, 800)); return { note4242: document.body.innerHTML.includes('4242'), testTag: !!document.querySelector('.rx-testtag') }; });
+  } catch (e) { r.error = String(e).slice(0, 400); }
+  r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 8); res.synhole = r; console.log('SYNHOLE', JSON.stringify(r)); await ctx.close();
+}
 await b.close(); srv.close();

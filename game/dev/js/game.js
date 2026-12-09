@@ -15,7 +15,8 @@ import { rollDrops, takeLoot, isLoot } from './loot.js';
 import { openForge, blockTick, blockCut, blockStats } from './forge.js';
 import { npcQuestLines } from './npcquests.js';
 import { icon as _icon } from './icons.js';
-import { heartStatus } from './hearts.js';   // placed, reachable broken hearts (finale requirement, 2026-12-09)
+import { heartStatus } from './hearts.js';
+import { Net } from './online.js';   // signed-in check for server-confirmed SYN spends (2026-12-09)   // placed, reachable broken hearts (finale requirement, 2026-12-09)
 setUiHelpers(_icon, c => (CARDS[c] ? CARDS[c].name : c));
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
@@ -426,18 +427,28 @@ export class Game {
   }
   // ---------------- merchant ----------------
   merchantAction(code) {
-    const s = this.s; const [kind, a] = code.split(':');
-    const pay = n => { if (s.syn < n) { UI.toast('Not enough SYN'); return false; } s.syn -= n; Audio.sfx('coin'); return true; };
+    const s = this.s; const [kind, a] = code.split(':'); const hud = () => { UI.updateHud(); };
+    // pay(n, label, undo): SYN leaves the wallet now; when signed in the server confirms the spend (online.js walletTick) and,
+    // if it refuses, undo() takes the item back and the SYN is restored (SECURITY 2026-12-09). A missing price is refused
+    // (pay(undefined) used to turn SYN into NaN).
+    const pay = (n, label, undo) => { n = Number(n); if (!Number.isFinite(n) || n <= 0) { UI.toast('That isn\u2019t for sale right now.'); return false; }
+      if (!(s.syn >= n)) { UI.toast('Not enough SYN'); return false; } s.syn -= n; Audio.sfx('coin'); this.spendSyn(n, label, undo); return true; };
     if (kind === 'trade') { const b = a === 'all' ? Math.floor(s.brokenBank / 10) : Math.min(1, Math.floor(s.brokenBank / 10)); if (b > 0) { s.brokenBank -= b * 10; s.syn += b; Audio.sfx('coin'); UI.toast(`Traded ${b * 10} 💔 for ${b} SYN`); this.emit('trade'); } }
-    if (kind === 'item' && a === 'potion' && pay(2)) { s.potions++; this.emit('buy'); }
-    if (kind === 'card' && !s.cards.includes(a) && pay({ healnote: 6, speed: 8, bassdrop: 12 }[a])) { s.cards.push(a); const e = s.hotbar.indexOf(null); if (e >= 0) s.hotbar[e] = a; this.emit('buy'); }
-    if (kind === 'wbuy' && !s.weapons[a] && pay(WEAPONS[a].price)) { s.weapons[a] = 1; this.equipWeapon(a); this.emit('buy'); }
-    if (kind === 'upg' && s.weapons[a] < 10 && pay(s.weapons[a] * 3)) { s.weapons[a]++; UI.toast(`${WEAPONS[a].name} → Lv ${s.weapons[a]}`); this.emit('buy'); }
-    if (kind === 'fcard' && pay(FORGE_PRICES[a] || 999)) { s.inv = s.inv || {}; s.inv[a] = (s.inv[a] || 0) + 1; UI.toast(`✦ ${a === 'forge_minor' ? 'Lucky Note' : a === 'forge_major' ? 'Harmony' : 'Perfect Pitch'} forge card`); this.emit('buy'); }   // owner 2026-12-09 #8
-    if (kind === 'item' && a === 'mpotion' && pay(3)) { s.mpotions = (s.mpotions || 0) + 1; giveCard(s, 'manapotion'); this.emit('buy'); }
+    if (kind === 'item' && a === 'potion' && pay(2, 'The Heart Potion', () => { s.potions = Math.max(0, s.potions - 1); hud(); })) { s.potions++; this.emit('buy'); }
+    if (kind === 'card' && !s.cards.includes(a) && pay({ healnote: 6, speed: 8, bassdrop: 12 }[a], CARDS[a] ? CARDS[a].name : 'The card', () => { s.cards = s.cards.filter(c => c !== a); s.hotbar = s.hotbar.map(c => c === a ? null : c); hud(); })) { s.cards.push(a); const e = s.hotbar.indexOf(null); if (e >= 0) s.hotbar[e] = a; this.emit('buy'); }
+    if (kind === 'wbuy' && WEAPONS[a] && !s.weapons[a] && pay(WEAPONS[a].price, WEAPONS[a].name, () => { delete s.weapons[a]; if (s.weapon === a) { s.weapon = 'notes'; this.attachWeapon(); } hud(); })) { s.weapons[a] = 1; this.equipWeapon(a); this.emit('buy'); }
+    if (kind === 'upg' && WEAPONS[a] && s.weapons[a] < 10 && pay(s.weapons[a] * 3, `${WEAPONS[a].name} Lv ${s.weapons[a] + 1}`, () => { s.weapons[a] = Math.max(1, s.weapons[a] - 1); hud(); })) { s.weapons[a]++; UI.toast(`${WEAPONS[a].name} → Lv ${s.weapons[a]}`); this.emit('buy'); }
+    if (kind === 'fcard' && pay(FORGE_PRICES[a], 'The forge card', () => { if (s.inv && s.inv[a] > 0) s.inv[a]--; hud(); })) { s.inv = s.inv || {}; s.inv[a] = (s.inv[a] || 0) + 1; UI.toast(`✦ ${a === 'forge_minor' ? 'Lucky Note' : a === 'forge_major' ? 'Harmony' : 'Perfect Pitch'} forge card`); this.emit('buy'); }   // owner 2026-12-09 #8
+    if (kind === 'item' && a === 'mpotion' && pay(3, 'The Mana Potion', () => { s.mpotions = Math.max(0, (s.mpotions || 0) - 1); hud(); })) { s.mpotions = (s.mpotions || 0) + 1; giveCard(s, 'manapotion'); this.emit('buy'); }
     if (kind === 'equip') this.equipWeapon(a);
-    if (kind === 'hood' && s.hoodie < 10 && pay(s.hoodie * 4)) { s.hoodie++; if ([4, 7, 10].includes(s.hoodie)) { s.maxHearts++; s.hearts++; UI.toast('+1 max heart'); } this.emit('buy'); }
+    if (kind === 'hood' && s.hoodie < 10 && pay(s.hoodie * 4, `Neon Hoodie Lv ${s.hoodie + 1}`, () => { if ([4, 7, 10].includes(s.hoodie)) { s.maxHearts--; s.hearts = Math.min(s.hearts, s.maxHearts); } s.hoodie = Math.max(1, s.hoodie - 1); hud(); })) { s.hoodie++; if ([4, 7, 10].includes(s.hoodie)) { s.maxHearts++; s.hearts++; UI.toast('+1 max heart'); } this.emit('buy'); }
     UI.updateHud(); this.save();
+  }
+  // SYN spent in play: cheat SYN (ROSIE / master unlock, s.cheatSyn) goes first and never touches the account; the rest is
+  // queued for the server (online.js walletTick -> rth_spend), which may refuse it -> undo() (SECURITY 2026-12-09)
+  spendSyn(n, label, undo) {
+    const s = this.s; const ch = Math.min(n, Math.max(0, +s.cheatSyn || 0)); if (ch) s.cheatSyn -= ch;
+    const rest = n - ch; if (rest > 0 && Net.user) (this._spends || (this._spends = [])).push({ n: rest, cheat: ch, label, undo, reason: 'merchant' });
   }
   // ---------------- interactables ----------------
   addInteract(id, pos, label, action, opts = {}) { const it = { id, pos, label, action, r: opts.r || 2.2, enabled: opts.enabled || (() => true), verb: opts.verb || label, cave: !!opts.cave }; this.interactables.push(it); return it; }
@@ -529,7 +540,10 @@ export class Game {
       for (const k of Object.keys(WEAPONS)) s.weapons[k] = 15;
       for (const k of Object.keys(CARDS)) if (!s.cards.includes(k)) s.cards.push(k);
       s.maxHearts = Math.max(s.maxHearts, 20); s.hearts = s.maxHearts; s.maxMana = Math.max(s.maxMana, 300); s.mana = s.maxMana;
-      s.potions = Math.max(s.potions, 99); s.syn = Math.max(s.syn, 999999); s.level = Math.max(s.level, 99);
+      // SYN from the master unlock is cheat SYN: it stays on this device (s.cheatSyn, online.js never syncs it). A save that used
+      // ROSIE before 2026-12-09 has 999,999 with no cheatSyn: treat it all as cheat SYN.
+      if (!(s.cheatSyn > 0) && s.syn >= 999999) s.cheatSyn = 999999; else if (s.syn < 999999) { s.cheatSyn = (+s.cheatSyn || 0) + (999999 - s.syn); s.syn = 999999; }
+      s.potions = Math.max(s.potions, 99); s.level = Math.max(s.level, 99);
       s.flags.skipTraining = 1; s.flags.allLevels = 1; s.flags.celloCode = 1; s.flags.shadowDouble = 1;
       s.realm1 = Object.assign(s.realm1 || {}, { cleared: true, level2Intro: true, level2Cleared: true });
       // 2026-12-09 systems: Lightning Bolt (attack 2), the underground, every training quest, every Cat side quest, the Pink Whale level select

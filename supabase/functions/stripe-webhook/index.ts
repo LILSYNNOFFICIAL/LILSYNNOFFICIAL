@@ -26,6 +26,10 @@ Deno.serve(async (req) => {
   }
   if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') {
     const s = event.data.object as Stripe.Checkout.Session;
+    // SECURITY 2026-12-09 (Hark): a TEST-mode payment (card 4242...) must never credit real SYN. Test events are skipped unless
+    // the Edge Function secret RTH_ALLOW_TEST_CREDIT is set (e.g. to "1") for a deliberate test session. Answer 200 so Stripe
+    // does not retry. NOTE: editing this file does not deploy it; redeploy `stripe-webhook` (Verify JWT OFF) for this to apply.
+    if (!event.livemode && !Deno.env.get('RTH_ALLOW_TEST_CREDIT')) return new Response('test event skipped (RTH_ALLOW_TEST_CREDIT not set)');
     if (s.payment_status !== 'paid') return new Response('pending');
     const syn = Number(s.metadata?.syn ?? 0);
     const pack = String(s.metadata?.pack_id ?? 'unknown');

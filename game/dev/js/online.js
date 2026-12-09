@@ -15,6 +15,7 @@ export const CFG = {
   catalogGame: 'classic',       // shop_items.game: the shared LIL SYNN catalogue (same rows as /game/shop)
   checkoutFn: 'syn-checkout',
   stripeMode: 'test',           // 'test' until LIL SYNN approves live mode (BUILD_NOTES §7.6)
+  testMode: false,              // SECURITY 2026-12-09: show the Stripe test card (4242) / TEST MODE tag to players ONLY when set true here on purpose
   google: false,                // Google sign-in needs a Google OAuth client (BUILD_NOTES §7.6)
   termsUrl: '/terms.html#game-store',
   dealEnds: null,               // ISO date for the $100 launch deal; null = running (owner to set)
@@ -106,8 +107,8 @@ function onSignedOut() {
   Net.syn = 0; Net.items = new Map(); Net.base = null; Net.bound = null;
   const s = game() && game().s;
   // SYN lives in the account wallet now; the guest copy of the save starts with none
-  if (s) { s.syn = 0; delete s.acct; Store.saveGame(s); }
-  else { const l = Store.loadGame(); if (l) { l.syn = 0; delete l.acct; rawWriteLocal(l); } }
+  if (s) { s.syn = cheatSyn(s); delete s.acct; Store.saveGame(s); }
+  else { const l = Store.loadGame(); if (l) { l.syn = cheatSyn(l); delete l.acct; rawWriteLocal(l); } }
   setSync('guest'); Net.emit('wallet');
 }
 
@@ -137,8 +138,9 @@ function hudSyn() { const g = game(); try { if (g && g.s) { const el = document.
 async function mergeGuestSyn(u) {
   const local = Store.loadGame(); const g = game(); const live = g && g.s && g.state === 'play' ? g.s : null;
   const src = live && !live.acct ? live : (local && !local.acct ? local : null);
-  if (!src || !(src.syn > 0)) return;
-  const r = await rpc('rth_merge_guest', { p_amount: Math.floor(src.syn) });
+  const amt = Math.floor((+src?.syn || 0) - cheatSyn(src));   // cheat SYN never moves to the account (2026-12-09)
+  if (!src || !(amt > 0)) return;
+  const r = await rpc('rth_merge_guest', { p_amount: amt });
   if (r && r.ok) { Net.syn = +r.syn; if (r.granted > 0) Net.emit({ toast: `+${r.granted} SYN from guest play moved to your account` }); }
 }
 
@@ -146,23 +148,53 @@ async function mergeGuestSyn(u) {
 function bindState(force) {
   const g = game(); const s = g && g.s; if (!s || !Net.user) return;
   if (!force && Net.bound === s) return;
-  Net.bound = s; s.syn = Net.syn; s.acct = Net.user.id; Net.base = Net.syn; hudSyn();
+  Net.bound = s; s.syn = Net.syn + cheatSyn(s); s.acct = Net.user.id; Net.base = Net.syn; hudSyn();
 }
-let inflight = false, nextTry = 0;
+let inflight = false, nextTry = 0, capUntil = 0;
+// SECURITY 2026-12-09 (free-SYN hole):
+//  - SYN a cheat grants (ROSIE / master unlock) is s.cheatSyn: it stays on this device and is never sent to rth_earn or merged
+//    from a guest save. Merchant spends use it first (game.js pay()).
+//  - when the server says the daily earn cap is reached, earned SYN is held on the device and retried after CAP_BACKOFF_MS
+//    instead of one rth_earn call every 700 ms (a ROSIE save used to fire ~10,000 calls to drain 999,999 SYN, 100 at a time).
+//  - a Merchant purchase (game.js pay() -> g._spends) is confirmed by rth_spend before anything else syncs; if the server
+//    refuses it, the item is taken back (its undo()) and the SYN restored.
+const CAP_BACKOFF_MS = 15 * 60 * 1000;
+export const cheatSyn = s => Math.max(0, Math.min(+((s && s.cheatSyn) || 0), +((s && s.syn) || 0)));
 async function walletTick() {
   const g = game(); const s = g && g.s; if (!Net.user || !s || g.state !== 'play') return;
   if (Net.bound !== s) bindState(false);
   if (inflight || Date.now() < nextTry || Net.base == null) return;
-  const d = Math.round(s.syn - Net.base); if (!d) return;
+  const offline = () => { nextTry = Date.now() + 8000; setSync('offline', 'Offline. SYN will sync when you\u2019re back.'); };
+  // 1) Merchant purchases wait for the server
+  const spends = g._spends || (g._spends = []);
+  if (spends.length) {
+    const sp = spends[0]; inflight = true; const r = await rpc('rth_spend', { p_amount: sp.n, p_reason: sp.reason || 'merchant' }); inflight = false;
+    if (!r || (r.ok === false && r.error === 'offline')) return offline();
+    spends.shift();
+    if (r.ok !== false && r.syn != null) { const b = +r.syn; s.syn += b - (Net.base - sp.n); Net.base = b; Net.syn = b; hudSyn(); Net.emit('balance'); return; }
+    // refused (not enough SYN on the account, not signed in...): take the item back, give the SYN back
+    try { sp.undo && sp.undo(); } catch (e) { console.error('[rth] spend undo', e); }
+    s.syn += sp.n + (sp.cheat || 0); if (sp.cheat) s.cheatSyn = (+s.cheatSyn || 0) + sp.cheat; hudSyn();
+    try { g.save && g.save(); } catch (e) {}
+    Net.emit({ toast: `The server didn\u2019t accept that purchase (${errText(r.error)}). ${sp.label || 'The item'} went back to the Merchant and your SYN was restored.` });
+    nextTry = Date.now() + 1500; return;
+  }
+  // 2) SYN earned or spent in play (cheat SYN excluded)
+  const d = Math.round(s.syn - cheatSyn(s) - Net.base); if (!d) return;
+  if (d > 0 && Date.now() < capUntil) return;   // daily cap reached: hold it here, try again later
   inflight = true;
-  const r = d > 0 ? await rpc('rth_earn', { p_amount: Math.min(d, 100), p_source: 'play' }) : await rpc('rth_spend', { p_amount: -d, p_reason: 'merchant' });
+  const r = d > 0 ? await rpc('rth_earn', { p_amount: Math.min(d, 100), p_source: 'play' }) : await rpc('rth_spend', { p_amount: -d, p_reason: 'play' });
   inflight = false;
-  if (!r || (r.ok === false && r.error === 'offline')) { nextTry = Date.now() + 8000; setSync('offline', 'Offline. SYN will sync when you\u2019re back.'); return; }
+  if (!r || (r.ok === false && r.error === 'offline')) return offline();
   if (r.syn != null) {
     const sent = d > 0 ? Math.min(d, 100) : d; const expected = Net.base + sent; const b = +r.syn;
     s.syn += b - expected; Net.base = b; Net.syn = b; hudSyn(); Net.emit('balance');
-    if (r.capped && !Net._capWarned) { Net._capWarned = true; Net.emit({ toast: 'Daily SYN-from-play limit reached on this account. Merchant trades resume tomorrow.' }); }
-  } else nextTry = Date.now() + 5000;
+    if (r.capped || (d > 0 && b - (expected - sent) < sent)) { capUntil = Date.now() + CAP_BACKOFF_MS;
+      if (!Net._capWarned) { Net._capWarned = true; Net.emit({ toast: 'Daily SYN-from-play limit reached on this account. Merchant trades resume tomorrow.' }); } }
+  } else {
+    if (d < 0 && r.error === 'not_enough_syn') { s.syn = Net.base + cheatSyn(s); hudSyn(); }   // a spend the account can't cover: show the server's balance
+    nextTry = Date.now() + 5000;
+  }
 }
 
 // ---------------- catalogue & store actions ----------------
@@ -298,4 +330,5 @@ function useCloud(cloud) {
   if (g && g.state === 'play') { Net.emit({ toast: 'Loading your cloud progress…' }); setTimeout(() => location.reload(), 900); return; }
   setSync('synced'); Net.emit('restored');
 }
+export { walletTick as _walletTick };   // test hook (tools/tests/verify.mjs synhole)
 export async function syncNow() { await refreshWallet(); await pushNow(); }

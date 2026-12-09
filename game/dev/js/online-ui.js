@@ -320,7 +320,7 @@ function openPack(id) {
     <div class="rx-confirm"><div class="rx-cart pack"><img src="${ART}${p.art}.webp" alt=""><div><small>SYN pack${p.deal ? ' \u00b7 launch deal' : p.bonus ? ` \u00b7 +${p.bonus}% bonus` : ''}</small><b>${fmt(p.syn)} SYN</b>${p.deal ? `<s>${fmt(p.regular)} SYN</s>` : ''}</div><span class="rx-bigprice usd">${usd(p.usd)}</span></div>
     <div class="rx-ledger"><span>Goes to</span><b>${esc(Net.user.email || 'your account')}</b><span>Wallet after</span><b>${fmt(Net.syn + p.syn)} SYN</b></div>
     ${termsBlock()}
-    ${CFG.stripeMode === 'test' ? '<div class="rx-testnote">STRIPE TEST MODE \u00b7 no real money moves \u00b7 test card 4242 4242 4242 4242</div>' : ''}
+    ${CFG.testMode === true ? '<div class="rx-testnote">STRIPE TEST MODE \u00b7 no real money moves \u00b7 test card 4242 4242 4242 4242</div>' : ''}
     <div class="rx-crow"><button class="rx-btn ghost" data-x>Not now</button><button class="rx-btn primary xl" data-ok>${ic('lock')}Agree &amp; pay ${usd(p.usd)}</button></div>
     <small class="rx-fine">You\u2019ll finish on Stripe\u2019s secure checkout, then come right back here.</small></div>`, 'confirm');
   const sh = $('[data-rx=sheet]', storeEl);
@@ -480,7 +480,7 @@ function buildDom() {
       </header>
       <nav class="rx-tabs" role="tablist"><button data-tab="packs" role="tab">SYN PACKS</button><button data-tab="items" role="tab">ITEMS</button><button data-tab="mine" role="tab">MY ITEMS</button><i class="rx-ink"></i></nav>
       <div class="rx-body" data-rx="body"></div>
-      <footer class="rx-foot"><span>All sales final \u00b7 no cash value \u00b7 <a href="${CFG.termsUrl}" target="_blank" rel="noopener">Store terms</a> \u00b7 Help: <a href="mailto:contact@lilsynn.com">contact@lilsynn.com</a></span>${CFG.stripeMode === 'test' ? '<span class="rx-testtag">TEST MODE</span>' : ''}</footer>
+      <footer class="rx-foot"><span>All sales final \u00b7 no cash value \u00b7 <a href="${CFG.termsUrl}" target="_blank" rel="noopener">Store terms</a> \u00b7 Help: <a href="mailto:contact@lilsynn.com">contact@lilsynn.com</a></span>${CFG.testMode === true ? '<span class="rx-testtag">TEST MODE</span>' : ''}</footer>
     </section>
     <div class="rx-sheet rx-hide" data-rx="sheet"></div>
   </div>

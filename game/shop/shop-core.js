@@ -21,7 +21,8 @@ export const PACKS = TIERS.map(([usd, bonus, syn]) => {
 });
 // Stripe Payment Links per pack id. LIVE links: none yet, so public players see "Checkout opening soon".
 // TEST links (Stripe test-mode sandbox, made 2026-12-02; pay with card 4242 4242 4242 4242) switch on only in TEST MODE:
-// open /game/shop/?shoptest=1 (or the game with ?shoptest=1) once; ?shoptest=0 turns it off. Test SYN is real rows in the DB.
+// set window.LSSHOP_CONFIG = { test: true } on the page (2026-12-09: the public ?shoptest=1 toggle is removed). Test SYN is
+// real rows in the DB, so the stripe-webhook now skips test-mode events unless RTH_ALLOW_TEST_CREDIT is set.
 const LIVE_LINKS = {};
 const TEST_LINKS = {
   syn_5: 'https://buy.stripe.com/test_8x200jfIp2tIft34V97ok00',
@@ -41,12 +42,13 @@ const TEST_LINKS = {
   syn_500: 'https://buy.stripe.com/test_5kQ3cv67Pc4i0y90ET7ok0e',
   syn_700: 'https://buy.stripe.com/test_aFaeVdgMt2tI4Op4V97ok0f'
 };
+// SECURITY 2026-12-09 (Hark): test mode used to switch on for anyone who opened ?shoptest=1 (and stuck in localStorage), which
+// sent players to the Stripe TEST payment links and showed the 4242 card, and the webhook credited real SYN for those test
+// payments. Test mode now needs an explicit config flag set by whoever deploys the page: window.LSSHOP_CONFIG = { test: true }
+// in a script before this module loads. No URL toggle; any old localStorage flag is cleared.
 function testFlag() {
-  try {
-    const m = /[?&]shoptest=([01])\b/.exec(location.search);
-    if (m) { if (m[1] === '1') localStorage.setItem('lsshop_test', '1'); else localStorage.removeItem('lsshop_test'); }
-    return localStorage.getItem('lsshop_test') === '1';
-  } catch (e) { return false; }
+  try { localStorage.removeItem('lsshop_test'); } catch (e) {}
+  try { return !!(window.LSSHOP_CONFIG && window.LSSHOP_CONFIG.test === true); } catch (e) { return false; }
 }
 export const TEST_MODE = testFlag();
 export const PACK_LINKS = TEST_MODE ? TEST_LINKS : LIVE_LINKS;
@@ -320,7 +322,7 @@ export function mountShop(root, opts = {}) {
     const bal = S.user ? (S.syn == null ? '\u25c8 \u2014' : '\u25c8 ' + fmt(S.syn) + ' SYN') : '';
     const tabs = [['packs', 'SYN PACKS'], ['items', 'ITEMS'], ['mine', 'MY ITEMS']];
     const focusId = document.activeElement && wrap.contains(document.activeElement) ? (document.activeElement.dataset.tab || document.activeElement.dataset.buy || document.activeElement.dataset.pack || document.activeElement.dataset.eq || document.activeElement.id) : null;
-    wrap.innerHTML = `${TEST_MODE ? '<div class="sEmpty" style="padding:8px;margin-bottom:10px;border-color:#ffd86a;color:#ffd86a">STRIPE TEST MODE \u00b7 no real money \u00b7 card 4242 4242 4242 4242 \u00b7 <a href="?shoptest=0" style="color:#ffd86a">exit</a></div>' : ''}<div class="sTop">${S.user ? `<span class="sBal" title="Your SYN wallet">${bal}</span><span class="sUser">${esc(S.user.email || '')}</span><button class="sBtn ghost" data-signout="1" ${mode === 'game' ? 'hidden' : ''}>SIGN OUT</button>` : `<span class="sUser">Browse freely. Sign in to buy.</span><button class="sBtn solid" data-signin="1">\ud83d\udc64 SIGN IN</button>`}${mode === 'game' ? '<button class="sBtn ghost" data-close="1" data-back="1">CLOSE</button>' : ''}</div>
+    wrap.innerHTML = `${TEST_MODE ? '<div class="sEmpty" style="padding:8px;margin-bottom:10px;border-color:#ffd86a;color:#ffd86a">STRIPE TEST MODE \u00b7 no real money \u00b7 card 4242 4242 4242 4242</div>' : ''}<div class="sTop">${S.user ? `<span class="sBal" title="Your SYN wallet">${bal}</span><span class="sUser">${esc(S.user.email || '')}</span><button class="sBtn ghost" data-signout="1" ${mode === 'game' ? 'hidden' : ''}>SIGN OUT</button>` : `<span class="sUser">Browse freely. Sign in to buy.</span><button class="sBtn solid" data-signin="1">\ud83d\udc64 SIGN IN</button>`}${mode === 'game' ? '<button class="sBtn ghost" data-close="1" data-back="1">CLOSE</button>' : ''}</div>
       ${showcase()}
       <div class="sTabs" role="tablist">${tabs.map(([k, t]) => `<button role="tab" aria-selected="${k === tab}" class="${k === tab ? 'on' : ''}" data-tab="${k}">${t}</button>`).join('')}</div>
       ${body()}
