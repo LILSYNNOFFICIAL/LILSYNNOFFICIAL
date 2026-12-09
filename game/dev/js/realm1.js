@@ -114,13 +114,16 @@ export function setupRealm1Entities(game, story) {
   g.addInteract('shrine', R1.shrine, 'Rest at the heart shrine', () => { if (w.shrine.used) { UI.toast('The shrine is resting. (Once per level)'); return; } w.shrine.used = true; g.heal(s.maxHearts); }, { verb: 'Rest' });
   g.addInteract('obelisk', R1.obelisk, 'Touch the landmark obelisk', () => { g.removeInteract('obelisk'); w.obRune.material = glowMat('obRuneOn', '#7affd0', 2); s.brokenBank += 3; s.brokenTotal += 3; Audio.sfx('bell'); UI.say('THE OBELISK', '"Patience starts with your own feet. One step, then the next."'); UI.toast('+3 💔 · the chest in this level is marked'); g.mmPoints.push({ pos: R1.pocketChest, col: '#ffcf5a' }); UI.updateHud(); }, { verb: 'Touch' });
   g.addInteract('chest', R1.pocketChest, 'Open the chest', () => { g.removeInteract('chest'); w.chest.open(); Audio.sfx('chest'); s.syn += 4; s.potions += 1; g.addXP(8); UI.toast('Chest: +4 SYN · +1 Heart Potion'); UI.updateHud(); }, { verb: 'Open' });
-  if (level === 2 && !s.realm1.level2Cleared) g.addInteract('grove', R1.grove, 'Restore the Quiet Grove', () => restoreGrove(g), { verb: 'Listen', r: 4, enabled: () => g.enemies.length === 0 });
+  if (level === 2 && !s.realm1.level2Cleared) g.addInteract('grove', R1.grove, 'Restore the Quiet Grove', () => restoreGrove(g), { verb: 'Listen', r: 4, enabled: () => groveClear(g) });
   g.mmPoints = [{ pos: R1.merchant, col: '#ffcf5a' }, { pos: level === 1 ? R1.arena : R1.grove, col: '#c04dff', r: 5 }];
 }
 
+// 2026-12-09: the grove needs Level 2's frightened creatures calmed, not the day/night cycle's night mobs (daynight.js marks
+// them e.night and keeps spawning them all night, so "no enemies at all" could stall the level until dawn)
+export function groveClear(g) { return !g.enemies.some(e => e.alive !== false && !e.night); }
 async function restoreGrove(game) {
   const s = game.s;
-  if (s.realm1.level2Cleared || game.enemies.length) return;
+  if (s.realm1.level2Cleared || !groveClear(game)) return;
   game.removeInteract('grove'); s.realm1.level2Cleared = true; s.syn += 3; game.addXP(15);
   game.world.groveCore.setEnabled(true); game.world.groveLight.intensity = 1.8; Audio.sfx('bell'); UI.updateHud(); game.save();
   await UI.card('<small>Level complete · Whispering Woods · 2 / 41</small><h2>THE QUIET GROVE</h2><p>Fear makes people sharp. Notice when it happens to you.</p>', 3600);
