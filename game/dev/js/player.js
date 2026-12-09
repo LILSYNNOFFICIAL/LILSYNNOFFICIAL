@@ -189,7 +189,7 @@ export class CameraRig {
   update(dt, player, world, lockT) {
     const I = Input, S = Store.settings, cam = this.cam;
     cam.fov += ((S.fov || 70) * Math.PI / 180 * (player.speedN > 0.95 && player.onGround ? 1.06 : 1) - cam.fov) * Math.min(1, dt * 4);
-    if (this.override) { const o = this.override; cam.position.copyFrom(o.pos); cam.setTarget(o.look); this._pos.copyFrom(o.pos); return; }
+    if (this.override) { const o = this.override; cam.position.copyFrom(o.pos); cam.setTarget(o.look); this._pos.copyFrom(o.pos); if (this._uwShown) { this._uwShown = false; this.underCam = false; document.body.classList.remove('uwcam'); } return; }
     // look input
     const lx = I.look.x, ly = I.look.y; const looking = Math.abs(lx) + Math.abs(ly) > 0.0005;
     this.yaw += lx; this.pitch = clamp(this.pitch + ly, this.mode === 'fp' ? -1.2 : -0.45, this.mode === 'fp' ? 1.2 : 1.25);
@@ -208,6 +208,7 @@ export class CameraRig {
     const sp = Math.hypot(player.vel.x, player.vel.z);
     let want = this.zoom + (sp > 5.5 ? 0.9 : 0) - (sp < 0.2 ? 0.3 : 0); if (this.game && this.game.talking) want = Math.min(want, 3.6);
     if (this.game && this.game.bossFight) want = Math.max(want, 6.5);
+    if (player.swimming) { want = Math.min(want, 3.2); if (player.underwater && !looking) this.pitch += (0.16 - this.pitch) * Math.min(1, dt * 1.5); }
     this.dist += (want - this.dist) * Math.min(1, dt * 2.5);
     const head = player.pos.add(V3(0, player.headH || 1.55, 0));
     let pos, look;
@@ -231,7 +232,29 @@ export class CameraRig {
       this.curDist = d < this.curDist ? d : this.curDist + (d - this.curDist) * Math.min(1, dt * 3);
       pos = this.target.add(back.scale(this.curDist));
       if (world.cave && world.cave.under(player.pos.y)) pos = world.cave.camClamp(this.target, pos); // stay inside the Underground
-      const gy = world.groundAt(pos.x, pos.z, pos.y) + 0.35; if (pos.y < gy) pos.y = gy;
+      // swim camera (owner 2026-12-09: "when I first get in the water the camera defaults back toward the grass level"):
+      // while he is in deep water the camera stays INSIDE the pool box and follows his submerged height, instead of being
+      // held up by the grass height outside the pool. It also never sits in the water surface (no half-in/half-out frame).
+      const sz = (player.swimming || player.underwater || (player.pos.y < 0 && world.swimAt)) && world.swimAt ? world.swimAt(player.pos.x, player.pos.z) : null;
+      if (sz && player.pos.y < sz.surface) {
+        const m = 0.32; pos.x = clamp(pos.x, sz.x0 + m, sz.x1 - m); pos.z = clamp(pos.z, sz.z0 + m, sz.z1 - m);
+        const headUnder = this.target.y < sz.surface - 0.15, gap = 0.32;
+        if (headUnder) pos.y = clamp(pos.y, sz.floor + 0.35, sz.surface - gap);   // diving: camera dives with him
+        else if (pos.y < sz.surface + gap) pos.y = sz.surface + gap;              // floating: camera stays just above the surface
+        // ease the vertical follow so entering / leaving the water never snaps; first frame starts from the last position
+        if (!this._swimCam) { this._swimCam = true; this._swimY = this._pos.y; }
+        this._swimY += (pos.y - this._swimY) * Math.min(1, dt * 7); pos.y = this._swimY;
+        if (headUnder && this._swimY > sz.surface - gap) pos.y = this._swimY = sz.surface - gap;   // never hover in the surface band:
+        if (!headUnder && this._swimY < sz.surface + gap) pos.y = this._swimY = sz.surface + gap; // hop across it in one frame
+        this.underCam = pos.y < sz.surface;
+        // when the walls push the camera in, fade his body like the wall rule does
+        this.curDist = Math.min(this.curDist, B.Vector3.Distance(pos, this.target));
+      } else {
+        if (this._swimCam && !sz) { this._swimCam = false; }
+        this.underCam = false;
+        const gy = world.groundAt(pos.x, pos.z, pos.y) + 0.35; if (pos.y < gy) pos.y = gy;
+      }
+      if (this._uwShown !== this.underCam) { this._uwShown = this.underCam; document.body.classList.toggle('uwcam', !!this.underCam); }
       look = this.target.add(V3(0, -0.15, 0));
       if (lockT && this.mode === 'normal') look = B.Vector3.Lerp(look, lockT.pos.add(V3(0, 1.0, 0)), 0.25);
       player.a.setAlpha(this.curDist < 1.1 ? clamp((this.curDist - 0.5) / 0.6, 0.15, 1) : 1);

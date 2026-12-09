@@ -663,3 +663,4 @@ body.cine #touch, body.cine #hud{display:none!important}
 .objective .qk .glyph{font-size:10.5px;padding:0 4px;min-width:0}
 .objective .qh{margin-top:4px;font-size:12px;color:#e6dbff;font-weight:500}
 @media (max-height:480px){.objective ul.ql{font-size:11px}.objective ul.ql li.todo{display:none}.objective .qh{font-size:11px}}
+body.uwcam:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at 50% 40%,rgba(40,170,200,.10),rgba(4,40,70,.42));transition:opacity .3s} /* swim camera under the surface (2026-12-09) */

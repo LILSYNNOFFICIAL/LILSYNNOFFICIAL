@@ -450,4 +450,21 @@ if (MODE === 'yale') { // 605 E Yale Ave + Blue Elephant shield (owner 2026-12-0
   } catch (e) { r.error = String(e).slice(0, 500); }
   r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 8); res.yale = r; console.log('YALE', JSON.stringify(r)); await ctx.close();
 }
+if (MODE === 'swimcam') { // owner 2026-12-09: camera must follow him down in the pool instead of staying at grass height
+  const { ctx, pg, errs } = await boot('climb'); const r = {};
+  await pg.evaluate(() => window.__clearUI());
+  try {
+    r.samples = await pg.evaluate(() => { const g = window.RTH, I = window.__I, w = g.world, pi = w.poolInfo; const out = { surface: pi.surface, floor: pi.floor, t: [] };
+      // walk in from the patio side (camera starts behind him on the grass)
+      g.player.teleport(new BABYLON.Vector3(pi.x, 0, pi.z - 6), 0); g.cam.yaw = 0; g.cam.pitch = 0.3; window.__step(30);
+      g.player.pos.set(pi.x, pi.surface - 1.0, pi.z - 2); g.player.vy = 0; window.__step(20);
+      const rec = tag => out.t.push({ tag, py: +g.player.pos.y.toFixed(2), cy: +g.cam.cam.position.y.toFixed(2), swim: !!g.player.swimming, under: !!g.player.underwater, uw: document.body.classList.contains('uwcam') });
+      rec('surface'); I.down.add('KeyC'); for (let i = 0; i < 150; i++) { window.__step(1); if (i % 30 === 29) rec('dive' + i); } I.down.delete('KeyC'); window.__step(10, true); rec('bottom');
+      return out; });
+    await pg.screenshot({ path: `${OUT}/swim_bottom.png` });
+    r.rise = await pg.evaluate(() => { const g = window.RTH, I = window.__I; I.down.add('Space'); window.__step(60); I.down.delete('Space'); window.__step(60, true); return { py: +g.player.pos.y.toFixed(2), cy: +g.cam.cam.position.y.toFixed(2), uw: document.body.classList.contains('uwcam') }; });
+    await pg.screenshot({ path: `${OUT}/swim_surface.png` });
+  } catch (e) { r.error = String(e).slice(0, 300); }
+  r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 8); res.swim = r; console.log('SWIM', JSON.stringify(r)); await ctx.close();
+}
 await b.close(); srv.close();
