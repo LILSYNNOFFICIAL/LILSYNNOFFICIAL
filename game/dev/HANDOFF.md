@@ -1,5 +1,9 @@
 # ROAD TO HER — Handoff prompt for the next AI
 
+## 2026-12-08 4:45 PM PT (Hark): STOP, owner said stop building
+
+Where work stopped: 2f8a352 live (Firefox LOW post pass). Nothing half-done in code. Next AI: wait for owner's LOW retest + F3 overlay before lag work; then WORKLIST top line. README owner log rows 85-89 added.
+
 ## 2026-12-08 4:20 PM PT (Hark): Firefox LOW takes the HIGH render path
 
 Owner 4:16 PM PT: after 83b13af the garden draws on HIGH but NOT on LOW (Firefox, AMD iGPU), and HIGH is very laggy. HIGH renders into an offscreen RTT and applies image processing as a post pass; LOW drew straight to the canvas with image processing compiled into every material. Fix (gfx.js ensurePost): Firefox with post off now adds one ImageProcessingPostProcess (`G.ffIP`; applyByPostProcess = true; no bloom/FXAA/glow), so LOW uses HIGH's structure for the cost of one full-screen pass. Verified in real Firefox (Xvfb, ff.mjs): LOW and HIGH both draw the meadow. Chromium/other browsers unchanged. Next: owner retests LOW; if still laggy, get F3 overlay numbers.

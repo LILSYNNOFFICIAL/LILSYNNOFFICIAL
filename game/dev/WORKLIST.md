@@ -2,6 +2,7 @@
 
 **Where to work (2026-12-05):** `game/dev/` (https://lilsynn.com/game/dev/). Publish to the release `/game/` with `bash game/dev/tools/publish.sh`, commit `game/`. `game3/`/`game4/` removed (last commit `0b6c74e`). Full open list: HANDOFF.md → "OWNER WANTS, NOT DONE".
 
+- [ ] 2026-12-08 4:45 PM STOP (owner: stop building, docs only). Open: Firefox LOW verify on owner PC (2f8a352) + lag (need F3 overlay); CHRISTMAS TREE LANE sign mirrored; per-house Mapillary look; Belmont trailer start; demon boss under Dayton; THE KEEPER dialogue/portal; save portals; ctxloss/levels verify not re-run since bb526ed; Chromium verify needs `npx playwright install chromium` after sandbox reset.
 - [ ] 2026-12-08 4:45 AM: real street objects from Mapillary + cheat ICE CREAM DONE (HANDOFF top). Open: per-house look from Mapillary photos, Belmont trailer start, demon boss, owner hardware FPS.
 - [ ] 2026-12-07 7:15 PM: Fresno render fix + 605 E Yale + Blue Elephant DONE (HANDOFF top). Open: owner confirms houses/line, blue eyes, house close-up art, 1002 FPS on owner hardware.
 - [ ] 2026-12-07 6:05 PM HARD STOP: (1) fix verify `fresno` screenshots (black canvas grab) and send owner 10 in-game visuals; (2) build 605 E Yale: Autumn+Logan heart door, redheaded girl at window, hug, blue elephant shield (+1000 dmg, magic/all-element resist, +40 speed, -4000 reflect, float, flight, sky UFOs + nightcrawlers), then shots of house + girl; (3) test cheat FRESNO; (4) Van Ness HUD label; (5) remove fresnoProps. Detail: HANDOFF 6:05 PM entry.
