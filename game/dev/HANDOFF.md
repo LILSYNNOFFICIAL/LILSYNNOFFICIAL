@@ -1,5 +1,15 @@
 # ROAD TO HER — Handoff prompt for the next AI
 
+## 2026-12-09 ~11:30 PM PT (Hark): owner answers built + published — Dragon 80,000,000 HP, store gear wears, Keeper + Shardwright, stripe-webhook redeployed
+
+Owner 10:56 PM PT (README owner log 98). Published to /game and pushed to main (standing rule).
+- **Supabase/Stripe:** Hark signed in to both (contact@lilsynn.com; Stripe account "LIL SYNN GAME", dashboard seen in LIVE mode, nothing changed there). Scoped Supabase token "Hark deploy" (lilsynn-games only: Edge Functions RW, Auth config RW, project settings R) is in Hark's vault. `stripe-webhook` redeployed via the Management API → v4, verify_jwt false; unsigned POST answers 400 "bad signature" (alive). Auth uri_allow_list already had /game/, /game/index.html, /game/dev/, /game/dev/index.html.
+- **Dragon:** levels-flow.js DRAGON_HP [22564103, 26666667, 30769230] (= 80,000,000), DRAGON_DMG_SCALE 80,000,000/780 on the boss target (realm1.js ShadowBoss target.dmgScale, applied in game.js damage(); opts.wish skips it). Fight length unchanged; damage numbers use toLocaleString.
+- **Store gear durability (durability.js):** equipped store gear is in duraItems as `s.<id>` (boosts/cosmetics excluded); weapons wear on landed strikes, the rest on hits taken; broken = no stats (gear.js already skipped `s.` keys); repairs SYN only ×2 (DURA.storeTier, PROPOSED); repairAll() + Merchant "Repair everything" row (action repairall); Forge rows hide the hearts button for store items.
+- **Keeper / Shardwright (levels-flow.js):** see README 4.6 / 4.9 "Built" notes. Talk 1/2/3 state saved per level (lvl `keeper<n>t`, `shard<n>t`). Misdirection on every 3rd Keeper level (L.n % 3 === 0): a fake path + a wrong-way clue. Shardwright portal is a one-way shortcut to 5 m before the exit.
+- **Tests (headless Chromium + SwiftShader, LOW, NOT owner hardware):** node --check all; verify `finale` (Mirror → Dragon, bar 80,000,000 / 80,000,000), `durability`, `start` OK; new tools/tests/keeper-gear.mjs (Level 83): all beats fire, portal moves 155 m to 5 m from the exit, store wear + repair-all 8 SYN, broken store item gives no stats, 10 dmg on the Dragon → 1,025,641; 0 page errors.
+- **Still open:** meadow revisit (owner didn't answer: it stays for now); bow recovery "happens in training" (owner): check README 3.4 training scene vs the reunion line "He holds out the yellow bow…" and the UNRESOLVED comment in reunion(); owner hardware playtest; next build = Sunken realm art pass + real swimming.
+
 ## 2026-12-09 ~11 PM PT (Hark): PUBLISHED to /game — owner rule "always push to main on /game"
 
 Owner 10:47 PM PT: "always push to main on /game and hard stop at 90% daily usage, update documentation and the readmes and commit and push to main on /game, not /dev". This supersedes the "do NOT run tools/publish.sh until he says so" lines in the two entries below.

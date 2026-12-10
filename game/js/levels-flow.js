@@ -311,24 +311,64 @@ function travelerQuest(g, L, w, P) {
     else if (cur === 1) UI.say(who.toUpperCase(), `(${c} / 5 ${what} found.)`);
     else UI.say(who.toUpperCase(), 'You came back. People don\'t always come back. Thank you, truly.'); }, { verb: 'Talk' });
 }
-function hiddenCache(g, L, w, at, id, mat) { // revealed by the Keeper or the Shardwright: a glowing path to a small cache
-  const S = lv(g.s); if (S[id]) return; const end = at.add(V3(L.n % 2 ? 9 : -9, 0, 6)); const stones = [];
+// The Keeper + The Shardwright (owner descriptions 2026-12-09 10:56 PM PT, README 4.x / 14 q4). Lines in quotes are the owner's own
+// words where he gave them; the rest is staging. Mechanics marked PROPOSED are Hark's reading of his "gameplay purpose" lists.
+function hiddenCache(g, L, w, at, id, mat, o = {}) { // a glowing path to a small cache. o.end: where it ends; o.fake: the path leads nowhere (Keeper misdirection); o.changed: Shardwright's "a little changed" reward
+  const S = lv(g.s); if (S[id]) return; const end = o.end || at.add(V3(L.n % 2 ? 9 : -9, 0, 6)); const stones = [];
   for (let k = 1; k <= 6; k++) { const p = B.Vector3.Lerp(at, end, k / 7); const m = B.MeshBuilder.CreateCylinder('revealStone', { height: 0.12, diameter: 0.9, tessellation: 12 }, G.scene); m.position.set(p.x, w.groundAt(p.x, p.z) + 0.06, p.z); m.material = mat; m.parent = w.root; stones.push(m); }
+  if (o.fake) { // PROPOSED: the Keeper "sometimes deliberately sends him in the wrong direction": this path ends at nothing
+    g.addInteract(id, end, 'Search where the light ends', () => { g.removeInteract(id); S[id] = 1; stones.forEach(m => m.setEnabled(false)); UI.say('', '(Nothing. The golden particles go out one by one. Somewhere behind you, one golden eye is still watching.)'); g.save(); }, { verb: 'Search' });
+    return; }
   const c = B.MeshBuilder.CreateBox('cache', { size: 0.7 }, G.scene); c.position.set(end.x, w.groundAt(end.x, end.z) + 0.35, end.z); c.material = mat; c.parent = w.root;
-  g.addInteract(id, end, 'Open the hidden cache', () => { g.removeInteract(id); S[id] = 1; c.setEnabled(false); const syn = 4 + Math.floor(L.n / 40); g.s.syn += syn; g.s.potions++; Audio.sfx('chest'); UI.toast(`Hidden cache: +${syn} SYN · +1 Heart Potion`); UI.updateHud(); g.save(); }, { verb: 'Open' });
+  g.addInteract(id, end, 'Open the hidden cache', () => { g.removeInteract(id); S[id] = 1; c.setEnabled(false); let syn = 4 + Math.floor(L.n / 40);
+    if (o.changed) { // PROPOSED: "he cannot restore something without changing it slightly": the cache is mended, but never quite what it was
+      const r = mulberry(L.n * 7 + 3)(); if (r < 0.34) { g.s.mpotions = (g.s.mpotions || 0) + 1; g.s.syn += syn; Audio.sfx('chest'); UI.toast(`Mended cache: +${syn} SYN · a Mana Potion where a Heart Potion used to be`); }
+      else if (r < 0.67) { syn = Math.round(syn * 1.5); g.s.syn += syn; Audio.sfx('chest'); UI.toast(`Mended cache: +${syn} SYN (more than there was) · no potion`); }
+      else { g.s.syn += syn; g.s.potions++; g.s.brokenBank = (g.s.brokenBank || 0) + 1; Audio.sfx('chest'); UI.toast(`Mended cache: +${syn} SYN · +1 Heart Potion · a cracked heart that wasn't there before`); }
+    } else { g.s.syn += syn; g.s.potions++; Audio.sfx('chest'); UI.toast(`Hidden cache: +${syn} SYN · +1 Heart Potion`); }
+    UI.updateHud(); g.save(); }, { verb: 'Open' });
 }
+const dirWord = (from, to) => { const a = Math.atan2(to.x - from.x, to.z - from.z); return ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8]; };
 function placeKeeper(g, L, w, P) {
+  // THE KEEPER (owner): tall, cloaked, masked, one glowing golden eye, an antique golden lantern holding a tiny galaxy. "The lantern
+  // doesn't contain light. It contains memories." Reveals hidden passages, unlocks forgotten memories, gives cryptic clues, opens portals,
+  // knows about the girl in the yellow dress and refuses to explain. Never tells the whole truth; not a villain: players should wonder.
   actor(g, 'KEEPER', 'THE_KEEPER').then(k => { if (g.world !== w) return; k.setEnabled(true); k.setPos(P.keeper.x, w.groundAt(P.keeper.x, P.keeper.z), P.keeper.z); k.setYaw(Math.PI * 0.8);
     w.particles('keeperMotes', { emitter: k.pivot.position.add(V3(0.6, 1.2, 0.4)), box: [0.3, 0.3, 0.3], cap: 60, rate: 12, c1: '#ffd36aff', c2: '#fff0b0ff', minSize: 0.03, maxSize: 0.08, life: [1, 2.5], gravity: V3(0, -0.3, 0) }); });
-  const id = 'keeper' + L.n; let used = !!lv(g.s)[id];
-  g.addInteract('keeper', P.keeper, 'Approach the cloaked figure', () => { if (used) { UI.say('???', '(One golden eye watches you from behind the mask.)'); return; } used = true;
-    UI.say('???', '(He opens the golden lantern. It holds no light: a memory moves inside it. Golden particles drift out and settle on the ground, marking a way that was not there before.)'); hiddenCache(g, L, w, P.keeper, id, glowMat('keeperPath', '#ffd36a', 1.4)); }, { verb: 'Approach', r: 3 });
+  const id = 'keeper' + L.n, S = lv(g.s); let talks = S[id + 't'] || (S[id] ? 1 : 0);
+  const lies = L.n % 3 === 0;   // PROPOSED: on every third Keeper level, one of his two paths is false and his clue points the wrong way
+  const at = P.keeper; const endA = at.add(V3(L.n % 2 ? 9 : -9, 0, 6)), endB = at.add(V3(L.n % 2 ? -8 : 8, 0, -5));
+  const gold = glowMat('keeperPath', '#ffd36a', 1.4);
+  g.addInteract('keeper', P.keeper, 'Approach the cloaked figure', () => {
+    if (talks === 0) { talks = 1; S[id + 't'] = 1; g.s.flags.keeperMemories = (g.s.flags.keeperMemories || 0) + 1;
+      UI.say('THE KEEPER', '(He opens the golden lantern. It holds no light: it holds a memory. For a moment a piece of someone\'s past is visible inside it, then golden particles drift out and settle on the ground, marking a way that was not there before.)');
+      if (lies) { const real = L.n % 2 ? endA : endB, fake = L.n % 2 ? endB : endA; hiddenCache(g, L, w, at, id, gold, { end: real }); hiddenCache(g, L, w, at, id + 'f', gold, { end: fake, fake: true }); }
+      else hiddenCache(g, L, w, at, id, gold, { end: endA });
+      g.save(); return; }
+    if (talks === 1) { talks = 2; S[id + 't'] = 2; const exit = P.exit || P.arena; const truth = exit ? dirWord(at, exit) : 'ahead';
+      const said = lies ? ({ north: 'south', south: 'north', east: 'west', west: 'east', 'north-east': 'south-west', 'south-west': 'north-east', 'north-west': 'south-east', 'south-east': 'north-west' })[truth] || truth : truth;
+      UI.say('THE KEEPER', `(The golden eye turns ${said}. The way out lies that way, he seems to say. Or he wants you to believe it does.)`); g.save(); return; }
+    UI.say('THE KEEPER', '(You ask about the girl in the yellow dress. The golden eye closes. He knows, and he will not say.)'); }, { verb: 'Approach', r: 3 });
 }
 function placeShardwright(g, L, w, P) {
-  actor(g, 'SHARDWRIGHT', 'THE_SHARDWRIGHT').then(k => { if (g.world !== w) return; k.setEnabled(true); k.setPos(P.shard.x, w.groundAt(P.shard.x, P.shard.z), P.shard.z); k.setYaw(-Math.PI * 0.8); });
-  const id = 'shard' + L.n; let used = !!lv(g.s)[id];
-  g.addInteract('shard', P.shard, 'Approach the glass figure', () => { if (used) { UI.say('THE SHARDWRIGHT', '(The shards keep orbiting. He does not look up.)'); return; } used = true;
-    UI.say('THE SHARDWRIGHT', '(He raises the fractured crystal staff. A broken stretch of ground mends itself into a hidden path, almost as it was. Not quite.)'); hiddenCache(g, L, w, P.shard, id, glowMat('shardPath', '#a8e8ff', 1.4)); }, { verb: 'Approach', r: 3 });
+  // THE SHARDWRIGHT, Architect of Broken Worlds (owner): obsidian, translucent crystal and shattered glass, faceless with a crystalline core,
+  // orbiting shards, fractured reflective robes, icy blue and silver, a fractured crystal staff, tiny galaxies in his fragments.
+  // Reconstructs broken memories, reveals hidden pathways, opens portals between fractured dimensions. "He cannot restore something
+  // without changing it slightly." His question: "If you could put something broken back together, would it ever be the same again?"
+  actor(g, 'SHARDWRIGHT', 'THE_SHARDWRIGHT').then(k => { if (g.world !== w) return; k.setEnabled(true); k.setPos(P.shard.x, w.groundAt(P.shard.x, P.shard.z), P.shard.z); k.setYaw(-Math.PI * 0.8);
+    w.particles('shardMotes', { emitter: k.pivot.position.add(V3(0, 1.4, 0)), box: [0.7, 0.9, 0.7], cap: 50, rate: 10, c1: '#a8e8ffff', c2: '#e8f4ffff', minSize: 0.03, maxSize: 0.09, life: [1.5, 3], gravity: V3(0, 0.05, 0) }); });
+  const id = 'shard' + L.n, S = lv(g.s); let talks = S[id + 't'] || (S[id] ? 1 : 0); const ice = glowMat('shardPath', '#a8e8ff', 1.4);
+  // PROPOSED: a refraction portal between fractured dimensions: a one-way shortcut to the exit (the exit still needs the level's quests)
+  let portal = null; const openPortal = () => { if (portal || !P.exit) return; const at = P.shard.add(V3(L.n % 2 ? -3 : 3, 0, 2)); const y0 = w.groundAt(at.x, at.z);
+    portal = B.MeshBuilder.CreateTorus('shardPortal', { diameter: 2.2, thickness: 0.12, tessellation: 32 }, G.scene); portal.rotation.x = Math.PI / 2; portal.position.set(at.x, y0 + 1.3, at.z); portal.material = ice; portal.parent = w.root;
+    const disc = B.MeshBuilder.CreateDisc('shardPortalIn', { radius: 1.0, tessellation: 32 }, G.scene); disc.position.copyFrom(portal.position); disc.billboardMode = 2; disc.material = glowMat('shardPortalIn', '#d8f2ff', 0.9); disc.material.alpha = 0.55; disc.parent = w.root;
+    w.updaters.push(dt => { portal.rotation.z += dt * 0.6; });
+    g.addInteract('shardPortal', at, 'Step through the fractured portal', () => { const ex = P.exit; g.player.teleport(V3(ex.x, w.groundAt(ex.x, ex.z - 5), ex.z - 5)); FX.ring(g.player.pos, 2.4, '#a8e8ff', 0.5); Audio.sfx('portal'); UI.toast('The world refracts and folds. You come out somewhere else, almost where you meant to be.'); }, { verb: 'Enter', r: 2 }); };
+  if (talks >= 2) openPortal();
+  g.addInteract('shard', P.shard, 'Approach the glass figure', () => {
+    if (talks === 0) { talks = 1; S[id + 't'] = 1; UI.say('THE SHARDWRIGHT', '(He raises the fractured crystal staff. A broken stretch of ground mends itself into a hidden path, almost as it was. Not quite.)'); hiddenCache(g, L, w, P.shard, id, ice, { changed: true }); g.save(); return; }
+    if (talks === 1) { talks = 2; S[id + 't'] = 2; UI.say('THE SHARDWRIGHT', '(The orbiting shards align. Between them the air cracks like glass and opens onto another piece of this world.) If you could put something broken back together, would it ever be the same again?'); openPortal(); g.save(); return; }
+    UI.say('THE SHARDWRIGHT', '(The shards keep orbiting. Tiny galaxies turn inside them. He does not look up.)'); }, { verb: 'Approach', r: 3 });
 }
 
 // ---------------- realm boss (level 41 of each realm): Shadow Man wearing one part of LIL SYNN (README 3.5, 7.2-7.4) ----------------
@@ -411,6 +451,11 @@ async function afterMirror(g, L) {
   s.flags.mirrorDone = 1; g.save();
   await startDragon(g, L);
 }
+// Owner 2026-12-09 10:56 PM PT: Purple Dragon HP = 80,000,000 (real, on the bar). Same 3-phase split as the 780 build (220/260/300).
+// So the fight stays beatable without The Wish (README 3.11), every hit on the Dragon is scaled by DRAGON_DMG_SCALE (80,000,000 / 780):
+// the fight lasts as long as before and the numbers read at Dragon size. The Wish (99,000,000+) still ends it in one cast.
+export const DRAGON_HP = [22564103, 26666667, 30769230];   // sums to 80,000,000
+export const DRAGON_DMG_SCALE = 80000000 / 780;
 async function startDragon(g, L) {
   const s = g.s, w = g.world, A = w.layout.arena, y = w.groundAt(A.x, A.z); g.removeInteract('boss');
   const D = await actor(g, 'DRAGON', 'DRAGON'); D.setEnabled(true); D.setPos(A.x, y, A.z + 7); D.setYaw(Math.PI);
@@ -419,8 +464,8 @@ async function startDragon(g, L) {
     { cam: { pos: [A.x - 5, y + 2.5, A.z - 6], look: [A.x, y + 4, A.z + 7] }, dur: 3.2, line: ['', 'The Purple Dragon lands between them: majestic, never cruel, its wings spread wide.'], act: () => w.barrier.setEnabled(true) },
     { cam: { pos: [A.x - 1, y + 1.8, A.z - 4], look: [A.x, y + 1.5, A.z - 7] }, line: ['LIL SYNN', 'Where is she?'] },
   ]).run();
-  const dragon = new ShadowBoss(g, D, { center: A, name: 'THE PURPLE DRAGON', phases: [['orbs', 'rain'], ['sweep', 'ring', 'orbs'], ['rain', 'charge', 'sweep', 'ring']], phaseHp: [220, 260, 300], dmg: 1, orbColor: '#ff4fd8', minion: 'comet', minionHp: 1.2 });
-  // 2026-12-09: the bar shows the Dragon's real HP (3 phases, 220 + 260 + 300 = 780), not the old cosmetic "80,000,000 HP"
+  const dragon = new ShadowBoss(g, D, { center: A, name: 'THE PURPLE DRAGON', phases: [['orbs', 'rain'], ['sweep', 'ring', 'orbs'], ['rain', 'charge', 'sweep', 'ring']], phaseHp: DRAGON_HP, dmg: 1, orbColor: '#ff4fd8', minion: 'comet', minionHp: 1.2, dmgScale: DRAGON_DMG_SCALE });
+  // owner 2026-12-09 10:56 PM PT: the Purple Dragon has 80,000,000 HP (README 3.11 / 14 q6). The bar shows the real number.
   const total = dragon.phaseHp.reduce((a, b) => a + b, 0);
   const bar = () => { const ph = Math.min(dragon.phase, dragon.phaseHp.length - 1); const left = Math.max(0, dragon.hp) + dragon.phaseHp.slice(ph + 1).reduce((a, b) => a + b, 0); UI.boss(`THE PURPLE DRAGON · ${Math.ceil(left).toLocaleString()} / ${total.toLocaleString()} HP`, left / total); };
   const upd = () => { if (g.bossFight === dragon) bar(); }; w.updaters.push(upd); g._dragonBar = bar;

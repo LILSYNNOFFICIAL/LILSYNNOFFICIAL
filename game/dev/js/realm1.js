@@ -139,7 +139,7 @@ export class ShadowBoss {
     this.phaseHp = o.phaseHp || [60, 70, 80]; this.hp = this.phaseHp[0]; this.phases = o.phases || [['orbs', 'fan', 'orbs', 'fan'], ['orbs', 'fan', 'orbs', 'fan', 'orbs'], ['orbs', 'ring', 'fan', 'orbs', 'ring']];
     this.name = o.name || 'SHADOW MAN · FIRST TEST'; this.dmg = o.dmg || 0.5;
     this.center = (o.center || R1.arena).clone(); this.center.y = game.world.groundAt(this.center.x, this.center.z);
-    const self = this; this.target = { get pos() { return self.a.pivot.position; }, h: 1.4, r: 0.9, big: true, alive: true, onHit: (d, o) => self.onHit(d, o) };
+    const self = this; this.target = { get pos() { return self.a.pivot.position; }, h: 1.4, r: 0.9, big: true, alive: true, dmgScale: o.dmgScale || 1, onHit: (d, o) => self.onHit(d, o) };   // dmgScale: Purple Dragon 80,000,000 HP (2026-12-09)
     this.stars = new B.TransformNode('stars', G.scene); this.stars.parent = actor.pivot; this.stars.position.y = 2.5;
     for (let i = 0; i < 5; i++) { const st = B.MeshBuilder.CreatePlane('st', { size: 0.35 }, G.scene); st.billboardMode = 7; st.material = spriteMat('starsM', Tex.sparkle(G.scene), '#ffcf5a', 2.5); st.parent = this.stars; const a = i / 5 * Math.PI * 2; st.position.set(Math.cos(a) * 0.6, 0, Math.sin(a) * 0.6); }
     this.stars.setEnabled(false);

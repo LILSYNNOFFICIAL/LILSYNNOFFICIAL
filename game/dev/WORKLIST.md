@@ -2,6 +2,8 @@
 
 **Where to work (2026-12-05):** `game/dev/` (https://lilsynn.com/game/dev/). Publish to the release `/game/` with `bash game/dev/tools/publish.sh`, commit `game/`. `game3/`/`game4/` removed (last commit `0b6c74e`). Full open list: HANDOFF.md → "OWNER WANTS, NOT DONE".
 
+- [x] ✅ ~~2026-12-09 ~11:30 PM PT (owner log 98): Dragon 80,000,000 HP, store gear wears + Merchant Repair everything, Keeper + Shardwright abilities, stripe-webhook redeployed (v4, JWT off), redirect URLs confirmed; published to /game.~~
+- [ ] OPEN from row 98: bow recovery "happens in training": reconcile README 3.4 + reunion() comment; meadow revisit unanswered (kept).
 - [x] ✅ ~~2026-12-09 ~11 PM PT: owner log 95 + 96 PUBLISHED to /game (tools/publish.sh) per owner rule "always push to main on /game"; verify start OK on /game/dev and /game (headless). README row 97.~~
 - [ ] NEXT (Hark pick 2026-12-09): Sunken realm art pass + real swimming (reuse Lesson 12 swim), then Skybound gliding, Shadow City driving. Standing rule: publish + push to main after each verified change; hard stop at 90% daily usage after saving docs.
 - [ ] 2026-12-09 afternoon (README owner log 96, HANDOFF top): finale softlock + meadow revisit, Level 2 night, finale order, one owner per online event, SYN hole, store gear, durability + repair ✔, cleanup ✔, regression ✔ (headless). OPEN: owner decisions (meadow revisit stays? store gear wears? Dragon HP 80,000,000 vs 780; bow-recovery scene); tune PROPOSED numbers (gear.js STATS + PROPOSED_EFFECTS, durability.js DURA); owner: redeploy Supabase `stripe-webhook` (Verify JWT OFF); owner hardware check; publish only after owner OK.
@@ -22,7 +24,7 @@
 - [x] ✅ ~~2026-12-07 2:30 PM: day/night cycle (1 h day, twilight, night mobs, dawn), live weather, twilight memory flashbacks (js/daynight.js). Headless LOW only.~~
 - [ ] WAITING (owner): twilight/night/dawn lengths (now 4/15/4 min PROPOSED); cycle in the Meadow after training? (PROPOSED, not on)
 - [ ] NEXT (owner 2026-12-07): art pass per realm to training quality (sea, cosmic, kingdom first); swimming (Sunken), gliding (Skybound), driving (Shadow City) to replace on-foot stand-ins; concert stage scene; secret worlds (README 5.5).
-- [ ] WAITING (owner, "later today" 2026-12-07): Keeper and Shardwright ability descriptions -> replace the placeholder hidden-cache beats in js/levels-flow.js (placeKeeper / placeShardwright).
+- [x] ✅ ~~WAITING (owner, "later today" 2026-12-07): Keeper and Shardwright ability descriptions -> replace the placeholder hidden-cache beats in js/levels-flow.js (placeKeeper / placeShardwright).~~ Built 2026-12-09 ~11:30 PM PT (README row 98).
 - [x] ✅ ~~2026-12-06 11:40 PM: training grounds combat ring + agility course (TRAINING_AUDIT A), published to /game (headless-tested only).~~
 - [ ] NEXT: vine ivy ragged top edge + pool/loungers phone re-check (PROPOSED). Owner hardware check of the ring + agility course.
 - [ ] Standing rule (owner 2026-12-06 11:09 PM PT): ALWAYS push to main on /game: publish with tools/publish.sh after each verified change.

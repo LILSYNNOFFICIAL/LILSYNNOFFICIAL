@@ -18,7 +18,7 @@ import { icon as _icon } from './icons.js';
 import { heartStatus } from './hearts.js';
 import { Net } from './online.js';   // signed-in check for server-confirmed SYN spends (2026-12-09)
 import { Gear, applyPendingBoosts, heartBoostTick, storeSummary } from './gear.js';   // store gear + boosts in gameplay (2026-12-09 #6)
-import { wearWeapon, wearGear, isBroken, repairAt, repairRows } from './durability.js';   // gear durability + repair (README 6.9, 2026-12-09 #7)
+import { wearWeapon, wearGear, isBroken, repairAt, repairRows, repairAll, repairAllCost } from './durability.js';   // gear durability + repair (README 6.9, 2026-12-09 #7)
 setUiHelpers(_icon, c => (CARDS[c] ? CARDS[c].name : c));
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
@@ -69,7 +69,7 @@ export class Game {
   heartStatus() { return heartStatus(this.s); }
   // store gear (gear.js, 2026-12-09): hooks read by progression.js (mana), entities.js (pickups), player.js (dash), ui.js (journal)
   gearBroken(key) { return isBroken(this.s, key); }   // durability.js: a broken item gives no stats
-  repairRows() { return repairRows(this.s); } repairAt(key, pay, where) { return repairAt(this, key, pay, where); }
+  repairRows() { return repairRows(this.s); } repairAllCost() { return repairAllCost(this.s); } repairAt(key, pay, where) { return repairAt(this, key, pay, where); }
   manaRegenMul() { return Gear.manaMul(this); } pickupR() { return Gear.pickupR(this); } dashCdMul() { return Gear.dashCdMul(this); } storeSummary() { return storeSummary(this); }
   xpNeeded() { return xpCurve(this.s.level); }   // PROPOSED curve 2026-12-09 (progression.js)
   addXP(n) { const s = this.s; if (n > 0) n = Math.round(n * Gear.xpMul(this)); s.xp += n; while (s.xp >= this.xpNeeded()) { s.xp -= this.xpNeeded(); s.level++; s.syn += 1; UI.toast(`✦ LEVEL UP · Lv ${s.level} · +1 SYN · +3% damage`); Audio.sfx('levelup'); FX.burst(this.player.pos.add(V3(0, 1, 0)), '#ffcf5a', 50); this._lvUp = true; } if (this._lvUp) { this._lvUp = false; onLevelUp(this); } UI.updateHud(); }
@@ -205,7 +205,8 @@ export class Game {
     if (!opts.reflect) { dmg *= classDmgMul(this.s, opts) * (this._cardMul || 1) * (opts.fx ? 1 : Gear.dmgMul(this, opts));   // store gear damage_pct / magic_pct (gear.js)
       const av = this.s && this.s.gear && this.s.gear.lv && this.s.gear.lv.aviators; const avOn = av && !(this.gearBroken && this.gearBroken('g.aviators')); if (!opts.fx && Math.random() * 100 < (avOn ? av * 3 : 0) + Gear.critPct(this)) { dmg *= 1.5; opts.crit = true; } }   // Pink Aviators +3%/lv + store crit_pct   // Pink Aviators: +3% crit per level
     const p = this.player; const pos = e.pos.add(V3(0, (e.h || 0.8), 0)); e._lastBy = opts.lightning ? 'bolt' : 'std'; if (opts.crit) FX.floatText('CRIT', pos.add(V3(0, 0.5, 0)), 'gold');
-    if (e.onHit) { const r = e.onHit(dmg, opts); if (r === 'block') { FX.floatText('BLOCK', pos, 'cyan'); Audio.sfx('bonk'); return; } FX.burst(pos, '#ffd6f5', 10, { min: 0.05, max: 0.12 }); FX.floatText(Math.round(dmg) + (opts.onBeat ? ' ♪' : ''), pos, opts.onBeat ? 'gold' : ''); Audio.sfx('hit'); return; }
+    if (e.dmgScale && e.dmgScale !== 1 && !opts.wish) dmg *= e.dmgScale;   // Purple Dragon: hits read at 80,000,000-HP scale (owner 2026-12-09)
+    if (e.onHit) { const r = e.onHit(dmg, opts); if (r === 'block') { FX.floatText('BLOCK', pos, 'cyan'); Audio.sfx('bonk'); return; } FX.burst(pos, '#ffd6f5', 10, { min: 0.05, max: 0.12 }); FX.floatText(Math.round(dmg).toLocaleString() + (opts.onBeat ? ' ♪' : ''), pos, opts.onBeat ? 'gold' : ''); Audio.sfx('hit'); return; }
     const killed = e.hit(dmg, p.pos, this, { kb: opts.kb ?? 6, stun: opts.stun }); FX.burst(pos, '#ffd6f5', 12, { min: 0.05, max: 0.14 });
     FX.floatText(Math.round(dmg) + (opts.onBeat ? ' ♪ ON BEAT' : ''), pos, opts.onBeat ? 'gold' : ''); Audio.sfx(killed ? 'hitBig' : 'hit');
   }
@@ -453,6 +454,7 @@ export class Game {
     if (kind === 'upg' && WEAPONS[a] && s.weapons[a] < 10 && pay(s.weapons[a] * 3, `${WEAPONS[a].name} Lv ${s.weapons[a] + 1}`, () => { s.weapons[a] = Math.max(1, s.weapons[a] - 1); hud(); })) { s.weapons[a]++; UI.toast(`${WEAPONS[a].name} → Lv ${s.weapons[a]}`); this.emit('buy'); }
     if (kind === 'fcard' && pay(FORGE_PRICES[a], 'The forge card', () => { if (s.inv && s.inv[a] > 0) s.inv[a]--; hud(); })) { s.inv = s.inv || {}; s.inv[a] = (s.inv[a] || 0) + 1; UI.toast(`✦ ${a === 'forge_minor' ? 'Lucky Note' : a === 'forge_major' ? 'Harmony' : 'Perfect Pitch'} forge card`); this.emit('buy'); }   // owner 2026-12-09 #8
     if (kind === 'item' && a === 'mpotion' && pay(3, 'The Mana Potion', () => { s.mpotions = Math.max(0, (s.mpotions || 0) - 1); hud(); })) { s.mpotions = (s.mpotions || 0) + 1; giveCard(s, 'manapotion'); this.emit('buy'); }
+    if (kind === 'repairall') repairAll(this);   // owner 2026-12-09: the Merchant repairs everything, store gear included, for SYN
     if (kind === 'repair' || kind === 'repairh') repairAt(this, a, kind === 'repairh' ? 'hearts' : 'syn', 'merchant');   // durability (README 6.9, 2026-12-09)
     if (kind === 'equip') this.equipWeapon(a);
     if (kind === 'hood' && s.hoodie < 10 && pay(s.hoodie * 4, `Neon Hoodie Lv ${s.hoodie + 1}`, () => { if ([4, 7, 10].includes(s.hoodie)) { s.maxHearts--; s.hearts = Math.min(s.hearts, s.maxHearts); } s.hoodie = Math.max(1, s.hoodie - 1); hud(); })) { s.hoodie++; if ([4, 7, 10].includes(s.hoodie)) { s.maxHearts++; s.hearts++; UI.toast('+1 max heart'); } this.emit('buy'); }
