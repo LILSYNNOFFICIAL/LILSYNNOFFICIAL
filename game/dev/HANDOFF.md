@@ -1,5 +1,8 @@
 # ROAD TO HER — Handoff prompt for the next AI
 
+## 2026-12-10 ~8:40 AM PT (Hark): pool/Underground fog stuck teal fixed (owner log 101)
+- w.fogBase re-read every frame when not under/in cave; underwater fog applied pre-render while under; cave.js uses w.fogBase; player.js camera skips pool box when world.cave.under(y). Test: verify.mjs MODE poolexit.
+
 ## 2026-12-10 ~8:25 AM PT (Hark): mobile controls raised (owner log 100)
 - New --tbot bottom band (safe-area + clamp(u*0.14,48,58)) used by joystick, buttons, tray, dialogue; HUD_VERSION unchanged. Test: tools/tests/mobctl.mjs. Known pre-existing: dialogue box partly covers quest checklist at 360 tall.
 

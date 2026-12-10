@@ -235,7 +235,8 @@ export class CameraRig {
       // swim camera (owner 2026-12-09: "when I first get in the water the camera defaults back toward the grass level"):
       // while he is in deep water the camera stays INSIDE the pool box and follows his submerged height, instead of being
       // held up by the grass height outside the pool. It also never sits in the water surface (no half-in/half-out frame).
-      const sz = (player.swimming || player.underwater || (player.pos.y < 0 && world.swimAt)) && world.swimAt ? world.swimAt(player.pos.x, player.pos.z) : null;
+      const inCave = !!(world.cave && world.cave.under(player.pos.y)); // down in the Underground the pool box above is not his water (2026-12-10)
+      const sz = !inCave && (player.swimming || player.underwater || (player.pos.y < 0 && world.swimAt)) && world.swimAt ? world.swimAt(player.pos.x, player.pos.z) : null;
       if (sz && player.pos.y < sz.surface) {
         const m = 0.32; pos.x = clamp(pos.x, sz.x0 + m, sz.x1 - m); pos.z = clamp(pos.z, sz.z0 + m, sz.z1 - m);
         const headUnder = this.target.y < sz.surface - 0.15, gap = 0.32;
