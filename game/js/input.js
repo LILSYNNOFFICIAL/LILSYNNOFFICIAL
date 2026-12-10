@@ -319,7 +319,7 @@ export const Input = {
     const t = this._touch; const editing = () => document.body.classList.contains('editing');
     const place = (x, y) => { joy.style.transform = `translate3d(${x}px,${y}px,0)`; };
     const knobAt = (x, y) => { knob.style.transform = `translate3d(${x}px,${y}px,0)`; };
-    this._joyRest = () => { const r = this.joyRest || { x: 150, y: innerHeight - 120 }; t.ox = r.x; t.oy = r.y; joy.classList.add('idle'); joy.classList.remove('sprint', 'latched'); place(r.x, r.y); knobAt(0, 0); };
+    this._joyRest = () => { const r = this.joyRest || { x: 150, y: innerHeight - 140 }; t.ox = r.x; t.oy = r.y; joy.classList.add('idle'); joy.classList.remove('sprint', 'latched'); place(r.x, r.y); knobAt(0, 0); };
     const startJoy = (e) => {
       if (editing()) return; e.preventDefault();
       for (const tc of e.changedTouches) {
@@ -330,7 +330,7 @@ export const Input = {
         lt.t = now; lt.x = tc.clientX; lt.y = tc.clientY;
         t.joyId = tc.identifier; t.jx = t.jy = 0; t.sprint = false;
         // keep the whole base on screen
-        t.ox = Math.max(RAD + 8, Math.min(innerWidth * 0.4 - 8, tc.clientX)); t.oy = Math.max(RAD + 8, Math.min(innerHeight - RAD - 8, tc.clientY));
+        t.ox = Math.max(RAD + 8, Math.min(innerWidth * 0.4 - 8, tc.clientX)); t.oy = Math.max(RAD + 8, Math.min(innerHeight - RAD - (this.joyFloor || 8), tc.clientY));   // base stays above the bottom band (2026-12-10)
         joy.classList.remove('idle'); joy.classList.toggle('latched', t.latch); place(t.ox, t.oy); moveJoyTo(tc.clientX, tc.clientY);
       }
     };

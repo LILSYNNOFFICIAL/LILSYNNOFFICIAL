@@ -40,7 +40,10 @@ export function touchDefaults(W, H, ins = { t: 0, r: 0, b: 0, l: 0 }, bs = 1) {
   // owner 2026-12-09: "the buttons must not be huge, they must fit the screen": ~30% smaller than HUD v4 (attack 84 -> ~58 px on a 360 px tall phone)
   const A = clampN(u * 0.16, 54, 62) * bs, S = clampN(u * 0.125, 42, 48) * bs, J = clampN(u * 0.15, 50, 56) * bs, M = 40 * Math.max(1, bs * 0.92);
   const G = clampN(u * 0.05, 14, 20), m = clampN(u * 0.03, 8, 16), lift = clampN(u * 0.06, 12, 24);
-  const right = W - ins.r - m - lift * 0.5, bottom = H - ins.b - m - lift;
+  // owner 2026-12-10 8:07 AM PT (Moto G landscape): "the controls on mobile are too far down". Nothing sits in the bottom band
+  // (~50 px on a 360 px tall phone, plus the safe-area inset), where Android's gesture bar and the thumb's rest edge are.
+  const bot = ins.b + clampN(u * 0.14, 48, 58);
+  const right = W - ins.r - m - lift * 0.5, bottom = H - bot;
   // JUMP sits in the thumb's resting spot: bottom-right corner, just right of and below the attack button (Genshin style)
   const jx = right - J / 2, jy = bottom - J / 2;
   const dJ = A / 2 + J / 2 + G, aJ = 156 * D;
@@ -60,9 +63,9 @@ export function touchDefaults(W, H, ins = { t: 0, r: 0, b: 0, l: 0 }, bs = 1) {
   out.interact = { ...at(122, Ri + 2), d: 50 * Math.max(1, bs * 0.92), ctx: true };
   out.mic = { ...at(150, R2 + 4), d: M };
   // keep everything inside the safe area
-  for (const k in out) { const o = out[k]; o.x = clampN(o.x, ins.l + m + o.d / 2, W - ins.r - m - o.d / 2); o.y = clampN(o.y, ins.t + m + o.d / 2, H - ins.b - m - o.d / 2); }
+  for (const k in out) { const o = out[k]; o.x = clampN(o.x, ins.l + m + o.d / 2, W - ins.r - m - o.d / 2); o.y = clampN(o.y, ins.t + m + o.d / 2, H - bot - o.d / 2); }
   const RAD = clampN(u * 0.15, 48, 66);
-  return { items: out, u, joyRadius: RAD, joyRest: { x: ins.l + m + RAD + u * 0.12, y: H - ins.b - m - RAD - u * 0.06 - lift }, grid: Math.max(6, Math.round(u / 45)), margin: m };
+  return { items: out, u, bot, joyRadius: RAD, joyRest: { x: ins.l + m + RAD + u * 0.12, y: H - bot - RAD - u * 0.06 }, grid: Math.max(6, Math.round(u / 45)), margin: m };
 }
 
 const cardIc = c => icon(CARD_ICON[c] || 'sparkle');
@@ -135,7 +138,7 @@ export const UI = {
     for (const k in D.items) {
       const d = D.items[k], o = it[k] || {}; const s = o.s || 1; const dia = d.d * s;
       let x = d.x + (o.dx || 0) * D.u, y = d.y + (o.dy || 0) * D.u;
-      x = clampN(x, ins.l + dia / 2 + 4, W - ins.r - dia / 2 - 4); y = clampN(y, ins.t + dia / 2 + 4, H - ins.b - dia / 2 - 4);
+      x = clampN(x, ins.l + dia / 2 + 4, W - ins.r - dia / 2 - 4); y = clampN(y, ins.t + dia / 2 + 4, H - D.bot - dia / 2);   // HUD-editor offsets can't push a button into the bottom band either
       out[k] = { x, y, d: dia, o: o.o != null ? o.o : 1, ctx: d.ctx };
     }
     return { ...D, items: out, W, H, ins };
@@ -149,8 +152,8 @@ export const UI = {
       el.style.left = (L.x - L.d / 2).toFixed(1) + 'px'; el.style.top = (L.y - L.d / 2).toFixed(1) + 'px';
       el.style.setProperty('--o', L.o);
     });
-    Input.joyRadius = g.joyRadius; Input.joyRest = g.joyRest; if (Input._joyRest && Input._touch.joyId === null) Input._joyRest();
-    const r = document.documentElement.style; r.setProperty('--joy', (g.joyRadius * 2).toFixed(0) + 'px'); r.setProperty('--u', g.u + 'px');
+    Input.joyRadius = g.joyRadius; Input.joyRest = g.joyRest; Input.joyFloor = g.bot; if (Input._joyRest && Input._touch.joyId === null) Input._joyRest();
+    const r = document.documentElement.style; r.setProperty('--joy', (g.joyRadius * 2).toFixed(0) + 'px'); r.setProperty('--u', g.u + 'px'); r.setProperty('--tbot', g.bot.toFixed(0) + 'px');
     // width the right-hand cluster occupies: dialogue and prompts stay clear of it on touch
     const left = Math.min(...Object.entries(g.items).filter(([k]) => k !== 'interact').map(([, v]) => v.x - v.d / 2));
     r.setProperty('--cluster-w', Math.max(0, g.W - left + 8).toFixed(0) + 'px');

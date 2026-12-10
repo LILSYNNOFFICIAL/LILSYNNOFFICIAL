@@ -1,5 +1,8 @@
 # ROAD TO HER — Handoff prompt for the next AI
 
+## 2026-12-10 ~8:25 AM PT (Hark): mobile controls raised (owner log 100)
+- New --tbot bottom band (safe-area + clamp(u*0.14,48,58)) used by joystick, buttons, tray, dialogue; HUD_VERSION unchanged. Test: tools/tests/mobctl.mjs. Known pre-existing: dialogue box partly covers quest checklist at 360 tall.
+
 ## 2026-12-10 ~8:15 AM PT (Hark): cutscene captions above Next/Back, nobody inside furniture (owner log 99)
 - css: .cs-nav sits in the bottom letterbox bar; .cs-sub raised. game.js unclipCut() runs from story.js Cutscene.next/update/finish. Studio chair collider; story.js studio positions moved to hx+6.35, hz-8.75. Open in parallel (Hark workers 2026-12-10): pool underwater look sticking after surfacing, mobile controls higher, Sunken realm swimming + art.
 
