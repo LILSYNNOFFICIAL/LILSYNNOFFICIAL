@@ -468,6 +468,49 @@ if (MODE === 'swimcam') { // owner 2026-12-09: camera must follow him down in th
   } catch (e) { r.error = String(e).slice(0, 300); }
   r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 8); res.swim = r; console.log('SWIM', JSON.stringify(r)); await ctx.close();
 }
+if (MODE === 'poolexit') { // owner 2026-12-10 8:07 AM PT: after the pool (and the Underground exit A) everything stayed "water" on the normal map
+  const { ctx, pg, errs } = await boot('climb', { flags: { prologue: true, caveFound: 1 } }); const r = {};
+  await pg.evaluate(() => window.__clearUI());
+  const probe = (tag) => pg.evaluate((tag) => { const g = window.RTH, sc = window.RTH_G.scene, wm = sc.getMaterialByName('poolWater'), c = sc.fogColor;
+    return { tag, fog: [+c.r.toFixed(3), +c.g.toFixed(3), +c.b.toFixed(3)], fd: +sc.fogDensity.toFixed(4), uw: document.body.classList.contains('uwcam'), under: !!g.player.underwater, swim: !!g.player.swimming,
+      cave: !!(g.world.cave && g.world.cave.active), py: +g.player.pos.y.toFixed(2), cy: +g.cam.cam.position.y.toFixed(2), wa: wm ? wm.albedoColor.toHexString() : null, we: wm ? wm.environmentIntensity : null }; }, tag);
+  const shot = async n => { try { await pg.screenshot({ path: `${OUT}/${n}.png`, timeout: 90000 }); } catch (e) { r.shotFail = (r.shotFail || []).concat(n); } };
+  const lawn = () => pg.evaluate(() => { const g = window.RTH, pi = g.world.poolInfo; g.player.teleport(new BABYLON.Vector3(pi.x, 0, pi.z - 9), 0); g.player.vel.setAll(0); g.cam.yaw = 0; g.cam.pitch = 0.3; window.__step(40, true); window.__step(2, true); });
+  const T = []; try {
+    await lawn(); const base = await probe('base'); T.push(base);
+    // 1) dive, surface, climb out
+    await pg.evaluate(() => { const g = window.RTH, I = window.__I, pi = g.world.poolInfo; g.player.pos.set(pi.x, pi.surface - 1.0, pi.z - 2); g.player.vy = 0; window.__step(20, true);
+      I.down.add('KeyC'); for (let i = 0; i < 150; i++) window.__step(1, i % 10 === 0); I.down.delete('KeyC'); window.__step(4, true); window.__step(2, true); });
+    T.push(await probe('dive')); await shot('pool_under');
+    await pg.evaluate(() => { const I = window.__I; I.down.add('Space'); for (let i = 0; i < 90; i++) window.__step(1, i % 10 === 0); I.down.delete('Space'); window.__step(30, true); window.__step(2, true); });
+    T.push(await probe('surfaced'));
+    await lawn(); T.push(await probe('climbedOut')); await shot('pool_out1');
+    // 2) dive to the hidden passage, Underground, exit A (swim back up), climb out
+    await pg.evaluate(() => { const g = window.RTH, pi = g.world.poolInfo; g.player.pos.set(pi.hole.x, pi.floor + 0.2, pi.hole.z + 0.4); g.player.vy = 0; for (let i = 0; i < 40; i++) window.__step(1, i % 10 === 0); window.__step(2, true); });
+    T.push(await probe('atHole'));
+    await pg.evaluate(async () => { const C = await import('/game/dev/js/cave.js'); const p = C.enterCave(window.RTH, 'A'); const t0 = Date.now(); while (!window.RTH.world.cave.active && Date.now() - t0 < 4000) await new Promise(r => setTimeout(r, 50)); await p; window.__step(30, true); window.__step(2, true); });
+    T.push(await probe('inCave')); await shot('pool_cave');
+    // walk off under the meadow (away from the pool's footprint), as a player does on the way to the Sanctum
+    await pg.evaluate(() => { const g = window.RTH, cv = g.world.cave, n = cv.nodes.F || cv.nodes.H; const p = new BABYLON.Vector3(n.x + 3, 0, n.z + 3); p.y = cv.floorAt(p.x, p.z); g.player.teleport(p, 0); g.player.vel.setAll(0); for (let i = 0; i < 40; i++) window.__step(1, i % 5 === 0); window.__step(2, true);
+      const a = cv.exits.find(e => e.id === 'A'); const q = new BABYLON.Vector3(a.x, 0, a.z); q.y = cv.floorAt(q.x, q.z); g.player.teleport(q, 0); g.player.vel.setAll(0); for (let i = 0; i < 40; i++) window.__step(1, i % 5 === 0); window.__step(2, true); });
+    T.push(await probe('caveAtExitA'));
+    await pg.evaluate(async () => { const C = await import('/game/dev/js/cave.js'); const g = window.RTH, ex = g.world.cave.exits.find(e => e.id === 'A'); await C.exitCave(g, ex); for (let i = 0; i < 20; i++) window.__step(1, i % 5 === 0); window.__step(2, true); });
+    T.push(await probe('exitA'));
+    await pg.evaluate(() => { const I = window.__I; I.down.add('Space'); for (let i = 0; i < 120; i++) window.__step(1, i % 10 === 0); I.down.delete('Space'); window.__step(30, true); window.__step(2, true); });
+    T.push(await probe('exitA_surfaced'));
+    await lawn(); T.push(await probe('climbedOut2')); await shot('pool_out2');
+    // 3) dive again: the underwater look must still come on
+    await pg.evaluate(() => { const g = window.RTH, I = window.__I, pi = g.world.poolInfo; g.player.pos.set(pi.x, pi.surface - 1.0, pi.z - 2); g.player.vy = 0; window.__step(20, true);
+      I.down.add('KeyC'); for (let i = 0; i < 150; i++) window.__step(1, i % 10 === 0); I.down.delete('KeyC'); window.__step(4, true); window.__step(2, true); });
+    T.push(await probe('dive2'));
+    await lawn(); T.push(await probe('climbedOut3'));
+    const same = (a, b) => a.fog.every((v, i) => Math.abs(v - b.fog[i]) < 0.01) && Math.abs(a.fd - b.fd) < 0.0005 && !a.uw && a.wa === b.wa && Math.abs(a.we - b.we) < 1e-6;
+    const outs = T.filter(x => /^climbedOut/.test(x.tag));
+    r.pass = { outNormal: outs.every(o => same(o, base)), diveShowsWater: T.filter(x => /^dive/.test(x.tag)).every(d => d.uw && d.fd > 0.05), caveFog: T.filter(x => /^(inCave|caveAtExitA)$/.test(x.tag)).every(x => x.fd > 0.03 && x.fd < 0.05 && !x.uw) };
+  } catch (e) { r.error = String(e).slice(0, 400); }
+  r.t = T; r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 8);
+  for (const x of T) console.log('POOLEXIT', JSON.stringify(x)); console.log('POOLEXIT RESULT', JSON.stringify({ pass: r.pass, error: r.error, errors: r.errors })); res.poolexit = r; await ctx.close();
+}
 if (MODE === 'dialog') { // owner 2026-12-09 #9: NEXT / BACK / SKIP in the dialogue box and cutscenes (touch, mouse, keyboard, controller)
   const { ctx, pg, errs } = await boot('climb'); const r = {};
   await pg.evaluate(() => window.__clearUI());
