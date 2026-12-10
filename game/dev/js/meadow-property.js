@@ -65,10 +65,23 @@ export function buildProperty(w, H) {
   const shell = B.MeshBuilder.CreateSphere('pearlShell', { diameter: 0.9, segments: 12, slice: 0.5 }, s); shell.scaling.y = 0.35; shell.position.set(pearl.position.x, FLOOR + 0.05, pearl.position.z); shell.parent = root; shell.material = pbr('shellMat', { color: '#f0c9d8', rough: 0.4 });
   w.moonPearl = pearl; PROP.moonPearl = pearl.position.clone();
   // under the surface: teal fog and a slow bob on the pearl
-  const fog0 = {}; let wasUnder = false;
-  w.updaters.push((dt, t) => { pearl.position.y = FLOOR + 0.25 + Math.sin(t * 2) * 0.04; pearl.rotation.y += dt;
-    const c = G.scene.activeCamera; if (!c) return; const cp = c.globalPosition || c.position; const under = !!(w.swimAt(cp.x, cp.z) && cp.y < SURF && cp.y > FLOOR - 1);
-    if (under !== wasUnder) { const sc = G.scene; if (under) { fog0.c = sc.fogColor.clone(); fog0.d = sc.fogDensity; sc.fogColor = new B.Color3(0.03, 0.24, 0.31); sc.fogDensity = 0.11; water.environmentIntensity = 0.15; water.albedoColor.set(0.03, 0.22, 0.26); } else if (fog0.c) { sc.fogColor = fog0.c; sc.fogDensity = fog0.d; water.environmentIntensity = 0.7; water.albedoColor = B.Color3.FromHexString('#0a4a55'); } wasUnder = under; } });
+  // owner 2026-12-10 8:07 AM PT: "when you pop out everything is still water". The old code snapshot the fog when the camera went
+  // under and put that snapshot back on the way out; the Underground (cave.js) did the same, so a dive -> passage -> exit A chain
+  // stored the TEAL fog as "normal" and the meadow stayed underwater for good. Now the normal look is re-read every frame the camera
+  // is dry (so day/night, weather and the view-distance floor stay in charge), the teal look is re-applied every frame it is wet
+  // (last word before render), and leaving the water puts back the last dry value in the same frame. w.fogBase is shared with cave.js.
+  const WATER0 = { a: water.albedoColor.clone(), e: water.environmentIntensity };
+  const UW_FOG = new B.Color3(0.03, 0.24, 0.31), UW_D = 0.11;
+  w.fogBase = { c: G.scene.fogColor.clone(), d: G.scene.fogDensity }; let wasUnder = false;
+  const camUnder = () => { const c = G.scene.activeCamera; if (!c || (w.cave && w.cave.active)) return false; const cp = c.position; return !!(w.swimAt(cp.x, cp.z) && cp.y < SURF && cp.y > FLOOR - 1); };
+  const setWater = (under) => { if (under) { water.environmentIntensity = 0.15; water.albedoColor.set(0.03, 0.22, 0.26); } else { water.environmentIntensity = WATER0.e; water.albedoColor.copyFrom(WATER0.a); } };
+  const uwObs = G.scene.onBeforeRenderObservable.add(() => { const sc = G.scene, under = camUnder();
+    if (under) { if (!wasUnder) setWater(true); sc.fogColor = UW_FOG.clone(); sc.fogDensity = UW_D; }
+    else { if (wasUnder) { setWater(false); sc.fogColor = w.fogBase.c.clone(); sc.fogDensity = w.fogBase.d; }
+      else if (!(w.cave && w.cave.active)) { w.fogBase.c.copyFrom(sc.fogColor); w.fogBase.d = sc.fogDensity; } }
+    wasUnder = under; });
+  w.disposers = w.disposers || []; w.disposers.push(() => { G.scene.onBeforeRenderObservable.remove(uwObs); setWater(false); });
+  w.updaters.push((dt, t) => { pearl.position.y = FLOOR + 0.25 + Math.sin(t * 2) * 0.04; pearl.rotation.y += dt; });
   // loungers: dark wood frame (rails, legs, raised back), taupe cushion seat + angled back, rust pillow and a folded towel
   const cushion = pbr('loungerCushion', { color: '#3f342b', rough: 0.95 }); const frame = pbr('houseWoodDark'); const accent = pbr('loungerAccent', { color: '#5e1e12', rough: 0.9 });
   for (const dz of [-2.5, 0.5, 3.5]) { const lx = P0.x - 4.2, ly = py + 0.12, z0 = P0.z + dz;

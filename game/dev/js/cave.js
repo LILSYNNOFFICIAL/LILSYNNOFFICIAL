@@ -185,7 +185,7 @@ export async function enterCave(g, at = 'A') {
   cave.active = true; cave.stash = { enemies: g.enemies, targets: g.targets }; for (const e of g.enemies) e.root.setEnabled(false); g.enemies = [];
   g.targets = []; registerShards(g, cave); w.root.setEnabled(false); if (g.whaleCloud) g.whaleCloud.setEnabled(false);
   if (G.densityMeshes) for (const m of G.densityMeshes) if (!m.isDisposed()) { m._caveWas = m.isEnabled(); m.setEnabled(false); }
-  const sc = G.scene; cave.fog0 = { c: sc.fogColor.clone(), d: sc.fogDensity };
+  const sc = G.scene; const fb = w.fogBase; cave.fog0 = fb ? { c: fb.c.clone(), d: fb.d } : { c: sc.fogColor.clone(), d: sc.fogDensity }; // the dry-land fog, never the pool's teal (owner bug 2026-12-10)
   if (!fogObs) fogObs = sc.onBeforeRenderObservable.add(() => { const cv = g.world && g.world.cave; if (!cv || !cv.active) return; sc.fogColor.set(0.02, 0.015, 0.045); sc.fogDensity = 0.045; });
   const n = CAVE_NODES[at === 'C' ? 'C' : 'A']; const sp = at === 'C' ? V3(n.x + 2.5, 0, n.z - 1.5) : V3(n.x - 1.5, 0, n.z + 1.5);
   const p = V3(sp.x, cave.floorAt(sp.x, sp.z), sp.z); g.player.teleport(p, at === 'C' ? 0.6 : -0.4); g.player.vel.setAll(0); g.cam.recenter(g.player.yaw);
@@ -200,7 +200,7 @@ export async function exitCave(g, ex) {
   cave.active = false; w.root.setEnabled(true); if (G.densityMeshes) for (const m of G.densityMeshes) if (!m.isDisposed() && m._caveWas !== false) m.setEnabled(true);
   if (g.whaleCloud && G.P.whale) g.whaleCloud.setEnabled(true);
   for (const e of cave.stash.enemies) { e.root.setEnabled(true); } g.enemies = cave.stash.enemies.filter(e => e.alive).concat(g.enemies.filter(e => e.alive)); g.targets = cave.stash.targets; cave.stash = null;
-  const sc = G.scene; if (cave.fog0) { sc.fogColor = cave.fog0.c; sc.fogDensity = cave.fog0.d; }
+  const sc = G.scene; if (cave.fog0) { sc.fogColor = cave.fog0.c.clone(); sc.fogDensity = cave.fog0.d; }
   teardownMeshes(g, cave);
   const up = ex.up(); const y = ex.swim ? up.y : w.groundAt(up.x, up.z); const p = V3(up.x, y, up.z); g.player.teleport(p, 0); if (ex.swim) { g.player.pos.y = up.y; g.player.vy = 2.5; }
   g.cam.recenter(g.player.yaw); placeCompanions(g, ex.swim ? V3(cave.ret.x, 0, cave.ret.z) : p);
