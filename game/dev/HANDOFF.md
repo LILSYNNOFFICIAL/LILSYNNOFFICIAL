@@ -1,5 +1,8 @@
 # ROAD TO HER — Handoff prompt for the next AI
 
+## 2026-12-10 ~8:40 AM PT (Hark): branches cleaned, controls rethink + Sunken in progress (owner log 102)
+- Remote has only main; 32 unmerged branches saved as archive/* tags. Workers use local worktrees /workspace/work/wt-* on hark/* branches; Hark merges, publishes, pushes, deletes. In flight: hark/hud-redesign (mobile controls rethink, quest Clear completed), hark/sunken (Sunken realm). See README row 102 for the owner's exact words.
+
 ## 2026-12-10 ~8:40 AM PT (Hark): pool/Underground fog stuck teal fixed (owner log 101)
 - w.fogBase re-read every frame when not under/in cave; underwater fog applied pre-render while under; cave.js uses w.fogBase; player.js camera skips pool box when world.cave.under(y). Test: verify.mjs MODE poolexit.
 

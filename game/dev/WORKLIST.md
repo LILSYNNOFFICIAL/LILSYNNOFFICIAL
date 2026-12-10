@@ -81,6 +81,11 @@ Check every box in order. Do not skip the reading. Do not claim anything is fixe
 
 ## Part C — Do, in order
 
+0. [ ] **Mobile controls rethink (owner 2026-12-10 8:32-8:35 AM PT, README owner log 102).** Touch: no bottom tray (desktop keeps it); right arc Attack + hold-to-Block + Dodge + Jump + 3-4 quick skills + loadout swap for many attacks; draggable/resizable; joystick up and left; nothing in bottom ~85 px at 800x360; quest "Clear completed". IN PROGRESS (worker hark/hud-redesign). Then owner checks on Moto G.
+0. [ ] **Sunken realm (Realm 5, L165-205) art pass + real swimming** (owner said Yes 2026-12-10 7:59 AM PT): storm reef, lagoons with swim zones, air vents, currents, hidden chamber. IN PROGRESS (worker hark/sunken).
+- [IMPLEMENTED 2026-12-10] Owner logs 99 (cutscene captions/furniture), 100 (controls +18-24 px; superseded by rethink), 101 (pool/Underground fog stuck teal). Headless only; owner to check on Moto G.
+- [DONE 2026-12-10] GitHub branches: only main remains; unmerged ones kept as archive/* tags.
+
 1. [ ] **Fix the lag (top priority).** Owner, Dec 4 2:17 PM PT: "the game still lags", even with Firefox hardware acceleration on. The earlier fix was cancelled before it landed. Nothing is fixed yet.
    - [ ] Owner's GPU is known: AMD Radeon(TM) Graphics integrated, 4 GB dedicated, DX12 FL 12.1, Firefox (see HANDOFF "Owner's machine"). Optimize for that. CPU model still unknown; ask if needed.
    - [x] ✅ ~~F3 readout: fps, frame ms, GPU ms (if the browser exposes it), **CPU split (logic / anim / draw submit ms, animatable count; added 2026-12-04)**, draw calls, triangles, meshes, texture MB, preset + render scale, renderer string.~~
