@@ -8,6 +8,18 @@ import { FX, Pickups, Enemy, makeWeaponMesh, makeHooded } from './entities.js';
 import { lerpAngle } from './actors.js';
 import { catAssist } from './cat.js';
 import { castLightning } from './lightning.js';
+// 2026-12-09 owner #2-#8: cards that level up, the Forge + Block, mob loot, progression (+2 rule, classes), NPC quests
+import { cardMul, cardCd, giveCard } from './cards.js';
+import { xpNeeded as xpCurve, mobXpMul, curGameLevel, onLevelUp, progressionTick, classDmgMul, classDef, setUiHelpers } from './progression.js';
+import { rollDrops, takeLoot, isLoot } from './loot.js';
+import { openForge, blockTick, blockCut, blockStats } from './forge.js';
+import { npcQuestLines } from './npcquests.js';
+import { icon as _icon } from './icons.js';
+import { heartStatus } from './hearts.js';
+import { Net } from './online.js';   // signed-in check for server-confirmed SYN spends (2026-12-09)
+import { Gear, applyPendingBoosts, heartBoostTick, storeSummary } from './gear.js';   // store gear + boosts in gameplay (2026-12-09 #6)
+import { wearWeapon, wearGear, isBroken, repairAt, repairRows } from './durability.js';   // gear durability + repair (README 6.9, 2026-12-09 #7)
+setUiHelpers(_icon, c => (CARDS[c] ? CARDS[c].name : c));
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
 const flat = v => V3(v.x, 0, v.z);
@@ -35,6 +47,9 @@ export function giveLightning(s) {
   if (!s.hotbar.includes('lightning')) { const old = s.hotbar[1]; s.hotbar[1] = 'lightning'; if (old && old !== 'lightning') { const e = s.hotbar.indexOf(null); if (e >= 0) s.hotbar[e] = old; } }
 }
 
+// Merchant prices for forge cards in SYN (owner 2026-12-09 #8, PROPOSED; the premium-store rows are in docs/FORGE_STORE_TODO.md)
+export const FORGE_PRICES = { forge_minor: 15, forge_major: 40, forge_perfect: 100 };
+
 export class Game {
   constructor() {
     this.state = 'boot'; this.s = null; this.world = null; this.timeScale = 1; this.paused = false; this.talking = false;
@@ -47,17 +62,24 @@ export class Game {
   save() { if (!this.s) return; const s = this.s; if (this.player) s.pos = { x: this.player.pos.x, y: this.player.pos.y, z: this.player.pos.z, yaw: this.player.yaw };
     // 2026-12-09: never save a spot inside a temporary area (underground cavern, cat mini map): save where he comes back up instead
     if (this.catPlay) s.pos = Object.assign({}, this.catPlay.ret); else if (this.world && this.world.cave && this.world.cave.under(this.player.pos.y) && this.world.cave.ret) s.pos = Object.assign({}, this.world.cave.ret);
-    Store.saveGame(s); }
-  heartsInGame() { return 18 + (this.world && this.world.name === 'realm1' ? 0 : 0) + 24; }
-  xpNeeded() { return 10 + (this.s.level - 1) * 12; }
-  addXP(n) { const s = this.s; s.xp += n; while (s.xp >= this.xpNeeded()) { s.xp -= this.xpNeeded(); s.level++; s.syn += 1; UI.toast(`✦ LEVEL UP · Lv ${s.level} · +1 SYN · +3% damage`); Audio.sfx('levelup'); FX.burst(this.player.pos.add(V3(0, 1, 0)), '#ffcf5a', 50); } UI.updateHud(); }
-  speedMul() { return (this.speedBuff > 0 ? 1.5 : 1) * (this.elephant() ? 1.4 : 1) * (this.catPlay ? 1.3 : 1); }
+    // 2026-12-09: a Level 0 visit (Pink Whale -> meadow) saves the spot he left, so a reload continues in that level
+    let cp; const vr = this.world && this.world.visitRet; if (vr) { s.pos = vr.pos ? Object.assign({}, vr.pos) : null; cp = s.checkpoint; s.checkpoint = vr.checkpoint; }
+    Store.saveGame(s); if (vr) s.checkpoint = cp; }
+  heartsInGame() { return heartStatus(this.s).need; }   // 2026-12-09: every PLACED heart (meadow 18 + Realm 1 Levels 1-2 28 + Levels 3-369), hearts.js
+  heartStatus() { return heartStatus(this.s); }
+  // store gear (gear.js, 2026-12-09): hooks read by progression.js (mana), entities.js (pickups), player.js (dash), ui.js (journal)
+  gearBroken(key) { return isBroken(this.s, key); }   // durability.js: a broken item gives no stats
+  repairRows() { return repairRows(this.s); } repairAt(key, pay, where) { return repairAt(this, key, pay, where); }
+  manaRegenMul() { return Gear.manaMul(this); } pickupR() { return Gear.pickupR(this); } dashCdMul() { return Gear.dashCdMul(this); } storeSummary() { return storeSummary(this); }
+  xpNeeded() { return xpCurve(this.s.level); }   // PROPOSED curve 2026-12-09 (progression.js)
+  addXP(n) { const s = this.s; if (n > 0) n = Math.round(n * Gear.xpMul(this)); s.xp += n; while (s.xp >= this.xpNeeded()) { s.xp -= this.xpNeeded(); s.level++; s.syn += 1; UI.toast(`✦ LEVEL UP · Lv ${s.level} · +1 SYN · +3% damage`); Audio.sfx('levelup'); FX.burst(this.player.pos.add(V3(0, 1, 0)), '#ffcf5a', 50); this._lvUp = true; } if (this._lvUp) { this._lvUp = false; onLevelUp(this); } UI.updateHud(); }
+  speedMul() { return Gear.speedMul(this) * (this.blocking ? 0.45 : 1) * (this.speedBuff > 0 ? 1.5 : 1) * (this.elephant() ? 1.4 : 1) * (this.catPlay ? 1.3 : 1); }
   // the Blue Elephant shield (605 E Yale, Fresno; owner 2026-12-07 5:33 PM PT): equipped when s.gear.shield === 'blueElephant'
   elephant() { const g = this.s && this.s.gear; return !!(g && g.shield === 'blueElephant'); }
   dmgMul() { return Math.pow(1.03, this.s.level - 1); }
-  blockChance() { return Math.min(0.5, (this.s.hoodie - 1) * 0.055); }
+  blockChance() { return Math.min(Gear.blockCap(this) / 100, (this.gearBroken('g.hoodie') ? 0 : (this.s.hoodie - 1) * 0.055) + Gear.blockPct(this) / 100); }   // Neon Hoodie + store gear block_pct (cap 50%, or the outfit's block_cap_pct)
   dashColor() { return this.cheats.PURPLERAIN ? '#9a4dff' : '#ff4fd8'; }
-  cdFrac(card) { const c = this.cool[card]; if (!c) return 0; const tot = card === 'strike' ? WEAPONS[this.s.weapon].cd : CARDS[card].cd; return Math.max(0, c / tot); }
+  cdFrac(card) { const c = this.cool[card]; if (!c) return 0; const tot = card === 'strike' ? WEAPONS[this.s.weapon].cd : cardCd(this.s, card) * Gear.cdMul(this); return Math.max(0, c / tot); }
 
   // ---------------- per-frame ----------------
   update(dt) {
@@ -65,13 +87,21 @@ export class Game {
     G.time += dt; Audio.update(dt);
     if (this.state !== 'play') { UI.navUpdate(); return; }
     if (UI.modalOpen()) { UI.navUpdate(); if (I.pressed.pause || (I.padNav && I.padNav.start)) { UI.modalBack && UI.modalBack(); } return; }
-    if (this.cut) { this.cut.update(dt); if (this.cut && (I.pressed.jump || I.pressed.interact || (I.padNav && I.padNav.ok))) this.cut.advance(); if (this.cut && (I.pressed.pause || (I.padNav && I.padNav.back) || I.pressed.dodge)) this.cut.skip(); this.world.update(dt, G.time); this.updateActors(dt); FX.update(dt); return; } // this.cut can end inside update() (2026-12-05 fix: TypeError on the last frame of a cutscene)
+    if (this.cut) { this.cut.update(dt); const pn = I.padNav || {}; if (this.cut && (pn.left)) UI.csBack(); if (this.cut && (I.pressed.jump || I.pressed.interact || pn.ok || pn.right)) UI.csNext(); if (this.cut && (I.pressed.pause || pn.back || pn.start || I.pressed.dodge)) this.cut.skip(); this.world.update(dt, G.time); this.updateActors(dt); FX.update(dt); return; } // this.cut can end inside update() (2026-12-05 fix: TypeError on the last frame of a cutscene)
+    // dialogue pager (owner 2026-12-09 #9): controller A / D→ next, D← back, B / Start skip; keyboard handled in ui.js (→ ← Esc) + E / Space
+    if (UI.dialogVisible()) { const pn = I.padNav || {}; const live = UI.dialogOpen();
+      if (pn.left || pn.right) { I.pressed.potion = false; I.pressed.headbutt = false; }
+      if (pn.left) UI.dlgBack();
+      else if (live && (pn.back || pn.start)) { UI.dlgSkip(); I.pressed.pause = false; I.pressed.dodge = false; }
+      else if (pn.right || ((live || UI._hIdx >= 0) && (I.pressed.interact || I.pressed.jump || pn.ok))) { UI.dlgNext(); I.pressed.jump = false; I.pressed.interact = false; } }
     if (I.pressed.pause) { this.pause(); return; }
-    if (UI.dialogOpen() && (I.pressed.interact || I.pressed.jump || (I.padNav && I.padNav.ok))) { UI.advanceDialog(); I.pressed.jump = false; I.pressed.interact = false; }
     dt *= this.timeScale;
     for (const k in this.cool) if (this.cool[k] > 0) this.cool[k] -= dt;
     this.combo.t -= dt; this.attacking = Math.max(0, this.attacking - dt); this.calm = Math.max(0, this.calm - dt); this.speedBuff = Math.max(0, this.speedBuff - dt);
     if (this.cheats.PINKMAGIC) this.s.mana = this.s.maxMana;
+    progressionTick(this, dt); if (this.shieldT > 0) this.shieldT -= dt;
+    heartBoostTick(this, dt); if (this._pbS !== this.s) { this._pbS = this.s; applyPendingBoosts(this); } if ((this._ghT = (this._ghT || 0) - dt) <= 0) { this._ghT = 1; Gear.syncHearts(this); }   // store boosts + gear hearts (gear.js)   // mana regen (DECISIONS 6) + Harmony Shield / Sound Barrier
+    blockTick(this, I.held.block);
     this.handleActions(dt);
     this.player.update(dt, this.cam);
     this.cam.update(dt, this.player, this.world, this.player.lockTarget);
@@ -102,6 +132,7 @@ export class Game {
     if (I.pressed.inventory) { this.openCards(); return; }
     if (I.pressed.map) UI.toast('World map opens with the Pink Whale (after Level 15).');
     if (I.pressed.store) UI.toast('🛒 The store opens from the Merchant in this build.');
+    if (I.pressed.forge) { this.openForge(); return; }
     if (I.pressed.nextSong) Audio.next();
     if (I.pressed.lock) this.toggleLock();
     if (I.pressed.lockNext || I.pressed.lockPrev) this.cycleLock(I.pressed.lockNext ? 1 : -1);
@@ -112,6 +143,7 @@ export class Game {
     // microphone removed (owner 2026-12-05): pink hearts are absorbed by walking near them
     // attack: tap = combo strike, hold = charge, release = charged attack
     if (this.catPlay) { if (I.pressed.attack) this.catPlay.scratch && this.catPlay.scratch(); return; } // play-as-Cat: scratch only (catquests.js)
+    if (this.blocking) return;   // holding BLOCK: no attacks (owner 2026-12-09 #2)
     if (I.pressed.attack2) this.useCard('lightning'); // attack 2: Lightning Bolt (G; slot 2 on pad / touch)
     if (I.pressed.attack) this.strike();
     if (I.charging > 0 && !this._chargeFx) { this._chargeFx = true; }
@@ -145,12 +177,13 @@ export class Game {
     if (Input.device === 'touch' && this.story && this.story.lesson && this.story.lesson.id === 'headbutt') { this.cool.strike = 0; return this.headbutt(); }
     this.combo.n = this.combo.t > 0 ? this.combo.n + 1 : 1; this.combo.t = 3;
     this.player.a.attack(w.kind === 'ranged' ? 2.2 : 1.9); this.attacking = 0.22; Audio.sfx('swing'); this._wpnShow = true;
-    const mult = this.dmgMul() * Math.pow(1.16, (s.weapons[s.weapon] || 1) - 1);
-    let dmg = w.dmg * mult; let tag = '';
+    const wBroken = s.weapon !== 'notes' && this.gearBroken('w.' + s.weapon);   // a broken weapon keeps its reach and style but loses its stats: bare Notes damage, no level bonus
+    const mult = this.dmgMul() * (wBroken ? 1 : Math.pow(1.16, (s.weapons[s.weapon] || 1) - 1)) * cardMul(s, 'strike');   // Strike is a card too: forge it
+    let dmg = Math.max((wBroken ? WEAPONS.notes.dmg : w.dmg) * mult, Gear.strikeBase(this, 0) * this.dmgMul() * cardMul(s, 'strike')); let tag = '';   // a store weapon strikes at least best-Merchant x its value (gear.js)
     if (this.combo.n === 3) { dmg *= 1.5; tag = 'TRIPLE VERSE'; this.combo.n = 0; }
     const onBeat = Audio.onBeatNow(); if (onBeat) { dmg *= 1.25; }
-    if (w.kind === 'ranged') { this.shoot(w.proj || 'star', dmg, t, onBeat, tag); this.emit('strike'); return; }
-    setTimeout(() => this.meleeHit(w.range, dmg, { tag, onBeat, splash: w.splash }), 110);
+    if (w.kind === 'ranged') { this.shoot(w.proj || 'star', dmg, t, onBeat, tag); const pr = this.projectiles[this.projectiles.length - 1]; if (pr) pr.strike = true; this.emit('strike'); return; }
+    setTimeout(() => this.meleeHit(w.range, dmg, { tag, onBeat, splash: w.splash, strike: true }), 110);
     this.emit('strike');
   }
   meleeHit(range, dmg, opts = {}) {
@@ -160,15 +193,18 @@ export class Game {
       if (L > r) continue; if (L > 0.3 && B.Vector3.Dot(d.normalize(), f) < (opts.cone ?? 0.25)) continue;
       this.damage(e, dmg, opts); hitAny = true;
       if (opts.splash) for (const o of this.enemies) if (o !== e && B.Vector3.Distance(o.pos, e.pos) < opts.splash) this.damage(o, dmg * 0.5, {});
+      if (opts.strike) Gear.onStrikeHit(this, e, dmg);   // store weapon effects (chain lightning, lifesteal, burn)
     }
-    if (hitAny) { this.hitStop(0.05); Input.rumble(0.5, 0.3, 90); this.cam.shake(0.06); }
+    if (hitAny) { this.hitStop(0.05); Input.rumble(0.5, 0.3, 90); this.cam.shake(0.06); if (opts.strike) wearWeapon(this); }
     if (opts.tag && hitAny) FX.floatText(opts.tag, p.pos.add(V3(0, 2.3, 0)), 'gold big');
     return hitAny;
   }
   damage(e, dmg, opts = {}) {
     if (this.elephant() && !opts.reflect) dmg += 1000; // Blue Elephant: +1000 damage
     { const fl = this.s && this.s.flags; if (fl && fl.dadCoffee && !opts.reflect && (opts.ranged || opts.area || opts.magic)) dmg += 72; } // Dad's coffee (637 E Dayton): +72 magic damage (spells + ranged)
-    const p = this.player; const pos = e.pos.add(V3(0, (e.h || 0.8), 0)); e._lastBy = opts.lightning ? 'bolt' : 'std';
+    if (!opts.reflect) { dmg *= classDmgMul(this.s, opts) * (this._cardMul || 1) * (opts.fx ? 1 : Gear.dmgMul(this, opts));   // store gear damage_pct / magic_pct (gear.js)
+      const av = this.s && this.s.gear && this.s.gear.lv && this.s.gear.lv.aviators; const avOn = av && !(this.gearBroken && this.gearBroken('g.aviators')); if (!opts.fx && Math.random() * 100 < (avOn ? av * 3 : 0) + Gear.critPct(this)) { dmg *= 1.5; opts.crit = true; } }   // Pink Aviators +3%/lv + store crit_pct   // Pink Aviators: +3% crit per level
+    const p = this.player; const pos = e.pos.add(V3(0, (e.h || 0.8), 0)); e._lastBy = opts.lightning ? 'bolt' : 'std'; if (opts.crit) FX.floatText('CRIT', pos.add(V3(0, 0.5, 0)), 'gold');
     if (e.onHit) { const r = e.onHit(dmg, opts); if (r === 'block') { FX.floatText('BLOCK', pos, 'cyan'); Audio.sfx('bonk'); return; } FX.burst(pos, '#ffd6f5', 10, { min: 0.05, max: 0.12 }); FX.floatText(Math.round(dmg) + (opts.onBeat ? ' ♪' : ''), pos, opts.onBeat ? 'gold' : ''); Audio.sfx('hit'); return; }
     const killed = e.hit(dmg, p.pos, this, { kb: opts.kb ?? 6, stun: opts.stun }); FX.burst(pos, '#ffd6f5', 12, { min: 0.05, max: 0.14 });
     FX.floatText(Math.round(dmg) + (opts.onBeat ? ' ♪ ON BEAT' : ''), pos, opts.onBeat ? 'gold' : ''); Audio.sfx(killed ? 'hitBig' : 'hit');
@@ -193,25 +229,51 @@ export class Game {
   useCard(c, quick = false) {
     const s = this.s; if (!CARDS[c]) return; if (!s.cards.includes(c)) { if (!quick) UI.toast('You don\'t have that card yet'); return; }
     if ((this.cool[c] || 0) > 0) { UI.toast(`${CARDS[c].name} cooling down`); return; }
-    const p = this.player;
+    const p = this.player; const D = CARDS[c];
+    // 2026-12-09: mana cards (owner: "mana attacks like Lightning use mana"); Lightning costs 6 mana (PROPOSED)
+    const mana = this.cheats.PINKMAGIC ? 0 : (c === 'lightning' ? 6 : D.mana || 0);
+    if (mana && s.mana < mana) { UI.toast(`Not enough mana for ${D.name} (${mana}): pink hearts and mana potions refill it`); Audio.sfx('warn'); return; }
+    this._cardMul = cardMul(s, c);   // forged card level (cards.js); damage() reads it for hits that land during this call
+    try { if (D.atk) { if (this._newCard(c, D) === false) return; } else if (this._baseCard(c) === false) return; } finally { this._cardMul = 0; }
+    if (mana) s.mana -= mana;
+    this.cool[c] = cardCd(s, c) * Gear.cdMul(this); UI.updateHud(); this.emit('card', c);   // store gear card_cooldown_pct
+  }
+  // attack cards added 2026-12-09 (cards.js): area | shot | multi | cone | shield | heal | calm
+  _newCard(c, D) {
+    const p = this.player, s = this.s; const base = (WEAPONS[s.weapon] || WEAPONS.notes).dmg * this.dmgMul() * this._cardMul;
+    if (D.atk === 'area') { let at = null; if (D.atTarget) { const t = this.autoFace(16); if (t) at = t.pos; } const sv0 = this._cardMul; this._cardMul = 1;
+      if (at) { FX.ring(at, D.r, D.color || '#ff4fd8', 0.5); for (const e of this.allTargets()) if (B.Vector3.Distance(flat(e.pos), flat(at)) < D.r + (e.r || 0.4)) this.damage(e, base * D.mult, { kb: 6, area: true, card: true, stun: D.stun }); }
+      else { FX.ring(p.pos, D.r, D.color || '#ff4fd8', 0.5); for (const e of this.allTargets()) if (B.Vector3.Distance(flat(e.pos), flat(p.pos)) < D.r + (e.r || 0.4)) this.damage(e, base * D.mult, { kb: 9, area: true, card: true, stun: D.stun }); }
+      this._cardMul = sv0; p.a.attack(1.4); Audio.sfx('shock'); this.cam.shake(0.1); return; }
+    if (D.atk === 'shot') { const t = this.autoFace(16); p.a.attack(2.2); const sv = this._cardMul; this._cardMul = 1; this.shoot('note', base * D.mult, t, Audio.onBeatNow()); this._cardMul = sv; return; }
+    if (D.atk === 'multi') { const ts = this.allTargets().filter(e => B.Vector3.Distance(e.pos, p.pos) < 18).sort((a, b) => B.Vector3.Distance(a.pos, p.pos) - B.Vector3.Distance(b.pos, p.pos)).slice(0, D.n);
+      if (!ts.length) { UI.toast('No target in range'); return false; } p.a.attack(2.2); ts.forEach((t, i) => setTimeout(() => this.shoot('note', base * D.mult, t, false), i * 90)); return; }
+    if (D.atk === 'cone') { p.a.attack(1.9); this._wpnShow = true; this.autoFace(D.r); FX.ring(p.pos.add(V3(Math.sin(p.yaw) * 1.6, 0, Math.cos(p.yaw) * 1.6)), D.r * 0.6, '#ffd36a', 0.35); this.meleeHit(D.r, base * D.mult / this._cardMul, { kb: 8, cone: 0.35, tag: '' }); Audio.sfx('swing'); return; }
+    if (D.atk === 'shield') { this.shieldT = D.t; FX.ring(p.pos, 2.2, '#ffd36a'); Audio.sfx('uiOk'); UI.toast(`${D.name}: every hit blocked for ${D.t} s`); return; }
+    if (D.atk === 'heal') { if (D.heal) this.heal(D.heal); if (D.t) this.shieldT = D.t; return; }
+    if (D.atk === 'calm') { this.calm = D.t; FX.ring(p.pos, 8, '#bfeaff', 0.8); Audio.sfx('bell'); return; }
+  }
+  _baseCard(c) {
+    const s = this.s, p = this.player;
     switch (c) {
+      case 'manapotion': if (!(s.mpotions > 0)) { UI.toast('No Mana Potions. Shadows drop them; the Merchant sells them for 3 SYN.'); return false; } if (s.mana >= s.maxMana) { UI.toast('Your mana is already full.'); return false; } s.mpotions--; s.mana = Math.min(s.maxMana, s.mana + 50); FX.notes(p.pos.add(V3(0, 1.4, 0)), 8, '#4fb8ff'); Audio.sfx('mana'); break;
       case 'shockwave': this.area(4.5, 1.4, '#ff4fd8', c); Audio.sfx('shock'); p.a.attack(1.5); break;
       case 'bassdrop': this.area(6.5, 2.4, '#9a4dff', c); Audio.sfx('boom'); p.a.attack(1.2); break;
       case 'cello': this.area(7, 0.3 * 10, '#ff5fb8', c); Audio.sfx('cello'); break;
-      case 'potion': if (s.potions <= 0) { UI.toast('No Heart Potions. The Merchant sells them for 2 SYN.'); return; } if (s.hearts >= s.maxHearts) { UI.toast('Your hearts are already whole.'); return; } s.potions--; this.heal(2); break;
-      case 'healnote': if (s.hearts >= s.maxHearts) { UI.toast('Your hearts are already whole.'); return; } this.heal(1); FX.notes(p.pos.add(V3(0, 1.4, 0)), 8, '#7affc8'); break;
+      case 'potion': if (s.potions <= 0) { UI.toast('No Heart Potions. The Merchant sells them for 2 SYN.'); return false; } if (s.hearts >= s.maxHearts) { UI.toast('Your hearts are already whole.'); return false; } s.potions--; this.heal(2); break;
+      case 'healnote': if (s.hearts >= s.maxHearts) { UI.toast('Your hearts are already whole.'); return false; } this.heal(1); FX.notes(p.pos.add(V3(0, 1.4, 0)), 8, '#7affc8'); break;
       case 'speed': this.speedBuff = 6; UI.toast('⏩ Speed Tempo'); FX.ring(p.pos, 2, '#29e0ff'); break;
-      case 'sonic': { const cost = this.cheats.SONICBOOM ? 0 : 10; if (s.mana < cost) { UI.toast('Not enough pink mana: collect pink hearts'); return; } s.mana -= cost; const t = this.autoFace(16); p.a.attack(2.2); this.shoot('note', 12 * this.dmgMul() * (this.cheats.SONICBOOM ? 3 : 1), t, Audio.onBeatNow()); break; }
-      case 'lightning': if (!castLightning(this)) return; break; // attack 2 (2026-12-09): auto-targets the nearest foe in front, js/lightning.js
+      case 'sonic': { const cost = this.cheats.SONICBOOM ? 0 : 10; if (s.mana < cost) { UI.toast('Not enough pink mana: collect pink hearts'); return false; } s.mana -= cost; const t = this.autoFace(16); p.a.attack(2.2); this.shoot('note', 12 * this.dmgMul() * (this.cheats.SONICBOOM ? 3 : 1), t, Audio.onBeatNow()); break; }
+      case 'lightning': if (!castLightning(this)) return false; break; // attack 2 (2026-12-09): auto-targets the nearest foe in front, js/lightning.js
       case 'hiddenspell': { // owner 2026-12-07: 95% of a target's overall HP, more than any weapon
-        const t = this.autoFace(22); if (!t) { UI.toast('No target in range'); return; } const full = t.maxHp || t.hpMax || (t.boss && t.boss.phaseHp ? Math.max(...t.boss.phaseHp) : 0) || (t.hp || 300);
+        const t = this.autoFace(22); if (!t) { UI.toast('No target in range'); return false; } const full = t.maxHp || t.hpMax || (t.boss && t.boss.phaseHp ? Math.max(...t.boss.phaseHp) : 0) || (t.hp || 300);
         p.a.attack(2.4); FX.burst(p.pos.add(V3(0, 1.4, 0)), '#ffe36a', 30, { up: 2 }); this.shoot('star', full * 0.95, t, false, 'hiddenspell'); Audio.sfx('portal'); break; }
-      default: return;
+      default: return false;
     }
-    this.cool[c] = CARDS[c].cd; UI.updateHud(); this.emit('card', c);
   }
   heal(n) { const s = this.s; s.hearts = Math.min(s.maxHearts, s.hearts + n); FX.burst(this.player.pos.add(V3(0, 1, 0)), '#ff2d7a', 24); Audio.sfx('heart'); UI.updateHud(); }
   shoot(kind, dmg, target, onBeat, tag) {
+    dmg *= (this._cardMul || 1);   // forged card level for shots fired by a card (Sonic Blast, Hidden Spell)
     const p = this.player; const start = p.pos.add(V3(Math.sin(p.yaw) * 0.5, 1.45, Math.cos(p.yaw) * 0.5));
     let dir; if (target) dir = target.pos.add(V3(0, target.h || 0.8, 0)).subtract(start).normalize();
     else { const f = this.cam.mode === 'fp' ? this.cam.cam.getForwardRay().direction : V3(Math.sin(p.yaw), 0.05, Math.cos(p.yaw)); dir = f.normalize(); }
@@ -226,46 +288,60 @@ export class Game {
       if (pr.target && pr.target.alive !== false && pr.target.pos) { const want = pr.target.pos.add(V3(0, pr.target.h || 0.8, 0)).subtract(pr.m.position).normalize(); pr.dir = B.Vector3.Lerp(pr.dir, want, Math.min(1, dt * 6)).normalize(); }
       pr.m.position.addInPlace(pr.dir.scale(pr.speed * dt)); pr.m.rotation.z += dt * 8;
       let hit = null; for (const e of this.allTargets()) { if (B.Vector3.Distance(pr.m.position, e.pos.add(V3(0, e.h || 0.8, 0))) < (e.r || 0.5) + 0.45) { hit = e; break; } }
-      if (hit) { this.damage(hit, pr.dmg, { onBeat: pr.onBeat, ranged: pr.kind, kb: 4 }); FX.burst(pr.m.position, pr.kind === 'note' ? '#5bbcff' : '#ffe26a', 16); }
+      if (hit) { this.damage(hit, pr.dmg, { onBeat: pr.onBeat, ranged: pr.kind, kb: 4 }); if (pr.strike) { Gear.onStrikeHit(this, hit, pr.dmg); wearWeapon(this); } FX.burst(pr.m.position, pr.kind === 'note' ? '#5bbcff' : '#ffe26a', 16); }
       if (hit || pr.life <= 0) { pr.m.dispose(); this.projectiles.splice(i, 1); }
     }
   }
   hitStop(t) { this.timeScale = 0.05; clearTimeout(this._hs); this._hs = setTimeout(() => { if (!document.querySelector('#skillwheel:not(.hidden)')) this.timeScale = 1; }, t * 1000); }
-  enemyHitsPlayer(e, dmg) { this.hurt(dmg, e.pos); }
-  hurt(dmg, from) {
+  enemyHitsPlayer(e, dmg) { this.hurt(dmg, e.pos, 'melee'); }
+  // type: 'melee' (mob hits), 'magic' (boss orbs, rings, fans: anything thrown from a position), 'env' (hazards, drowning: not attacks)
+  hurt(dmg, from, type) {
     const s = this.s, p = this.player; if (p.inv > 0 || this.cheats.GODMODE || this.cut) return false;
+    type = type || (from ? 'magic' : 'env');
+    if (type !== 'env') {
+      if (this.shieldT > 0) { FX.floatText('BLOCK', p.pos.add(V3(0, 2, 0)), 'cyan'); p.inv = 0.3; Audio.sfx('bonk'); return false; }   // Harmony Shield / Sound Barrier / Kind Word
+      if (this.blocking) { const lv = (s.block && s.block.lv) || 1; const st = blockStats(lv);   // BLOCK (owner 2026-12-09 #2), forge.js
+        if (Math.random() * 100 < st.dodge) { FX.floatText('DODGE', p.pos.add(V3(0, 2, 0)), 'cyan'); p.inv = 0.35; Audio.sfx('swing'); this.emit('block', type); return false; }
+        const cut = blockCut(lv, type); dmg *= 1 - cut; FX.floatText(`BLOCK -${Math.round(cut * 100)}%`, p.pos.add(V3(0, 2, 0)), 'cyan'); Audio.sfx('bonk'); this.emit('block', type);
+        s.hearts -= dmg; p.inv = 0.5; wearGear(this); UI.updateHud(); if (this.cheats.INFINITEHEARTS && s.hearts < 0.5) s.hearts = 0.5; if (s.hearts <= 0) this.faded(); return true; }
+      const cd = classDef(s); if (cd) dmg *= 1 - cd;   // Echo Guardian
+    }
     if (this.elephant()) { dmg *= 0.5; // Blue Elephant: magic + all-element resistance (half damage, PROPOSED reading)
       if (from && !this._reflecting) { let tg = null, bd = 4.5; for (const t of this.allTargets()) { const d = B.Vector3.Distance(flat(t.pos), flat(from)); if (d < bd) { bd = d; tg = t; } }
         if (tg) { this._reflecting = true; try { this.damage(tg, 4000, { kb: 10, reflect: true }); FX.floatText('REFLECT', p.pos.add(V3(0, 2.3, 0)), 'cyan'); FX.ring(p.pos, 2.2, '#6ab8ff', 0.35); } finally { this._reflecting = false; } } } }
+    if (type !== 'env' && Math.random() * 100 < Gear.dodgePct(this)) { FX.floatText('DODGE', p.pos.add(V3(0, 2, 0)), 'cyan'); p.inv = 0.35; Audio.sfx('swing'); return false; }   // store gear dodge_pct
     if (Math.random() < this.blockChance()) { FX.floatText('BLOCK', p.pos.add(V3(0, 2, 0)), 'cyan'); p.inv = 0.4; return false; }
-    s.hearts -= dmg; p.inv = 0.9; Audio.sfx('hurt'); this.cam.shake(0.18); Input.rumble(1, 0.8, 220);
+    s.hearts -= dmg; p.inv = 0.9; wearGear(this); Audio.sfx('hurt'); this.cam.shake(0.18); Input.rumble(1, 0.8, 220);
     if (from) { const d = flat(p.pos.subtract(from)); if (d.length() > 0.01) p.vel.addInPlace(d.normalize().scale(6)); }
     FX.burst(p.pos.add(V3(0, 1.2, 0)), '#ff2d55', 16);
     if (this.cheats.INFINITEHEARTS && s.hearts < 0.5) s.hearts = 0.5;
     UI.updateHud(); if (s.hearts <= 0) this.faded(); return true;
   }
   async faded() {
-    const s = this.s; this.player.frozen = true; UI.fade(true); await UI.card('<small>You faded</small><h2>NOT YET</h2><p>"Even when you fall, there\'s a place to start again."</p>', 2200);
+    const s = this.s;
+    if (s.revives > 0) { s.revives--; s.hearts = s.maxHearts; this.player.inv = 2; FX.burst(this.player.pos.add(V3(0, 1, 0)), '#ffe36a', 40); Audio.sfx('heart'); UI.toast(`🔆 Revive Token: back on your feet (${s.revives} left)`, 3200); UI.updateHud(); this.save(); return; }   // store boost (gear.js)
+    this.player.frozen = true; UI.fade(true); await UI.card('<small>You faded</small><h2>NOT YET</h2><p>"Even when you fall, there\'s a place to start again."</p>', 2200);
     s.hearts = s.maxHearts; const cp = s.checkpoint ? V3(s.checkpoint.x, 0, s.checkpoint.z) : this.world.spawnPoint;
     this.player.teleport(cp); this.enemies.forEach(e => { e.pos.copyFrom(e.home); e.state = 'idle'; e.hp = e.maxHp; }); this.bossFight && this.bossFight.reset && this.bossFight.reset();
     UI.fade(false); this.player.frozen = false; UI.updateHud();
   }
   onEnemyDefeated(e) {
-    const s = this.s; this.addXP(e.d.xp); this.emit('defeat', e);
+    const s = this.s; this.addXP(Math.max(1, Math.round(e.d.xp * mobXpMul(curGameLevel(this))))); this.emit('defeat', e);   // README 6.10 XP x level scale (PROPOSED)
     // pink hearts for the mic + sometimes a broken heart or potion
     const n = 2 + Math.floor(Math.random() * 2);
     for (let i = 0; i < n; i++) this.pickups.add('pink', e.pos.add(V3(0, 0.8, 0)), { vel: V3((Math.random() - .5) * 4, 4 + Math.random() * 2, (Math.random() - .5) * 4) });
-    if (Math.random() < 0.55) this.pickups.add('broken', e.pos.add(V3(0, 0.8, 0)), { vel: V3((Math.random() - .5) * 3, 5, (Math.random() - .5) * 3), value: 1 });
-    if (Math.random() < 0.12) this.pickups.add('potion', e.pos.add(V3(0, 0.8, 0)), { vel: V3(0, 5, 0) });
+    rollDrops(this, e);   // hearts, potions, mana potions, SYN, forge cards, gear, bows, quest items (loot.js, owner 2026-12-09 #6)
     if (this.cat) this.cat.onEnemyGone();
   }
   onPickup(it) {
     const s = this.s;
-    if (it.kind === 'broken') { s.brokenBank += it.value; s.brokenTotal += it.value; if (it.id) s.collected[it.id] = 1; Audio.sfx('heart'); FX.burst(it.mesh.position, '#ff2d7a', 18); FX.floatText('+💔', it.mesh.position, ''); this.emit('broken', it); }
+    if (it.kind === 'broken') { s.brokenBank += it.value * (s.heartBoost ? s.heartBoost.x : 1);   // Double Hearts boost doubles the bank, not the finale count
+       s.brokenTotal += it.value; if (it.id) s.collected[it.id] = 1; Audio.sfx('heart'); FX.burst(it.mesh.position, '#ff2d7a', 18); FX.floatText('+💔', it.mesh.position, ''); this.emit('broken', it); }
     if (it.kind === 'pink') { s.mana = Math.min(s.maxMana, s.mana + 20); Audio.sfx('mana'); FX.notes(this.player.pos.add(V3(0, 1.6, 0)), 5); FX.floatText('+20 ♪', this.player.pos.add(V3(0, 2.2, 0)), 'big'); this.emit('mana'); }
     if (it.kind === 'health') { this.heal(s.maxHearts); this.emit('health'); }
     if (it.kind === 'potion') { s.potions++; Audio.sfx('pickup'); UI.toast('+1 Heart Potion'); }
     if (it.kind === 'syn') { s.syn += it.value; Audio.sfx('coin'); FX.floatText('+' + it.value + ' SYN', it.mesh.position, 'gold'); }
+    if (isLoot(it.kind)) takeLoot(this, it);
     if (it.onTake) it.onTake(it);
     UI.updateHud();
   }
@@ -355,7 +431,8 @@ export class Game {
   _updateWeaponVis() { const w = this._wpn; if (!w) return; const a = this.player.a; if (this._wpnShow && !(a.attackT > 0)) this._wpnShow = false;
     const on = !!this._wpnShow; if (w.isEnabled() !== on) w.setEnabled(on); }
   attachWeapon() {
-    if (this._wpn) this._wpn.dispose(); const k = this.s ? this.s.weapon : 'notes'; const mesh = k === 'notes' ? new B.TransformNode('noWeapon', G.scene) : makeWeaponMesh(k === 'hammer' ? 'blade' : k);
+    if (this._wpn) this._wpn.dispose(); const k = this.s ? this.s.weapon : 'notes'; const MESH = { hammer: 'blade', gauntlets: 'blade', starbow: 'wand', crystalbow: 'wand', baton: 'wand' };   // 2026-12-09 weapons reuse existing meshes (no new assets)
+    const mesh = k === 'notes' ? new B.TransformNode('noWeapon', G.scene) : makeWeaponMesh(MESH[k] || k);
     const hand = this.player.a.bone('handR');
     if (hand) { mesh.parent = hand; const sc = 1 / (this.player.a.scale * (hand.absoluteScaling ? 1 : 1)); mesh.scaling.setAll(1 / this.player.a.scale); mesh.position.set(0, 0, 0); mesh.rotation.set(Math.PI, 0, 0); }
     else { mesh.parent = this.player.a.body; mesh.position.set(0.32, 0.95, 0.15); }
@@ -363,16 +440,29 @@ export class Game {
   }
   // ---------------- merchant ----------------
   merchantAction(code) {
-    const s = this.s; const [kind, a] = code.split(':');
-    const pay = n => { if (s.syn < n) { UI.toast('Not enough SYN'); return false; } s.syn -= n; Audio.sfx('coin'); return true; };
-    if (kind === 'trade') { const b = a === 'all' ? Math.floor(s.brokenBank / 10) : Math.min(1, Math.floor(s.brokenBank / 10)); if (b > 0) { s.brokenBank -= b * 10; s.syn += b; Audio.sfx('coin'); UI.toast(`Traded ${b * 10} 💔 for ${b} SYN`); this.emit('trade'); } }
-    if (kind === 'item' && a === 'potion' && pay(2)) { s.potions++; this.emit('buy'); }
-    if (kind === 'card' && !s.cards.includes(a) && pay({ healnote: 6, speed: 8, bassdrop: 12 }[a])) { s.cards.push(a); const e = s.hotbar.indexOf(null); if (e >= 0) s.hotbar[e] = a; this.emit('buy'); }
-    if (kind === 'wbuy' && !s.weapons[a] && pay(WEAPONS[a].price)) { s.weapons[a] = 1; this.equipWeapon(a); this.emit('buy'); }
-    if (kind === 'upg' && s.weapons[a] < 10 && pay(s.weapons[a] * 3)) { s.weapons[a]++; UI.toast(`${WEAPONS[a].name} → Lv ${s.weapons[a]}`); this.emit('buy'); }
+    const s = this.s; const [kind, a] = code.split(':'); const hud = () => { UI.updateHud(); };
+    // pay(n, label, undo): SYN leaves the wallet now; when signed in the server confirms the spend (online.js walletTick) and,
+    // if it refuses, undo() takes the item back and the SYN is restored (SECURITY 2026-12-09). A missing price is refused
+    // (pay(undefined) used to turn SYN into NaN).
+    const pay = (n, label, undo) => { n = Number(n); if (!Number.isFinite(n) || n <= 0) { UI.toast('That isn\u2019t for sale right now.'); return false; }
+      if (!(s.syn >= n)) { UI.toast('Not enough SYN'); return false; } s.syn -= n; Audio.sfx('coin'); this.spendSyn(n, label, undo); return true; };
+    if (kind === 'trade') { const b = a === 'all' ? Math.floor(s.brokenBank / 10) : Math.min(1, Math.floor(s.brokenBank / 10)); if (b > 0) { s.brokenBank -= b * 10; const syn = b + Gear.tradeBonus(this, b); s.syn += syn; Audio.sfx('coin'); UI.toast(`Traded ${b * 10} 💔 for ${syn} SYN`); this.emit('trade'); } }   // store gear syn_from_hearts_pct adds SYN (gear.js)
+    if (kind === 'item' && a === 'potion' && pay(2, 'The Heart Potion', () => { s.potions = Math.max(0, s.potions - 1); hud(); })) { s.potions++; this.emit('buy'); }
+    if (kind === 'card' && !s.cards.includes(a) && pay({ healnote: 6, speed: 8, bassdrop: 12 }[a], CARDS[a] ? CARDS[a].name : 'The card', () => { s.cards = s.cards.filter(c => c !== a); s.hotbar = s.hotbar.map(c => c === a ? null : c); hud(); })) { s.cards.push(a); const e = s.hotbar.indexOf(null); if (e >= 0) s.hotbar[e] = a; this.emit('buy'); }
+    if (kind === 'wbuy' && WEAPONS[a] && !s.weapons[a] && pay(WEAPONS[a].price, WEAPONS[a].name, () => { delete s.weapons[a]; if (s.weapon === a) { s.weapon = 'notes'; this.attachWeapon(); } hud(); })) { s.weapons[a] = 1; this.equipWeapon(a); this.emit('buy'); }
+    if (kind === 'upg' && WEAPONS[a] && s.weapons[a] < 10 && pay(s.weapons[a] * 3, `${WEAPONS[a].name} Lv ${s.weapons[a] + 1}`, () => { s.weapons[a] = Math.max(1, s.weapons[a] - 1); hud(); })) { s.weapons[a]++; UI.toast(`${WEAPONS[a].name} → Lv ${s.weapons[a]}`); this.emit('buy'); }
+    if (kind === 'fcard' && pay(FORGE_PRICES[a], 'The forge card', () => { if (s.inv && s.inv[a] > 0) s.inv[a]--; hud(); })) { s.inv = s.inv || {}; s.inv[a] = (s.inv[a] || 0) + 1; UI.toast(`✦ ${a === 'forge_minor' ? 'Lucky Note' : a === 'forge_major' ? 'Harmony' : 'Perfect Pitch'} forge card`); this.emit('buy'); }   // owner 2026-12-09 #8
+    if (kind === 'item' && a === 'mpotion' && pay(3, 'The Mana Potion', () => { s.mpotions = Math.max(0, (s.mpotions || 0) - 1); hud(); })) { s.mpotions = (s.mpotions || 0) + 1; giveCard(s, 'manapotion'); this.emit('buy'); }
+    if (kind === 'repair' || kind === 'repairh') repairAt(this, a, kind === 'repairh' ? 'hearts' : 'syn', 'merchant');   // durability (README 6.9, 2026-12-09)
     if (kind === 'equip') this.equipWeapon(a);
-    if (kind === 'hood' && s.hoodie < 10 && pay(s.hoodie * 4)) { s.hoodie++; if ([4, 7, 10].includes(s.hoodie)) { s.maxHearts++; s.hearts++; UI.toast('+1 max heart'); } this.emit('buy'); }
+    if (kind === 'hood' && s.hoodie < 10 && pay(s.hoodie * 4, `Neon Hoodie Lv ${s.hoodie + 1}`, () => { if ([4, 7, 10].includes(s.hoodie)) { s.maxHearts--; s.hearts = Math.min(s.hearts, s.maxHearts); } s.hoodie = Math.max(1, s.hoodie - 1); hud(); })) { s.hoodie++; if ([4, 7, 10].includes(s.hoodie)) { s.maxHearts++; s.hearts++; UI.toast('+1 max heart'); } this.emit('buy'); }
     UI.updateHud(); this.save();
+  }
+  // SYN spent in play: cheat SYN (ROSIE / master unlock, s.cheatSyn) goes first and never touches the account; the rest is
+  // queued for the server (online.js walletTick -> rth_spend), which may refuse it -> undo() (SECURITY 2026-12-09)
+  spendSyn(n, label, undo) {
+    const s = this.s; const ch = Math.min(n, Math.max(0, +s.cheatSyn || 0)); if (ch) s.cheatSyn -= ch;
+    const rest = n - ch; if (rest > 0 && Net.user) (this._spends || (this._spends = [])).push({ n: rest, cheat: ch, label, undo, reason: 'merchant' });
   }
   // ---------------- interactables ----------------
   addInteract(id, pos, label, action, opts = {}) { const it = { id, pos, label, action, r: opts.r || 2.2, enabled: opts.enabled || (() => true), verb: opts.verb || label, cave: !!opts.cave }; this.interactables.push(it); return it; }
@@ -417,13 +507,13 @@ export class Game {
     const I = (n) => `<svg class="ic"><use href="#i-${n}"/></svg>`;
     const mi = (id, ic, l, cls = '') => `<button class="mitem ${cls}" id="${id}">${I(ic)}<span>${l}</span></button>`;
     const songs = Store.codes.unlocked.includes('JUNE23') ? mi('pSongs', 'note', 'Songs') : '';
-    UI.openModal(`${UI.head('Paused', 'pause', this.s ? `Level ${this.s.level} · ${this.s.syn} SYN` : '')}<div class="pause-grid"><nav class="menu pmenu">${mi('pRes', 'play', 'Resume', 'primary')}${mi('pJ', 'book', 'Journal')}${mi('pC', 'cards', 'Cards &amp; Gear')}${mi('pCodes', 'sparkle', 'Codes')}${this.catPlay ? mi('pCatLeave', 'back', 'Leave the Cat quest') : ''}
+    UI.openModal(`${UI.head('Paused', 'pause', this.s ? `Level ${this.s.level} · ${this.s.syn} SYN` : '')}<div class="pause-grid"><nav class="menu pmenu">${mi('pRes', 'play', 'Resume', 'primary')}${mi('pJ', 'book', 'Journal')}${mi('pC', 'cards', 'Cards &amp; Gear')}${mi('pForge', 'anvil', 'The Forge')}${mi('pCodes', 'sparkle', 'Codes')}${this.catPlay ? mi('pCatLeave', 'back', 'Leave the Cat quest') : ''}
       ${mi('pSet', 'gear', 'Settings')}${mi('pHud', 'grid', 'Edit touch HUD')}${songs}${mi('pSave', 'save', 'Save')}${mi('pRestart', 'replay', 'Restart from checkpoint')}${mi('pMain', 'home', 'Main menu', 'quiet')}</nav></div>
       `, () => this.resume(), 'narrow');
     const q = s => document.querySelector(s);
     q('#pRes').onclick = () => this.resume();
-    q('#pCodes').onclick = () => UI.openCodes(v => { const r = this.enterCode(v); if (this.s) { this.applyCodesToState(); UI.updateHud(); } return r; }, () => { this.paused = false; this.pause(); }, false); // owner 2026-12-09 1:56 AM PT: every code works in the pause menu too
-    if (this.catPlay) q('#pCatLeave').onclick = () => { this.resume(); this.catPlay.leave(false); }; q('#pJ').onclick = () => this.openJournal(); q('#pC').onclick = () => this.openCards();
+    q('#pCodes').onclick = () => UI.openCodes(v => { const r = this.enterCode(v); if (this.s) { this.applyCodesToState(); UI.updateHud(); } return r; }, () => { this.paused = false; this.pause(); }, true); // owner 2026-12-09 1:56 AM PT: every code works in the pause menu too (true = pause-menu label only, no code is filtered)
+    if (this.catPlay) q('#pCatLeave').onclick = () => { this.resume(); this.catPlay.leave(false); }; q('#pJ').onclick = () => this.openJournal(); q('#pForge').onclick = () => { UI.closeModal(); this.paused = false; this.openForge(); }; q('#pC').onclick = () => this.openCards();
     q('#pSet').onclick = () => UI.openSettings(() => { this.paused = false; this.pause(); }); q('#pHud').onclick = () => { this.paused = false; UI.openHudEditor(); };
     q('#pSave').onclick = () => { this.save(); UI.toast('Saved'); };
     q('#pRestart').onclick = () => { this.resume(); this.faded(); }; q('#pMain').onclick = () => { this.save(); location.reload(); };
@@ -432,6 +522,7 @@ export class Game {
   resume() { UI.closeModal(); this.paused = false; Audio.silence(false); Input.uiOpen = false; this.emit('resume'); if (Input.device === 'kbm') Input.requestLock(); }
   openJournal() { this.paused = true; UI.openJournal(); this.emit('journal'); }
   openCards() { this.paused = true; UI.openCards(); this.emit('cards'); }
+  openForge(tab) { this.paused = true; openForge(this, tab); }   // the workbench (owner 2026-12-09 #3)
   openSongs() {
     const list = Audio.list.tracks.filter(t => t.id !== Audio.list.endingTrackId);
     UI.openModal(`<h2>🎵 SONG SELECTOR</h2><p style="color:#bba7e8">The chosen song plays on repeat. Tap Random songs to go back to random play.</p>${list.map(t => `<div class="item"><div class="nm"><b>${t.title}</b><small>${t.folder}</small></div><button class="btn sm" data-song="${t.id}">Play</button></div>`).join('')}<div class="row"><span></span><button class="btn sm" id="sgRandom">Random songs</button><button class="btn sm primary" id="sgBack">Back</button></div>`, () => { this.paused = false; this.pause(); });
@@ -463,7 +554,10 @@ export class Game {
       for (const k of Object.keys(WEAPONS)) s.weapons[k] = 15;
       for (const k of Object.keys(CARDS)) if (!s.cards.includes(k)) s.cards.push(k);
       s.maxHearts = Math.max(s.maxHearts, 20); s.hearts = s.maxHearts; s.maxMana = Math.max(s.maxMana, 300); s.mana = s.maxMana;
-      s.potions = Math.max(s.potions, 99); s.syn = Math.max(s.syn, 999999); s.level = Math.max(s.level, 99);
+      // SYN from the master unlock is cheat SYN: it stays on this device (s.cheatSyn, online.js never syncs it). A save that used
+      // ROSIE before 2026-12-09 has 999,999 with no cheatSyn: treat it all as cheat SYN.
+      if (!(s.cheatSyn > 0) && s.syn >= 999999) s.cheatSyn = 999999; else if (s.syn < 999999) { s.cheatSyn = (+s.cheatSyn || 0) + (999999 - s.syn); s.syn = 999999; }
+      s.potions = Math.max(s.potions, 99); s.level = Math.max(s.level, 99);
       s.flags.skipTraining = 1; s.flags.allLevels = 1; s.flags.celloCode = 1; s.flags.shadowDouble = 1;
       s.realm1 = Object.assign(s.realm1 || {}, { cleared: true, level2Intro: true, level2Cleared: true });
       // 2026-12-09 systems: Lightning Bolt (attack 2), the underground, every training quest, every Cat side quest, the Pink Whale level select
@@ -477,7 +571,7 @@ export class Game {
   // ---------------- tiny event bus for lessons ----------------
   emit(ev, a) { const hs = this.lessonHooks[ev]; if (hs) hs.slice().forEach(h => h(a)); }
   on(ev, fn) { (this.lessonHooks[ev] = this.lessonHooks[ev] || []).push(fn); return () => { this.lessonHooks[ev] = this.lessonHooks[ev].filter(f => f !== fn); }; }
-  questLines() { return this.story ? this.story.questLines() : []; }
+  questLines() { return (this.story ? this.story.questLines() : []).concat(npcQuestLines(this)); }
   hint() { this.story && this.story.refreshObjective(); }
   onHotbarChanged(c) { this.emit('hotbar', c); }
   titleBack() { if (UI.modalOpen()) UI.modalBack && UI.modalBack(); }

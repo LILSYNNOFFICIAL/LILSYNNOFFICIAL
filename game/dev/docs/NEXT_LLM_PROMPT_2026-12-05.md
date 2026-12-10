@@ -17,6 +17,7 @@ You are continuing development of ROAD TO HER, LIL SYNN's (Jarred Gainer) 3D sin
 8. Owner's Google Doc "AI NOTE" in Drive before big work. Art folder: https://drive.google.com/drive/folders/14-zL_QHpg3Is48xBP2AwsWgqy0u6mZPw
 
 ## Rules that never bend
+- UPDATE 2026-12-09 10:47 PM PT (owner, restated): "always push to main on /game and hard stop at 90% daily usage, update documentation and the readmes and commit and push to main on /game, not /dev". Owner log 95 + 96 were published 2026-12-09 ~11 PM PT; see HANDOFF top.
 - UPDATE 2026-12-06 11:09 PM PT (owner): "ALWAYS PUSH TO MAIN ON /game FOR GAME". After every verified change, publish with `bash game/dev/tools/publish.sh` and push to main. This overrides the old "publish only when the owner says so" line below.
 - Publish to /game/ only via `bash game/dev/tools/publish.sh`, and only when the owner says so. Never touch site root, /Suno/, .github/workflows/. vercel.json only for game redirects.
 - Babylon.js only. No music, keys, passwords or secrets in the repo; never commit audio. Music streams from the Supabase edge function drive-audio.

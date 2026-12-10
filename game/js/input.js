@@ -6,20 +6,20 @@ import { icon, verbIcon } from './icons.js';
 export const ACTIONS = [
   'moveF', 'moveB', 'moveL', 'moveR', 'sprint', 'walk', 'jump', 'dodge', 'crouch', 'attack', 'attack2', 'lock', 'interact',
   'skillA', 'skillB', 'mic', 'headbutt', 'potion', 'weapon', 'view', 'recenter', 'inventory', 'journal', 'map', 'store',
-  'nextSong', 'pause', 'autorun', 'skill1', 'skill2', 'skill3', 'skill4', 'skill5', 'skill6', 'skill7', 'skill8',
+  'nextSong', 'pause', 'autorun', 'block', 'forge', 'skill1', 'skill2', 'skill3', 'skill4', 'skill5', 'skill6', 'skill7', 'skill8',
 ];
 export const ACTION_LABEL = {
   moveF: 'Move forward', moveB: 'Move back', moveL: 'Move left', moveR: 'Move right', sprint: 'Sprint', walk: 'Walk (toggle)',
   jump: 'Jump / double jump', dodge: 'Dodge / dash', crouch: 'Crouch', attack: 'Attack (tap combo, hold charged)', attack2: 'Attack 2: Lightning Bolt', lock: 'Lock-on',
   interact: 'Interact / talk', skillA: 'Quick skill A (slot 2)', skillB: 'Quick skill B (slot 4)', mic: 'Raise the microphone',
   headbutt: 'Headbutt', potion: 'Heart Potion', weapon: 'Switch weapon', view: 'View mode', recenter: 'Recenter camera',
-  inventory: 'Cards & Gear', journal: 'Journal', map: 'World map', store: 'Store', nextSong: 'Next song', pause: 'Pause', autorun: 'Auto-run',
+  inventory: 'Cards & Gear', journal: 'Journal', map: 'World map', store: 'Store', nextSong: 'Next song', pause: 'Pause', autorun: 'Auto-run', block: 'Block (hold)', forge: 'The Forge (workbench)',
   skill1: 'Hotbar 1', skill2: 'Hotbar 2', skill3: 'Hotbar 3', skill4: 'Hotbar 4', skill5: 'Hotbar 5', skill6: 'Hotbar 6', skill7: 'Hotbar 7', skill8: 'Hotbar 8',
 };
 export const DEFAULT_KEYS = {
   moveF: ['KeyW', 'ArrowUp'], moveB: ['KeyS', 'ArrowDown'], moveL: ['KeyA', 'ArrowLeft'], moveR: ['KeyD', 'ArrowRight'],
   sprint: ['ShiftLeft', 'ShiftRight'], walk: ['AltLeft'], jump: ['Space'], dodge: ['ControlLeft', 'Mouse3', 'KeyX'], crouch: ['KeyC'],
-  attack: ['Mouse0', 'KeyJ'], attack2: ['KeyG'], lock: ['Mouse2', 'Tab'], interact: ['KeyE'], skillA: ['KeyQ'], skillB: ['KeyF'], mic: ['KeyR'],
+  attack: ['Mouse0', 'KeyJ'], attack2: ['KeyG'], lock: ['Mouse2', 'Tab'], interact: ['KeyE'], skillA: ['KeyQ'], skillB: ['KeyF'], mic: [], block: ['KeyR'], forge: ['KeyK'],
   headbutt: ['KeyB'], potion: ['KeyH'], weapon: ['KeyT'], view: ['KeyV'], recenter: ['KeyZ'], inventory: ['KeyI'], journal: ['KeyL'],
   map: ['KeyM'], store: ['KeyO'], nextSong: ['KeyN'], pause: ['Escape', 'KeyP'], autorun: ['KeyU'],
   skill1: ['Digit1'], skill2: ['Digit2'], skill3: ['Digit3'], skill4: ['Digit4'], skill5: ['Digit5'], skill6: ['Digit6'], skill7: ['Digit7'], skill8: ['Digit8'],
@@ -27,7 +27,7 @@ export const DEFAULT_KEYS = {
 // Standard Gamepad mapping indices. Face: 0 A/✕, 1 B/◯, 2 X/□, 3 Y/△. 4 LB/L1, 5 RB/R1, 6 LT/L2, 7 RT/R2, 8 View/Share,
 // 9 Menu/Options, 10 L3, 11 R3, 12-15 D-pad up/down/left/right, 16 Home, 17 Touchpad.
 export const DEFAULT_PAD = {
-  jump: 0, dodge: 1, attack: 2, interact: 3, wheel: 4, mic: 5, sprint: 10, lock: 11,
+  jump: 0, dodge: 1, attack: 2, interact: 3, wheel: 4, block: 5, sprint: 10, lock: 11,   // RB / R1 = BLOCK (owner 2026-12-09; the mic is gone)
   weapon: 12, journal: 13, potion: 14, headbutt: 15, inventory: 8, pause: 9,
 };
 export const PAD_LABEL = { wheel: 'Skill wheel (hold)', ...ACTION_LABEL };
@@ -379,7 +379,7 @@ export const Input = {
     };
     R.addEventListener('touchend', endLook); R.addEventListener('touchcancel', endLook);
     // buttons
-    const map = { attack: 'attack', bolt: 'attack2', jump: 'jump', dodge: 'dodge', interact: 'interact', mic: 'mic', headbutt: 'headbutt', skill1: 'skillT1', skill2: 'skillT2', skill3: 'skillT3' };
+    const map = { block: 'block', attack: 'attack', bolt: 'attack2', jump: 'jump', dodge: 'dodge', interact: 'interact', mic: 'mic', headbutt: 'headbutt', skill1: 'skillT1', skill2: 'skillT2', skill3: 'skillT3' };
     document.querySelectorAll('#touch .tctl').forEach(el => {
       const id = el.dataset.id;
       el.addEventListener('touchstart', e => {
@@ -441,7 +441,7 @@ export const Input = {
   glyph(action) {
     const d = this.device;
     if (d === 'touch') {
-      const T = { attack2: ['bolt', 'BOLT'], crouch: ['crawl', 'AUTO AT LOW GAPS'], attack: ['note', 'ATTACK'], jump: ['jump', 'JUMP'], dodge: ['dash', 'DASH'], interact: ['hand', 'USE'], lock: ['target', 'LOCK'], mic: ['mic', 'MIC'], headbutt: ['impact', 'HEADBUTT'],
+      const T = { block: ['shield', 'BLOCK'], forge: ['anvil', 'FORGE'], attack2: ['bolt', 'BOLT'], crouch: ['crawl', 'AUTO AT LOW GAPS'], attack: ['note', 'ATTACK'], jump: ['jump', 'JUMP'], dodge: ['dash', 'DASH'], interact: ['hand', 'USE'], lock: ['target', 'LOCK'], mic: ['mic', 'MIC'], headbutt: ['impact', 'HEADBUTT'],
         potion: ['potion', 'POTION'], view: ['eye', 'VIEW'], weapon: ['swap', 'SWITCH'], pause: ['pause', ''], journal: ['book', 'JOURNAL'], inventory: ['cards', 'CARDS'], map: ['map', 'MAP'],
         store: ['bag', 'STORE'], autorun: ['autorun', 'AUTO'], move: ['move', 'LEFT THUMB'], look: ['eye', 'SWIPE RIGHT SIDE'], sprint: ['autorun', 'STICK TO THE EDGE'] }[action];
       if (!T) return `<span class="glyph">${action}</span>`;

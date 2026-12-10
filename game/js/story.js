@@ -12,6 +12,8 @@ import { TRAINING_QUESTS, questOfLesson, questTracker, trainingQuestsDone, NEW_R
 import { installCave, CAVE_NODES } from './cave.js';
 import { installRange, RANGE, rangeBoardsHit } from './range.js';
 import { installCatBoard } from './catquests.js';
+import { gateCheck, gateMessage } from './progression.js';   // owner 2026-12-09 #7: Level 3 before the portal
+import { installNpcQuests } from './npcquests.js';   // owner 2026-12-09 #5: the Wanderer's optional quests
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
 const flat = v => V3(v.x, 0, v.z);
@@ -84,7 +86,7 @@ export class Cutscene {
     const e = k * k * (3 - 2 * k); return { pos: B.Vector3.Lerp(p0, V3(...c.pos2), e), look: B.Vector3.Lerp(l0, V3(...(c.look2 || c.look)), e) }; }
   applyCam(k) { const st = this.cur; if (!st || !st.cam) return; this.g.cam.override = this.camOf(st, k); this.g.cam.update(0, this.g.player, this.g.world); }
   update(dt) {
-    const st = this.cur; if (!st) return; this.t += dt; const dur = st.dur || (st.line ? Math.max(2.6, st.line[1].length * 0.06) : 1.5);
+    const st = this.cur; if (!st) return; if (UI.csReviewing()) return; /* reading an earlier line: the scene holds */ this.t += dt; const dur = st.dur || (st.line ? Math.max(2.6, st.line[1].length * 0.06) : 1.5);
     this.applyCam(Math.min(1, this.t / (st.camDur || dur)));
     if (st.tick) st.tick(dt, this.t);
     if ((st.line && this.adv && this.t > 0.3) || (!st.hold && this.t >= dur && !(st.line && st.waitAdv)) ) { if (st.end) st.end(); this.next(); }
@@ -117,6 +119,8 @@ export class Story {
   tieBow() { const head = this.A.GIRL.bone('head'); const b = this.yBow; b.setEnabled(true); if (head) { b.parent = head; b.scaling.set(2 / this.A.GIRL.scale, 1 / this.A.GIRL.scale, 1 / this.A.GIRL.scale); b.position.set(0, 0.17 / this.A.GIRL.scale, -0.06 / this.A.GIRL.scale); }
     else { b.parent = this.A.GIRL.body; b.position.set(0, 1.62, -0.08); } }
   smSay(text, cb) { UI.say('SHADOW MAN', text, cb); }
+  // owner 2026-12-09 #7: he must be player level 3 (Level 1 recommended 1, +2) before the portal; tells him where to grind
+  levelReady() { const chk = gateCheck(this.g, 1); if (!chk) return true; gateMessage(this.g, 1, chk); return false; }
   smStation(p, face = true) { const cv = this.g.world && this.g.world.cave; const smUnder = !!(cv && cv.under(this.sm.pos.y)), pUnder = !!(cv && cv.active && p.y < cv.top);
     if (smUnder !== pUnder) this.sm.place(p.add(V3(1.2, 0, -1.2)));
     this.sm.goto(p, B.Vector3.Distance(flat(p), flat(this.sm.pos)) > 6).then(() => { if (face) this.sm.mode = 'face'; }); }
@@ -136,6 +140,7 @@ export class Story {
     const mc = makeHooded('merchant', '#2a1f3a', { lantern: true }); mc.root.position.set(MP.merchant.x, W.groundAt(MP.merchant.x, MP.merchant.z), MP.merchant.z); mc.root.rotation.y = -Math.PI * 0.75; mc.root.parent = W.root; this.merchant = mc; W.addCircle(MP.merchant.x, MP.merchant.z, 0.45);
     g.addInteract('merchant', MP.merchant, 'Trade with the Merchant', () => { g.paused = true; UI.openMerchant('trade'); }, { verb: 'Trade', r: 2.6 });
     if (s.flags.wanderer) g.addInteract('wanderer', MP.wanderer, 'Talk to the Wanderer', () => this.wandererTalk(), { verb: 'Talk' });
+    this.npcq = installNpcQuests(g, { key: 'train', w: W, pos: null, mobs: ['gloomling'], levelN: 0 });   // the Wanderer's quests (after his talk lesson)
     if (s.checkpoint) W.checkpointLamp.light();
     g.addInteract('shrine', MP.shrine, 'Rest at the heart shrine', () => { if (W.shrine.used) { UI.toast('The shrine is resting. (Once per level)'); return; } W.shrine.used = true; g.heal(s.maxHearts); UI.toast('Heart shrine: every heart mended'); }, { verb: 'Rest' });
     // broken hearts she dropped (training) + more around the meadow
@@ -282,7 +287,7 @@ export class Story {
       { id: 'cello', obj: 'Free roam: explore the meadow and find the Pink Cello.', sm: "The portal won't open for you yet. Something of yours is hidden in this meadow. Explore. The cat will help.", at: V3(2, 0, 92),
         start: () => { this.celloSetup(); }, marker: () => s.flags.celloHint ? MP.cello : null, check: () => s.flags.cello },
       { id: 'portal', obj: 'Walk her to the portal. Together.', sm: 'Walk her to the portal. Together.', at: V3(8, 0, 96), marker: () => MP.portal,
-        check: () => near(g.player.pos, MP.portal, 9) && near(this.girl.pos, MP.portal, 11) && trainingQuestsDone(this), done: () => this.portalScene() },
+        check: () => near(g.player.pos, MP.portal, 9) && near(this.girl.pos, MP.portal, 11) && trainingQuestsDone(this) && this.levelReady(), done: () => this.portalScene() },
     ];
   }
   // ---------------- QUEST 2: Shadow Man shows every control (owner 2026-12-09: "shadow man needs to show him the controls") ----------------
@@ -414,7 +419,7 @@ export class Story {
     g.s.flags.bowGiven = 1; this.girl.mode = 'follow'; this.cat.mode = 'follow'; g.addXP(5);
   }
   async wandererTalk() {
-    const g = this.g; if (g.s.flags.wanderer) { UI.say('THE WANDERER', 'Help the travelers out there. Most of them just want to be heard for one minute.'); return; }
+    const g = this.g; if (g.s.flags.wanderer) { if (this.npcq && g.s.flags.rangeDone) { this.npcq.talk(); return; } UI.say('THE WANDERER', 'Help the travelers out there. Most of them just want to be heard for one minute.'); return; }
     g.removeInteract('wanderer'); const w = this.wanderer.root.position;
     await new Cutscene(g, [
       { cam: { pos: [w.x - 2.2, 1.8, w.z - 1.8], look: [w.x, 1.5, w.z] }, line: ['THE WANDERER', 'Morning. I heard shouting from the house, then crying. Then quiet. Quiet is the loudest sound.'], dof: 2.8 },
@@ -513,7 +518,7 @@ export class Story {
     ]).run();
     cel.dispose(); s.flags.portalPurple = 1; s.trainingDone = true; Audio.clearFixed(); g.addXP(15); g.save();
     UI.objective('Step through the purple portal with the Cat.', 'THE PORTAL');
-    g.addInteract('enterPortal', MP.portal, 'Step through the portal', () => this.g.enterRealm1(), { verb: 'Enter', r: 4.5 });
+    g.addInteract('enterPortal', MP.portal, 'Step through the portal', () => { if (this.levelReady()) this.g.enterRealm1(); }, { verb: 'Enter', r: 4.5 });
   }
   questLines() {
     const out = []; if (!this.list) return out; const g = this.g;

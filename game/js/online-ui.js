@@ -4,6 +4,7 @@
 import { Net, CFG, PACKS, TERMS, initNet, signIn, signUp, magicLink, resetPassword, setNewPassword, google, signOut,
   refreshWallet, loadCatalog, buyItem, equipItem, useItem, unequipAll, startCheckout, awaitPurchase, syncNow, errText, saveSummary } from './online.js';
 import { Input } from './input.js';
+import { useBoost, itemStats } from './gear.js';   // store boosts in gameplay (2026-12-09)
 import { UI, WEAPONS } from './ui.js';
 import { Audio } from './audio.js';
 import { Store } from './save.js';
@@ -280,10 +281,15 @@ function openDetail(id) {
   });
   void act;
 }
+function boostLine(id) { const st = itemStats(id); return st.heal === 'full' ? 'hearts full' + (st.shield_s ? `, shield ${st.shield_s} s` : '') : st.heal_hearts ? `+${st.heal_hearts} hearts` : st.heart_mult ? `hearts count x${st.heart_mult} for ${st.minutes || 10} min` : st.revive ? 'a revive is ready when you fade' : st.keys ? 'a key for one level gate' : 'used'; }
 function applyBoost(it) {
   const g = game(); const s = g && g.s; const st = it.stats || {};
-  if (s && g.state === 'play' && st.heal === 'full') { s.hearts = s.maxHearts; try { UI.updateHud(); } catch (e) {} toast(`${esc(it.name)}: hearts full.`, 'ok'); }
-  else if (s) { s.boosts = s.boosts || {}; s.boosts[it.id] = (s.boosts[it.id] || 0) + 1; toast(`${esc(it.name)} is ready in your journey.`, 'ok'); }
+  // 2026-12-09 (owner #8): premium-store forge cards (rows in docs/FORGE_STORE_TODO.md, NOT live yet) land in the Forge's card pouch
+  if (s && st.forge_card) { s.inv = s.inv || {}; s.inv[st.forge_card] = (s.inv[st.forge_card] || 0) + (st.qty || 1); try { g.save(); UI.updateHud(); } catch (e) {} toast(`${esc(it.name)}: added to your Forge card pouch.`, 'ok'); sfx('heart'); return; }
+  // 2026-12-09 (#6): a boost acts at once in play (gear.js useBoost: heal, shield, Double Hearts, Revive Token, Skeleton Key);
+  // on the title screen it waits in s.boosts and is applied when play starts (gear.js applyPendingBoosts)
+  if (s && g.state === 'play' && useBoost(g, it.id)) { try { g.save(); } catch (e) {} toast(`${esc(it.name)}: ${esc(boostLine(it.id))}`, 'ok'); }
+  else if (s) { s.boosts = s.boosts || {}; s.boosts[it.id] = (s.boosts[it.id] || 0) + 1; toast(`${esc(it.name)} is ready: it works as soon as you play.`, 'ok'); }
   else toast(`${esc(it.name)} used.`, 'ok');
   sfx('heart');
 }
@@ -318,7 +324,7 @@ function openPack(id) {
     <div class="rx-confirm"><div class="rx-cart pack"><img src="${ART}${p.art}.webp" alt=""><div><small>SYN pack${p.deal ? ' \u00b7 launch deal' : p.bonus ? ` \u00b7 +${p.bonus}% bonus` : ''}</small><b>${fmt(p.syn)} SYN</b>${p.deal ? `<s>${fmt(p.regular)} SYN</s>` : ''}</div><span class="rx-bigprice usd">${usd(p.usd)}</span></div>
     <div class="rx-ledger"><span>Goes to</span><b>${esc(Net.user.email || 'your account')}</b><span>Wallet after</span><b>${fmt(Net.syn + p.syn)} SYN</b></div>
     ${termsBlock()}
-    ${CFG.stripeMode === 'test' ? '<div class="rx-testnote">STRIPE TEST MODE \u00b7 no real money moves \u00b7 test card 4242 4242 4242 4242</div>' : ''}
+    ${CFG.testMode === true ? '<div class="rx-testnote">STRIPE TEST MODE \u00b7 no real money moves \u00b7 test card 4242 4242 4242 4242</div>' : ''}
     <div class="rx-crow"><button class="rx-btn ghost" data-x>Not now</button><button class="rx-btn primary xl" data-ok>${ic('lock')}Agree &amp; pay ${usd(p.usd)}</button></div>
     <small class="rx-fine">You\u2019ll finish on Stripe\u2019s secure checkout, then come right back here.</small></div>`, 'confirm');
   const sh = $('[data-rx=sheet]', storeEl);
@@ -478,7 +484,7 @@ function buildDom() {
       </header>
       <nav class="rx-tabs" role="tablist"><button data-tab="packs" role="tab">SYN PACKS</button><button data-tab="items" role="tab">ITEMS</button><button data-tab="mine" role="tab">MY ITEMS</button><i class="rx-ink"></i></nav>
       <div class="rx-body" data-rx="body"></div>
-      <footer class="rx-foot"><span>All sales final \u00b7 no cash value \u00b7 <a href="${CFG.termsUrl}" target="_blank" rel="noopener">Store terms</a> \u00b7 Help: <a href="mailto:contact@lilsynn.com">contact@lilsynn.com</a></span>${CFG.stripeMode === 'test' ? '<span class="rx-testtag">TEST MODE</span>' : ''}</footer>
+      <footer class="rx-foot"><span>All sales final \u00b7 no cash value \u00b7 <a href="${CFG.termsUrl}" target="_blank" rel="noopener">Store terms</a> \u00b7 Help: <a href="mailto:contact@lilsynn.com">contact@lilsynn.com</a></span>${CFG.testMode === true ? '<span class="rx-testtag">TEST MODE</span>' : ''}</footer>
     </section>
     <div class="rx-sheet rx-hide" data-rx="sheet"></div>
   </div>
@@ -568,8 +574,8 @@ function hookGame(g) {
 function boot() {
   buildDom(); initNet();
   Net.on(w => {
-    if (w && typeof w === 'object') { if (w.toast) toast(w.toast, 'ok'); if (w.choose) { A.choose = w.choose; openAccount({ view: 'choose' }); } return; }
-    if (w === 'recovery') { openAccount({ view: 'recovery' }); return; }
+    if (w && typeof w === 'object') { if (Net.gateUp) return; if (w.toast) toast(w.toast, 'ok'); if (w.choose) { A.choose = w.choose; openAccount({ view: 'choose' }); } return; }   // 2026-12-09: the sign-in gate owns these while it is up (auth-gate.js)
+    if (w === 'recovery') { if (Net.gateUp) return; openAccount({ view: 'recovery' }); return; }
     if (w === 'restored') { const c = $('#btnContinue'); if (c) { c.disabled = false; const sp = c.querySelector('span'); (sp || c).textContent = 'Continue'; } toast('Your cloud progress is ready. Press Continue.', 'ok'); }
     if (w === 'auth' || w === 'signedin') { if (open === acctEl && A.view === 'signin' && Net.user) { if (A.back) { closeAcct(true); } else { A.view = 'account'; renderAcct(); } } if (open === storeEl) renderStore(); }
     if ((w === 'wallet' || w === 'balance' || w === 'catalog') && open === storeEl) { if (!S.sheet) { const y = $('[data-rx=body]', storeEl).scrollTop; renderStore(); $('[data-rx=body]', storeEl).scrollTop = y; } else countUp($('[data-rx=bal]', storeEl), Net.syn); }

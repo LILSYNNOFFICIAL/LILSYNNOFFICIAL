@@ -1,5 +1,14 @@
 # ROAD TO HER — Handoff prompt for the next AI
 
+## 2026-12-09 ~11 PM PT (Hark): PUBLISHED to /game — owner rule "always push to main on /game"
+
+Owner 10:47 PM PT: "always push to main on /game and hard stop at 90% daily usage, update documentation and the readmes and commit and push to main on /game, not /dev". This supersedes the "do NOT run tools/publish.sh until he says so" lines in the two entries below.
+- **Done:** `bash game/dev/tools/publish.sh` → game/ now carries everything from README owner log 95 + 96 (new modules cards, durability, forge, gear, hearts, loot, npcquests, progression + 15 changed files). README owner log row 97, WORKLIST and NEXT_LLM_PROMPT updated.
+- **Checks:** node --check on every game/dev/js file (0 failures). Headless Chromium + SwiftShader (LOW, 800x360; NOT owner hardware) `verify start` on /game/dev and on the published /game (path-swapped copy of verify.mjs): meadow, 906 meshes, notReady 0, 0 page errors (only the blocked Supabase/CDN requests).
+- **Still open for the owner:** decisions listed in the entry below (meadow revisit, store gear wear, Dragon HP 80,000,000 vs 780, bow-recovery scene), redeploy Supabase `stripe-webhook` with Verify JWT OFF, Moto G + AMD Firefox playtest of the now-live build.
+- **Next to build (Hark recommendation, in order):** (1) Sunken realm art pass to training quality + real swimming instead of on-foot stand-ins (reuse Player._swim / w.swimZones from Lesson 12); (2) Skybound gliding, Shadow City driving; (3) cosmic + kingdom art passes; (4) LOW triangle budget (140-192k active vs 150k target: LOD/instancing/treeline, no cuts); (5) concert stage + secret worlds (README 5.5); (6) small: continuous menu vortex spin, mirrored Christmas Tree Lane sign, Cat jump clip, ragged vine ivy, demon boss under Dayton; (7) /game/admin (NOT IMPLEMENTED).
+- **Rule:** stop at 90% daily usage: save docs, publish, push to main, then stop.
+
 ## 2026-12-09 afternoon (Hark): finale softlock, Level 2 night, store gear, SYN hole, durability + repair, cleanup — dev only, NOT published
 
 Owner playtests /game/dev first (do NOT run tools/publish.sh until he says so).

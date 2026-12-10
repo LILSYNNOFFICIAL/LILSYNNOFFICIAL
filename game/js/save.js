@@ -35,7 +35,7 @@ export const Store = {
     if (g && g.weapons && g.weapons.mic) { g.weapons.notes = Math.max(g.weapons.notes || 1, g.weapons.mic); delete g.weapons.mic; }
     if (g && (g.weapon === 'mic' || (g.weapons && !g.weapons[g.weapon]))) g.weapon = 'notes';
     if (g && g.hotbar) g.hotbar = g.hotbar.map(c => c === 'mic' ? null : c);
-    return g; },
+    return migrate(g); },
   saveGame(s) { s.savedAt = Date.now(); write(K.save, s); },
   clearGame() { try { localStorage.removeItem(K.save); } catch (e) {} },
   loadBinds() { return read(K.binds, null); },
@@ -50,9 +50,29 @@ export const Store = {
     if (autostart) sessionStorage.setItem('rth_autostart', on ? 'new' : 'continue'); } catch (e) {} location.reload(); },
 };
 
+// SAVE VERSION 2 (2026-12-09, owner #2-#8): card levels, the Block, card items, mana potions, gear levels, class, NPC quests.
+// migrate() fills anything missing so every older save keeps working (v1 -> v2); unknown future keys are left alone.
+export const SAVE_V = 2;
+export function migrate(g) {
+  if (!g || typeof g !== 'object') return g;
+  const v = g.v || 1;
+  g.cardLv = g.cardLv && typeof g.cardLv === 'object' ? g.cardLv : {};
+  g.block = g.block && g.block.lv ? g.block : { lv: 1 };
+  g.inv = g.inv && typeof g.inv === 'object' ? g.inv : {};
+  g.mpotions = g.mpotions | 0;
+  g.gear = g.gear && typeof g.gear === 'object' ? g.gear : {}; g.gear.lv = g.gear.lv && typeof g.gear.lv === 'object' ? g.gear.lv : {};
+  g.npcq = g.npcq && typeof g.npcq === 'object' ? g.npcq : { step: {}, act: {}, bounty: {} };
+  if (g.cls === undefined) g.cls = null;
+  if (!Array.isArray(g.cards)) g.cards = ['strike', 'shockwave', 'potion'];
+  if (!Array.isArray(g.hotbar) || g.hotbar.length !== 8) g.hotbar = (Array.isArray(g.hotbar) ? g.hotbar.concat([null, null, null, null, null, null, null, null]).slice(0, 8) : ['strike', 'shockwave', 'potion', null, null, null, null, null]);
+  g.flags = g.flags || {};
+  if (v < 2) { g.v = 2; g.flags.migratedV2 = 1; }   // v1 saves: nothing to convert, only new fields
+  return g;
+}
+
 export function newGameState() {
-  return {
-    v: 1,
+  return migrate({
+    v: SAVE_V,
     area: 'meadow',
     lesson: 0,              // index into the training script
     trainingDone: false,
@@ -70,7 +90,7 @@ export function newGameState() {
     memories: [], chestsOpened: {},
     pos: null, checkpoint: null,
     realm1: { cleared: false, level: 1, level2Intro: false, level2Cleared: false },
-  };
+  });
 }
 
 // owner 2026-12-05 8:03 AM PT: owner-only MASTER code. Only its SHA-256 fingerprint lives here (made with tools/master-code.html);

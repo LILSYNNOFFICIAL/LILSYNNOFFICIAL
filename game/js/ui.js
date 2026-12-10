@@ -32,12 +32,14 @@ export const WEAPONS = {
 // Every touch control is placed from the viewport's SHORT side (u) and the safe-area insets, so the cluster has the same
 // physical feel on an 800×360 phone and a 1024×600 tablet. The HUD editor stores only offsets (in u units) + size + opacity
 // on top of this default, so a saved layout still fits when the screen changes.
-export const HUD_VERSION = 4;   // 4: owner 2026-12-05 7:07 AM PT, controls higher and spread out   // bump to reset every saved HUD-editor layout to the new default once
+export const HUD_VERSION = 5;   // 5: owner 2026-12-09 #1, smaller buttons that fit the screen; attacks live on the bottom tray
+// (was 4: owner 2026-12-05 7:07 AM PT, controls higher and spread out)   // bump to reset every saved HUD-editor layout to the new default once
 const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
 export function touchDefaults(W, H, ins = { t: 0, r: 0, b: 0, l: 0 }, bs = 1) {
   const u = Math.min(W, H), D = Math.PI / 180;
-  const A = clampN(u * 0.235, 80, 88) * bs, S = clampN(u * 0.17, 56, 64) * bs, J = clampN(u * 0.19, 64, 72) * bs, M = 48 * Math.max(1, bs * 0.92);
-  const G = clampN(u * 0.06, 18, 26), m = clampN(u * 0.035, 10, 20), lift = clampN(u * 0.075, 16, 32);
+  // owner 2026-12-09: "the buttons must not be huge, they must fit the screen": ~30% smaller than HUD v4 (attack 84 -> ~58 px on a 360 px tall phone)
+  const A = clampN(u * 0.16, 54, 62) * bs, S = clampN(u * 0.125, 42, 48) * bs, J = clampN(u * 0.15, 50, 56) * bs, M = 40 * Math.max(1, bs * 0.92);
+  const G = clampN(u * 0.05, 14, 20), m = clampN(u * 0.03, 8, 16), lift = clampN(u * 0.06, 12, 24);
   const right = W - ins.r - m - lift * 0.5, bottom = H - ins.b - m - lift;
   // JUMP sits in the thumb's resting spot: bottom-right corner, just right of and below the attack button (Genshin style)
   const jx = right - J / 2, jy = bottom - J / 2;
@@ -50,11 +52,12 @@ export function touchDefaults(W, H, ins = { t: 0, r: 0, b: 0, l: 0 }, bs = 1) {
   const out = {
     attack: { ...at(0, 0), d: A }, jump: { x: jx, y: jy, d: J },
     dodge: { ...at(42, R), d: S },
-    bolt: { ...at(92, R), d: S }, // attack 2: Lightning Bolt (2026-12-09), shown once unlocked
+    block: { ...at(92, R), d: S },  // BLOCK (owner 2026-12-09 #2): hold to block every attack type
+    bolt: { ...at(142, R), d: S },  // attack 2 lives on the bottom tray now (owner 2026-12-09 #1); kept only for saved HUD layouts, hidden
   };
   // outer ring: small utility buttons + the interact button, which only appears when something is in range
   const R2 = R + S / 2 + G + M / 2, Ri = R + S / 2 + G + 30;
-  out.interact = { ...at(112, Ri + 2), d: 60 * Math.max(1, bs * 0.92), ctx: true };
+  out.interact = { ...at(122, Ri + 2), d: 50 * Math.max(1, bs * 0.92), ctx: true };
   out.mic = { ...at(150, R2 + 4), d: M };
   // keep everything inside the safe area
   for (const k in out) { const o = out[k]; o.x = clampN(o.x, ins.l + m + o.d / 2, W - ins.r - m - o.d / 2); o.y = clampN(o.y, ins.t + m + o.d / 2, H - ins.b - m - o.d / 2); }
@@ -93,8 +96,22 @@ export const UI = {
     Input.on('device', () => { this.refreshPrompts(); this.applyTouchVisibility(); });
     Input.on('toast', t => this.toast(t));
     Input.on('wheel', w => this.skillWheel(w));
-    $('#dialog').addEventListener('click', () => this.advanceDialog());
-    document.getElementById('csSub').addEventListener('click', () => game.cut && game.cut.advance());
+    $('#dialog').addEventListener('click', e => { if (e.target.closest('.dbtn')) return; this.dlgNext(); });
+    const tapBtn = (id, fn) => { const b = $(id); const h = e => { e.preventDefault(); e.stopPropagation(); Audio.sfx('ui'); fn(); }; b.addEventListener('click', h); b.addEventListener('touchstart', h, { passive: false }); b.addEventListener('mousedown', e => e.stopPropagation()); };
+    tapBtn('#dBack', () => this.dlgBack()); tapBtn('#dFwd', () => this.dlgNext()); tapBtn('#dSkip', () => this.dlgSkip());
+    tapBtn('#csBack', () => this.csBack()); tapBtn('#csFwd', () => this.csNext());
+    document.getElementById('csSub').addEventListener('click', () => this.csNext());
+    // keyboard paging for both the dialogue box and cutscenes: → / Enter = next, ← / Backspace = back, Esc = skip.
+    // (Space / E / A / ✕ keep working through Input; this listener runs first and swallows only these keys.)
+    window.addEventListener('keydown', e => {
+      const dlg = this.dialogVisible(), cut = !!(this.game && this.game.cut); if ((!dlg && !cut) || this.modalOpen() || e.repeat) return;
+      const k = e.code; let used = true;
+      if (k === 'ArrowRight' || k === 'Enter' || k === 'NumpadEnter') cut ? this.csNext() : this.dlgNext();
+      else if (k === 'ArrowLeft' || k === 'Backspace') cut ? this.csBack() : this.dlgBack();
+      else if (k === 'Escape' && dlg && !cut) this.dlgSkip();
+      else used = false;
+      if (used) { e.preventDefault(); e.stopPropagation(); }
+    }, true);
     // panel close buttons and pointer focus
     $('#panel').addEventListener('click', e => { if (e.target.closest('[data-close]')) { Audio.sfx('ui'); this.modalBack && this.modalBack(); } });
     $('#modal').addEventListener('pointerdown', e => { if (e.target.id === 'modal' && this.modalBack) this.modalBack(); });
@@ -151,7 +168,7 @@ export const UI = {
     const targets = g.allTargets ? g.allTargets() : [];
     const pinks = g.pickups && g.pickups.items ? g.pickups.items.filter(i => i.kind === 'pink') : [];
     Input.setTouchVisible('mic', false);
-    Input.setTouchVisible('bolt', !!(s.flags && s.flags.lightning) && !g.catPlay); Input.attack2Slot = (s.hotbar.indexOf('lightning') + 1) || 2;   // microphone removed (owner 2026-12-05)
+    Input.setTouchVisible('bolt', false); Input.setTouchVisible('block', !g.catPlay);   // attacks are cards on the bottom tray (owner 2026-12-09 #1) Input.attack2Slot = (s.hotbar.indexOf('lightning') + 1) || 2;   // microphone removed (owner 2026-12-05)
     const multi = Object.keys(s.weapons || {}).length > 1;
     if (this._multiW !== multi) { this._multiW = multi; $('#btnWeapon').classList.toggle('off', !multi); this._rowW(); }
     const lk = !!g.player.lockTarget; if (this._lk !== lk) { this._lk = lk; const el = document.querySelector('#touch .tctl[data-id=lock]'); el && el.classList.toggle('on', lk); }
@@ -210,7 +227,8 @@ export const UI = {
   renderHotbar() {
     const s = this.game.s; if (!s) return; const hb = $('#hotbar'); let html = '';
     for (let i = 0; i < 8; i++) { const c = s.hotbar[i]; const cd = c ? this.game.cdFrac(c) : 0; const ic = c ? (c === 'strike' ? wepIc(s.weapon) : cardIc(c)) : '';
-      const extra = c === 'potion' ? `<small class="cnt">${s.potions}</small>` : '';
+      const lv = c && s.cardLv && s.cardLv[c] > 1 ? `<small class="lv">${s.cardLv[c]}</small>` : '';   // forged card level (2026-12-09)
+      const extra = (c === 'potion' ? `<small class="cnt">${s.potions}</small>` : c === 'manapotion' ? `<small class="cnt">${s.mpotions || 0}</small>` : '') + lv;
       html += `<div class="slot ${c ? (cd <= 0 ? 'ready' : 'cool') : 'empty'}" data-slot="${i}" title="${c ? CARDS[c].name : 'empty'}"><span class="k">${i + 1}</span>${ic}${extra}<i class="cdm" style="--p:${(cd * 100).toFixed(0)}%"></i></div>`; }
     if (hb._last !== html) { hb.innerHTML = html; hb._last = html; }
     this.updateTouchContext();
@@ -234,21 +252,53 @@ export const UI = {
     const sc = w.sel >= 0 ? s.hotbar[w.sel] : null; html += `<div class="wl">${sc ? CARDS[sc].name : 'Pick a card'}</div>`; el.innerHTML = html;
   },
   // ---------- dialogue ----------
+  // Pager (owner 2026-12-09 #9): every line said in a row is kept, so BACK pages to earlier lines (read-only), NEXT pages
+  // forward and then continues the conversation, SKIP fast-forwards through the rest of the chained lines.
   say(name, text, cb, opts = {}) {
-    const d = $('#dialog'); d.classList.remove('hidden'); d.classList.remove('in'); void d.offsetWidth; d.classList.add('in');
-    $('#dName').textContent = name; this.dialogCb = cb; this._full = text; this.game.talking = true;
+    const d = $('#dialog'); const now = performance.now();
+    const cont = !d.classList.contains('hidden') || now - (this._closedAt || 0) < 700;   // a line said right after the last one = same conversation
+    if (!cont || !this._hist) this._hist = []; this._hist.push({ name, text }); if (this._hist.length > 60) this._hist.shift(); this._hIdx = -1;
+    d.classList.remove('hidden', 'review'); d.classList.remove('in'); void d.offsetWidth; d.classList.add('in');
+    $('#dName').textContent = name; this.dialogCb = cb; this._full = text; this._live = { name, text }; this.game.talking = true;
     const t = $('#dText'); t.textContent = ''; let i = 0; clearInterval(this.typing);
     this.typing = setInterval(() => { i += 2; t.textContent = text.slice(0, i); if (i >= text.length) { clearInterval(this.typing); this.typing = null; } }, 18);
-    $('#dNext').innerHTML = cb ? (Input.device === 'touch' ? `<span class="tapnext">Tap ${icon('chev')}</span>` : `${Input.glyph(Input.device === 'kbm' ? 'interact' : 'jump')} next`) : '';
-    clearTimeout(this._autoClose); if (!cb && opts.auto !== false) this._autoClose = setTimeout(() => { if (this._full === text) this.closeDialog(); }, opts.ms || Math.max(3500, text.length * 70));
+    this._dlgHint(); clearTimeout(this._autoClose);
+    // SKIP in progress: chained lines fly past (each callback still runs, so nothing the story needs is lost)
+    if (this._skipUntil && now < this._skipUntil && cb) { this._skipUntil = now + 900; setTimeout(() => { if (this._full === text && this.dialogCb === cb) this.advanceDialog(true); }, 0); return; }
+    if (!cb && opts.auto !== false) this._autoClose = setTimeout(() => { if (this._full === text && this._hIdx < 0) this.closeDialog(); }, opts.ms || Math.max(3500, text.length * 70));
   },
-  advanceDialog() { if (this.typing) { clearInterval(this.typing); this.typing = null; $('#dText').textContent = this._full; return; } const cb = this.dialogCb; this.closeDialog(); cb && cb(); },
-  closeDialog() { $('#dialog').classList.add('hidden'); this.dialogCb = null; this._full = null; this.game.talking = false; },
+  _dlgHint() {
+    const cb = this.dialogCb, rev = this._hIdx >= 0, H = this._hist || [];
+    const key = Input.device === 'kbm' ? `${Input.glyph('interact')} / → next · ← back · Esc skip` : Input.device === 'touch' ? '' : `${Input.padName ? Input.padName(0) : 'A'} next · D← back · ${Input.padName ? Input.padName(1) : 'B'} skip`;
+    $('#dNext').innerHTML = key ? `<small>${key}</small>` : '';
+    const atFirst = rev ? this._hIdx <= 0 : H.length < 2; $('#dBack').disabled = atFirst;
+    $('#dSkip').style.display = cb && !rev ? '' : 'none';
+    $('#dFwd').querySelector('span').textContent = rev ? 'NEXT' : (cb ? 'NEXT' : 'CLOSE');
+  },
+  _showLine(L, review) { const d = $('#dialog'); clearInterval(this.typing); this.typing = null; $('#dName').textContent = L.name; $('#dText').textContent = L.text; d.classList.toggle('review', !!review); this._dlgHint(); },
+  dialogVisible() { return !$('#dialog').classList.contains('hidden'); },
+  dlgBack() { const H = this._hist || []; if (!this.dialogVisible()) return; const cur = this._hIdx >= 0 ? this._hIdx : H.length - 1; if (cur <= 0) return;
+    clearTimeout(this._autoClose); if (this.typing) { clearInterval(this.typing); this.typing = null; }
+    this._hIdx = cur - 1; this._showLine(H[this._hIdx], true); },
+  dlgNext() { if (!this.dialogVisible()) return; const H = this._hist || [];
+    if (this._hIdx >= 0) { this._hIdx++; if (this._hIdx >= H.length - 1) { this._hIdx = -1; this._showLine(this._live, false); } else this._showLine(H[this._hIdx], true); return; }
+    this.advanceDialog(); },
+  dlgSkip() { if (!this.dialogVisible()) return; if (!this.dialogCb) { this.closeDialog(); return; } this._skipUntil = performance.now() + 900; this._hIdx = -1; this.advanceDialog(true); },
+  advanceDialog(force) { if (this._hIdx >= 0 && !force) return this.dlgNext(); if (this.typing && !force) { clearInterval(this.typing); this.typing = null; $('#dText').textContent = this._full; return; }
+    if (this.typing) { clearInterval(this.typing); this.typing = null; } const cb = this.dialogCb; this.closeDialog(); cb && cb(); },
+  closeDialog() { clearTimeout(this._autoClose); $('#dialog').classList.add('hidden'); $('#dialog').classList.remove('review'); this.dialogCb = null; this._full = null; this._hIdx = -1; this._closedAt = performance.now(); this.game.talking = false; },
   dialogOpen() { return !$('#dialog').classList.contains('hidden') && !!this.dialogCb; },
   // ---------- cutscene overlay ----------
-  letterbox(on) { $('#letterbox').classList.toggle('on', on); document.body.classList.toggle('cine', on); this.applyTouchVisibility(); }, // owner 2026-12-05: cutscenes show no controls
+  letterbox(on) { $('#letterbox').classList.toggle('on', on); document.body.classList.toggle('cine', on); if (on) { this._csHist = []; this._csIdx = -1; this._csNav(); } this.applyTouchVisibility(); }, // owner 2026-12-05: cutscenes show no controls
   csLine(name, text) { $('#csName').textContent = name || ''; const t = $('#csText'); t.textContent = ''; let i = 0; clearInterval(this._csType); this._csFull = text;
-    this._csType = setInterval(() => { i += 2; t.textContent = text.slice(0, i); if (i >= text.length) { clearInterval(this._csType); this._csType = null; } }, 22); },
+    this._csIdx = -1; $('#letterbox').classList.remove('review'); if (text) { (this._csHist = this._csHist || []).push({ name: name || '', text }); this._csLive = { name: name || '', text }; }
+    this._csType = setInterval(() => { i += 2; t.textContent = text.slice(0, i); if (i >= text.length) { clearInterval(this._csType); this._csType = null; } }, 22); this._csNav(); },
+  // cutscene pager: BACK shows earlier lines (the scene holds while you read), NEXT returns and then advances the scene
+  csReviewing() { return this._csIdx >= 0; },
+  _csNav() { const H = this._csHist || []; const cur = this._csIdx >= 0 ? this._csIdx : H.length - 1; const b = $('#csBack'); if (b) b.disabled = cur <= 0; },
+  _csShow(L, rev) { clearInterval(this._csType); this._csType = null; $('#csName').textContent = L.name; $('#csText').textContent = L.text; $('#letterbox').classList.toggle('review', !!rev); this._csNav(); },
+  csBack() { const H = this._csHist || []; const cur = this._csIdx >= 0 ? this._csIdx : H.length - 1; if (cur <= 0) return; this._csIdx = cur - 1; this._csShow(H[this._csIdx], true); },
+  csNext() { const g = this.game; if (this._csIdx >= 0) { const H = this._csHist; this._csIdx++; if (this._csIdx >= H.length - 1) { this._csIdx = -1; this._csShow(this._csLive || H[H.length - 1], false); } else this._csShow(H[this._csIdx], true); return; } g && g.cut && g.cut.advance(); },
   csFinish() { if (this._csType) { clearInterval(this._csType); this._csType = null; $('#csText').textContent = this._csFull; return false; } return true; },
   fade(on) { $('#fade').classList.toggle('on', on); },
   card(html, ms = 3000) { const c = $('#card'); c.innerHTML = `<div class="card-in">${html}</div>`; c.classList.remove('hidden', 'out'); return new Promise(r => setTimeout(() => { c.classList.add('out'); setTimeout(() => { c.classList.add('hidden'); c.classList.remove('out'); r(); }, 380); }, ms)); },
@@ -320,10 +370,10 @@ export const UI = {
     $('#sBack').onclick = () => back();
   },
   // ---------- codes ----------
-  openCodes(onSubmit, back, pauseOnly = false) {
+  openCodes(onSubmit, back, pauseOnly = false) {   // pauseOnly only picks the label (2026-12-09: the old 'Only MESS works here.' was stale: MESS is retired, every code works in both places)
     const rows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM', '123456789'];
     const kb = rows.map((r, i) => `<div class="krow">${r.split('').map(k => `<button data-key="${k}">${k}</button>`).join('')}${i === 2 ? `<button data-key="DEL" class="wide" aria-label="Delete">${icon('back')}</button>` : ''}${i === 3 ? `<button data-key=" " class="wide">SPACE</button>` : ''}</div>`).join('');
-    this.openModal(`${this.head('Codes', 'sparkle', pauseOnly ? 'Only MESS works here.' : 'Case and spaces don\'t matter.')}
+    this.openModal(`${this.head('Codes', 'sparkle', pauseOnly ? 'Every code works here too. Case and spaces don\'t matter.' : 'Every code works here and in the pause menu. Case and spaces don\'t matter.')}
       <div class="codebox"><input type="text" id="codeIn" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="64" placeholder="ENTER A CODE"><i class="caret"></i></div>
       <div class="kbd">${kb}</div><div id="codeMsg" class="codemsg"></div>
       <footer class="pf"><button class="btn sm ghost" id="cBack">${icon('back')}Back</button><button class="btn sm primary" id="cGo">${icon('check')}Enter code</button></footer>`, back, 'narrow');
@@ -340,12 +390,19 @@ export const UI = {
     const it = (ic, name, desc, btn, dis, cost) => `<div class="item">${ic ? `<div class="ic">${icon(ic)}</div>` : '<div class="ic ghost"></div>'}<div class="nm"><b>${name}</b><small>${desc}</small></div>${price(cost)}${btn ? `<button class="btn sm ${dis ? '' : 'primary'}" ${dis ? 'disabled' : ''} data-buy="${btn}">${btn.split(':')[2] || 'Buy'}</button>` : ''}</div>`;
     if (tab === 'trade') { const batches = Math.floor(s.brokenBank / 10);
       body = it('broken', `Broken hearts · ${s.brokenBank}`, '10 broken hearts = 1 SYN. They still count toward your journal total.', 'trade:one:Trade 10', batches < 1) + it('trade', 'Trade every full batch', `${batches} batch${batches === 1 ? '' : 'es'} → ${batches} SYN`, 'trade:all:Trade all', batches < 1); }
-    if (tab === 'items') body = it('potion', 'Heart Potion', 'Mends 2 hearts', 'item:potion:Buy', s.syn < 2, 2) + it('healnote', 'Healing Note card', 'Mends 1 heart, no potion needed', 'card:healnote:Buy', s.syn < 6 || s.cards.includes('healnote'), 6) + it('speed', 'Speed Tempo card', '+50% speed for 6 s', 'card:speed:Buy', s.syn < 8 || s.cards.includes('speed'), 8) + it('bass', 'Bass Drop card', 'Huge purple ring', 'card:bassdrop:Buy', s.syn < 12 || s.cards.includes('bassdrop'), 12);
+    if (tab === 'items') body = it('potion', 'Heart Potion', 'Mends 2 hearts', 'item:potion:Buy', s.syn < 2, 2) + it('healnote', 'Healing Note card', 'Mends 1 heart, no potion needed', 'card:healnote:Buy', s.syn < 6 || s.cards.includes('healnote'), 6) + it('speed', 'Speed Tempo card', '+50% speed for 6 s', 'card:speed:Buy', s.syn < 8 || s.cards.includes('speed'), 8) + it('bass', 'Bass Drop card', 'Huge purple ring', 'card:bassdrop:Buy', s.syn < 12 || s.cards.includes('bassdrop'), 12)
+      // owner 2026-12-09 #8: forge cards + mana potions at the Merchant (PROPOSED prices; premium-store rows: docs/FORGE_STORE_TODO.md)
+      + it('potion', `Mana Potion · have ${s.mpotions || 0}`, '+50 mana (Lightning, Sonic Blast and every mana card)', 'item:mpotion:Buy', s.syn < 3, 3)
+      + it('fcard', `Forge Card · Lucky Note · have ${(s.inv && s.inv.forge_minor) || 0}`, '+10% success at the Forge', 'fcard:forge_minor:Buy', s.syn < 15, 15)
+      + it('fcard', `Forge Card · Harmony · have ${(s.inv && s.inv.forge_major) || 0}`, '+20% success at the Forge', 'fcard:forge_major:Buy', s.syn < 40, 40)
+      + it('fcard', `Forge Card · Perfect Pitch · have ${(s.inv && s.inv.forge_perfect) || 0}`, '+40% success at the Forge', 'fcard:forge_perfect:Buy', s.syn < 100, 100);
     if (tab === 'weapons') body = Object.entries(WEAPONS).map(([k, w]) => { const lv = s.weapons[k]; if (lv) { const cost = lv * 3; return it(WEAPON_ICON[k], `${w.name} · Lv ${lv}`, `Damage ${Math.round(w.dmg * Math.pow(1.16, lv - 1))} · max Lv 10${s.weapon === k ? ' · equipped' : ''}`, `upg:${k}:Upgrade`, s.syn < cost || lv >= 10, lv < 10 ? cost : null) + (s.weapon !== k ? it('', '', '', `equip:${k}:Equip`) : ''); }
       return it(WEAPON_ICON[k], w.name, w.kind === 'ranged' ? 'Ranged star shots' : 'Melee', `wbuy:${k}:Buy`, s.syn < w.price, w.price); }).join('');
     if (tab === 'armor') { const lv = s.hoodie; body = it('hoodie', `Neon Hoodie · Lv ${lv}`, `+${(lv * 5.5).toFixed(1)}% block · +1 max heart at Lv 4, 7, 10`, 'hood:x:Upgrade', s.syn < lv * 4 || lv >= 10, lv < 10 ? lv * 4 : null); }
+    // 2026-12-09 (#7): repairs for SYN or broken hearts (durability.js, README 6.9)
+    if (tab === 'repair') body = g.repairRows().map(r => it(r.ic, `${r.name} · ${Math.ceil(r.d)}%${r.d <= 0 ? ' · BROKEN' : ''}`, r.cost ? `Repair to 100%: ${r.cost.syn} SYN or ${r.cost.hearts} broken hearts${r.d <= 0 ? ' · gives no stats until repaired' : ''}` : 'Like new', r.cost ? `repair:${r.key}:Repair` : '', !r.cost || s.syn < r.cost.syn, r.cost ? r.cost.syn : null) + (r.cost ? it('', `… or pay ${r.cost.hearts} broken hearts`, `You have ${s.brokenBank}`, `repairh:${r.key}:Use hearts`, s.brokenBank < r.cost.hearts) : '')).join('');
     if (tab === 'store') body = `<div class="note-card">${icon('bag')}<p>The premium STORE (SYN packs, mounts, outfits) opens in a later build. It shares one wallet with <b>lilsynn.com/game/shop</b>. Everything in the story can be earned in play.</p></div>`;
-    const T = [['trade', 'trade', 'Trade'], ['items', 'potion', 'Items'], ['weapons', 'sword', 'Weapons'], ['armor', 'hoodie', 'Armor'], ['store', 'bag', 'Store']];
+    const T = [['trade', 'trade', 'Trade'], ['items', 'potion', 'Items'], ['weapons', 'sword', 'Weapons'], ['armor', 'hoodie', 'Armor'], ['repair', 'anvil', 'Repair'], ['store', 'bag', 'Store']];
     const tabs = T.map(([k, ic, l]) => `<button class="tab ${k === tab ? 'active' : ''}" data-tab="${k}">${icon(ic)}<span>${l}</span></button>`).join('');
     this.openModal(`${this.head('The Merchant', 'bag', '“Broken hearts are heavy. I turn them into SYN.”')}
       <div class="wallet"><span class="chip"><i class="coin"></i><b>${s.syn}</b> SYN</span><span class="chip">${icon('broken')}<b>${s.brokenBank}</b> broken hearts</span></div>
@@ -357,15 +414,17 @@ export const UI = {
   // ---------- journal ----------
   openJournal() {
     const g = this.game, s = g.s;
-    const quests = g.questLines(); const xpN = g.xpNeeded(); const tot = g.heartsInGame();
+    const quests = g.questLines(); const xpN = g.xpNeeded(); const hs = g.heartStatus(); const tot = hs.need;   // 2026-12-09: placed hearts found / all placed hearts (hearts.js)
     const bar = f => `<div class="pbar"><i style="transform:scaleX(${Math.max(0, Math.min(1, f)).toFixed(3)})"></i></div>`;
     this.openModal(`${this.head('Journal', 'book', 'Patience remembers what anger forgets.')}
       <div class="jstats">
         <div class="stat">${icon('star')}<div><b>Level ${s.level}</b><small>${s.xp} / ${xpN} XP</small>${bar(s.xp / xpN)}</div></div>
-        <div class="stat">${icon('broken')}<div><b>${s.brokenTotal} / ${tot}</b><small>Broken hearts · you need them all for the end</small>${bar(s.brokenTotal / tot)}</div></div>
+        <div class="stat">${icon('broken')}<div><b>${hs.have} / ${tot}</b><small>Broken hearts · you need them all for the end${hs.missing.length && hs.missing.length <= 6 ? ' · missing: ' + esc(hs.missing.map(m => m.label + ' ' + m.left).join(', ')) : hs.missing.length ? ` · missing in ${hs.missing.length} places (the Pink Whale map marks them 💔)` : ''}</small>${bar(hs.have / tot)}</div></div>
       </div>
       <h3>Quests</h3><div class="list">${quests.map(q => `<div class="item quest ${q.done ? 'done' : ''}"><div class="ic">${icon(q.done ? 'check' : 'flag')}</div><div class="nm"><b>${esc(q.t)}</b><small>${esc(q.d || '')}</small></div></div>`).join('') || '<p class="muted">No quests yet.</p>'}</div>
       <h3>Backpack</h3><div class="list"><div class="item"><div class="ic">${icon('potion')}</div><div class="nm"><b>Heart Potions × ${s.potions}</b><small>Mend 2 hearts each</small></div></div>
+      ${(() => { const ss = g.storeSummary ? g.storeSummary() : { n: 0 }; return ss.n ? `<div class="item"><div class="ic">${icon('bag')}</div><div class="nm"><b>Store gear · ${ss.n} equipped</b><small>${esc(ss.text)}</small></div></div>` : ''; })()}
+      ${s.revives || s.keys ? `<div class="item"><div class="ic">${icon('sparkle')}</div><div class="nm"><b>${s.revives ? `Revive Tokens × ${s.revives}` : ''}${s.revives && s.keys ? ' · ' : ''}${s.keys ? `Skeleton Keys × ${s.keys}` : ''}</b><small>A token gets you up where you fell; a key opens a level portal once its goal is done</small></div></div>` : ''}
       ${s.flags.cello ? `<div class="item"><div class="ic">${icon('cello')}</div><div class="nm"><b>The Pink Cello</b><small>Secondary weapon · area at 30% of attack · 10-minute cooldown</small></div></div>` : ''}
       ${s.flags.bowKept ? `<div class="item"><div class="ic">${icon('bow')}</div><div class="nm"><b>The yellow bow</b><small>She lost it chasing the duck. Keep it safe.</small></div></div>` : ''}</div>
       <footer class="pf"><span></span><button class="btn sm primary" id="jBack">${icon('check')}Close</button></footer>`, () => { this.closeModal(); g.resume(); });
@@ -376,13 +435,13 @@ export const UI = {
     const g = this.game, s = g.s; let pick = null;
     const draw = () => {
       const slots = s.hotbar.map((c, i) => `<button class="hslot ${c ? '' : 'empty'} ${pick ? 'target' : ''}" data-slot="${i}"><span class="k">${i + 1}</span>${c ? (c === 'strike' ? wepIc(s.weapon) : cardIc(c)) : ''}</button>`).join('');
-      const cards = s.cards.map(c => `<button class="ctile ${pick === c ? 'active' : ''} ${s.hotbar.includes(c) ? 'onbar' : ''}" data-card="${c}"><span class="ci">${cardIc(c)}</span><b>${CARDS[c].name}</b><small>${CARDS[c].desc}</small></button>`).join('');
+      const cards = s.cards.filter(c => CARDS[c]).map(c => `<button class="ctile ${pick === c ? 'active' : ''} ${s.hotbar.includes(c) ? 'onbar' : ''}" data-card="${c}"><span class="ci">${cardIc(c)}</span><b>${CARDS[c].name}${s.cardLv && s.cardLv[c] > 1 ? ` · Lv ${s.cardLv[c]}` : ''}</b><small>${CARDS[c].desc}</small></button>`).join('');
       const weps = Object.keys(s.weapons).map(k => `<button class="ctile wep ${s.weapon === k ? 'active' : ''}" data-wep="${k}"><span class="ci">${wepIc(k)}</span><b>${WEAPONS[k].name}</b><small>Lv ${s.weapons[k]} · ${WEAPONS[k].kind}</small></button>`).join('');
       this.openModal(`${this.head('Cards &amp; Gear', 'cards', pick ? `Now tap a slot for ${CARDS[pick].name}` : 'Pick a card, then a slot. A slot with no card chosen clears it.')}
         <h3>Attack bar</h3><div class="hslots">${slots}</div>
         <h3>Your cards</h3><div class="tiles">${cards}</div>
         <h3>Weapon</h3><div class="tiles">${weps}</div>
-        <h3>Gear</h3><div class="list"><div class="item"><div class="ic">${icon('hoodie')}</div><div class="nm"><b>Neon Hoodie · Lv ${s.hoodie}</b><small>Look never changes: gear changes stats only.</small></div></div>${(s.gear && (s.gear.items || []).includes('blueElephant')) ? `<div class="item"><div class="ic">🐘</div><div class="nm"><b>Blue Elephant · shield</b><small>+1000 damage · half damage taken · attackers take 4000 · +40% speed · float · hold Jump in the air to fly</small></div><button class="btn sm ${s.gear.shield === 'blueElephant' ? '' : 'primary'}" id="cgEle">${s.gear.shield === 'blueElephant' ? 'Take off' : 'Equip'}</button></div>` : ''}</div>
+        <h3>Gear</h3><div class="list"><div class="item"><div class="ic">${icon('hoodie')}</div><div class="nm"><b>Neon Hoodie · Lv ${s.hoodie}</b><small>Look never changes: gear changes stats only.</small></div></div>${s.gear && s.gear.lv && s.gear.lv.aviators ? `<div class="item"><div class="ic">${icon('eye')}</div><div class="nm"><b>Pink Aviators · Lv ${s.gear.lv.aviators}</b><small>+${s.gear.lv.aviators * 3}% critical hits · +${(s.gear.lv.aviators * 0.3).toFixed(1)} mana/s</small></div></div>` : ''}<div class="item"><div class="ic">${icon('shield')}</div><div class="nm"><b>Block · Lv ${(s.block && s.block.lv) || 1}</b><small>Hold BLOCK (R · RB / R1 · the BLOCK button) to block every attack type. Forge it at the workbench.</small></div><button class="btn sm primary" id="cgForge">${icon('anvil')}Forge</button></div>${(s.gear && (s.gear.items || []).includes('blueElephant')) ? `<div class="item"><div class="ic">🐘</div><div class="nm"><b>Blue Elephant · shield</b><small>+1000 damage · half damage taken · attackers take 4000 · +40% speed · float · hold Jump in the air to fly</small></div><button class="btn sm ${s.gear.shield === 'blueElephant' ? '' : 'primary'}" id="cgEle">${s.gear.shield === 'blueElephant' ? 'Take off' : 'Equip'}</button></div>` : ''}</div>
         <footer class="pf"><span></span><button class="btn sm primary" id="cgBack">${icon('check')}Close</button></footer>`, () => { this.closeModal(); g.resume(); }, 'wide');
       const P = $('#panel');
       P.querySelectorAll('[data-card]').forEach(b => b.onclick = () => { pick = pick === b.dataset.card ? null : b.dataset.card; Audio.sfx('ui'); draw(); });
@@ -390,6 +449,7 @@ export const UI = {
       P.querySelectorAll('[data-slot]').forEach(b => b.onclick = () => { const i = +b.dataset.slot; if (s.hotbar[i] === 'strike' && pick !== 'strike') { this.toast("Strike can't be removed"); return; }
         if (pick) { const prev = s.hotbar.indexOf(pick); if (prev >= 0) s.hotbar[prev] = null; s.hotbar[i] = pick; g.onHotbarChanged(pick); } else s.hotbar[i] = null; pick = null; Audio.sfx('uiOk'); draw(); this.renderHotbar(); });
       $('#cgBack').onclick = () => { this.closeModal(); g.resume(); };
+      const fg = $('#cgForge'); if (fg) fg.onclick = () => { this.closeModal(); g.paused = false; g.openForge && g.openForge('block'); };
       const ele = $('#cgEle'); if (ele) ele.onclick = () => { s.gear.shield = s.gear.shield === 'blueElephant' ? null : 'blueElephant'; Audio.sfx('uiOk'); g.save && g.save(); draw(); };
     };
     draw();

@@ -18,9 +18,14 @@ export const FX = {
   },
   ring(pos, radius, color = '#ff4fd8', dur = 0.5, y = 0.15) {
     const s = G.scene; const r = B.MeshBuilder.CreateGround('ringfx', { width: 2, height: 2 }, s); r.position.copyFrom(pos); r.position.y += y;
-    r.material = spriteMat('ringM' + color, Tex.ring(s), color, 2.2); r.isPickable = false;
+    r.material = this._ringMat(color); r.isPickable = false;
     this.list.push({ t: 0, dur, upd: (k) => { r.scaling.setAll(0.2 + k * radius); r.visibility = 1 - k; }, end: () => r.dispose() });
   },
+  // one material per ring colour, made once and shared (2026-12-09: FX.ring used to create a new material on every call and
+  // never disposed it: every attack, bell and boss ring leaked one). Rebuilt if a level teardown disposed it or its texture.
+  _rm: {},
+  _ringMat(color) { const c = this._rm[color]; if (c && !c._rthDead && c.diffuseTexture && !c.diffuseTexture._rthDead && c.getScene() === G.scene) return c;
+    const m = spriteMat('ringM' + color, Tex.ring(G.scene), color, 2.2); m.onDisposeObservable.addOnce(() => { m._rthDead = true; }); this._rm[color] = m; return m; },
   notes(pos, n = 6, color = '#ff4fd8') { this.burst(pos, color, n, { tex: Tex.note(G.scene), min: 0.25, max: 0.45, g: 1, up: 1, p0: 0.8, p1: 2 }); },
   floatText(text, worldPos, cls = '') {
     const cam = G.scene.activeCamera; if (!cam) return; const eng = G.engine;
@@ -70,8 +75,17 @@ export class Pickups {
     // potions and SYN coins: instances of one hidden template each (all coins on screen = 1 draw call; perf pass 2026-12-04)
     else if (kind === 'potion') { mesh = enemyTpl('pk_potion', () => { const t = B.MeshBuilder.CreateSphere('pot', { diameter: 0.24 }, G.scene); t.material = glowMat('potionMat', '#ff4fa3', 1.2); return t; }).createInstance('pot'); }
     else if (kind === 'syn') { mesh = enemyTpl('pk_coin', () => { const t = B.MeshBuilder.CreateCylinder('coin', { height: 0.04, diameter: 0.3, tessellation: 20 }, G.scene); t.material = pbr('coinMat', { color: '#ffc531', metal: 1, rough: 0.25, emissive: '#ffb000', ei: 0.3 }); return t; }).createInstance('coin'); mesh.rotation.x = Math.PI / 2; }
+    // 2026-12-09 mob loot (js/loot.js): mana potion, forge/unlock card, gear, Crystal Bow, quest item. One hidden template per kind,
+    // every drop an instance of it (GPU memory rule), disposed on pickup / after its life / on level teardown (Pickups.clear)
+    else if (kind === 'mpotion') { mesh = enemyTpl('pk_mpotion', () => { const t = B.MeshBuilder.CreateSphere('mpot', { diameter: 0.24, segments: 8 }, G.scene); t.material = glowMat('mpotionMat', '#4fb8ff', 1.3); return t; }).createInstance('mpot'); }
+    else if (kind === 'card') { mesh = enemyTpl('pk_card', () => { const t = B.MeshBuilder.CreateBox('lcard', { width: 0.26, height: 0.36, depth: 0.03 }, G.scene); t.material = glowMat('lootCardMat', '#ffd36a', 1.5); return t; }).createInstance('lcard'); }
+    else if (kind === 'gear') { mesh = enemyTpl('pk_gear', () => { const t = B.MeshBuilder.CreateBox('lgear', { width: 0.34, height: 0.12, depth: 0.14 }, G.scene); t.material = glowMat('lootGearMat', '#ff6ad5', 1.3); return t; }).createInstance('lgear'); }
+    else if (kind === 'xbow') { mesh = enemyTpl('pk_xbow', () => { const a = B.MeshBuilder.CreateTorus('lbowA', { diameter: 0.5, thickness: 0.04, tessellation: 14 }, G.scene); a.scaling.set(0.55, 1, 1);
+      const st = B.MeshBuilder.CreateBox('lbowS', { width: 0.01, height: 0.5, depth: 0.01 }, G.scene); const t = B.Mesh.MergeMeshes([a, st], true); t.material = glowMat('lootBowMat', '#a8e8ff', 1.4); return t; }).createInstance('lbow'); }
+    else if (kind === 'qitem') { mesh = enemyTpl('pk_qitem', () => { const t = B.MeshBuilder.CreatePolyhedron('lq', { type: 1, size: 0.14 }, G.scene); t.material = glowMat('lootQMat', '#7affd0', 1.8); return t; }).createInstance('lq'); }
     mesh.position.copyFrom(pos); mesh.isPickable = false;
-    const it = { kind, mesh, base: pos.clone(), t: Math.random() * 6, id: opts.id, value: opts.value || 1, vel: opts.vel || null, magnet: opts.magnet || 0, onTake: opts.onTake, life: opts.life || 0, ground: opts.ground };
+    const it = { kind, mesh, base: pos.clone(), t: Math.random() * 6, id: opts.id, value: opts.value || 1, vel: opts.vel || null, magnet: opts.magnet || 0, onTake: opts.onTake, life: opts.life || 0, ground: opts.ground, item: opts.item, label: opts.label };
+    if (it.life) it.t = 0;
     this.items.push(it); return it;
   }
   update(dt, player, world, game) {
@@ -83,8 +97,9 @@ export class Pickups {
       const absorbing = it.kind === 'pink' && d < 5;   // no mic (owner 2026-12-05): hearts fly in when he is near
       if (absorbing) { const dir = pp.add(V3(0, 1.5, 0)).subtract(it.base); it.base.addInPlace(dir.scale(Math.min(1, dt * 6))); it.base.addInPlace(V3(Math.cos(it.t * 9) * 0.05, 0, Math.sin(it.t * 9) * 0.05)); }
       const auto = it.kind !== 'pink' && it.kind !== 'bow';
-      if ((auto && d < 1.2) || (absorbing && d < 0.9) ) { this.take(it, game); this.items.splice(i, 1); continue; }
-      if (it.kind === 'pink' && it.t > 25) { m.dispose(); this.items.splice(i, 1); }
+      // store gear pickup_radius_pct widens the pickup reach (gear.js, 2026-12-09)
+      if ((auto && d < (game.pickupR ? game.pickupR() : 1.2)) || (absorbing && d < 0.9) ) { this.take(it, game); this.items.splice(i, 1); continue; }
+      if ((it.kind === 'pink' && it.t > 25) || (it.life && it.t > it.life)) { m.dispose(); this.items.splice(i, 1); }
     }
   }
   take(it, game) { it.mesh.dispose(); game.onPickup(it); }
