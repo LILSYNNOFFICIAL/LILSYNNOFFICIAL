@@ -716,3 +716,9 @@ body.dev-touch .tctl.jump em{font-size:8px}
 .ctile.cls{align-items:flex-start;text-align:left}.ctile.cls .perk{color:var(--gold);font-weight:700}
 body.dev-touch .forgepanel .tiles{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
 body.dev-touch .forge .bench{margin-bottom:58px}
+
+/* owner 2026-12-10 8:07 AM PT (Moto G 2025 landscape, Android Chrome): "the controls on mobile are too far down". On touch,
+   the card tray and everything above it rise out of the bottom band (--tbot = ~50 px + safe-area inset, set by UI.applyTouchLayout
+   from the same value the joystick and right-hand buttons use); the dialogue box rises with the tray. Desktop is untouched. */
+body.dev-touch .hotbar{bottom:var(--tbot,calc(50px + var(--sab)))}
+body.dev-touch .dialog{bottom:calc(var(--tbot,calc(50px + var(--sab))) + 60px)}
