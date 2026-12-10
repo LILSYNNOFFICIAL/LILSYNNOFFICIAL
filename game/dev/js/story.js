@@ -76,6 +76,7 @@ export class Cutscene {
     this.i++; const st = this.steps[this.i];
     if (!st) return this.finish();
     if (st.act) st.act(this.skipping);
+    this.g.unclipCut && this.g.unclipCut();   // owner 2026-12-10: nobody stands inside furniture in a cutscene
     if (this.skipping) return this.next();
     this.t = 0; this.adv = false; this.cur = st;
     if (st.line) UI.csLine(st.line[0], st.line[1]); else UI.csLine('', '');
@@ -89,11 +90,12 @@ export class Cutscene {
     const st = this.cur; if (!st) return; if (UI.csReviewing()) return; /* reading an earlier line: the scene holds */ this.t += dt; const dur = st.dur || (st.line ? Math.max(2.6, st.line[1].length * 0.06) : 1.5);
     this.applyCam(Math.min(1, this.t / (st.camDur || dur)));
     if (st.tick) st.tick(dt, this.t);
+    this.g.unclipCut && this.g.unclipCut();
     if ((st.line && this.adv && this.t > 0.3) || (!st.hold && this.t >= dur && !(st.line && st.waitAdv)) ) { if (st.end) st.end(); this.next(); }
   }
   advance() { if (!this.cur) return; if (this.cur.line && !UI.csFinish()) return; this.adv = true; if (!this.cur.line && this.t > 0.2) this.t = 99; }
   skip() { if (this.skipping) return; this.skipping = true; if (this.cur && this.cur.end) this.cur.end(); this.next(); }
-  finish() { const g = this.g; g.cut = null; g.cam.override = null; UI.letterbox(false); UI.showHud(true); UI.csLine('', ''); g.player.frozen = false; Audio.setDuck(1); if (G.pipeline) G.pipeline.depthOfFieldEnabled = false; this.done && this.done(); }
+  finish() { const g = this.g; g.unclipCut && g.unclipCut(); g.cut = null; g.cam.override = null; UI.letterbox(false); UI.showHud(true); UI.csLine('', ''); g.player.frozen = false; Audio.setDuck(1); if (G.pipeline) G.pipeline.depthOfFieldEnabled = false; this.done && this.done(); }
 }
 
 // ---------------- story controller ----------------
@@ -171,19 +173,19 @@ export class Story {
       { cam: { pos: [hx - 3, 1.7, hz + 1.6], look: [hx - 4.6, 1.4, hz] }, line: ['THE GIRL', 'I got you something. Open it.'], dof: 1.8 },
       { cam: { pos: [hx - 2.6, 1.5, hz - 0.8], look: [hx - 3.3, 1.2, hz + 0.1], pos2: [hx - 2.9, 1.4, hz - 0.4] }, dur: 3, line: ['', 'A small box. Inside: a golden cross on a chain.'], act: () => { if (g.world.gift) g.world.gift.scaling.y = 0.5; } },
       { cam: { pos: [hx - 2.4, 1.9, hz + 1.2], look: [hx - 1.5, 1.5, hz] }, dur: 2.8, line: ['', 'He puts it on. Nothing needs to be said.'], dof: 1.2 },
-      { cam: { pos: [hx + 2.9, 5.7, hz - 2.5], look: [hx + 5.5, 5.0, hz - 8.1] }, dur: 2.4, line: ['', 'Then he heads to his music studio to work.'], act: () => { A.LIL_SYNN.setPos(hx + 5.5, 3.97, hz - 8.4); A.LIL_SYNN.setYaw(Math.PI); g.player.teleport(V3(hx + 5.5, 3.97, hz - 8.4), Math.PI); } },
-      { cam: { pos: [hx + 3.1, 5.3, hz - 6.7], look: [hx + 5.5, 4.9, hz - 8.5], pos2: [hx + 3.7, 5.2, hz - 7.1] }, dur: 3, line: ['', 'Later, she walks into the studio.'], act: () => { this.girl.place(V3(hx + 4.2, 3.97, hz - 6.5)); A.GIRL.setYaw(Math.PI * 0.8); } },
+      { cam: { pos: [hx + 2.9, 5.7, hz - 2.5], look: [hx + 6.35, 5.0, hz - 8.75] }, dur: 2.4, line: ['', 'Then he heads to his music studio to work.'], act: () => { A.LIL_SYNN.setPos(hx + 6.35, 3.97, hz - 8.75); A.LIL_SYNN.setYaw(Math.PI); g.player.teleport(V3(hx + 6.35, 3.97, hz - 8.75), Math.PI); } },
+      { cam: { pos: [hx + 3.1, 5.3, hz - 6.7], look: [hx + 6.35, 4.9, hz - 8.75], pos2: [hx + 3.7, 5.2, hz - 7.1] }, dur: 3, line: ['', 'Later, she walks into the studio.'], act: () => { this.girl.place(V3(hx + 4.2, 3.97, hz - 6.5)); A.GIRL.setYaw(Math.PI * 0.8); } },
       { cam: { pos: [hx + 5.8, 5.2, hz - 7.1], look: [hx + 4.2, 5.1, hz - 6.5] }, line: ['THE GIRL', 'Can I hear the sunrise song?'], dof: 1.7 },
-      { cam: { pos: [hx + 4.3, 5.2, hz - 7.7], look: [hx + 5.5, 5.1, hz - 8.4] }, line: ['LIL SYNN', 'Not now.'] },
+      { cam: { pos: [hx + 4.3, 5.2, hz - 7.7], look: [hx + 6.35, 5.1, hz - 8.75] }, line: ['LIL SYNN', 'Not now.'] },
       { cam: { pos: [hx + 5.8, 5.2, hz - 7.1], look: [hx + 4.2, 5.1, hz - 6.5] }, line: ['THE GIRL', 'I just want to be part of it.'], dof: 1.7 },
-      { cam: { pos: [hx + 4.3, 5.2, hz - 7.7], look: [hx + 5.5, 5.1, hz - 8.4] }, line: ['LIL SYNN', "Part of it? You don't even get what I'm doing in here!"], act: () => { A.LIL_SYNN.setYaw(-Math.PI * 0.75); } },
+      { cam: { pos: [hx + 4.3, 5.2, hz - 7.7], look: [hx + 6.35, 5.1, hz - 8.75] }, line: ['LIL SYNN', "Part of it? You don't even get what I'm doing in here!"], act: () => { A.LIL_SYNN.setYaw(-Math.PI * 0.75); } },
       { cam: { pos: [hx + 5.8, 5.2, hz - 7.1], look: [hx + 4.2, 5.1, hz - 6.5] }, line: ['THE GIRL', "Then explain it to me. I'm trying."], dof: 1.7 },
-      { cam: { pos: [hx + 4.0, 5.3, hz - 7.9], look: [hx + 5.5, 5.2, hz - 8.4], pos2: [hx + 4.5, 5.25, hz - 8.1] }, line: ['LIL SYNN', "That's why you're stupid!"], act: () => { this.g.cam.shake(0.1); Audio.sfx('hurt'); } },
+      { cam: { pos: [hx + 4.0, 5.3, hz - 7.9], look: [hx + 6.35, 5.2, hz - 8.75], pos2: [hx + 4.5, 5.25, hz - 8.1] }, line: ['LIL SYNN', "That's why you're stupid!"], act: () => { this.g.cam.shake(0.1); Audio.sfx('hurt'); } },
       { cam: { pos: [hx + 5.2, 5.2, hz - 7.1], look: [hx + 4.2, 5.15, hz - 6.5], pos2: [hx + 4.9, 5.18, hz - 6.9] }, dur: 2.6, line: ['', '…'], dof: 1 },
       { cam: { pos: [hx + 5.2, 5.2, hz - 7.1], look: [hx + 4.2, 5.15, hz - 6.5] }, line: ['THE GIRL', '…Okay.'], dof: 1 },
       { cam: { pos: [hx - 2, 2.2, hz + 3.5], look: [hx, 1, hz + 5] }, dur: 3.2, line: ['', 'She runs off crying, down the stairs and out of the front door, dropping broken hearts with every step.'],
         act: () => { this.tears.emitRate = 20; this.girl.mode = 'goto'; this.girl.target = V3(hx, 0, hz + 8); this.girl.runGoto = true; this.girl.onArrive = null; }, tick: (dt, t) => { if (Math.random() < dt * 5) FX.burst(this.girl.pos.add(V3(0, 0.6, 0)), '#ff2d7a', 4, { g: -6 }); } },
-      { cam: { pos: [hx + 4.1, 5.1, hz - 7.1], look: [hx + 5.5, 4.9, hz - 8.4], pos2: [hx + 4.7, 5.05, hz - 7.6] }, line: ['LIL SYNN', '…What did I just do?'], act: () => { this.girl.place(MP.girlGarden, Math.PI); g.world.studioLight.intensity = 0.3; g.world.interiorLight.intensity = 0.4; } },
+      { cam: { pos: [hx + 4.1, 5.1, hz - 7.1], look: [hx + 6.35, 4.9, hz - 8.75], pos2: [hx + 4.7, 5.05, hz - 7.6] }, line: ['LIL SYNN', '…What did I just do?'], act: () => { this.girl.place(MP.girlGarden, Math.PI); g.world.studioLight.intensity = 0.3; g.world.interiorLight.intensity = 0.4; } },
       { cam: { pos: [hx + 3.4, 4.8, hz - 6.0], look: [hx + 4.3, 4.7, hz - 7.7] }, dur: 3.0, line: ['', 'The studio lights dim. Something rises out of the floor.'],
         act: () => { const s = this.sm; s.a.setEnabled(true); s.place(V3(hx + 4.1, 3.97, hz - 6.9)); s.a.setYaw(Math.PI * 0.85); s.a.pivot.position.y = 1.4; this.smoke.start(); Audio.sfx('portal'); },
         tick: (dt, t) => { this.sm.a.pivot.position.y = Math.min(3.97, 1.4 + t * 0.9); }, end: () => { this.sm.a.pivot.position.y = 3.97; } },

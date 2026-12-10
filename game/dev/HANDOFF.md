@@ -1,5 +1,8 @@
 # ROAD TO HER — Handoff prompt for the next AI
 
+## 2026-12-10 ~8:15 AM PT (Hark): cutscene captions above Next/Back, nobody inside furniture (owner log 99)
+- css: .cs-nav sits in the bottom letterbox bar; .cs-sub raised. game.js unclipCut() runs from story.js Cutscene.next/update/finish. Studio chair collider; story.js studio positions moved to hx+6.35, hz-8.75. Open in parallel (Hark workers 2026-12-10): pool underwater look sticking after surfacing, mobile controls higher, Sunken realm swimming + art.
+
 ## 2026-12-09 ~11:30 PM PT (Hark): owner answers built + published — Dragon 80,000,000 HP, store gear wears, Keeper + Shardwright, stripe-webhook redeployed
 
 Owner 10:56 PM PT (README owner log 98). Published to /game and pushed to main (standing rule).

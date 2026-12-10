@@ -264,7 +264,8 @@ export function buildHouse(w, P) {
   const led = B.MeshBuilder.CreateBox('led', { width: 4.2, height: 0.04, depth: 0.04 }, s); led.position.set(0, 0.45, -1.95); led.parent = studio; led.material = neon;
   const shag = B.MeshBuilder.CreateDisc('studioRug', { radius: 1.8, tessellation: 32 }, s); shag.rotation.x = Math.PI / 2; shag.position.set(0, FL + 0.02, -0.4); shag.parent = studio; shag.material = pbr('rugMat');
   const studioL = new B.PointLight('studioL', V3(0, 2.4, -1.0), s); studioL.parent = studio; studioL.diffuse = new B.Color3(0.75, 0.3, 1); studioL.intensity = 0.9; studioL.range = 7; w.studioLight = studioL;
-  { const a1 = w.addBox(hx + SO.x, hz + SO.z - 1.6, 1.9, 0.55); a1.bottom = LF; const a2 = w.addBox(hx + SO.x - 2.9, hz + SO.z - 1.4, 0.7, 0.6); a2.bottom = LF; }
+  { const a1 = w.addBox(hx + SO.x, hz + SO.z - 1.6, 1.9, 0.55); a1.bottom = LF; const a2 = w.addBox(hx + SO.x - 2.9, hz + SO.z - 1.4, 0.7, 0.6); a2.bottom = LF;
+    const ch = w.addCircle(hx + SO.x, hz + SO.z - 0.6, 0.38); ch.bottom = LF; }   // studio chair (2026-12-10: cutscene actors were standing in it)
   // warm interior light (great room)
   const inL = new B.PointLight('inL', V3(-3, 4.2, 0.5), s); inL.parent = H; inL.diffuse = new B.Color3(1, 0.82, 0.66); inL.intensity = 0.9; inL.range = 15; w.interiorLight = inL;
 

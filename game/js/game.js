@@ -68,6 +68,11 @@ export class Game {
   heartsInGame() { return heartStatus(this.s).need; }   // 2026-12-09: every PLACED heart (meadow 18 + Realm 1 Levels 1-2 28 + Levels 3-369), hearts.js
   heartStatus() { return heartStatus(this.s); }
   // store gear (gear.js, 2026-12-09): hooks read by progression.js (mana), entities.js (pickups), player.js (dash), ui.js (journal)
+  // owner 2026-12-10 8:01 AM PT: "in cutscenes the characters are standing in the middle of furniture". Every cutscene frame, push the
+  // people (LIL SYNN, the Girl, Shadow Man, the Cat, the Keeper, the Shardwright) and the player out of any prop collider they overlap.
+  unclipCut() { const w = this.world; if (!w || !w.collide) return; const A = this.actors || {};
+    for (const k of ['LIL_SYNN', 'GIRL', 'SHADOW_MAN', 'CAT', 'KEEPER', 'SHARDWRIGHT']) { const a = A[k]; if (!a || !a.pivot || !a.pivot.isEnabled()) continue; const p = a.pivot.position; const q = p.clone(); w.collide(q, k === 'CAT' ? 0.2 : 0.3, q.y); if (Math.abs(q.x - p.x) + Math.abs(q.z - p.z) > 1e-4) { p.x = q.x; p.z = q.z; } }
+    const pl = this.player; if (pl && pl.pos) { const q = pl.pos.clone(); w.collide(q, 0.3, q.y); if (Math.abs(q.x - pl.pos.x) + Math.abs(q.z - pl.pos.z) > 1e-4) { pl.pos.x = q.x; pl.pos.z = q.z; } } }
   gearBroken(key) { return isBroken(this.s, key); }   // durability.js: a broken item gives no stats
   repairRows() { return repairRows(this.s); } repairAllCost() { return repairAllCost(this.s); } repairAt(key, pay, where) { return repairAt(this, key, pay, where); }
   manaRegenMul() { return Gear.manaMul(this); } pickupR() { return Gear.pickupR(this); } dashCdMul() { return Gear.dashCdMul(this); } storeSummary() { return storeSummary(this); }

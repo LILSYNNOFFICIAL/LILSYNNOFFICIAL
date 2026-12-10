@@ -306,7 +306,7 @@ body.reduce-motion .joy.idle .joy-knob{transition:none}
 .skip{position:absolute;right:calc(16px + var(--sar));top:calc(11vh + 10px);display:none;pointer-events:auto;background:rgba(0,0,0,.45);color:#fff;border:1px solid rgba(255,255,255,.3);
   border-radius:999px;padding:7px 16px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:12px;cursor:pointer;min-height:36px}
 .letterbox.on .skip{display:block}
-.cs-sub{position:absolute;left:50%;bottom:calc(11vh + 16px);transform:translateX(-50%);width:min(860px,90vw);text-align:center;font-size:calc(21px*var(--sub-scale,1));font-weight:600;line-height:1.35;
+.cs-sub{position:absolute;left:50%;bottom:calc(11vh + 22px);transform:translateX(-50%);width:min(860px,90vw);text-align:center;font-size:calc(21px*var(--sub-scale,1));font-weight:600;line-height:1.35;
   text-shadow:0 2px 8px #000,0 0 2px #000;display:none;pointer-events:auto}
 .letterbox.on .cs-sub{display:block}
 .cs-sub b{display:block;font-family:var(--f-display);font-size:11.5px;letter-spacing:.3em;color:var(--pink2);margin-bottom:6px;text-shadow:0 0 12px rgba(255,0,143,.6),0 1px 3px #000}
@@ -682,13 +682,14 @@ body.uwcam:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:4
 .dialog.review .dtext{opacity:.82}
 .dialog.review .dname:after{content:" · EARLIER";opacity:.8}
 .dialog .dnext{position:static;display:inline-block;margin-top:6px}
-.cs-nav{position:absolute;right:calc(16px + var(--sar));bottom:calc(11vh + 12px);display:none;gap:8px;pointer-events:auto}
+.cs-nav{position:absolute;right:calc(16px + var(--sar));bottom:max(3px,calc((11vh - 34px) / 2));display:none;gap:8px;pointer-events:auto}
 .letterbox.on .cs-nav{display:flex}
 .letterbox.review .cs-sub span{opacity:.82}
 body.dev-touch .dctl{margin-top:6px;gap:6px}
 body.dev-touch .dbtn{min-height:32px;min-width:56px;padding:5px 10px;font-size:11px}
-body.dev-touch .cs-nav{bottom:calc(11vh + 6px)}
-@media (max-height:420px){.cs-sub{width:min(860px,64vw)}}
+body.dev-touch .cs-nav{bottom:max(3px,calc((11vh - 32px) / 2))}
+/* owner 2026-12-10 8:01 AM PT: cutscene Next/Back sit inside the bottom letterbox bar; captions sit above it, clear of the buttons */
+@media (max-height:420px){.cs-sub{width:min(860px,72vw);bottom:calc(11vh + 14px)}}
 body.dev-touch .dialog{bottom:calc(84px + var(--sab));padding:12px 14px 10px}
 
 /* owner 2026-12-09 #1: attacks are cards on the bottom tray, so the tray is the main attack surface on phones: bigger tap
