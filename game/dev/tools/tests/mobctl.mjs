@@ -9,8 +9,8 @@ const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split
 const HASH = '46da4234ee1b89af742b2654137ade8237addc2b1a9a97f373f3a409ceab200c';
 const mkSave = (lessonId, extra = {}) => Object.assign({ v: 1, area: 'meadow', lesson: 0, lessonId, lessonV: 3, trainingDone: false, cheated: false, hearts: 5, maxHearts: 5, mana: 0, maxMana: 100, syn: 0, brokenBank: 0, brokenTotal: 0, collected: {}, xp: 0, level: 1, potions: 0, weapons: { mic: 1 }, weapon: 'mic', hoodie: 1, cards: ['strike', 'shockwave', 'potion'], hotbar: ['strike', 'shockwave', 'potion', null, null, null, null, null], flags: { prologue: true }, memories: [], chestsOpened: {}, pos: null, checkpoint: null, realm1: { cleared: false, level: 1, intro: 1, level2Intro: false, level2Cleared: false } }, extra);
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-async function boot(lessonId, saveOverride = null) {
-  const ctx = await b.newContext({ viewport: { width: VW, height: VH } }); const pg = await ctx.newPage();
+async function boot(lessonId, saveOverride = null, vp = null) {
+  const ctx = await b.newContext({ viewport: vp ? { width: vp.width, height: vp.height } : { width: VW, height: VH }, hasTouch: !vp || vp.touch !== false }); const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', e => errs.push('pageerror: ' + e.message)); pg.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 240)); });
   await pg.route(/supabase\.co|vendor\/supabase|jsdelivr|unpkg|googleapis|drive\.google/, r => r.abort());
   await pg.addInitScript(([hash, preset, save]) => { if (!sessionStorage.getItem('_init')) { sessionStorage.setItem('_init', '1'); localStorage.setItem('rth_access', hash); localStorage.setItem('rth3_settings_v1', JSON.stringify({ quality: preset })); localStorage.setItem('rth3_save_v1', JSON.stringify(save)); sessionStorage.setItem('rth_autostart', 'continue'); } }, [HASH, PRESET, mkSave(lessonId === 'PROLOGUE' ? 'move' : lessonId, lessonId === 'portal' ? { flags: { prologue: true, bowGiven: 1 } } : lessonId === 'PROLOGUE' ? { flags: {} } : (saveOverride || {}))]);
@@ -28,23 +28,71 @@ async function boot(lessonId, saveOverride = null) {
   });
   return { ctx, pg, errs };
 }
-// mobctl (2026-12-10): touch-control bottom band check. VW/VH env set the viewport; DEV=kbm checks desktop instead.
-const { ctx, pg, errs } = await boot('climb'); const r = {};
+// mobctl (2026-12-10, HUD v6 / README owner log 102): touch controls rethink checks. VW/VH env set the touch viewport (default 800x360).
+// Asserts: no tray on touch, desktop tray present (1366x768), every touch control >= 85 px above the bottom, joystick rest ~90-110 px
+// from the left and ~140-160 px above the bottom, no two controls overlap, dialogue clear of the controls, loadout swap changes a quick
+// slot, "Clear completed" hides finished quests and survives a reload. Headless Chromium + SwiftShader: NOT owner hardware.
+const r = { checks: {} }; const ck = (k, ok, v) => { r.checks[k] = { ok: !!ok, v }; };
+const clean = errs => errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 8);
+const { ctx, pg, errs } = await boot('climb');
 await pg.evaluate(() => window.__clearUI());
-const dev = process.env.DEV || 'touch';
-r.hud = await pg.evaluate(async (dev) => { const I = window.__I; I.setDevice(dev); const UI = (await import('/game/dev/js/ui.js')).UI; UI.applyTouchLayout(); UI.applyTouchVisibility(); document.getElementById('swNotice')?.remove(); window.__step(12, true);
-  const rc = e => { if (!e) return null; const b = e.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height), Math.round(innerHeight - b.bottom)]; };
-  const out = { vw: innerWidth, vh: innerHeight, body: document.body.className, tbot: getComputedStyle(document.documentElement).getPropertyValue('--tbot') };
-  document.querySelectorAll('#touch .tctl').forEach(e => { if (!e.classList.contains('off') && e.offsetParent !== null) out[e.dataset.id] = rc(e); });
-  const j = document.getElementById('joy'); out.joy = j && j.offsetParent !== null ? rc(j) : null; out.hotbar = rc(document.getElementById('hotbar'));
-  out.hudTL = rc(document.querySelector('.hud-tl')); out.iconRow = rc(document.getElementById('iconRow')); out.hudTC = rc(document.querySelector('.hud-tc'));
-  out.touchHidden = document.getElementById('touch').classList.contains('hidden'); return out; }, dev);
-await pg.screenshot({ path: `${OUT}/hud_${VW}x${VH}_${dev}.png` });
-r.dialog = await pg.evaluate(async () => { const UI = (await import('/game/dev/js/ui.js')).UI; UI.say('SHADOW MAN', 'Phone check: the dialogue box sits above the tray, clear of the hearts.', () => {}); window.__step(2, true); await new Promise(r => setTimeout(r, 400));
+const geo = () => pg.evaluate(async () => { const I = window.__I; I.setDevice('touch'); const UI = (await import('/game/dev/js/ui.js')).UI; UI.applyTouchLayout(); UI.applyTouchVisibility(); document.getElementById('swNotice')?.remove(); window.__step(12, true);
+  const rc = e => { const b = e.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height), Math.round(innerHeight - b.bottom)]; };
+  const out = { vw: innerWidth, vh: innerHeight, tbot: getComputedStyle(document.documentElement).getPropertyValue('--tbot'), c: {} };
+  document.querySelectorAll('#touch .tctl').forEach(e => { e.classList.remove('off'); out.c[e.dataset.id] = rc(e); });   // interact included (it shows near NPCs)
+  UI.updateTouchContext();
+  const j = document.getElementById('joy'); const jb = j.getBoundingClientRect(); out.joy = rc(j); out.joyC = [Math.round(jb.left + jb.width / 2), Math.round(innerHeight - (jb.top + jb.height / 2))];
+  const hb = document.getElementById('hotbar'); out.trayVisible = hb.offsetParent !== null && getComputedStyle(hb).display !== 'none';
+  out.blockOn = !document.querySelector('#touch .tctl[data-id=block]').classList.contains('off');
+  out.iconRow = rc(document.getElementById('iconRow')); out.hudTL = rc(document.querySelector('.hud-tl')); return out; });
+const T = await geo(); r.touch = T;
+ck('noTrayOnTouch', !T.trayVisible); ck('blockShown', T.blockOn);
+const lows = Object.entries(T.c).filter(([, v]) => v[4] < 85).map(([k, v]) => k + ':' + v[4]); ck('allControls>=85pxAboveBottom', !lows.length && T.joy[4] >= 85, lows.join(',') || 'min ' + Math.min(T.joy[4], ...Object.values(T.c).map(v => v[4])));
+{ const u = Math.min(T.vw, T.vh), k = u / 360; ck('joystickRest', T.joyC[0] >= 85 && T.joyC[0] <= 110 * Math.max(1, k) && T.joyC[1] >= 140 * Math.min(1, k) && T.joyC[1] <= 165 * Math.max(1, k), T.joyC); }   // 800x360: ~95 px from the left, ~150 px up; scales with the short side
+const circ = v => ({ x: v[0] + v[2] / 2, y: v[1] + v[3] / 2, r: v[2] / 2 }); const ov = [];
+const ent = Object.entries(T.c).concat([['joy', T.joy]]); for (let i = 0; i < ent.length; i++) for (let k = i + 1; k < ent.length; k++) { const a = circ(ent[i][1]), c = circ(ent[k][1]); const d = Math.hypot(a.x - c.x, a.y - c.y); if (d < a.r + c.r + 2) ov.push(`${ent[i][0]}/${ent[k][0]}:${Math.round(d - a.r - c.r)}`); }
+const rectHit = (a, c) => a[0] < c[0] + c[2] && a[0] + a[2] > c[0] && a[1] < c[1] + c[3] && a[1] + a[3] > c[1];
+for (const [k, v] of Object.entries(T.c)) { if (rectHit(v, T.iconRow)) ov.push(k + '/iconRow'); if (rectHit(v, T.hudTL)) ov.push(k + '/hudTL'); }
+ck('noOverlaps', !ov.length, ov.join(',') || 'min gap ok');
+await pg.evaluate(async () => { const UI = (await import('/game/dev/js/ui.js')).UI; UI.updateTouchContext(); const g = window.RTH; g.refreshContext && g.refreshContext(); window.__step(2, true); });
+await pg.screenshot({ path: `${OUT}/hud_${VW}x${VH}_touch.png` });
+// dialogue box clear of every control (interact included) and of the joystick
+r.dialog = await pg.evaluate(async () => { const UI = (await import('/game/dev/js/ui.js')).UI; UI.say('SHADOW MAN', 'Phone check: the dialogue box sits between the joystick and the buttons, clear of every control. A long line wraps here so the box grows upward, never down into the band.', () => {}); window.__step(2, true); await new Promise(r => setTimeout(r, 500));
   const b = document.getElementById('dialog').getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height), Math.round(innerHeight - b.bottom)]; });
-await pg.screenshot({ path: `${OUT}/dialog_${VW}x${VH}_${dev}.png` });
-r.cine = await pg.evaluate(async () => { const UI = (await import('/game/dev/js/ui.js')).UI; UI.closeDialog && UI.closeDialog(); UI.letterbox(true); await new Promise(r => setTimeout(r, 500)); const vis = e => !!e && getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().width > 0;
-  const n = document.getElementById('csNav').getBoundingClientRect(); return { touchVisible: vis(document.getElementById('touch')), hudVisible: vis(document.getElementById('hud')), csNav: [Math.round(n.left), Math.round(n.top), Math.round(n.width), Math.round(n.height), Math.round(innerHeight - n.bottom)] }; });
-await pg.screenshot({ path: `${OUT}/cine_${VW}x${VH}_${dev}.png` });
-r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 8);
-console.log('MOB', JSON.stringify(r)); await ctx.close(); await b.close(); srv.close(); process.exit(0);
+const dHits = ent.filter(([, v]) => rectHit(v, r.dialog)).map(([k]) => k); ck('dialogClearOfControls', !dHits.length && r.dialog[4] >= 85, dHits.join(',') || r.dialog);
+await pg.screenshot({ path: `${OUT}/dialog_${VW}x${VH}_touch.png` });
+// loadout picker: slot 1 -> Bass Drop
+r.loadout = await pg.evaluate(async () => { const UI = (await import('/game/dev/js/ui.js')).UI; UI.closeDialog(); const g = window.RTH, s = g.s;
+  for (const c of ['sonic', 'bassdrop', 'speed', 'healnote', 'drumblast', 'pianostrike']) if (!s.cards.includes(c)) s.cards.push(c);
+  s.hotbar = ['strike', 'shockwave', 'potion', 'sonic', null, null, null, null]; UI.renderHotbar(); const before = document.querySelector('#touch .tctl[data-id=skill1]').dataset.card;
+  document.querySelector('#touch .tctl[data-id=loadout]').dispatchEvent(new MouseEvent('click', { bubbles: true })); await new Promise(r => setTimeout(r, 300));
+  const opened = !!document.querySelector('#panel.loadout'); const tiles = document.querySelectorAll('#panel [data-card]').length;
+  document.querySelector('#panel [data-q="0"]').click(); document.querySelector('#panel [data-card="bassdrop"]').click();
+  await new Promise(r => setTimeout(r, 200)); return { before, opened, tiles, hotbar: s.hotbar.slice(), saved: JSON.parse(localStorage.getItem('rth3_save_v1')).hotbar }; });
+await pg.screenshot({ path: `${OUT}/loadout_${VW}x${VH}_touch.png` });
+r.loadout.after = await pg.evaluate(async () => { const UI = (await import('/game/dev/js/ui.js')).UI; document.getElementById('loDone').click(); UI.renderHotbar(); window.__step(1); return document.querySelector('#touch .tctl[data-id=skill1]').dataset.card; });
+ck('loadoutSwapChangesQuickSlot', r.loadout.opened && r.loadout.before === 'shockwave' && r.loadout.after === 'bassdrop' && r.loadout.saved[1] === 'bassdrop', r.loadout);
+// Clear completed (journal) + reload
+r.quests = await pg.evaluate(async () => { const UI = (await import('/game/dev/js/ui.js')).UI; const g = window.RTH; UI.openJournal(); await new Promise(r => setTimeout(r, 200));
+  const n0 = document.querySelectorAll('#panel .item.quest').length, d0 = document.querySelectorAll('#panel .item.quest.done').length; const btn = document.getElementById('jClear'); btn && btn.click(); await new Promise(r => setTimeout(r, 200));
+  const n1 = document.querySelectorAll('#panel .item.quest').length, d1 = document.querySelectorAll('#panel .item.quest.done').length; const show = !!document.getElementById('jShow');
+  UI.closeModal(); g.resume(); return { n0, d0, n1, d1, show, btn: !!btn, saved: Object.keys(JSON.parse(localStorage.getItem('rth3_save_v1')).qCleared || {}).length }; });
+await pg.screenshot({ path: `${OUT}/journal_${VW}x${VH}_touch.png` });
+await pg.evaluate(() => sessionStorage.setItem('rth_autostart', 'continue')); await pg.reload();
+try { await pg.waitForSelector('[data-offline]', { timeout: 60000 }); await pg.click('[data-offline]'); } catch (e) {}
+await pg.waitForFunction(() => window.RTH && window.RTH.state === 'play' && window.RTH.player, null, { timeout: 180000 }); await pg.waitForTimeout(3000);
+r.quests.afterReload = await pg.evaluate(async () => { const UI = (await import('/game/dev/js/ui.js')).UI; const g = window.RTH; while (g.cut && g.cut.skip) { g.cut.skip(); await new Promise(r => setTimeout(r, 100)); }
+  UI.openJournal(); await new Promise(r => setTimeout(r, 200)); const out = { n: document.querySelectorAll('#panel .item.quest').length, d: document.querySelectorAll('#panel .item.quest.done').length, hideDone: g.s.qHideDone, hotbar1: g.s.hotbar[1] }; UI.closeModal(); return out; });
+const Q = r.quests; ck('clearCompletedHidesAndPersists', Q.btn && Q.d0 > 0 && Q.d1 === 0 && Q.n1 === Q.n0 - Q.d0 && Q.afterReload.d === 0 && Q.afterReload.n === Q.n1 && Q.afterReload.hideDone === 1, Q);
+ck('loadoutPersistsAfterReload', Q.afterReload.hotbar1 === 'bassdrop', Q.afterReload.hotbar1);
+r.touchErrors = clean(errs); await ctx.close();
+// desktop 1366x768: the bar stays, the touch layer is hidden, the bar mirrors the loadout
+{ const { ctx, pg, errs } = await boot('climb', { hotbar: ['strike', 'bassdrop', 'potion', 'sonic', null, null, null, null], cards: ['strike', 'shockwave', 'potion', 'sonic', 'bassdrop'] }, { width: 1366, height: 768, touch: false });
+  await pg.evaluate(() => window.__clearUI());
+  r.desk = await pg.evaluate(async () => { const I = window.__I; I.setDevice('kbm'); const UI = (await import('/game/dev/js/ui.js')).UI; UI.applyTouchVisibility(); UI.renderHotbar(); document.getElementById('swNotice')?.remove(); window.__step(6, true);
+    const hb = document.getElementById('hotbar'); const b = hb.getBoundingClientRect(); return { trayVisible: hb.offsetParent !== null && getComputedStyle(hb).display !== 'none', tray: [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height), Math.round(innerHeight - b.bottom)], slots: hb.querySelectorAll('.slot').length, slot2: hb.querySelector('[data-slot="1"]').title, touchHidden: document.getElementById('touch').classList.contains('hidden') }; });
+  await pg.screenshot({ path: `${OUT}/hud_1366x768_desktop.png` });
+  ck('desktopTrayPresent', r.desk.trayVisible && r.desk.slots === 8 && r.desk.touchHidden, r.desk); ck('desktopBarMirrorsLoadout', r.desk.slot2 === 'Bass Drop', r.desk.slot2);
+  r.deskErrors = clean(errs); await ctx.close(); }
+r.pass = Object.values(r.checks).every(c => c.ok) && !r.touchErrors.length && !r.deskErrors.length;
+console.log('MOB', JSON.stringify(r)); await b.close(); srv.close(); process.exit(r.pass ? 0 : 1);

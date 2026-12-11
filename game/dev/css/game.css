@@ -722,3 +722,30 @@ body.dev-touch .forge .bench{margin-bottom:58px}
    from the same value the joystick and right-hand buttons use); the dialogue box rises with the tray. Desktop is untouched. */
 body.dev-touch .hotbar{bottom:var(--tbot,calc(50px + var(--sab)))}
 body.dev-touch .dialog{bottom:calc(var(--tbot,calc(50px + var(--sab))) + 60px)}
+
+/* HUD v6 (owner 2026-12-10 8:15-8:35 AM PT, README owner log 102): controls rethink. Touch has NO bottom tray (desktop keeps it);
+   attacks live on the right-hand arc (Attack, hold-to-Block, Dodge, Jump, 4 quick skills, loadout swap; positions from
+   ui.js touchDefaults). Nothing sits in the bottom band (--tbot = 88 px + safe-area on a 360 px tall phone). */
+body.dev-touch .hotbar{display:none!important}
+body.dev-touch .dialog{left:var(--dlg-l,160px);right:var(--dlg-r,var(--cluster-w,280px));width:auto;max-width:none;transform:none;bottom:var(--dlg-b,var(--tbot,88px))}
+body.dev-touch .dialog.in{animation:dlgt6 .32s var(--ease)}
+@keyframes dlgt6{from{opacity:0;transform:translateY(10px)}}
+body.dev-touch.dlg-open .objective{opacity:.35}
+.tctl.block{border-color:rgba(140,200,255,.6);background:radial-gradient(circle at 50% 30%,rgba(110,170,255,.38),rgba(20,30,90,.52) 65%,rgba(10,8,30,.58))}
+.tctl.block .ic{width:40%;height:40%}
+.tctl.block.pressed{background:radial-gradient(circle at 50% 35%,rgba(160,210,255,.85),rgba(40,90,190,.65) 75%);box-shadow:0 0 24px rgba(120,190,255,.75)}
+.tctl.skill{overflow:hidden}
+.tctl.skill .ic{width:50%;height:50%}
+.tctl.skill.empty{border-style:dashed;opacity:calc(var(--o,1) * .7)}
+.tctl.skill.empty .ic{width:36%;height:36%;opacity:.7}
+.tctl.skill .cdt{color:var(--gold)}
+.tctl.loadout{border-color:rgba(255,207,90,.7);background:radial-gradient(circle at 50% 30%,rgba(255,207,90,.3),rgba(60,30,10,.55) 70%)}
+.tctl.loadout .ic{width:52%;height:52%;color:#ffe08a}
+/* top-right icon row on touch: two rows of 5 (was 3 rows of 4), so the button arc has room under it */
+body.dev-touch .hud-tr{width:170px;max-width:170px}
+body.dev-touch .tbtn{width:34px;height:34px;font-size:14px}
+/* loadout picker + quest "Clear completed" */
+.qslots{grid-template-columns:repeat(4,1fr)!important;max-width:340px;margin:4px auto 12px}
+.panel.loadout .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.panel.loadout .ctile.onbar{border-color:var(--gold)}
+.qhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.qhead h3{margin-right:auto}

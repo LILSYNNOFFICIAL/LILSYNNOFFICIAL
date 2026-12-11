@@ -12,6 +12,7 @@ const P = {
   potion: '<path d="M9 3h6M10.2 3v5.8L5.4 17.2A2.6 2.6 0 007.7 21h8.6a2.6 2.6 0 002.3-3.8l-4.8-8.4V3"/><path d="M7.4 14.4h9.2"/>',
   autorun: '<path d="M6 18l6-6 6 6"/><path d="M6 11.5l6-6 6 6"/>',
   eye: '<path d="M2 12s3.6-6.8 10-6.8S22 12 22 12s-3.6 6.8-10 6.8S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  plus: '<path d="M12 5v14"/><path d="M5 12h14"/>',
   swap: '<path d="M4 8h15.5"/><path d="M15.5 4l4 4-4 4"/><path d="M20 16H4.5"/><path d="M8.5 12l-4 4 4 4"/>',
   pause: '<path d="M9 5.5v13M15 5.5v13"/>',
   map: '<path d="M9 4.2L3.2 6.6v13.2L9 17.4l6 2.4 5.8-2.4V4.2L15 6.6z"/><path d="M9 4.2v13.2M15 6.6v13.2"/>',

@@ -379,7 +379,7 @@ export const Input = {
     };
     R.addEventListener('touchend', endLook); R.addEventListener('touchcancel', endLook);
     // buttons
-    const map = { block: 'block', attack: 'attack', bolt: 'attack2', jump: 'jump', dodge: 'dodge', interact: 'interact', mic: 'mic', headbutt: 'headbutt', skill1: 'skillT1', skill2: 'skillT2', skill3: 'skillT3' };
+    const map = { block: 'block', attack: 'attack', bolt: 'attack2', jump: 'jump', dodge: 'dodge', interact: 'interact', mic: 'mic', headbutt: 'headbutt', skill1: 'skillT1', skill2: 'skillT2', skill3: 'skillT3', skill4: 'skillT4' };
     document.querySelectorAll('#touch .tctl').forEach(el => {
       const id = el.dataset.id;
       el.addEventListener('touchstart', e => {

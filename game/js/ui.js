@@ -32,40 +32,42 @@ export const WEAPONS = {
 // Every touch control is placed from the viewport's SHORT side (u) and the safe-area insets, so the cluster has the same
 // physical feel on an 800×360 phone and a 1024×600 tablet. The HUD editor stores only offsets (in u units) + size + opacity
 // on top of this default, so a saved layout still fits when the screen changes.
-export const HUD_VERSION = 5;   // 5: owner 2026-12-09 #1, smaller buttons that fit the screen; attacks live on the bottom tray
-// (was 4: owner 2026-12-05 7:07 AM PT, controls higher and spread out)   // bump to reset every saved HUD-editor layout to the new default once
+export const HUD_VERSION = 6;   // 6: owner 2026-12-10 (README owner log 102) controls rethink: no tray on touch, right-hand arc, quick skills + loadout
+// (5: owner 2026-12-09 #1 smaller buttons, attacks on the bottom tray; 4: owner 2026-12-05 controls higher)   // bump to reset every saved HUD-editor layout to the new default once
 const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
+// touch quick-skill buttons skill1..skill4 fire hotbar slots 2..5 (slot 1 is Strike = the ATTACK button). The bar on desktop is the
+// same s.hotbar, so the loadout picker (openLoadout) and the desktop bar always show the same cards.
+export const QUICK_SLOTS = [1, 2, 3, 4];
 export function touchDefaults(W, H, ins = { t: 0, r: 0, b: 0, l: 0 }, bs = 1) {
   const u = Math.min(W, H), D = Math.PI / 180;
-  // owner 2026-12-09: "the buttons must not be huge, they must fit the screen": ~30% smaller than HUD v4 (attack 84 -> ~58 px on a 360 px tall phone)
-  const A = clampN(u * 0.16, 54, 62) * bs, S = clampN(u * 0.125, 42, 48) * bs, J = clampN(u * 0.15, 50, 56) * bs, M = 40 * Math.max(1, bs * 0.92);
-  const G = clampN(u * 0.05, 14, 20), m = clampN(u * 0.03, 8, 16), lift = clampN(u * 0.06, 12, 24);
-  // owner 2026-12-10 8:07 AM PT (Moto G landscape): "the controls on mobile are too far down". Nothing sits in the bottom band
-  // (~50 px on a 360 px tall phone, plus the safe-area inset), where Android's gesture bar and the thumb's rest edge are.
-  const bot = ins.b + clampN(u * 0.14, 48, 58);
-  const right = W - ins.r - m - lift * 0.5, bottom = H - bot;
-  // JUMP sits in the thumb's resting spot: bottom-right corner, just right of and below the attack button (Genshin style)
-  const jx = right - J / 2, jy = bottom - J / 2;
-  const dJ = A / 2 + J / 2 + G, aJ = 156 * D;
-  const ax = jx + Math.cos(aJ) * dJ, ay = jy - Math.sin(aJ) * dJ;
-  // inner arc around attack: dodge, skill 1-3 (chord between neighbours >= S + G, so hit areas never touch)
-  const step = 50;
-  const R = Math.max(A / 2 + S / 2 + G, (S + G) / (2 * Math.sin(step / 2 * D)));
+  // owner 2026-12-10 8:15-8:35 AM PT (README owner log 102): no bottom tray on touch; a right-hand arc of round buttons
+  // (Attack, hold-to-Block, Dodge, Jump, 4 quick skills, loadout swap), nothing in the bottom ~85 px, joystick up and to the left.
+  const A = clampN(u * 0.17, 56, 68) * bs, K = A * 0.9, J = clampN(u * 0.14, 48, 56) * bs, S = clampN(u * 0.13, 44, 52) * bs;
+  const Q = clampN(u * 0.115, 40, 48) * bs, Lo = clampN(u * 0.095, 34, 40) * bs, I = 50 * Math.max(1, bs * 0.92);
+  const G = clampN(u * 0.028, 8, 14), m = clampN(u * 0.03, 8, 16);
+  // bottom band: 88 px on a 360 px tall phone (+ the safe-area inset), where Android's gesture bar and the thumb's rest edge are
+  const bot = ins.b + clampN(u * 0.245, 88, 104);
+  // ATTACK sits in the thumb's resting corner; the inner ring holds BLOCK (left, nearly attack size), DODGE (diagonal), JUMP (above)
+  const ax = W - ins.r - m - A / 2 - 4, ay = H - bot - A / 2;
   const at = (deg, r) => ({ x: ax + Math.cos(deg * D) * r, y: ay - Math.sin(deg * D) * r });
+  const R1 = Math.max(A / 2 + K / 2 + G, (K / 2 + S / 2 + G) / (2 * Math.sin(22.5 * D)), (S / 2 + J / 2 + G) / (2 * Math.sin(22.5 * D)));
+  const R2 = R1 + Math.max(K, J, S) / 2 + Q / 2 + G + 4;
+  const step = Math.max(21, 2 * Math.asin(Math.min(1, (Q + G) / (2 * R2))) / D);   // chord between neighbours >= Q + G
   const out = {
-    attack: { ...at(0, 0), d: A }, jump: { x: jx, y: jy, d: J },
-    dodge: { ...at(42, R), d: S },
-    block: { ...at(92, R), d: S },  // BLOCK (owner 2026-12-09 #2): hold to block every attack type
-    bolt: { ...at(142, R), d: S },  // attack 2 lives on the bottom tray now (owner 2026-12-09 #1); kept only for saved HUD layouts, hidden
+    attack: { ...at(0, 0), d: A },
+    block: { ...at(180, R1), d: K },   // hold to block; always shown (owner 2026-12-10 "And blocking")
+    dodge: { ...at(135, R1), d: S },
+    jump: { ...at(90, R1), d: J },
+    loadout: { ...at(92, R2), d: Lo },  // opens the quick-skill picker (any number of attacks fit)
   };
-  // outer ring: small utility buttons + the interact button, which only appears when something is in range
-  const R2 = R + S / 2 + G + M / 2, Ri = R + S / 2 + G + 30;
-  out.interact = { ...at(122, Ri + 2), d: 50 * Math.max(1, bs * 0.92), ctx: true };
-  out.mic = { ...at(150, R2 + 4), d: M };
-  // keep everything inside the safe area
+  QUICK_SLOTS.forEach((_, i) => { out['skill' + (i + 1)] = { ...at(92 + step * (i + 1), R2), d: Q }; });
+  // the interact button only appears when something is in range: outside the arc, level with skill 3
+  out.interact = { ...at(92 + step * 3.6, R2 + Q / 2 + G + I / 2 + 4), d: I, ctx: true };
   for (const k in out) { const o = out[k]; o.x = clampN(o.x, ins.l + m + o.d / 2, W - ins.r - m - o.d / 2); o.y = clampN(o.y, ins.t + m + o.d / 2, H - bot - o.d / 2); }
   const RAD = clampN(u * 0.15, 48, 66);
-  return { items: out, u, bot, joyRadius: RAD, joyRest: { x: ins.l + m + RAD + u * 0.12, y: H - bot - RAD - u * 0.06 }, grid: Math.max(6, Math.round(u / 45)), margin: m };
+  // joystick rest: ~95 px from the left edge, ~150 px above the bottom on an 800x360 phone (owner: "too far down and too much to the right")
+  const jy = H - Math.max(bot + RAD + 8, u * 0.42);
+  return { items: out, u, bot, joyRadius: RAD, joyRest: { x: ins.l + clampN(u * 0.265, 90, 120), y: jy }, grid: Math.max(6, Math.round(u / 45)), margin: m };
 }
 
 const cardIc = c => icon(CARD_ICON[c] || 'sparkle');
@@ -88,6 +90,11 @@ export const UI = {
     const hbEl = $('#hotbar'); const hbTap = e => { const el = e.target.closest('.slot'); if (!el || !this.game || this.game.state !== 'play') return; e.preventDefault(); e.stopPropagation();
       const i = +el.dataset.slot; const s = this.game.s; if (s && s.hotbar[i]) Input._virtPress('skill' + (i + 1)); else Input._virtPress('inventory'); };
     hbEl.addEventListener('touchstart', hbTap, { passive: false }); hbEl.addEventListener('mousedown', e => { if (e.button === 0) hbTap(e); });
+    // touch quick skills (owner log 102): skill1..4 fire hotbar slots 2..5; an empty one, or the loadout button, opens the picker
+    Input.touchSkillSlots = QUICK_SLOTS.map(i => i + 1);
+    document.querySelectorAll('#touch .tctl[data-id=loadout], #touch .tctl.skill').forEach(el => { const h = e => { if (document.body.classList.contains('editing') || !this.game || this.game.state !== 'play' || this.game.paused) return;
+      if (el.dataset.id === 'loadout' || !el.dataset.card) { e.preventDefault(); this.openLoadout(); } };
+      el.addEventListener('touchstart', h, { passive: false }); el.addEventListener('click', h); });
     let rz; const onResize = () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { this.applyTouchLayout(); this.checkOrientation(); }); };
     window.addEventListener('resize', onResize); window.addEventListener('orientationchange', onResize);
     document.querySelectorAll('#iconRow .tbtn').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); Audio.sfx('ui'); Input._virtPress(b.dataset.a); }));
@@ -155,8 +162,12 @@ export const UI = {
     Input.joyRadius = g.joyRadius; Input.joyRest = g.joyRest; Input.joyFloor = g.bot; if (Input._joyRest && Input._touch.joyId === null) Input._joyRest();
     const r = document.documentElement.style; r.setProperty('--joy', (g.joyRadius * 2).toFixed(0) + 'px'); r.setProperty('--u', g.u + 'px'); r.setProperty('--tbot', g.bot.toFixed(0) + 'px');
     // width the right-hand cluster occupies: dialogue and prompts stay clear of it on touch
-    const left = Math.min(...Object.entries(g.items).filter(([k]) => k !== 'interact').map(([, v]) => v.x - v.d / 2));
+    const left = Math.min(...Object.values(g.items).map(v => v.x - v.d / 2)), top = Math.min(...Object.values(g.items).map(v => v.y - v.d / 2));
     r.setProperty('--cluster-w', Math.max(0, g.W - left + 8).toFixed(0) + 'px');
+    // dialogue box (touch): between the joystick and the button arc, resting on the bottom band. On a screen too narrow for that
+    // (< 300 px between them) it starts at the left edge over the idle joystick instead (movement waits while someone talks); never over the buttons.
+    const dl = g.joyRest.x + g.joyRadius + 10, avail = left - 8 - dl; void top;
+    r.setProperty('--dlg-l', (avail >= 300 ? dl : g.ins.l + 8).toFixed(0) + 'px'); r.setProperty('--dlg-r', (g.W - left + 8).toFixed(0) + 'px'); r.setProperty('--dlg-b', g.bot.toFixed(0) + 'px');
     r.setProperty('--grid', g.grid + 'px');
     this._rowW();
   },
@@ -170,11 +181,51 @@ export const UI = {
     const p = g.player.pos; const near = (list, r) => list.some(e => { const q = e.pos || e.base; return q && Math.hypot(q.x - p.x, q.z - p.z) < r; });
     const targets = g.allTargets ? g.allTargets() : [];
     const pinks = g.pickups && g.pickups.items ? g.pickups.items.filter(i => i.kind === 'pink') : [];
-    Input.setTouchVisible('mic', false);
-    Input.setTouchVisible('bolt', false); Input.setTouchVisible('block', !g.catPlay);   // attacks are cards on the bottom tray (owner 2026-12-09 #1) Input.attack2Slot = (s.hotbar.indexOf('lightning') + 1) || 2;   // microphone removed (owner 2026-12-05)
+    Input.setTouchVisible('block', true);   // owner 2026-12-10: dedicated BLOCK button, never hidden
+    this.updateTouchSkills();
     const multi = Object.keys(s.weapons || {}).length > 1;
     if (this._multiW !== multi) { this._multiW = multi; $('#btnWeapon').classList.toggle('off', !multi); this._rowW(); }
     const lk = !!g.player.lockTarget; if (this._lk !== lk) { this._lk = lk; const el = document.querySelector('#touch .tctl[data-id=lock]'); el && el.classList.toggle('on', lk); }
+  },
+  // quick-skill buttons (touch): icon of the card in hotbar slots 2-5, cooldown sweep, count for potions; writes only on change
+  updateTouchSkills() {
+    const g = this.game, s = g && g.s; if (!s || Input.device !== 'touch') return;
+    QUICK_SLOTS.forEach((hi, i) => { const el = document.querySelector(`#touch .tctl[data-id=skill${i + 1}]`); if (!el) return;
+      const c = s.hotbar[hi] || null; const cd = c ? g.cdFrac(c) : 0;
+      const key = c ? c + ':' + (c === 'potion' ? s.potions : c === 'manapotion' ? (s.mpotions || 0) : '') : '';
+      if (el._card !== key) { el._card = key; el.dataset.card = c || '';
+        el.innerHTML = `${c ? cardIc(c) : icon('plus')}<i class="cd"></i><span class="cdt">${c === 'potion' ? s.potions : c === 'manapotion' ? (s.mpotions || 0) : ''}</span>`;
+        el.classList.toggle('empty', !c); el.setAttribute('aria-label', c ? CARDS[c].name : `Empty quick slot ${i + 1}`); }
+      const p = (cd * 100).toFixed(0); if (el._p !== p) { el._p = p; el.style.setProperty('--p', p + '%'); el.classList.toggle('cool', cd > 0); } });
+  },
+  // loadout picker (owner 2026-12-10 "There's gonna be a lot of attacks he does"): choose which cards sit on the 4 quick-skill
+  // buttons. Data-driven from s.cards (every attack/card the player owns); writes s.hotbar, so the desktop bar mirrors it. Saved.
+  openLoadout() {
+    const g = this.game, s = g.s; if (!s) return; g.paused = true; let sel = QUICK_SLOTS.findIndex(hi => !s.hotbar[hi]); if (sel < 0) sel = 0;
+    const close = () => { this.closeModal(); g.resume(); };
+    const draw = () => {
+      const slots = QUICK_SLOTS.map((hi, i) => { const c = s.hotbar[hi]; return `<button class="hslot qslot ${c ? '' : 'empty'} ${sel === i ? 'target' : ''}" data-q="${i}"><span class="k">${i + 1}</span>${c ? cardIc(c) : ''}</button>`; }).join('');
+      const own = s.cards.filter(c => CARDS[c] && c !== 'strike');
+      const cards = own.map(c => { const q = QUICK_SLOTS.indexOf(s.hotbar.indexOf(c)); return `<button class="ctile ${q >= 0 ? 'onbar' : ''}" data-card="${c}"><span class="ci">${cardIc(c)}</span><b>${CARDS[c].name}${s.cardLv && s.cardLv[c] > 1 ? ` · Lv ${s.cardLv[c]}` : ''}${q >= 0 ? ` · slot ${q + 1}` : ''}</b><small>${CARDS[c].desc}</small></button>`; }).join('');
+      this.openModal(`${this.head('Quick skills', 'swap', `Tap a slot, then an attack. ${own.length} attacks owned.`)}
+        <div class="hslots qslots">${slots}</div>
+        <div class="tiles">${cards || '<p class="muted">No attack cards yet.</p>'}</div>
+        <footer class="pf"><button class="btn sm ghost" id="loClear">${icon('close')}Empty slot ${sel + 1}</button><button class="btn sm ghost" id="loCards">${icon('cards')}Cards &amp; Gear</button><button class="btn sm primary" id="loDone">${icon('check')}Done</button></footer>`, close, 'wide loadout');
+      const P = $('#panel');
+      P.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { sel = +b.dataset.q; Audio.sfx('ui'); draw(); });
+      P.querySelectorAll('[data-card]').forEach(b => b.onclick = () => { this.setQuickSlot(sel, b.dataset.card); Audio.sfx('uiOk'); sel = Math.min(QUICK_SLOTS.length - 1, sel + 1); draw(); });
+      $('#loClear').onclick = () => { s.hotbar[QUICK_SLOTS[sel]] = null; g.save && g.save(); this.renderHotbar(); draw(); };
+      $('#loCards').onclick = () => { this.closeModal(); g.openCards(); };
+      $('#loDone').onclick = close;
+    };
+    draw();
+  },
+  // put card c on quick slot i (swaps with wherever it was on the bar; Strike's slot is never touched)
+  setQuickSlot(i, c) {
+    const g = this.game, s = g.s; const hi = QUICK_SLOTS[i]; if (hi == null || !c || c === 'strike') return;
+    const prev = s.hotbar.indexOf(c); if (prev === hi) return;
+    if (prev >= 0 && s.hotbar[prev] !== 'strike') s.hotbar[prev] = s.hotbar[hi] === 'strike' ? null : s.hotbar[hi];
+    s.hotbar[hi] = c; g.onHotbarChanged && g.onHotbarChanged(c); g.save && g.save(); this.renderHotbar();
   },
   openHudEditor() {
     this.closeModal(); const ed = $('#hudEdit'); ed.classList.remove('hidden'); document.body.classList.add('editing'); $('#touch').classList.remove('hidden');
@@ -261,7 +312,7 @@ export const UI = {
     const d = $('#dialog'); const now = performance.now();
     const cont = !d.classList.contains('hidden') || now - (this._closedAt || 0) < 700;   // a line said right after the last one = same conversation
     if (!cont || !this._hist) this._hist = []; this._hist.push({ name, text }); if (this._hist.length > 60) this._hist.shift(); this._hIdx = -1;
-    d.classList.remove('hidden', 'review'); d.classList.remove('in'); void d.offsetWidth; d.classList.add('in');
+    d.classList.remove('hidden', 'review'); d.classList.remove('in'); document.body.classList.add('dlg-open'); void d.offsetWidth; d.classList.add('in');
     $('#dName').textContent = name; this.dialogCb = cb; this._full = text; this._live = { name, text }; this.game.talking = true;
     const t = $('#dText'); t.textContent = ''; let i = 0; clearInterval(this.typing);
     this.typing = setInterval(() => { i += 2; t.textContent = text.slice(0, i); if (i >= text.length) { clearInterval(this.typing); this.typing = null; } }, 18);
@@ -289,7 +340,7 @@ export const UI = {
   dlgSkip() { if (!this.dialogVisible()) return; if (!this.dialogCb) { this.closeDialog(); return; } this._skipUntil = performance.now() + 900; this._hIdx = -1; this.advanceDialog(true); },
   advanceDialog(force) { if (this._hIdx >= 0 && !force) return this.dlgNext(); if (this.typing && !force) { clearInterval(this.typing); this.typing = null; $('#dText').textContent = this._full; return; }
     if (this.typing) { clearInterval(this.typing); this.typing = null; } const cb = this.dialogCb; this.closeDialog(); cb && cb(); },
-  closeDialog() { clearTimeout(this._autoClose); $('#dialog').classList.add('hidden'); $('#dialog').classList.remove('review'); this.dialogCb = null; this._full = null; this._hIdx = -1; this._closedAt = performance.now(); this.game.talking = false; },
+  closeDialog() { clearTimeout(this._autoClose); document.body.classList.remove('dlg-open'); $('#dialog').classList.add('hidden'); $('#dialog').classList.remove('review'); this.dialogCb = null; this._full = null; this._hIdx = -1; this._closedAt = performance.now(); this.game.talking = false; },
   dialogOpen() { return !$('#dialog').classList.contains('hidden') && !!this.dialogCb; },
   // ---------- cutscene overlay ----------
   letterbox(on) { $('#letterbox').classList.toggle('on', on); document.body.classList.toggle('cine', on); if (on) { this._csHist = []; this._csIdx = -1; this._csNav(); } this.applyTouchVisibility(); }, // owner 2026-12-05: cutscenes show no controls
@@ -417,14 +468,18 @@ export const UI = {
   // ---------- journal ----------
   openJournal() {
     const g = this.game, s = g.s;
-    const quests = g.questLines(); const xpN = g.xpNeeded(); const hs = g.heartStatus(); const tot = hs.need;   // 2026-12-09: placed hearts found / all placed hearts (hearts.js)
+    // "Clear completed" (owner 2026-12-10, README owner log 102): hides finished quests in this log (s.qCleared, saved) and the
+    // finished lines of the on-screen tracker (s.qHideDone). Quest progress is never touched; "Show cleared" brings them back.
+    const qDone = q => !!q.done || /^Done/.test(q.d || ''); const cl = s.qCleared || {};
+    const all = g.questLines(); const quests = all; const shown = all.filter(q => !(qDone(q) && cl[q.t])); const nDone = shown.filter(qDone).length; const nCleared = all.length - shown.length;
+const xpN = g.xpNeeded(); const hs = g.heartStatus(); const tot = hs.need;   // 2026-12-09: placed hearts found / all placed hearts (hearts.js)
     const bar = f => `<div class="pbar"><i style="transform:scaleX(${Math.max(0, Math.min(1, f)).toFixed(3)})"></i></div>`;
     this.openModal(`${this.head('Journal', 'book', 'Patience remembers what anger forgets.')}
       <div class="jstats">
         <div class="stat">${icon('star')}<div><b>Level ${s.level}</b><small>${s.xp} / ${xpN} XP</small>${bar(s.xp / xpN)}</div></div>
         <div class="stat">${icon('broken')}<div><b>${hs.have} / ${tot}</b><small>Broken hearts · you need them all for the end${hs.missing.length && hs.missing.length <= 6 ? ' · missing: ' + esc(hs.missing.map(m => m.label + ' ' + m.left).join(', ')) : hs.missing.length ? ` · missing in ${hs.missing.length} places (the Pink Whale map marks them 💔)` : ''}</small>${bar(hs.have / tot)}</div></div>
       </div>
-      <h3>Quests</h3><div class="list">${quests.map(q => `<div class="item quest ${q.done ? 'done' : ''}"><div class="ic">${icon(q.done ? 'check' : 'flag')}</div><div class="nm"><b>${esc(q.t)}</b><small>${esc(q.d || '')}</small></div></div>`).join('') || '<p class="muted">No quests yet.</p>'}</div>
+      <div class="qhead"><h3>Quests</h3>${nDone ? `<button class="btn sm ghost" id="jClear">${icon('check')}Clear completed (${nDone})</button>` : ''}${nCleared ? `<button class="btn sm ghost" id="jShow">${icon('eye')}Show cleared (${nCleared})</button>` : ''}</div><div class="list">${shown.map(q => `<div class="item quest ${qDone(q) ? 'done' : ''}"><div class="ic">${icon(qDone(q) ? 'check' : 'flag')}</div><div class="nm"><b>${esc(q.t)}</b><small>${esc(q.d || '')}</small></div></div>`).join('') || `<p class="muted">${nCleared ? 'Every quest left here is cleared. Nice.' : 'No quests yet.'}</p>`}</div>
       <h3>Backpack</h3><div class="list"><div class="item"><div class="ic">${icon('potion')}</div><div class="nm"><b>Heart Potions × ${s.potions}</b><small>Mend 2 hearts each</small></div></div>
       ${(() => { const ss = g.storeSummary ? g.storeSummary() : { n: 0 }; return ss.n ? `<div class="item"><div class="ic">${icon('bag')}</div><div class="nm"><b>Store gear · ${ss.n} equipped</b><small>${esc(ss.text)}</small></div></div>` : ''; })()}
       ${s.revives || s.keys ? `<div class="item"><div class="ic">${icon('sparkle')}</div><div class="nm"><b>${s.revives ? `Revive Tokens × ${s.revives}` : ''}${s.revives && s.keys ? ' · ' : ''}${s.keys ? `Skeleton Keys × ${s.keys}` : ''}</b><small>A token gets you up where you fell; a key opens a level portal once its goal is done</small></div></div>` : ''}
@@ -432,7 +487,12 @@ export const UI = {
       ${s.flags.bowKept ? `<div class="item"><div class="ic">${icon('bow')}</div><div class="nm"><b>The yellow bow</b><small>She lost it chasing the duck. Keep it safe.</small></div></div>` : ''}</div>
       <footer class="pf"><span></span><button class="btn sm primary" id="jBack">${icon('check')}Close</button></footer>`, () => { this.closeModal(); g.resume(); });
     $('#jBack').onclick = () => { this.closeModal(); g.resume(); };
+    const jc = $('#jClear'); if (jc) jc.onclick = () => { this.clearCompletedQuests(); Audio.sfx('uiOk'); this.openJournal(); };
+    const js = $('#jShow'); if (js) js.onclick = () => { s.qCleared = {}; s.qHideDone = 0; g.save && g.save(); Audio.sfx('ui'); this.openJournal(); };
   },
+  clearCompletedQuests() { const g = this.game, s = g.s; s.qCleared = s.qCleared || {};
+    for (const q of g.questLines()) if (q.done || /^Done/.test(q.d || '')) s.qCleared[q.t] = 1;
+    s.qHideDone = 1; g.save && g.save(); this.toast('✔ Completed quests cleared'); },
   // ---------- cards & gear ----------
   openCards() {
     const g = this.game, s = g.s; let pick = null;
