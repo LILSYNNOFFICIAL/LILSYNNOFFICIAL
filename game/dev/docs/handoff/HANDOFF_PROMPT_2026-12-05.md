@@ -18,7 +18,7 @@ RULES THAT NEVER BEND
 • Absolute dates, Pacific time. Never delete the owner's pending wishes from the docs.
 • Stripe stays in TEST mode until the owner says the game is finished.
 • Free tools only for character models (owner rule).
-• Owner usage rule for AI agents: if you have a usage meter, at 90% save docs and push before stopping.
+• Owner usage rule for AI agents: if you have a usage meter, at 80% daily (owner 2026-12-10 5:36 PM PT; was 90%) save docs, publish to /game and push to main before stopping.
 
 WHAT HAS BEEN DONE (2026-12-05)
 • Materials pass for characters (js/materials.js), rigged higher-detail characters with a Graphics picker (ULTRA/HIGH/runtime), microphone removed (blue music notes + headbutt). Live.

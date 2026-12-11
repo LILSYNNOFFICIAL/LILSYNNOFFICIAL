@@ -17,7 +17,7 @@ You are continuing development of ROAD TO HER, LIL SYNN's (Jarred Gainer) 3D sin
 8. Owner's Google Doc "AI NOTE" in Drive before big work. Art folder: https://drive.google.com/drive/folders/14-zL_QHpg3Is48xBP2AwsWgqy0u6mZPw
 
 ## Rules that never bend
-- UPDATE 2026-12-09 10:47 PM PT (owner, restated): "always push to main on /game and hard stop at 90% daily usage, update documentation and the readmes and commit and push to main on /game, not /dev". Owner log 95 + 96 were published 2026-12-09 ~11 PM PT; see HANDOFF top.
+- UPDATE 2026-12-09 10:47 PM PT (owner, restated): "always push to main on /game and hard stop at 90% daily usage, update documentation and the readmes and commit and push to main on /game, not /dev" [superseded by owner 2026-12-10 5:36 PM PT: the hard stop is now 80% daily, README owner log 103]. Owner log 95 + 96 were published 2026-12-09 ~11 PM PT; see HANDOFF top.
 - UPDATE 2026-12-06 11:09 PM PT (owner): "ALWAYS PUSH TO MAIN ON /game FOR GAME". After every verified change, publish with `bash game/dev/tools/publish.sh` and push to main. This overrides the old "publish only when the owner says so" line below.
 - Publish to /game/ only via `bash game/dev/tools/publish.sh`, and only when the owner says so. Never touch site root, /Suno/, .github/workflows/. vercel.json only for game redirects.
 - Babylon.js only. No music, keys, passwords or secrets in the repo; never commit audio. Music streams from the Supabase edge function drive-audio.
@@ -27,7 +27,7 @@ You are continuing development of ROAD TO HER, LIL SYNN's (Jarred Gainer) 3D sin
 - After every change: update HANDOFF (newest top), README owner log, WORKLIST; push; check the live dev file md5 matches the repo.
 - Absolute dates, Pacific time. Never delete the owner's pending wishes from docs.
 - Stripe stays TEST mode until the owner says the game is finished. Free tools only for character models (owner rejected Meshy). No paid purchases. Shadow Man / Keeper / other models only with the owner's go-ahead.
-- If you have a usage limit: at 90%, save docs, push to main, then stop.
+- If you have a usage limit: at 80% daily (owner 2026-12-10 5:36 PM PT: "HARD STOP AT 80% DAILY, UPDATE DOCUMENTS AND READMES AND PUSH THE GAME TO MAIN ON /game not /dev"), save docs, publish to /game, push to main, then stop.
 
 ## Owner decisions in force (2026-12-05)
 - Level 0 overhaul first; 9-realm js/realms.js is Phase 2 (do not start until Phase 1 is verified). No content cuts for performance (150k tris is a target: use instancing, LOD, treeline, fog, shading).
