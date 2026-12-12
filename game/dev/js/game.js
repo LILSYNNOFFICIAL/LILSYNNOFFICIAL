@@ -283,8 +283,8 @@ export class Game {
     const p = this.player; const start = p.pos.add(V3(Math.sin(p.yaw) * 0.5, 1.45, Math.cos(p.yaw) * 0.5));
     let dir; if (target) dir = target.pos.add(V3(0, target.h || 0.8, 0)).subtract(start).normalize();
     else { const f = this.cam.mode === 'fp' ? this.cam.cam.getForwardRay().direction : V3(Math.sin(p.yaw), 0.05, Math.cos(p.yaw)); dir = f.normalize(); }
-    const m = B.MeshBuilder.CreatePlane('proj', { size: kind === 'note' ? 0.6 : 0.5 }, G.scene); m.billboardMode = 7; m.position.copyFrom(start);
-    m.material = this._projMat || (this._projMat = {}); m.material = kind === 'note' ? (this._noteMat || (this._noteMat = spriteMat('noteM', Tex.note(G.scene), '#3fa9ff', 2.6))) : (this._starMat || (this._starMat = spriteMat('starM', Tex.sparkle(G.scene), '#ffe26a', 2.6)));
+    const m = B.MeshBuilder.CreatePlane('proj', { size: kind === 'note' ? 0.95 : 0.5 }, G.scene);   // note 0.6 -> 0.95 (2026-12-11 capture review: the note at a locked target read as a faint streak) m.billboardMode = 7; m.position.copyFrom(start);
+    m.material = this._projMat || (this._projMat = {}); m.material = kind === 'note' ? (this._noteMat || (this._noteMat = spriteMat('noteM', Tex.note(G.scene), '#5ab8ff', 3.4))) : (this._starMat || (this._starMat = spriteMat('starM', Tex.sparkle(G.scene), '#ffe26a', 2.6)));
     this.projectiles.push({ m, dir, speed: kind === 'note' ? 18 : 22, life: 1.2, dmg, target, kind, onBeat, tag });
     Audio.sfx(kind === 'note' ? 'note' : 'swing');
   }

@@ -8,6 +8,7 @@ import { FX, Enemy } from './entities.js';
 import { Audio } from './audio.js';
 import { UI } from './ui.js';
 import { artTex } from './meadow-training.js';
+import { makeJelly, tickJelly, disposeJelly, JB } from './jellybean.js';
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
 
@@ -52,6 +53,7 @@ export function installRange(g, w) {
   g.targets = g.targets.filter(t => !t.rangeBoard);
   for (const b of R.boards) g.targets.push({ rangeBoard: true, board: b, pos: b.pos, h: 1.0, r: 0.6, onHit: (dmg, o) => {
     if (o.lightning) b.bolt++; else b.hits++; b.spin = 0.5; b.face.material = R.hitM; FX.burst(b.pos.add(V3(0, 1, 0)), o.lightning ? '#cfe9ff' : '#ffd23f', 14); Audio.sfx('drum'); g.emit('rangeBoard', b); return 'ok'; } });
+  if (w.root && !w._jbHooked) { w._jbHooked = 1; w.root.onDisposeObservable.addOnce(() => disposeJelly(g)); }
   let spawnT = 0, roamT = 0, tauT = 0, roamFill = 3;   // the first 3 roamers appear at once
   const taught = () => { if (s.trainingDone || s.flags.rangeOpen) return true; const st = g.story; if (!st || !st.list) return false; const k = st.list.findIndex(x => x.id === 'strike'); return k >= 0 && st.idx >= k; };
   w.updaters.push(dt => {
@@ -59,7 +61,7 @@ export function installRange(g, w) {
     const mobs = g.enemies.filter(e => e.rangeMob && e.alive);
     // passive (harmless) until the attack lesson; re-checked twice a second
     tauT -= dt; if (tauT <= 0) { tauT = 0.5; const pas = !taught(); for (const e of mobs) e.passive = pas; }
-    for (const e of mobs) wander(e, dt, w);
+    tickJelly(dt, g);   // 2026-12-11 jellybean mobs: goo globs in flight (the mobs hop / wander / bite in their own update, js/jellybean.js)
     // the pen: 2 always, up to 4 while you are within 42 m
     const p = g.player.pos; const near = Math.hypot(p.x - RANGE.c.x, p.z - RANGE.c.z) < 42;
     const pen = mobs.filter(e => !e.roamer).length; spawnT -= dt;
@@ -69,22 +71,13 @@ export function installRange(g, w) {
     if (roam < 3 && (roamFill > 0 || (roamT <= 0 && Math.hypot(p.x - ROAM.c.x, p.z - ROAM.c.z) > 16))) { if (roamFill > 0) roamFill--; roamT = 15; spawnMob(g, w, true); }
   });
 }
-// slow idle wander inside the mob's own zone (pen or outer meadow); Enemy.update moves it only while it chases
-function wander(e, dt, w) {
-  if (!(e.passive || e.state === 'idle') || e.stun > 0) return;
-  const Z = e.roamer ? ROAM : { c: RANGE.pen, r: 6 };
-  e._wt = (e._wt || 0) - dt;
-  if (!e._wp || e._wt <= 0) { const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * Z.r; e._wp = { x: Z.c.x + Math.cos(a) * r, z: Z.c.z + Math.sin(a) * r }; e._wt = 2.5 + Math.random() * 4; }
-  const dx = e._wp.x - e.pos.x, dz = e._wp.z - e.pos.z, L = Math.hypot(dx, dz); if (L < 0.3) return;
-  const sp = 0.65 * dt; e.pos.x += dx / L * sp; e.pos.z += dz / L * sp; e.root.rotation.y = Math.atan2(dx, dz);
-  if (e.passive && w) { w.collide(e.pos, e.d.r * 0.8, e.pos.y); e.pos.y = w.groundAt(e.pos.x, e.pos.z, e.pos.y + 0.5); }
-}
+// 2026-12-11 9:36 PM PT (owner log 106): the practice mobs are now "fat jellybean" gloomlings (js/jellybean.js): razor teeth, bendy
+// antennae, crazy spinny eyes, hop locomotion, a quarter-heart bite (2-2.6 s cooldown, never below half a heart) and a telegraphed
+// goo barf that freezes for 5 s (Roll / Block beat it, 3 s immunity after, one thrower at a time). ~10 HP, 1 XP as before.
 export function spawnMob(g, w, roamer = false) {
   const Z = roamer ? ROAM : { c: RANGE.pen, r: 6 }; const a = Math.random() * 6.283, r = Math.random() * Z.r; const x = Z.c.x + Math.cos(a) * r, z = Z.c.z + Math.sin(a) * r;
-  const e = new Enemy('gloomling', V3(x, w.groundAt(x, z), z), { aggro: roamer ? 4.5 : 6, leash: 9, hpMul: 0.45 }); // ~10 HP: two notes, or one bolt
-  e.d = Object.assign({}, e.d, { speed: 1.1, dmg: 0.5, xp: 1 }); e.root.scaling.setAll(0.9); e.rangeMob = true;
-  e._glow = B.Color3.FromHexString('#8a4dff').scale(0.45); e.mat.emissiveColor = e._glow.clone();
-  e.roamer = roamer; e.root.parent = null;   // a soft violet glow (above) so the little ones read from across the meadow (own material already, no new texture)
+  const e = makeJelly(g, w, V3(x, w.groundAt(x, z), z), { aggro: roamer ? 4.5 : 6, leash: 9, hpMul: 0.45 }); // ~10 HP: two notes, or one bolt
+  e.rangeMob = true; e.roamer = roamer; e.zone = Z;
   if (roamer) e.home = V3(ROAM.c.x, e.pos.y, ROAM.c.z); else e.home = V3(RANGE.pen.x, e.pos.y, RANGE.pen.z);
   g.enemies.push(e); FX.burst(e.pos.add(V3(0, 0.4, 0)), '#c9a6ff', 12); return e;
 }

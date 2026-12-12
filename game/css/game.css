@@ -810,3 +810,7 @@ body.dev-touch.dlg-open .toasts>*:not(:last-child){display:none}
 #modal:not(.hidden)~#swNotice,#hudEdit:not(.hidden)~#swNotice,body.editing #swNotice{display:none}
 @media (max-height:520px){ .pf{background:rgba(13,5,28,.99);box-shadow:0 -12px 12px rgba(13,5,28,.92)} }
 @media (max-height:520px){ body.dlg-open .objective{visibility:hidden} }
+/* 2026-12-11 owner log 106: practice gloomling goo freeze (js/jellybean.js): a soft purple tint + vignette while frozen */
+#gooTint{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;transition:opacity .25s;background:radial-gradient(ellipse at center,rgba(150,60,230,.10) 35%,rgba(120,30,210,.42) 100%)}
+#gooTint.on{opacity:1;animation:gooWob 1.1s ease-in-out infinite}
+@keyframes gooWob{50%{opacity:.75}}

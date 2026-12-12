@@ -31,10 +31,28 @@ export class Player {
   // goal: { pos: Vector3 | () => Vector3, stop: metres, run: bool, onArrive: fn }
   setClickGoal(goal) { this.clickGoal = Object.assign({ stop: 0.3 }, goal); }
   cancelClick() { if (!this.clickGoal) return; this.clickGoal = null; this.game.onClickMoveEnd && this.game.onClickMoveEnd(false); }
+  // ---- status effects (owner 2026-12-11 9:39 PM PT: FF-style buffs / debuffs come later as their own task; this is the small
+  // generic hook they plug into). applyStatus(id, { duration, immunity, onStart, onEnd, tick }) -> true if applied, false if the
+  // player is immune (an earlier one of the same id ended < immunity s ago) or it is already running (refreshes nothing).
+  // Built-in effect today: 'frozen' (can't move, jump, roll or attack; used by the practice gloomlings' goo). No icons / UI yet.
+  applyStatus(id, o = {}) {
+    const st = this.status || (this.status = {}); const im = this.statusImmune || (this.statusImmune = {});
+    if (st[id] || (im[id] || 0) > 0) return false;
+    st[id] = { id, t: o.duration ?? 1, dur: o.duration ?? 1, immunity: o.immunity ?? 0, onEnd: o.onEnd, tick: o.tick };
+    if (id === 'frozen') { this._statusFroze = !this.frozen; this.frozen = true; this.vel.setAll(0); this.dashT = 0; this.cancelClick(); }
+    o.onStart && o.onStart(st[id]); this.game.emit && this.game.emit('status', { id, on: true }); return true;
+  }
+  hasStatus(id) { return !!(this.status && this.status[id]); }
+  clearStatus(id) { const e = this.status && this.status[id]; if (!e) return; delete this.status[id]; (this.statusImmune || (this.statusImmune = {}))[id] = e.immunity;
+    if (id === 'frozen' && this._statusFroze) { this.frozen = false; this._statusFroze = false; } e.onEnd && e.onEnd(e); this.game.emit && this.game.emit('status', { id, on: false }); }
+  tickStatus(dt) {
+    const im = this.statusImmune; if (im) for (const k in im) { im[k] -= dt; if (im[k] <= 0) delete im[k]; }
+    const st = this.status; if (!st) return; for (const k of Object.keys(st)) { const e = st[k]; e.t -= dt; e.tick && e.tick(e, dt); if (k === 'frozen' && this._statusFroze) this.frozen = true; if (e.t <= 0) this.clearStatus(k); }
+  }
   teleport(p, yaw) { this.pos.copyFrom(p); this.pos.y = this.game.world.groundAt(p.x, p.z, p.y + 5); this.vel.setAll(0); this.vy = 0; if (yaw != null) this.a.setYaw(yaw); }
   update(dt, cam) {
     const w = this.game.world; const I = Input; const S = Store.settings;
-    this.inv = Math.max(0, this.inv - dt); this.dashCd = Math.max(0, this.dashCd - dt);
+    this.inv = Math.max(0, this.inv - dt); this.dashCd = Math.max(0, this.dashCd - dt); this.tickStatus(dt);
     let move = V3(0, 0, 0), mag = 0;
     if (!this.frozen && I.enabled) {
       const fy = cam.yaw; const f = V3(Math.sin(fy), 0, Math.cos(fy)), r = V3(Math.cos(fy), 0, -Math.sin(fy));
