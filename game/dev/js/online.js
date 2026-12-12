@@ -155,10 +155,13 @@ let inflight = false, nextTry = 0, capUntil = 0;
 //  - SYN a cheat grants (ROSIE / master unlock) is s.cheatSyn: it stays on this device and is never sent to rth_earn or merged
 //    from a guest save. Merchant spends use it first (game.js pay()).
 //  - when the server says the daily earn cap is reached, earned SYN is held on the device and retried after CAP_BACKOFF_MS
-//    instead of one rth_earn call every 700 ms (a ROSIE save used to fire ~10,000 calls to drain 999,999 SYN, 100 at a time).
+//    instead of one rth_earn call every 700 ms (a ROSIE save used to fire ~10,000 calls to drain 999,999 SYN, 100 at a time; now 10,000 per call).
 //  - a Merchant purchase (game.js pay() -> g._spends) is confirmed by rth_spend before anything else syncs; if the server
 //    refuses it, the item is taken back (its undo()) and the SYN restored.
 const CAP_BACKOFF_MS = 15 * 60 * 1000;
+// owner 2026-12-12 2:58 AM PT "1 million is cap": rth_earn grants up to 1,000,000 SYN per rolling 24 h and 10,000 per call (PROPOSED;
+// migration 20261212110000_rth_earn_cap_1m.sql). Earlier: 100 per call, 1,500 per 24 h.
+const EARN_PER_CALL = 10000;
 export const cheatSyn = s => Math.max(0, Math.min(+((s && s.cheatSyn) || 0), +((s && s.syn) || 0)));
 async function walletTick() {
   const g = game(); const s = g && g.s; if (!Net.user || !s || g.state !== 'play') return;
@@ -183,11 +186,11 @@ async function walletTick() {
   const d = Math.round(s.syn - cheatSyn(s) - Net.base); if (!d) return;
   if (d > 0 && Date.now() < capUntil) return;   // daily cap reached: hold it here, try again later
   inflight = true;
-  const r = d > 0 ? await rpc('rth_earn', { p_amount: Math.min(d, 100), p_source: 'play' }) : await rpc('rth_spend', { p_amount: -d, p_reason: 'play' });
+  const r = d > 0 ? await rpc('rth_earn', { p_amount: Math.min(d, EARN_PER_CALL), p_source: 'play' }) : await rpc('rth_spend', { p_amount: -d, p_reason: 'play' });
   inflight = false;
   if (!r || (r.ok === false && r.error === 'offline')) return offline();
   if (r.syn != null) {
-    const sent = d > 0 ? Math.min(d, 100) : d; const expected = Net.base + sent; const b = +r.syn;
+    const sent = d > 0 ? Math.min(d, EARN_PER_CALL) : d; const expected = Net.base + sent; const b = +r.syn;
     s.syn += b - expected; Net.base = b; Net.syn = b; hudSyn(); Net.emit('balance');
     if (r.capped || (d > 0 && b - (expected - sent) < sent)) { capUntil = Date.now() + CAP_BACKOFF_MS;
       if (!Net._capWarned) { Net._capWarned = true; Net.emit({ toast: 'Daily SYN-from-play limit reached on this account. Merchant trades resume tomorrow.' }); } }

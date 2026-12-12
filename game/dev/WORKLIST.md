@@ -2,7 +2,8 @@
 
 **Where to work (2026-12-05):** `game/dev/` (https://lilsynn.com/game/dev/). Publish to the release `/game/` with `bash game/dev/tools/publish.sh`, commit `game/`. `game3/`/`game4/` removed (last commit `0b6c74e`). Full open list: HANDOFF.md → "OWNER WANTS, NOT DONE".
 
-- [ ] **NEXT (owner 2:53-2:56 AM PT, README owner log 115-117): the Cat as Sparx** (fetch drops within 8 m of LIL SYNN, psychic attacks, Pickpaw steal), then **SYN cap 1,000,000** (owner log 119).
+- [ ] **NEXT (owner 2:53-2:56 AM PT, README owner log 115-117): the Cat as Sparx** (fetch drops within 8 m of LIL SYNN, psychic attacks, Pickpaw steal).
+- [x] 2026-12-12 ~3:35 AM PT: **SYN play-earn cap 1,000,000 / 24 h**, 10,000 per call (owner log 119): new migration 20261212110000_rth_earn_cap_1m.sql + js/online.js. Applied live by Hark (owner to confirm).
 - [ ] **THEN: lighting pass** (owner yes 2026-12-12 2:15 AM PT): fake the Afterlight demo's global-illumination look cheaply for Moto G / AMD iGPU: baked soft light into vertex colours, bloom, colour grading, fog. No real-time GI.
 - [x] 2026-12-12 ~3:20 AM PT: **status core** BUILT + published (README owner log 114, HANDOFF top): js/status.js + js/status-data.js, FF-style mechanics with original names (PROPOSED), HUD icon row, his card buffs, his debuffs, mob self-buffs + on-hit debuffs (training + Realm 1 wired). OPEN: owner Moto G check (icon size, emoji), boss signatures, ranks I–V, Mastery.
 - [x] 2026-12-11 ~10:30 PM PT (owner log 106-107, HANDOFF top): fat jellybean practice gloomlings (teeth, bendy antennae, spinny eyes, hop, 0.25-heart bite with cooldown) + goo barf freeze 5 s (Roll / Block beat it, 3 s immunity, one thrower at a time); note projectile bigger. Published to /game. OPEN: owner check on the Moto G (readability at 8 m, FPS with 7 mobs, freeze feel), mid-hop stretch shot not caught cleanly.
