@@ -1,5 +1,11 @@
 # ROAD TO HER — Handoff prompt for the next AI
 
+## 2026-12-12 2:40 AM PT (Hark): ROLL renamed DASH + lighting pass queued (README owner log 113)
+- Owner: "roll ... it's dash so rename it.. i don't see a roll button". Touch button label/aria now DASH (index.html), Input.glyph('dodge') shows DASH, tutorial lines say Dash. Action id stays 'dodge'. The button is never hidden in code (default V7 dodge [120,24,24], bottom row right of BLOCK); owner had not seen it, confirm on his Moto G after reload.
+- Owner said yes to a LIGHTING PASS after status core: fake the Afterlight demo's global-illumination look (baked vertex light, bloom, colour grading, fog). No real-time GI; it would not run on Moto G / AMD iGPU. In WORKLIST.
+- Housekeeping: commit 8798d88 accidentally added tools/tests/node_modules + package-lock; removed in 2a230e8 and game/.gitignore now ignores node_modules. Not force-pushed (history keeps it).
+- Re-run `mobctl.mjs` at 800x360 / 915x412 / 740x360 next session for the Jump/Attack swap (log 112); this sandbox's Chromium lacked libatk, so only a circle-overlap math check ran.
+
 ## 2026-12-12 2:15 AM PT (Hark): JUMP and ATTACK swapped on touch (README owner log 112)
 - Owner on Moto G: "Switch jump and attack buttons otherwise it works". js/ui.js V7: attack [165,82,32], jump [58,32,28]. Circle-overlap check by math only at 800x360 / 915x412 / 740x360; re-run `mobctl.mjs` next session (sandbox lacked libatk). Hold-Attack ring still opens from ATTACK wherever it sits.
 
