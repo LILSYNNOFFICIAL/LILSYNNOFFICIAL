@@ -18,6 +18,7 @@ export const CARDS = {
   bassdrop: { ic: '🔊', name: 'Bass Drop', desc: 'Huge purple ring, 6.5 m, ×2.4', cd: 12 },
   cello: { ic: '🎻', name: 'Cello Wave', desc: 'Pink Cello wave: area at 30% of attack', cd: 600 },
   lightning: { ic: '⚡', name: 'Lightning Bolt', desc: 'Attack 2: a bolt strikes the nearest foe in front of you (18 m) and jumps to one more', cd: 2.2 },
+  soulsiphon: { ic: '🌀', name: 'Soul Siphon', desc: 'Psychic drain (14 m): takes HP from any foe and MP from casters; you heal and regain mana (5 mana)', cd: 8, mana: 5 },   // mansion reward, rewards-data.js SIPHON (PROPOSED)
   hiddenspell: { ic: '✨', name: 'Hidden Spell', desc: "Takes 95% of a target's full health (secret Trailer Park reward)", cd: 45 },
 };
 export const WEAPONS = {
