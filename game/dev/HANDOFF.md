@@ -1,5 +1,12 @@
 # ROAD TO HER — Handoff prompt for the next AI
 
+## 2026-12-12 ~7:10 AM PT (Hark): SESSION WRAP (hard stop, daily usage 84%) — START HERE NEXT SESSION
+- **Live on /game today:** status core (254cbc7), SYN cap 1M/24 h + 10k/call (dd54384; applied live on Supabase lilsynn-games and verified by re-reading the function), the Cat as Sparx (00aea75), Underground click-to-move (d9fdf7f), owner fixes 121-125 (5cad3ec). README rows 114-131.
+- **Parked off main:** `hark/rewards-wip` (cdf346e) and `hark/mansion-wip` (f624d29).
+- **Next session order:** (1) regression suites on main (verify start/levels, mobctl 4 sizes, trainmobs, status, cat, clickmove, cutscene, fixes1212); (2) finish rewards-wip tests, rebase, merge, publish; (3) debug mansion-wip boot stall (boot branch vs main side by side), mansion.mjs, wire `g.indoors` for mount dismount, merge; (4) lighting pass.
+- **Owner questions open:** tap-to-walk on the Moto G? (touch tap = lock-on today); is the Cat too strong; names table (all PROPOSED); confirm guest SYN merge cap 500.
+- **Owner Moto G checks:** see the entries below (status icons, Cat, cutscenes, Girl at distance, green arrow, FRESNO before L15, training song once).
+
 ## 2026-12-12 ~6:25 AM PT (Hark): REWARD SYSTEMS on branch `hark/rewards-wip` (cdf346e), NOT merged, NOT published (hard stop at 84%)
 - That branch's HANDOFF top has the full notes. Before you merge: run mobctl (REWARDS=1) at 800x360 / 915x412 / 1024x600, cat.mjs, trainmobs.mjs, verify start + levels; rebase on main (README owner-log rows 120-122 there may need renumbering).
 

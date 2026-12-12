@@ -1,5 +1,6 @@
 # ROAD TO HER — Worklist for the next AI
 
+- **START HERE (2026-12-12 7:10 AM PT wrap):** run regression suites on main first, then merge `hark/rewards-wip`, then fix + merge `hark/mansion-wip`, then the lighting pass. Details: HANDOFF top.
 - **NOT DONE: Mansion redesign (owner 2026-12-12 5:40-5:43 AM PT).** Unverified WIP on branch `hark/mansion-wip` (f624d29), see its game/dev/docs/MANSION_WIP.md. Next: get the branch to boot headless, run mansion.mjs + verify/trainmobs/mobctl/status/cat, look at screenshots, compare perf to the old house, then merge + publish.
 
 **Where to work (2026-12-05):** `game/dev/` (https://lilsynn.com/game/dev/). Publish to the release `/game/` with `bash game/dev/tools/publish.sh`, commit `game/`. `game3/`/`game4/` removed (last commit `0b6c74e`). Full open list: HANDOFF.md → "OWNER WANTS, NOT DONE".
