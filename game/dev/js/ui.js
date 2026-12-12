@@ -32,42 +32,32 @@ export const WEAPONS = {
 // Every touch control is placed from the viewport's SHORT side (u) and the safe-area insets, so the cluster has the same
 // physical feel on an 800×360 phone and a 1024×600 tablet. The HUD editor stores only offsets (in u units) + size + opacity
 // on top of this default, so a saved layout still fits when the screen changes.
-export const HUD_VERSION = 6;   // 6: owner 2026-12-10 (README owner log 102) controls rethink: no tray on touch, right-hand arc, quick skills + loadout
-// (5: owner 2026-12-09 #1 smaller buttons, attacks on the bottom tray; 4: owner 2026-12-05 controls higher)   // bump to reset every saved HUD-editor layout to the new default once
+export const HUD_VERSION = 7;   // 7: owner 2026-12-11 6:03 PM PT "Tactical hybrid" touch layout (big Jump/Block/Roll, Attack tap / hold = slowed-time menu, 3 favourites) + arrange-anything editor incl. the joystick
+// (6: owner 2026-12-10 controls rethink, right-hand arc; 5: owner 2026-12-09 #1 smaller buttons, attacks on the bottom tray; 4: owner 2026-12-05 controls higher)   // bump to reset every saved HUD-editor layout to the new default once
 const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
-// touch quick-skill buttons skill1..skill4 fire hotbar slots 2..5 (slot 1 is Strike = the ATTACK button). The bar on desktop is the
+// touch favourite buttons skill1..skill3 fire hotbar slots 2..4 (slot 1 is Strike = the ATTACK tap). The bar on desktop is the
 // same s.hotbar, so the loadout picker (openLoadout) and the desktop bar always show the same cards.
-export const QUICK_SLOTS = [1, 2, 3, 4];
+export const QUICK_SLOTS = [1, 2, 3];
+// HUD v7 "Tactical hybrid" (owner approved 2026-12-11 6:03 PM PT, mockup tactical.png). Positions are the mockup's, measured on an
+// 800x360 phone from the RIGHT edge (rx) and the BOTTOM edge (by) inside the safe area, and scaled by k = short side / 360
+// (0.85-1.3) x the Button size setting, so a 915x412 phone gets the same layout a little bigger. Nothing sits in the bottom band
+// (--tbot: ~61 px + safe-area at 800x360, clear of Android's gesture / nav bar).
+export const V7 = {
+  attack: [58, 124, 32], skill1: [116, 124, 18], skill2: [102, 163, 18], skill3: [64, 182, 18], loadout: [24, 212, 14],
+  jump: [200, 129, 28], block: [244, 92, 21], dodge: [152, 92, 21], interact: [176, 205, 22],
+};
 export function touchDefaults(W, H, ins = { t: 0, r: 0, b: 0, l: 0 }, bs = 1) {
-  const u = Math.min(W, H), D = Math.PI / 180;
-  // owner 2026-12-10 8:15-8:35 AM PT (README owner log 102): no bottom tray on touch; a right-hand arc of round buttons
-  // (Attack, hold-to-Block, Dodge, Jump, 4 quick skills, loadout swap), nothing in the bottom ~85 px, joystick up and to the left.
-  const A = clampN(u * 0.17, 56, 68) * bs, K = A * 0.9, J = clampN(u * 0.14, 48, 56) * bs, S = clampN(u * 0.13, 44, 52) * bs;
-  const Q = clampN(u * 0.115, 40, 48) * bs, Lo = clampN(u * 0.095, 34, 40) * bs, I = 50 * Math.max(1, bs * 0.92);
-  const G = clampN(u * 0.028, 8, 14), m = clampN(u * 0.03, 8, 16);
-  // bottom band: 88 px on a 360 px tall phone (+ the safe-area inset), where Android's gesture bar and the thumb's rest edge are
-  const bot = ins.b + clampN(u * 0.245, 88, 104);
-  // ATTACK sits in the thumb's resting corner; the inner ring holds BLOCK (left, nearly attack size), DODGE (diagonal), JUMP (above)
-  const ax = W - ins.r - m - A / 2 - 4, ay = H - bot - A / 2;
-  const at = (deg, r) => ({ x: ax + Math.cos(deg * D) * r, y: ay - Math.sin(deg * D) * r });
-  const R1 = Math.max(A / 2 + K / 2 + G, (K / 2 + S / 2 + G) / (2 * Math.sin(22.5 * D)), (S / 2 + J / 2 + G) / (2 * Math.sin(22.5 * D)));
-  const R2 = R1 + Math.max(K, J, S) / 2 + Q / 2 + G + 4;
-  const step = Math.max(21, 2 * Math.asin(Math.min(1, (Q + G) / (2 * R2))) / D);   // chord between neighbours >= Q + G
-  const out = {
-    attack: { ...at(0, 0), d: A },
-    block: { ...at(180, R1), d: K },   // hold to block; always shown (owner 2026-12-10 "And blocking")
-    dodge: { ...at(135, R1), d: S },
-    jump: { ...at(90, R1), d: J },
-    loadout: { ...at(92, R2), d: Lo },  // opens the quick-skill picker (any number of attacks fit)
-  };
-  QUICK_SLOTS.forEach((_, i) => { out['skill' + (i + 1)] = { ...at(92 + step * (i + 1), R2), d: Q }; });
-  // the interact button only appears when something is in range: outside the arc, level with skill 3
-  out.interact = { ...at(92 + step * 3.6, R2 + Q / 2 + G + I / 2 + 4), d: I, ctx: true };
-  for (const k in out) { const o = out[k]; o.x = clampN(o.x, ins.l + m + o.d / 2, W - ins.r - m - o.d / 2); o.y = clampN(o.y, ins.t + m + o.d / 2, H - bot - o.d / 2); }
+  const u = Math.min(W, H), k = clampN(u / 360, 0.85, 1.3) * bs, m = clampN(u * 0.03, 8, 16);
+  const bot = ins.b + clampN(u * 0.17, 58, 80);
+  const R = W - ins.r, Bt = H - ins.b; const out = {};
+  for (const id in V7) { const [rx, by, r] = V7[id]; out[id] = { x: R - rx * k, y: Bt - by * k, d: 2 * r * k }; }
+  out.interact.ctx = true;
+  for (const id in out) { const o = out[id]; o.x = clampN(o.x, ins.l + m + o.d / 2, W - ins.r - 4 - o.d / 2); o.y = clampN(o.y, ins.t + m + o.d / 2, H - bot - o.d / 2); }
+  // joystick rest: ~95 px from the left edge, ~150 px above the bottom on an 800x360 phone (unchanged from v6); movable in the editor
   const RAD = clampN(u * 0.15, 48, 66);
-  // joystick rest: ~95 px from the left edge, ~150 px above the bottom on an 800x360 phone (owner: "too far down and too much to the right")
   const jy = H - Math.max(bot + RAD + 8, u * 0.42);
-  return { items: out, u, bot, joyRadius: RAD, joyRest: { x: ins.l + clampN(u * 0.265, 90, 120), y: jy }, grid: Math.max(6, Math.round(u / 45)), margin: m };
+  out.joy = { x: ins.l + clampN(u * 0.265, 90, 120), y: jy, d: RAD * 2, joy: true };
+  return { items: out, u, k, bot, joyRadius: RAD, joyRest: { x: out.joy.x, y: out.joy.y }, grid: Math.max(6, Math.round(u / 45)), margin: m };
 }
 
 const cardIc = c => icon(CARD_ICON[c] || 'sparkle');
@@ -146,8 +136,10 @@ export const UI = {
       const d = D.items[k], o = it[k] || {}; const s = o.s || 1; const dia = d.d * s;
       let x = d.x + (o.dx || 0) * D.u, y = d.y + (o.dy || 0) * D.u;
       x = clampN(x, ins.l + dia / 2 + 4, W - ins.r - dia / 2 - 4); y = clampN(y, ins.t + dia / 2 + 4, H - D.bot - dia / 2);   // HUD-editor offsets can't push a button into the bottom band either
-      out[k] = { x, y, d: dia, o: o.o != null ? o.o : 1, ctx: d.ctx };
+      out[k] = { x, y, d: dia, o: o.o != null ? o.o : 1, ctx: d.ctx, joy: d.joy };
     }
+    // the joystick is arranged like a button (HUD v7 editor): its rest spot and radius follow the saved offset + size
+    if (out.joy) { const j = out.joy; j.x = clampN(j.x, ins.l + j.d / 2 + 4, W * 0.4); j.y = clampN(j.y, ins.t + j.d / 2 + 4, H - D.bot - j.d / 2 + 8); D.joyRest = { x: j.x, y: j.y }; D.joyRadius = j.d / 2; }
     return { ...D, items: out, W, H, ins };
   },
   applyTouchLayout() {
@@ -162,7 +154,8 @@ export const UI = {
     Input.joyRadius = g.joyRadius; Input.joyRest = g.joyRest; Input.joyFloor = g.bot; if (Input._joyRest && Input._touch.joyId === null) Input._joyRest();
     const r = document.documentElement.style; r.setProperty('--joy', (g.joyRadius * 2).toFixed(0) + 'px'); r.setProperty('--u', g.u + 'px'); r.setProperty('--tbot', g.bot.toFixed(0) + 'px');
     // width the right-hand cluster occupies: dialogue and prompts stay clear of it on touch
-    const left = Math.min(...Object.values(g.items).map(v => v.x - v.d / 2)), top = Math.min(...Object.values(g.items).map(v => v.y - v.d / 2));
+    const btns = Object.values(g.items).filter(v => !v.joy && !(v.x < g.W * 0.45));
+    const left = Math.min(...btns.map(v => v.x - v.d / 2)), top = Math.min(...btns.map(v => v.y - v.d / 2));
     r.setProperty('--cluster-w', Math.max(0, g.W - left + 8).toFixed(0) + 'px');
     // dialogue box (touch): between the joystick and the button arc, resting on the bottom band. On a screen too narrow for that
     // (< 300 px between them) it starts at the left edge over the idle joystick instead (movement waits while someone talks); never over the buttons.
@@ -207,7 +200,7 @@ export const UI = {
       const slots = QUICK_SLOTS.map((hi, i) => { const c = s.hotbar[hi]; return `<button class="hslot qslot ${c ? '' : 'empty'} ${sel === i ? 'target' : ''}" data-q="${i}"><span class="k">${i + 1}</span>${c ? cardIc(c) : ''}</button>`; }).join('');
       const own = s.cards.filter(c => CARDS[c] && c !== 'strike');
       const cards = own.map(c => { const q = QUICK_SLOTS.indexOf(s.hotbar.indexOf(c)); return `<button class="ctile ${q >= 0 ? 'onbar' : ''}" data-card="${c}"><span class="ci">${cardIc(c)}</span><b>${CARDS[c].name}${s.cardLv && s.cardLv[c] > 1 ? ` · Lv ${s.cardLv[c]}` : ''}${q >= 0 ? ` · slot ${q + 1}` : ''}</b><small>${CARDS[c].desc}</small></button>`; }).join('');
-      this.openModal(`${this.head('Quick skills', 'swap', `Tap a slot, then an attack. ${own.length} attacks owned.`)}
+      this.openModal(`${this.head('Favourite attacks', 'swap', `Your 3 favourites sit around ATTACK. Tap a slot, then an attack. ${own.length} attacks owned · hold ATTACK for all of them.`)}
         <div class="hslots qslots">${slots}</div>
         <div class="tiles">${cards || '<p class="muted">No attack cards yet.</p>'}</div>
         <footer class="pf"><button class="btn sm ghost" id="loClear">${icon('close')}Empty slot ${sel + 1}</button><button class="btn sm ghost" id="loCards">${icon('cards')}Cards &amp; Gear</button><button class="btn sm primary" id="loDone">${icon('check')}Done</button></footer>`, close, 'wide loadout');
@@ -232,8 +225,8 @@ export const UI = {
     const backup = JSON.parse(JSON.stringify(this.hudLayout)); const work = this.hudLayout; work.items = work.items || {};
     let sel = null, snap = true;
     ed.innerHTML = `<div class="he-grid"></div><div class="bar glass">
-      <div class="he-title">${icon('grid')}<b>HUD editor</b><span id="heSel">Drag a button to move it</span></div>
-      <label class="he-sl">Size<input type="range" id="heSize" min="0.7" max="1.5" step="0.05" value="1"></label>
+      <div class="he-title">${icon('grid')}<b>Arrange controls</b><span id="heSel">Drag any button or the joystick · pick one to resize</span></div>
+      <label class="he-sl">Size<input type="range" id="heSize" min="0.7" max="1.4" step="0.05" value="1"></label>
       <label class="he-sl">Opacity<input type="range" id="heOp" min="0.3" max="1" step="0.05" value="1"></label>
       <button class="chip on" id="heSnap">${icon('grid')}Snap</button>
       <button class="btn sm ghost" id="heReset">${icon('reset')}Reset to default</button>

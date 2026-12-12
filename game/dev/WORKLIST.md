@@ -2,6 +2,7 @@
 
 **Where to work (2026-12-05):** `game/dev/` (https://lilsynn.com/game/dev/). Publish to the release `/game/` with `bash game/dev/tools/publish.sh`, commit `game/`. `game3/`/`game4/` removed (last commit `0b6c74e`). Full open list: HANDOFF.md → "OWNER WANTS, NOT DONE".
 
+- [ ] 2026-12-11 ~7 PM PT (owner log 104, HANDOFF top): HUD v7 Tactical hybrid touch controls ✔, Arrange controls incl. joystick ✔, training mobs from quest 1 (3 roaming + pen, passive until quest 7) ✔ — headless only, published to /game. OPEN: owner check on Moto G + Firefox (button sizes, nav-bar clearance, 250 ms hold, mob visibility).
 - [x] ✅ ~~2026-12-09 ~11:30 PM PT (owner log 98): Dragon 80,000,000 HP, store gear wears + Merchant Repair everything, Keeper + Shardwright abilities, stripe-webhook redeployed (v4, JWT off), redirect URLs confirmed; published to /game.~~
 - [ ] OPEN from row 98: bow recovery "happens in training": reconcile README 3.4 + reunion() comment; meadow revisit unanswered (kept).
 - [x] ✅ ~~2026-12-09 ~11 PM PT: owner log 95 + 96 PUBLISHED to /game (tools/publish.sh) per owner rule "always push to main on /game"; verify start OK on /game/dev and /game (headless). README row 97.~~

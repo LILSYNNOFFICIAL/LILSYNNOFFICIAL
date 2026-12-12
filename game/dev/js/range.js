@@ -1,7 +1,7 @@
 // TARGET PRACTICE RANGE (owner 2026-12-09 1:49 AM PT: "have small easy to defeat mobs on the map further out where he target practices").
 // Added 2026-12-09 by Hark. East meadow, past Echo Rock and the agility course. Five bullseye boards on posts (static practice targets)
-// and a mob pen where small, slow, weak gloomlings keep appearing (max 4 at once) while you are near, once the range is open
-// (training quest "Target Practice", or any time after training). Boards and mobs count for the training quests (story.js / quests.js).
+// and a mob pen where small, slow, weak gloomlings keep appearing (2 always, max 4 while you are near) from the start of training,
+// plus 3 roaming the outer meadow (2026-12-11, see installRange). Boards and mobs count for the training quests (story.js / quests.js).
 // GPU: boards = 2 meshes drawn as thin instances + 1 dynamic face per board; dressing merges into the meadow's static batch.
 import { G, pbr, glowMat } from './gfx.js';
 import { FX, Enemy } from './entities.js';
@@ -39,24 +39,53 @@ export function buildRange(w, H) {
 }
 
 // runtime: practice targets + the mob spawner (called from story.setupMeadow)
+// 2026-12-11 (owner 6:03 PM PT "WHERE ARE THE MOBS ON THE TRAINING LEVEL? I THOUGHT I SPECIFIED" + 6:04 PM PT "MAKE EM SHOW SOONER"):
+// the pen used to fill only after training quest 9 set flags.rangeOpen, and only within 42 m, so nobody saw a mob before quest 9.
+// Now, from quest 1: 3 small slow gloomlings roam the outer meadow between Echo Rock and the range (ROAM) and 2 sit in the pen
+// (up to 4 while you are near). They are passive (no aggro, no hits) until the attack lesson ('strike', quest 7) starts, then
+// weak (~10 HP, half speed, half-heart hits, short aggro). They never count for the meadow 'combat' lesson (it ignores rangeMob)
+// and stand far from the controls / drum yard (> 30 m), so they never block or steal aim from a lesson. Same gloomling mesh as
+// every other mob (no new meshes or textures); disposed with g.enemies on every teardown (levels-flow.js teardown).
+export const ROAM = { c: V3(38, 0, 45), r: 7 };
 export function installRange(g, w) {
   const R = w.range; if (!R) return; const s = g.s;
   g.targets = g.targets.filter(t => !t.rangeBoard);
   for (const b of R.boards) g.targets.push({ rangeBoard: true, board: b, pos: b.pos, h: 1.0, r: 0.6, onHit: (dmg, o) => {
     if (o.lightning) b.bolt++; else b.hits++; b.spin = 0.5; b.face.material = R.hitM; FX.burst(b.pos.add(V3(0, 1, 0)), o.lightning ? '#cfe9ff' : '#ffd23f', 14); Audio.sfx('drum'); g.emit('rangeBoard', b); return 'ok'; } });
-  let spawnT = 0;
+  let spawnT = 0, roamT = 0, tauT = 0, roamFill = 3;   // the first 3 roamers appear at once
+  const taught = () => { if (s.trainingDone || s.flags.rangeOpen) return true; const st = g.story; if (!st || !st.list) return false; const k = st.list.findIndex(x => x.id === 'strike'); return k >= 0 && st.idx >= k; };
   w.updaters.push(dt => {
     if (g.cut || (w.cave && w.cave.active) || g.catPlay) return;
-    if (!(s.flags.rangeOpen || s.trainingDone)) return;
-    const p = g.player.pos; if (Math.hypot(p.x - RANGE.c.x, p.z - RANGE.c.z) > 42) return;
-    const alive = g.enemies.filter(e => e.rangeMob && e.alive).length; spawnT -= dt;
-    if (alive < 4 && spawnT <= 0) { spawnT = alive === 0 ? 0.6 : 3.2; spawnMob(g, w); }
+    const mobs = g.enemies.filter(e => e.rangeMob && e.alive);
+    // passive (harmless) until the attack lesson; re-checked twice a second
+    tauT -= dt; if (tauT <= 0) { tauT = 0.5; const pas = !taught(); for (const e of mobs) e.passive = pas; }
+    for (const e of mobs) wander(e, dt, w);
+    // the pen: 2 always, up to 4 while you are within 42 m
+    const p = g.player.pos; const near = Math.hypot(p.x - RANGE.c.x, p.z - RANGE.c.z) < 42;
+    const pen = mobs.filter(e => !e.roamer).length; spawnT -= dt;
+    if (pen < (near ? 4 : 2) && spawnT <= 0) { spawnT = pen === 0 ? 0.6 : 3.2; spawnMob(g, w); }
+    // the roamers: 3 in the outer meadow; a fallen one comes back after ~15 s when you are not standing on its spot
+    const roam = mobs.filter(e => e.roamer).length; roamT -= dt;
+    if (roam < 3 && (roamFill > 0 || (roamT <= 0 && Math.hypot(p.x - ROAM.c.x, p.z - ROAM.c.z) > 16))) { if (roamFill > 0) roamFill--; roamT = 15; spawnMob(g, w, true); }
   });
 }
-export function spawnMob(g, w) {
-  const P = RANGE.pen; const a = Math.random() * 6.283, r = Math.random() * 6; const x = P.x + Math.cos(a) * r, z = P.z + Math.sin(a) * r;
-  const e = new Enemy('gloomling', V3(x, w.groundAt(x, z), z), { aggro: 6, leash: 9, hpMul: 0.45 }); // ~10 HP: two notes, or one bolt
-  e.d = Object.assign({}, e.d, { speed: 1.25, dmg: 0.5, xp: 1 }); e.root.scaling.setAll(0.72); e.rangeMob = true; e.root.parent = null;
+// slow idle wander inside the mob's own zone (pen or outer meadow); Enemy.update moves it only while it chases
+function wander(e, dt, w) {
+  if (!(e.passive || e.state === 'idle') || e.stun > 0) return;
+  const Z = e.roamer ? ROAM : { c: RANGE.pen, r: 6 };
+  e._wt = (e._wt || 0) - dt;
+  if (!e._wp || e._wt <= 0) { const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * Z.r; e._wp = { x: Z.c.x + Math.cos(a) * r, z: Z.c.z + Math.sin(a) * r }; e._wt = 2.5 + Math.random() * 4; }
+  const dx = e._wp.x - e.pos.x, dz = e._wp.z - e.pos.z, L = Math.hypot(dx, dz); if (L < 0.3) return;
+  const sp = 0.65 * dt; e.pos.x += dx / L * sp; e.pos.z += dz / L * sp; e.root.rotation.y = Math.atan2(dx, dz);
+  if (e.passive && w) { w.collide(e.pos, e.d.r * 0.8, e.pos.y); e.pos.y = w.groundAt(e.pos.x, e.pos.z, e.pos.y + 0.5); }
+}
+export function spawnMob(g, w, roamer = false) {
+  const Z = roamer ? ROAM : { c: RANGE.pen, r: 6 }; const a = Math.random() * 6.283, r = Math.random() * Z.r; const x = Z.c.x + Math.cos(a) * r, z = Z.c.z + Math.sin(a) * r;
+  const e = new Enemy('gloomling', V3(x, w.groundAt(x, z), z), { aggro: roamer ? 4.5 : 6, leash: 9, hpMul: 0.45 }); // ~10 HP: two notes, or one bolt
+  e.d = Object.assign({}, e.d, { speed: 1.1, dmg: 0.5, xp: 1 }); e.root.scaling.setAll(0.9); e.rangeMob = true;
+  e._glow = B.Color3.FromHexString('#8a4dff').scale(0.45); e.mat.emissiveColor = e._glow.clone();
+  e.roamer = roamer; e.root.parent = null;   // a soft violet glow (above) so the little ones read from across the meadow (own material already, no new texture)
+  if (roamer) e.home = V3(ROAM.c.x, e.pos.y, ROAM.c.z); else e.home = V3(RANGE.pen.x, e.pos.y, RANGE.pen.z);
   g.enemies.push(e); FX.burst(e.pos.add(V3(0, 0.4, 0)), '#c9a6ff', 12); return e;
 }
 export function rangeBoardsHit(g, bolt = false) { const R = g.world && g.world.range; if (!R) return 0; return R.boards.filter(b => bolt ? b.bolt > 0 : b.hits > 0).length; }

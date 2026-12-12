@@ -28,7 +28,7 @@ async function boot(lessonId, saveOverride = null, vp = null) {
   });
   return { ctx, pg, errs };
 }
-// mobctl (2026-12-10, HUD v6 / README owner log 102): touch controls rethink checks. VW/VH env set the touch viewport (default 800x360).
+// mobctl (2026-12-10, HUD v6 / README owner log 102; HUD v7 2026-12-11 owner 6:03 PM PT): touch controls checks. VW/VH env set the touch viewport (default 800x360).
 // Asserts: no tray on touch, desktop tray present (1366x768), every touch control >= 85 px above the bottom, joystick rest ~90-110 px
 // from the left and ~140-160 px above the bottom, no two controls overlap, dialogue clear of the controls, loadout swap changes a quick
 // slot, "Clear completed" hides finished quests and survives a reload. Headless Chromium + SwiftShader: NOT owner hardware.
@@ -39,7 +39,7 @@ await pg.evaluate(() => window.__clearUI());
 const geo = () => pg.evaluate(async () => { const I = window.__I; I.setDevice('touch'); const UI = (await import('/game/dev/js/ui.js')).UI; UI.applyTouchLayout(); UI.applyTouchVisibility(); document.getElementById('swNotice')?.remove(); window.__step(12, true);
   const rc = e => { const b = e.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height), Math.round(innerHeight - b.bottom)]; };
   const out = { vw: innerWidth, vh: innerHeight, tbot: getComputedStyle(document.documentElement).getPropertyValue('--tbot'), c: {} };
-  document.querySelectorAll('#touch .tctl').forEach(e => { e.classList.remove('off'); out.c[e.dataset.id] = rc(e); });   // interact included (it shows near NPCs)
+  document.querySelectorAll('#touch .tctl:not(.joyh)').forEach(e => { e.classList.remove('off'); out.c[e.dataset.id] = rc(e); });   // interact included (it shows near NPCs)
   UI.updateTouchContext();
   const j = document.getElementById('joy'); const jb = j.getBoundingClientRect(); out.joy = rc(j); out.joyC = [Math.round(jb.left + jb.width / 2), Math.round(innerHeight - (jb.top + jb.height / 2))];
   const hb = document.getElementById('hotbar'); out.trayVisible = hb.offsetParent !== null && getComputedStyle(hb).display !== 'none';
@@ -47,7 +47,7 @@ const geo = () => pg.evaluate(async () => { const I = window.__I; I.setDevice('t
   out.iconRow = rc(document.getElementById('iconRow')); out.hudTL = rc(document.querySelector('.hud-tl')); return out; });
 const T = await geo(); r.touch = T;
 ck('noTrayOnTouch', !T.trayVisible); ck('blockShown', T.blockOn);
-const lows = Object.entries(T.c).filter(([, v]) => v[4] < 85).map(([k, v]) => k + ':' + v[4]); ck('allControls>=85pxAboveBottom', !lows.length && T.joy[4] >= 85, lows.join(',') || 'min ' + Math.min(T.joy[4], ...Object.values(T.c).map(v => v[4])));
+const lows = Object.entries(T.c).filter(([, v]) => v[4] < 58).map(([k, v]) => k + ':' + v[4]); ck('allControls>=58pxAboveBottom', !lows.length && T.joy[4] >= 58, lows.join(',') || 'min ' + Math.min(T.joy[4], ...Object.values(T.c).map(v => v[4])));
 { const u = Math.min(T.vw, T.vh), k = u / 360; ck('joystickRest', T.joyC[0] >= 85 && T.joyC[0] <= 110 * Math.max(1, k) && T.joyC[1] >= 140 * Math.min(1, k) && T.joyC[1] <= 165 * Math.max(1, k), T.joyC); }   // 800x360: ~95 px from the left, ~150 px up; scales with the short side
 const circ = v => ({ x: v[0] + v[2] / 2, y: v[1] + v[3] / 2, r: v[2] / 2 }); const ov = [];
 const ent = Object.entries(T.c).concat([['joy', T.joy]]); for (let i = 0; i < ent.length; i++) for (let k = i + 1; k < ent.length; k++) { const a = circ(ent[i][1]), c = circ(ent[k][1]); const d = Math.hypot(a.x - c.x, a.y - c.y); if (d < a.r + c.r + 2) ov.push(`${ent[i][0]}/${ent[k][0]}:${Math.round(d - a.r - c.r)}`); }
@@ -55,11 +55,68 @@ const rectHit = (a, c) => a[0] < c[0] + c[2] && a[0] + a[2] > c[0] && a[1] < c[1
 for (const [k, v] of Object.entries(T.c)) { if (rectHit(v, T.iconRow)) ov.push(k + '/iconRow'); if (rectHit(v, T.hudTL)) ov.push(k + '/hudTL'); }
 ck('noOverlaps', !ov.length, ov.join(',') || 'min gap ok');
 await pg.evaluate(async () => { const UI = (await import('/game/dev/js/ui.js')).UI; UI.updateTouchContext(); const g = window.RTH; g.refreshContext && g.refreshContext(); window.__step(2, true); });
+// ---- HUD v7 (owner 2026-12-11 6:03 PM PT): mockup positions, labels, tactical hold menu, tap-to-lock, arrange editor ----
+{ const cen = v => [v[0] + v[2] / 2, v[1] + v[3] / 2, v[2] / 2];
+  r.v7 = { hudV: await pg.evaluate(async () => (await import('/game/dev/js/ui.js')).HUD_VERSION), pos: Object.fromEntries(Object.entries(T.c).map(([k, v]) => [k, cen(v).map(n => Math.round(n))])) };
+  if (T.vw === 800 && T.vh === 360) { const want = { attack: [742, 236, 32], jump: [600, 231, 28], block: [556, 268, 21], dodge: [648, 268, 21], skill1: [684, 236, 18], skill2: [698, 197, 18], skill3: [736, 178, 18] };
+    const bad = Object.entries(want).filter(([k, w]) => { const c = r.v7.pos[k]; return !c || Math.abs(c[0] - w[0]) > 4 || Math.abs(c[1] - w[1]) > 4 || Math.abs(c[2] - w[2]) > 2; }).map(([k]) => k + ':' + r.v7.pos[k]); ck('v7MatchesMockup800x360', !bad.length, bad.join(',') || 'all within 4 px'); }
+  ck('v7HudVersion7', r.v7.hudV === 7, r.v7.hudV);
+  ck('v7JumpLargestMainButton', T.c.jump[2] > T.c.block[2] && T.c.jump[2] > T.c.dodge[2] && T.c.attack[2] > T.c.jump[2] && !T.c.skill4, [T.c.attack[2], T.c.jump[2], T.c.block[2], T.c.dodge[2]]);
+  r.v7.labels = await pg.evaluate(() => ({ roll: document.querySelector('#touch .tctl[data-id=dodge] em').textContent, attack: document.querySelector('#tAttack').textContent.trim(), blockBorder: getComputedStyle(document.querySelector('#touch .tctl[data-id=block]')).borderTopColor }));
+  ck('v7Labels', r.v7.labels.roll === 'ROLL' && /ATTACK/.test(r.v7.labels.attack) && /hold = menu/.test(r.v7.labels.attack), r.v7.labels);
+  // touch helpers (synthetic TouchEvents, so the device stays 'touch')
+  await pg.evaluate(() => { window.__tch = (type, el, x, y, id = 7) => { const t = new Touch({ identifier: id, target: el, clientX: x, clientY: y }); el.dispatchEvent(new TouchEvent(type, { touches: type === 'touchend' ? [] : [t], changedTouches: [t], targetTouches: type === 'touchend' ? [] : [t], bubbles: true, cancelable: true })); }; });
+  // tap = instant basic attack, no menu
+  r.v7.tap = await pg.evaluate(async () => { const g = window.RTH, s = g.s; for (const c of ['sonic', 'bassdrop', 'speed', 'healnote']) if (!s.cards.includes(c)) s.cards.push(c); s.mana = 100; g.cool = {}; const a = document.getElementById('tAttack'); const b = a.getBoundingClientRect(); const x = b.left + b.width / 2, y = b.top + b.height / 2;
+    window.__tch('touchstart', a, x, y); window.__step(1); window.__tch('touchend', a, x, y); await new Promise(r => setTimeout(r, 350)); window.__step(1); return { struck: (g.cool.strike || 0) > 0, menu: !!document.querySelector('#tactical .ts'), ts: g.timeScale }; });
+  ck('v7TapIsBasicAttack', r.v7.tap.struck && !r.v7.tap.menu && r.v7.tap.ts === 1, r.v7.tap);
+  // hold = slowed-time menu, slide to a slot, release fires it
+  r.v7.hold = await pg.evaluate(async () => { const g = window.RTH, s = g.s; g.cool = {}; s.mana = 100; const a = document.getElementById('tAttack'); const b = a.getBoundingClientRect(); const x = b.left + b.width / 2, y = b.top + b.height / 2;
+    window.__tch('touchstart', a, x, y); await new Promise(r => setTimeout(r, 420)); const open = { ts: g.timeScale, slots: document.querySelectorAll('#tactical .ts').length, title: (document.querySelector('#tactical .ttitle b') || {}).textContent, filt: document.getElementById('c').style.filter };
+    const hurt = g.hurt(1, g.player.pos, 'melee');
+    const slot = [...document.querySelectorAll('#tactical .ts')].find(e => /Bass Drop/.test(e.textContent)) || document.querySelector('#tactical .ts'); const sb = slot.getBoundingClientRect(); const nm = slot.textContent;
+    window.__tch('touchmove', a, sb.left + sb.width / 2, sb.top + sb.height / 2); await new Promise(r => setTimeout(r, 60)); const sel = !!document.querySelector('#tactical .ts.sel');
+    window.__tch('touchend', a, sb.left + sb.width / 2, sb.top + sb.height / 2); await new Promise(r => setTimeout(r, 60));
+    return { open, hurt, nm, sel, fired: Object.keys(g.cool).filter(k => g.cool[k] > 0 && k !== 'strike'), after: g.timeScale, closed: !document.querySelector('#tactical .ts') }; });
+  await pg.screenshot({ path: `${OUT}/tactical_after_${VW}x${VH}.png` });
+  const H = r.v7.hold; ck('v7HoldOpensSlowedMenu', H.open.ts === 0.1 && H.open.slots >= 5 && H.open.title === 'TIME SLOWED' && /saturate/.test(H.open.filt) && H.hurt === false, H.open);
+  ck('v7SlideReleaseFires', H.sel && H.fired.length === 1 && H.after === 1 && H.closed, H);
+  // screenshot of the open menu, then release on nothing = cancel
+  r.v7.cancel = await pg.evaluate(async () => { const g = window.RTH; g.cool = {}; const a = document.getElementById('tAttack'); const b = a.getBoundingClientRect(); const x = b.left + b.width / 2, y = b.top + b.height / 2;
+    window.__tch('touchstart', a, x, y); await new Promise(r => setTimeout(r, 420)); window.__step(1, true); return { x, y }; });
+  await pg.screenshot({ path: `${OUT}/tactical_open_${VW}x${VH}.png` });
+  r.v7.cancel = await pg.evaluate(async ({ x, y }) => { const g = window.RTH; const a = document.getElementById('tAttack'); window.__tch('touchend', a, x - 2, y + 2); await new Promise(r => setTimeout(r, 60)); return { fired: Object.keys(g.cool).filter(k => g.cool[k] > 0 && k !== 'strike'), ts: g.timeScale, filt: document.getElementById('c').style.filter }; }, r.v7.cancel);
+  ck('v7ReleaseOnNothingCancels', !r.v7.cancel.fired.length && r.v7.cancel.ts === 1 && !/saturate/.test(r.v7.cancel.filt), r.v7.cancel);
+  // more than 8 owned attacks: 7 + "More >"
+  r.v7.more = await pg.evaluate(async (cards) => { const g = window.RTH, s = g.s; const keep = s.cards.slice(); for (const c of cards) if (!s.cards.includes(c)) s.cards.push(c); const a = document.getElementById('tAttack'); const b = a.getBoundingClientRect();
+    window.__tch('touchstart', a, b.left + 5, b.top + 5); await new Promise(r => setTimeout(r, 420)); const n = document.querySelectorAll('#tactical .ts').length, more = !!document.querySelector('#tactical .ts.more'); const owned = (await import('/game/dev/js/tactical.js')).Tactical.owned().length;
+    window.__tch('touchend', a, b.left + 5, b.top + 5); s.cards = keep; return { n, more, owned }; }, ['drumblast', 'pianostrike', 'lightning', 'manapotion', 'cello']);
+  ck('v7MorePagesWhenOver8', r.v7.more.owned <= 8 ? r.v7.more.n === r.v7.more.owned : (r.v7.more.n === 8 && r.v7.more.more), r.v7.more);
+  // tap an enemy = lock + red reticle; tap empty ground = clear
+  r.v7.lock = await pg.evaluate(async () => { const g = window.RTH; const { Enemy } = await import('/game/dev/js/entities.js'); const p = g.player.pos; const f = new BABYLON.Vector3(Math.sin(g.cam.yaw), 0, Math.cos(g.cam.yaw));
+    const at = p.add(f.scale(6)); const e = new Enemy('gloomling', new BABYLON.Vector3(at.x, g.world.groundAt(at.x, at.z), at.z), { passive: true }); e.root.parent = null; g.enemies.push(e); window.__step(3, true);
+    const sp = g._screenOf(e.pos.add(new BABYLON.Vector3(0, 0.3, 0))); g.tapAt(sp.x, sp.y); window.__step(2, true); const locked = g.player.lockTarget === e; const ret = !document.getElementById('lockRet').classList.contains('hidden');
+    g.tapAt(40, 40); window.__step(2, true); const cleared = !g.player.lockTarget; g.setLock(e); window.__step(1); e.die(g); window.__step(2); const deadClear = !g.player.lockTarget; return { sp: sp && [Math.round(sp.x), Math.round(sp.y)], locked, ret, cleared, deadClear }; });
+  ck('v7TapEnemyLocksTapGroundClears', r.v7.lock.locked && r.v7.lock.ret && r.v7.lock.cleared && r.v7.lock.deadClear, r.v7.lock);
+  // arrange editor: drag the joystick, resize JUMP to 130%, save, check the saved v7 layout; Reset to default
+  r.v7.edit = await pg.evaluate(async () => { const UI = (await import('/game/dev/js/ui.js')).UI; const I = window.__I; const j0 = { ...I.joyRest }; UI.openHudEditor(); await new Promise(r => setTimeout(r, 100));
+    const jh = document.querySelector('#touch .tctl.joyh'); const b = jh.getBoundingClientRect(); const x = b.left + b.width / 2, y = b.top + b.height / 2; const shown = b.width > 10;
+    window.__tch('touchstart', jh, x, y, 9); window.__tch('touchmove', jh, x + 60, y - 30, 9); window.__tch('touchend', jh, x + 60, y - 30, 9);
+    const jp = document.querySelector('#touch .tctl[data-id=jump]'); const jb = jp.getBoundingClientRect(); window.__tch('touchstart', jp, jb.left + 5, jb.top + 5, 10); window.__tch('touchend', jp, jb.left + 5, jb.top + 5, 10);
+    const sz = document.getElementById('heSize'); sz.value = '1.3'; sz.dispatchEvent(new Event('input')); const jw = jp.getBoundingClientRect().width;
+    document.getElementById('heDone').click(); await new Promise(r => setTimeout(r, 100)); const saved = JSON.parse(localStorage.getItem('rth3_hud_v1'));
+    return { shown, j0, j1: { ...I.joyRest }, jw0: jb.width, jw, saved, editingOff: !document.body.classList.contains('editing') }; });
+  const E = r.v7.edit; ck('v7EditorMovesJoystickAndResizes', E.shown && E.j1.x > E.j0.x + 30 && E.j1.y < E.j0.y - 10 && E.jw > E.jw0 * 1.2 && E.saved.v === 7 && E.saved.items.joy && E.saved.items.jump.s === 1.3 && E.editingOff, E);
+  await pg.screenshot({ path: `${OUT}/arranged_${VW}x${VH}.png` });
+  // the saved arrangement stays in localStorage (checked after the reload below); the rest of this run uses the default layout
+  await pg.evaluate(async () => { const UI = (await import('/game/dev/js/ui.js')).UI; UI.hudLayout = { v: 7, items: {} }; UI.applyTouchLayout(); });
+}
+
 await pg.screenshot({ path: `${OUT}/hud_${VW}x${VH}_touch.png` });
 // dialogue box clear of every control (interact included) and of the joystick
 r.dialog = await pg.evaluate(async () => { const UI = (await import('/game/dev/js/ui.js')).UI; UI.say('SHADOW MAN', 'Phone check: the dialogue box sits between the joystick and the buttons, clear of every control. A long line wraps here so the box grows upward, never down into the band.', () => {}); window.__step(2, true); await new Promise(r => setTimeout(r, 500));
   const b = document.getElementById('dialog').getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height), Math.round(innerHeight - b.bottom)]; });
-const dHits = ent.filter(([, v]) => rectHit(v, r.dialog)).map(([k]) => k); ck('dialogClearOfControls', !dHits.length && r.dialog[4] >= 85, dHits.join(',') || r.dialog);
+const dHits = ent.filter(([, v]) => rectHit(v, r.dialog)).map(([k]) => k); ck('dialogClearOfControls', !dHits.length && r.dialog[4] >= 58, dHits.join(',') || r.dialog);
 await pg.screenshot({ path: `${OUT}/dialog_${VW}x${VH}_touch.png` });
 // loadout picker: slot 1 -> Bass Drop
 r.loadout = await pg.evaluate(async () => { const UI = (await import('/game/dev/js/ui.js')).UI; UI.closeDialog(); const g = window.RTH, s = g.s;
@@ -85,6 +142,10 @@ r.quests.afterReload = await pg.evaluate(async () => { const UI = (await import(
   UI.openJournal(); await new Promise(r => setTimeout(r, 200)); const out = { n: document.querySelectorAll('#panel .item.quest').length, d: document.querySelectorAll('#panel .item.quest.done').length, hideDone: g.s.qHideDone, hotbar1: g.s.hotbar[1] }; UI.closeModal(); return out; });
 const Q = r.quests; ck('clearCompletedHidesAndPersists', Q.btn && Q.d0 > 0 && Q.d1 === 0 && Q.n1 === Q.n0 - Q.d0 && Q.afterReload.d === 0 && Q.afterReload.n === Q.n1 && Q.afterReload.hideDone === 1, Q);
 ck('loadoutPersistsAfterReload', Q.afterReload.hotbar1 === 'bassdrop', Q.afterReload.hotbar1);
+r.v7.reset = await pg.evaluate(async () => { const UI = (await import('/game/dev/js/ui.js')).UI; const I = (await import('/game/dev/js/input.js')).Input; I.setDevice('touch'); const per = !!(UI.hudLayout.items.joy && UI.hudLayout.items.jump && UI.hudLayout.items.jump.s === 1.3);
+  UI.openHudEditor(); await new Promise(r => setTimeout(r, 100)); document.getElementById('heReset').click(); document.getElementById('heDone').click(); await new Promise(r => setTimeout(r, 100));
+  return { persisted: per, after: Object.keys(UI.hudLayout.items).length, joy: { ...I.joyRest } }; });
+ck('v7LayoutPersistsAndResets', r.v7.reset.persisted && r.v7.reset.after === 0, r.v7.reset);
 r.touchErrors = clean(errs); await ctx.close();
 // desktop 1366x768: the bar stays, the touch layer is hidden, the bar mirrors the loadout
 { const { ctx, pg, errs } = await boot('climb', { hotbar: ['strike', 'bassdrop', 'potion', 'sonic', null, null, null, null], cards: ['strike', 'shockwave', 'potion', 'sonic', 'bassdrop'] }, { width: 1366, height: 768, touch: false });

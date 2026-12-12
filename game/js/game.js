@@ -298,11 +298,12 @@ export class Game {
       if (hit || pr.life <= 0) { pr.m.dispose(); this.projectiles.splice(i, 1); }
     }
   }
-  hitStop(t) { this.timeScale = 0.05; clearTimeout(this._hs); this._hs = setTimeout(() => { if (!document.querySelector('#skillwheel:not(.hidden)')) this.timeScale = 1; }, t * 1000); }
+  hitStop(t) { this.timeScale = 0.05; clearTimeout(this._hs); this._hs = setTimeout(() => { if (!document.querySelector('#skillwheel:not(.hidden)')) this.timeScale = this.tactical ? 0.1 : 1; }, t * 1000); }   // tactical: HUD v7 hold-Attack menu keeps time slowed
   enemyHitsPlayer(e, dmg) { this.hurt(dmg, e.pos, 'melee'); }
   // type: 'melee' (mob hits), 'magic' (boss orbs, rings, fans: anything thrown from a position), 'env' (hazards, drowning: not attacks)
   hurt(dmg, from, type) {
     const s = this.s, p = this.player; if (p.inv > 0 || this.cheats.GODMODE || this.cut) return false;
+    if (this.tactical && type !== 'env') return false;   // HUD v7 (owner 2026-12-11): while the slowed-time attack menu is open, enemies deal no damage
     type = type || (from ? 'magic' : 'env');
     if (type !== 'env') {
       if (this.shieldT > 0) { FX.floatText('BLOCK', p.pos.add(V3(0, 2, 0)), 'cyan'); p.inv = 0.3; Audio.sfx('bonk'); return false; }   // Harmony Shield / Sound Barrier / Kind Word
@@ -365,8 +366,12 @@ export class Game {
     const i = list.findIndex(x => x.e === cur); const n = list[(i + dir + list.length) % list.length]; if (n && n.e !== cur) { this.setLock(n.e); Audio.sfx('ui'); }
   }
   tapAt(x, y) { // touch: tap an enemy to lock on. scene.pick takes CSS pixels (Babylon applies the hardware scaling itself)
-    const pick = G.scene.pick(x, y, m => !!(m.metadata && m.metadata.enemy));
-    if (pick && pick.hit) { this.setLock(pick.pickedMesh.metadata.enemy); Audio.sfx('ui'); }
+    // HUD v7 (owner 2026-12-11): a tap near a small mob also locks (40 px forgiveness); a tap on empty ground clears the lock
+    if (this.state !== 'play' || this.cut || (UI.modalOpen && UI.modalOpen())) return;
+    const pick = G.scene.pick(x, y, m => !!(m.metadata && m.metadata.enemy) && m.isEnabled());
+    let e = pick && pick.hit ? pick.pickedMesh.metadata.enemy : null;
+    if (!e) e = this._nearestOnScreen(this.enemies.filter(e => e.alive), x, y, t => t.pos, [0.3, 0.7], 40 * Math.max(1, Math.min(innerWidth, innerHeight) / 360));
+    if (e) { this.setLock(e); Audio.sfx('ui'); } else if (this.player.lockTarget) this.setLock(null);
   }
   // ---------------- desktop click-to-move ----------------
   _screenOf(p) { // world -> CSS pixels on the canvas (null when behind the camera)
@@ -487,6 +492,10 @@ export class Game {
       const bm = B.MeshBuilder.CreateCylinder('questBeam', { height: 7, diameterTop: 0.15, diameterBottom: 0.55, tessellation: 10, cap: B.Mesh.NO_CAP }, G.scene); bm.material = glowMat('questBeamM', '#ffcf5a', 1.6, 0.32); bm.material.disableDepthWrite = true; bm.material.backFaceCulling = false; bm.isPickable = false; this.beam = bm; }
     this.marker.setEnabled(!!pos); this.beam.setEnabled(!!pos); }
   updateMarker(dt) {
+    // HUD v7 touch: a red reticle drawn over the locked mob (DOM, one element; the ground ring stays too)
+    { const el = this._ret || (this._ret = document.getElementById('lockRet')); const t = this.player && this.player.lockTarget;
+      const sp = el && t && Input.device === 'touch' && t.pos ? this._screenOf(t.pos.add(V3(0, (t.d && t.d.size ? t.d.size * 0.5 : 0.5) + 0.1, 0))) : null;
+      if (el) { if (sp) { el.style.transform = `translate3d(${sp.x.toFixed(1)}px,${sp.y.toFixed(1)}px,0)`; if (this._retOn !== true) { this._retOn = true; el.classList.remove('hidden'); } } else if (this._retOn !== false) { this._retOn = false; el.classList.add('hidden'); } } }
     if (this._lockRing && this.player.lockTarget) { const t = this.player.lockTarget; this._lockRing.position.set(t.pos.x, this.world.groundAt(t.pos.x, t.pos.z, t.pos.y + 1) + 0.06, t.pos.z); this._lockRing.rotation.y += dt * 2; this._lockRing.scaling.setAll(t.big ? 3 : 1); }
     if (!this.marker || !this.markerPos) return; const p = this.player.pos; const mp = typeof this.markerPos === 'function' ? this.markerPos() : this.markerPos; const d = flat(mp.subtract(p)); const L = d.length();
     this.marker.setEnabled(L > 2.5); this.markerDist = L;
@@ -502,7 +511,11 @@ export class Game {
     const dot = (wx, wz, col, r = 3) => { const [a, b] = to(wx, wz); if ((a - R) ** 2 + (b - R) ** 2 > R * R) return; x.fillStyle = col; x.beginPath(); x.arc(a, b, r, 0, 6.283); x.fill(); };
     x.strokeStyle = 'rgba(255,255,255,.15)'; for (const b of this.world.boxes) { const [a, bb] = to(b.x, b.z); if ((a - R) ** 2 + (bb - R) ** 2 < R * R) { x.save(); x.translate(a, bb); x.rotate(-yaw - (b.rot || 0) * 0 ); x.strokeRect(-b.hw * sc, -b.hd * sc, b.hw * 2 * sc, b.hd * 2 * sc); x.restore(); } }
     for (const it of this.pickups.items) if (it.kind === 'broken') dot(it.base.x, it.base.z, '#ff2d7a', 2.5);
-    for (const e of this.enemies) dot(e.pos.x, e.pos.z, '#ff4a4a', 3);
+    for (const e of this.enemies) dot(e.pos.x, e.pos.z, e.rangeMob ? '#ff9a5a' : '#ff4a4a', e.rangeMob ? 2.6 : 3);
+    // 2026-12-11 (owner "where are the mobs on the training level"): while training, the nearest practice gloomling out of view
+    // shows as a faint orange dot on the rim, so the outer-meadow mobs and the range pen are findable from anywhere
+    if (this.story && this.s && !this.s.trainingDone) { let nb = null, nd = 1e9; for (const e of this.enemies) if (e.rangeMob && e.alive) { const d = Math.hypot(e.pos.x - p.x, e.pos.z - p.z); if (d < nd) { nd = d; nb = e; } }
+      if (nb && nd * sc > R - 6) { let [a, b] = to(nb.pos.x, nb.pos.z); const d = Math.hypot(a - R, b - R); a = R + (a - R) / d * (R - 6); b = R + (b - R) / d * (R - 6); x.globalAlpha = 0.7; x.fillStyle = '#ff9a5a'; x.beginPath(); x.arc(a, b, 2.6, 0, 6.283); x.fill(); x.globalAlpha = 1; } }
     if (this.mmPoints) for (const m of this.mmPoints) dot(m.pos.x, m.pos.z, m.col, m.r || 3.5);
     if (this.markerPos) { const mp = typeof this.markerPos === 'function' ? this.markerPos() : this.markerPos; let [a, b] = to(mp.x, mp.z); const d = Math.hypot(a - R, b - R); if (d > R - 8) { a = R + (a - R) / d * (R - 8); b = R + (b - R) / d * (R - 8); } x.fillStyle = '#ffcf5a'; x.beginPath(); x.arc(a, b, 5, 0, 6.283); x.fill(); }
     x.restore(); x.fillStyle = '#fff'; x.beginPath(); const py = -(this.player.yaw - yaw); x.save(); x.translate(R, R); x.rotate(py); x.moveTo(0, -7); x.lineTo(5, 5); x.lineTo(-5, 5); x.closePath(); x.fill(); x.restore();
@@ -515,7 +528,7 @@ export class Game {
     const mi = (id, ic, l, cls = '') => `<button class="mitem ${cls}" id="${id}">${I(ic)}<span>${l}</span></button>`;
     const songs = Store.codes.unlocked.includes('JUNE23') ? mi('pSongs', 'note', 'Songs') : '';
     UI.openModal(`${UI.head('Paused', 'pause', this.s ? `Level ${this.s.level} · ${this.s.syn} SYN` : '')}<div class="pause-grid"><nav class="menu pmenu">${mi('pRes', 'play', 'Resume', 'primary')}${mi('pJ', 'book', 'Journal')}${mi('pC', 'cards', 'Cards &amp; Gear')}${mi('pForge', 'anvil', 'The Forge')}${mi('pCodes', 'sparkle', 'Codes')}${this.catPlay ? mi('pCatLeave', 'back', 'Leave the Cat quest') : ''}
-      ${mi('pSet', 'gear', 'Settings')}${mi('pHud', 'grid', 'Edit touch HUD')}${songs}${mi('pSave', 'save', 'Save')}${mi('pRestart', 'replay', 'Restart from checkpoint')}${mi('pMain', 'home', 'Main menu', 'quiet')}</nav></div>
+      ${mi('pSet', 'gear', 'Settings')}${mi('pHud', 'grid', 'Arrange controls')}${songs}${mi('pSave', 'save', 'Save')}${mi('pRestart', 'replay', 'Restart from checkpoint')}${mi('pMain', 'home', 'Main menu', 'quiet')}</nav></div>
       `, () => this.resume(), 'narrow');
     const q = s => document.querySelector(s);
     q('#pRes').onclick = () => this.resume();

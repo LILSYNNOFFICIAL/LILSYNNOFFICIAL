@@ -749,3 +749,43 @@ body.dev-touch .tbtn{width:34px;height:34px;font-size:14px}
 .panel.loadout .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
 .panel.loadout .ctile.onbar{border-color:var(--gold)}
 .qhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.qhead h3{margin-right:auto}
+/* HUD v7 "Tactical hybrid" (owner approved 2026-12-11 6:03 PM PT, mockup tactical.png): big JUMP / BLOCK (cyan) / ROLL, a big pink
+   ATTACK in the thumb corner ("tap · hold = menu"), 3 small favourite circles around it, the slowed-time attack ring (js/tactical.js),
+   a red reticle on the locked mob, and the joystick handle that only shows in the HUD editor. Positions: ui.js V7 / touchDefaults. */
+.tctl.big{background:radial-gradient(circle at 50% 32%,#ff7ad0,#d6358f 62%,#9c1462);border:3px solid rgba(255,235,248,.92);box-shadow:0 0 18px rgba(255,79,180,.45)}
+.tctl.big .al{font-family:var(--f-display);font-weight:800;font-size:calc(var(--u,360px) * .029);letter-spacing:.02em;line-height:1;pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.tctl.big .ah{font-size:calc(var(--u,360px) * .0175);opacity:.9;letter-spacing:.02em;margin-top:3px;pointer-events:none;white-space:nowrap}
+.tctl.big.pressed{background:radial-gradient(circle at 50% 35%,#ffb0e4,#e04aa0 70%)}
+.tctl.jump{border:3px solid rgba(255,255,255,.92);background:radial-gradient(circle at 50% 30%,rgba(60,40,90,.75),rgba(18,10,34,.82) 70%)}
+.tctl.jump em{font-size:calc(var(--u,360px) * .03)!important;letter-spacing:.06em}
+.tctl.jump .ic{width:34%;height:34%}
+.tctl.roll{border:2.5px solid rgba(255,255,255,.9);background:radial-gradient(circle at 50% 30%,rgba(60,40,90,.72),rgba(18,10,34,.8) 70%)}
+.tctl.roll em,.tctl.block em{font-size:calc(var(--u,360px) * .024)!important;letter-spacing:.04em}
+.tctl.roll .ic,.tctl.block .ic{width:34%;height:34%}
+.tctl.block{border:3px solid var(--cyan);background:radial-gradient(circle at 50% 30%,rgba(41,224,255,.22),rgba(10,20,50,.8) 70%);box-shadow:0 0 12px rgba(41,224,255,.35)}
+.tctl.fav{border:2.5px solid #a24dff;background:radial-gradient(circle at 50% 30%,rgba(110,50,180,.7),rgba(30,10,60,.82) 70%)}
+.tctl.fav .ic{width:56%;height:56%}
+.tctl.loadout .ic{width:56%;height:56%}
+.tctl.joyh{display:none;border:2px dashed rgba(255,255,255,.55);background:rgba(255,255,255,.06)}
+body.editing .tctl.joyh{display:flex}
+body.editing #joy{opacity:.35}
+.lockret{position:absolute;left:0;top:0;width:34px;height:34px;margin:-17px 0 0 -17px;pointer-events:none;border:2.5px solid #ff3a4a;border-radius:50%;box-shadow:0 0 8px rgba(255,40,60,.6);will-change:transform}
+.lockret:before,.lockret:after{content:"";position:absolute;background:#ff3a4a;left:50%;top:-9px;width:2.5px;height:calc(100% + 18px);margin-left:-1.25px}
+.lockret:after{transform:rotate(90deg)}
+.lockret.hidden{display:none}
+.tactical{position:fixed;inset:0;z-index:40;pointer-events:none}
+.tactical.hidden{display:none}
+.tactical .tdim{position:absolute;inset:0;background:rgba(18,6,34,.32)}
+.tactical .ttitle{position:absolute;left:0;right:36%;top:calc(var(--u,360px) * .3);text-align:center;color:#8fe6ff;text-shadow:0 2px 6px rgba(0,0,0,.7)}
+.tactical .ttitle b{display:block;font-family:var(--f-display);font-size:calc(var(--u,360px) * .06);letter-spacing:.1em}
+.tactical .ttitle small{color:#efe6ff;font-size:calc(var(--u,360px) * .032)}
+.tactical .tring{position:absolute;border-radius:50%;border:2px solid rgba(162,77,255,.9);background:rgba(24,10,44,.72)}
+.tactical .ts{position:absolute;border-radius:50%;border:2.5px solid #a24dff;background:radial-gradient(circle at 50% 30%,rgba(110,50,180,.85),rgba(30,10,60,.95) 70%);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:transform .08s}
+.tactical .ts .ic{width:44%;height:44%}
+.tactical .ts b{font-size:calc(var(--u,360px) * .021);line-height:1;white-space:nowrap;text-shadow:0 1px 2px #000;max-width:150%;overflow:visible}
+.tactical .ts.sel{background:radial-gradient(circle at 50% 35%,#ff8ad8,#d6358f 70%);border-color:#fff;transform:scale(1.18);box-shadow:0 0 16px rgba(255,90,200,.8)}
+.tactical .ts.cool{opacity:.55}
+.tactical .ts.more b{font-size:calc(var(--u,360px) * .03)}
+.tactical .tcenter{position:absolute;transform:translate(-50%,-50%);color:#c9b6ff;font-size:calc(var(--u,360px) * .033);white-space:nowrap}
+.panel.loadout .qslots{grid-template-columns:repeat(3,1fr)!important;max-width:260px}
+body.tactical-open .objective,body.tactical-open #touch .tctl.ctx{opacity:0!important}

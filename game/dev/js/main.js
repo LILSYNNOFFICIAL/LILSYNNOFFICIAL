@@ -5,6 +5,7 @@ import { Store, newGameState } from './save.js';
 import { Audio } from './audio.js';
 import { rollCredits } from './credits.js';
 import { UI } from './ui.js';
+import { Tactical } from './tactical.js';
 import { icon } from './icons.js';
 import { Game } from './game.js';
 import { preload } from './actors.js';
@@ -69,7 +70,7 @@ async function main() {
   if (!B) { $('#bootMsg').textContent = 'Babylon.js failed to load.'; return; }
   const engine = createEngine(canvas); const scene = setupScene(engine);
   watchContext(canvas);
-  Input.init(canvas); UI.init(game);
+  Input.init(canvas); UI.init(game); Tactical.init(game);   // HUD v7 hold-Attack menu (owner 2026-12-11)
   boot(0.05, 'Painting the sky…');
   G.preset = resolvePreset(); G.P = PRESETS[G.preset];
   createSky(scene); setupShadows(scene);

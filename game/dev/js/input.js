@@ -387,14 +387,17 @@ export const Input = {
         e.preventDefault(); e.stopPropagation(); el.classList.add('pressed');
         const tc = e.changedTouches[0]; t.buttons.set(id, { x: tc.clientX });
         if (id === 'lock') this._virtPress('lock');
+        // HUD v7 (owner 2026-12-11): ATTACK tap = instant basic attack; holding it opens the slowed-time attack menu (tactical.js), so no hold-charge on touch
+        else if (id === 'attack') { this._virtPress('attack'); this.onAttackDown && this.onAttackDown(tc); }
         else if (map[id]) this._virt[this._touchAction(map[id])] = true;
         if (id === 'dodge') this._buzz(12);
       }, { passive: false });
       el.addEventListener('touchmove', e => {
         if (editing()) return; e.preventDefault(); e.stopPropagation(); const b = t.buttons.get(id); if (!b) return;
+        if (id === 'attack') { const tc = [...e.changedTouches].find(x => x.identifier !== undefined) || e.changedTouches[0]; this.onAttackMove && this.onAttackMove(tc); return; }
         if (id === 'lock') { const dx = e.changedTouches[0].clientX - b.x; if (Math.abs(dx) > 34) { this._virtPress(dx > 0 ? 'lockNext' : 'lockPrev'); b.x = e.changedTouches[0].clientX; } }
       }, { passive: false });
-      const up = e => { if (editing()) return; e.stopPropagation(); el.classList.remove('pressed'); t.buttons.delete(id); if (map[id]) this._virt[this._touchAction(map[id])] = false; };
+      const up = e => { if (editing()) return; e.stopPropagation(); el.classList.remove('pressed'); t.buttons.delete(id); if (id === 'attack') { this.onAttackUp && this.onAttackUp(e.changedTouches[0], e.type === 'touchcancel'); return; } if (map[id]) this._virt[this._touchAction(map[id])] = false; };
       el.addEventListener('touchend', up); el.addEventListener('touchcancel', up);
     });
     this._joyRest();
@@ -441,7 +444,7 @@ export const Input = {
   glyph(action) {
     const d = this.device;
     if (d === 'touch') {
-      const T = { block: ['shield', 'BLOCK'], forge: ['anvil', 'FORGE'], attack2: ['bolt', 'BOLT'], crouch: ['crawl', 'AUTO AT LOW GAPS'], attack: ['note', 'ATTACK'], jump: ['jump', 'JUMP'], dodge: ['dash', 'DASH'], interact: ['hand', 'USE'], lock: ['target', 'LOCK'], mic: ['mic', 'MIC'], headbutt: ['impact', 'HEADBUTT'],
+      const T = { block: ['shield', 'BLOCK'], forge: ['anvil', 'FORGE'], attack2: ['bolt', 'BOLT'], crouch: ['crawl', 'AUTO AT LOW GAPS'], attack: ['note', 'ATTACK'], jump: ['jump', 'JUMP'], dodge: ['dash', 'ROLL'], interact: ['hand', 'USE'], lock: ['target', 'LOCK'], mic: ['mic', 'MIC'], headbutt: ['impact', 'HEADBUTT'],
         potion: ['potion', 'POTION'], view: ['eye', 'VIEW'], weapon: ['swap', 'SWITCH'], pause: ['pause', ''], journal: ['book', 'JOURNAL'], inventory: ['cards', 'CARDS'], map: ['map', 'MAP'],
         store: ['bag', 'STORE'], autorun: ['autorun', 'AUTO'], move: ['move', 'LEFT THUMB'], look: ['eye', 'SWIPE RIGHT SIDE'], sprint: ['autorun', 'STICK TO THE EDGE'] }[action];
       if (!T) return `<span class="glyph">${action}</span>`;

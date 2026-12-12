@@ -212,20 +212,22 @@ html.tbg-mode.ff .cg-card{background:rgba(10,4,22,.8)}
 </div>
 <div id="floaters"></div>
 
-<!-- Touch controls: positions are computed in ui.js (applyTouchLayout) from the viewport's short side. HUD v6 (2026-12-10): no tray on touch; quick skills skill1-4 = hotbar slots 2-5 -->
+<!-- Touch controls: positions are computed in ui.js (applyTouchLayout / V7) from the viewport's short side. HUD v7 (owner 2026-12-11 6:03 PM PT "Tactical hybrid"): big JUMP / BLOCK / ROLL,
+     ATTACK tap = basic attack, hold = slowed-time attack menu (js/tactical.js), 3 favourites skill1-3 = hotbar slots 2-4, joystick + every button arranged in the HUD editor -->
 <div id="touch" class="hidden">
   <div id="tzLeft" class="tzone left"></div>
   <div id="tzRight" class="tzone right"></div>
   <div id="joy" class="joy idle"><div class="joy-base"></div><div class="joy-knob" id="joyKnob"></div></div>
-  <div class="tctl big" data-id="attack" id="tAttack" aria-label="Attack"><svg class="charge" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" pathLength="100"/></svg><svg class="ic"><use href="#i-note"/></svg></div>
+  <div class="tctl joyh" data-id="joy" aria-label="Joystick"><em>JOYSTICK</em></div>
+  <div class="tctl big" data-id="attack" id="tAttack" aria-label="Attack"><svg class="charge" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" pathLength="100"/></svg><b class="al">ATTACK</b><small class="ah">tap · hold = menu</small></div>
   <div class="tctl jump" data-id="jump" aria-label="Jump"><svg class="ic"><use href="#i-jump"/></svg><em>JUMP</em></div>
-  <div class="tctl" data-id="dodge" aria-label="Dodge"><svg class="ic"><use href="#i-dash"/></svg><em>DASH</em></div>
+  <div class="tctl roll" data-id="dodge" aria-label="Roll"><svg class="ic"><use href="#i-dash"/></svg><em>ROLL</em></div>
   <div class="tctl block" data-id="block" aria-label="Block (hold)"><svg class="ic"><use href="#i-shield"/></svg><em>BLOCK</em></div>
-  <div class="tctl skill empty" data-id="skill1" aria-label="Quick skill 1"></div>
-  <div class="tctl skill empty" data-id="skill2" aria-label="Quick skill 2"></div>
-  <div class="tctl skill empty" data-id="skill3" aria-label="Quick skill 3"></div>
-  <div class="tctl skill empty" data-id="skill4" aria-label="Quick skill 4"></div>
-  <div class="tctl small loadout" data-id="loadout" aria-label="Quick skills: choose attacks"><svg class="ic"><use href="#i-swap"/></svg></div>
+  <div class="tctl skill fav empty" data-id="skill1" aria-label="Favourite attack 1"></div>
+  <div class="tctl skill fav empty" data-id="skill2" aria-label="Favourite attack 2"></div>
+  <div class="tctl skill fav empty" data-id="skill3" aria-label="Favourite attack 3"></div>
+  <div class="tctl small loadout" data-id="loadout" aria-label="Favourite attacks: choose"><svg class="ic"><use href="#i-swap"/></svg></div>
+  <div id="lockRet" class="lockret hidden"></div>
   <div class="tctl ctx off" data-id="interact" aria-label="Interact"><svg class="ic" id="tCtxIcon"><use href="#i-hand"/></svg><em id="tCtxLabel">USE</em></div>
 </div>
 <div id="rotate" class="rotate hidden"><div class="rot-ic"><svg class="ic"><use href="#i-touch"/></svg></div><p>Turn your phone sideways for the best view.</p><button class="btn" id="rotateOk">Play in portrait</button></div>
