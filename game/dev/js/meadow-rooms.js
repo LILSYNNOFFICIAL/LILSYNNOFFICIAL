@@ -135,7 +135,7 @@ export function buildRooms(w, H = HOUSE, house = w.house) {
   // ======================================================================================================
   unbox(w.houseWalls.left); unbox(w.houseWalls.back);
   wallCol('z', -X, K, H.front, 0.2, [[...OPENINGS.hearth, FL], [...OPENINGS.wardrobe, LF], [...OPENINGS.rooftop, AT]]);
-  wallCol('x', K, -X, X, 0.2, [[...OPENINGS.pantry, FL], [...OPENINGS.library, FL]]);
+  wallCol('x', K, -X, X, 0.2, [[...OPENINGS.pantry, FL], [...OPENINGS.library, FL], [...OPENINGS.manor, FL]]);
   // under the main stairs: a panelled wall following the stair underside (it used to be open), with the cellar door in it
   const SX = X - 0.95, SZ = 4.3, SD = 0.95, SR = 0.4; const CD = [-4.2, -3.15], CDH = 2.5; // cellar door z range, height
   { const cuts = [SZ - 9 * SD, SZ, CD[0], CD[1]]; for (let i = 0; i <= 9; i++) cuts.push(SZ - i * SD); const cs = [...new Set(cuts.map(v => +v.toFixed(3)))].sort((p, q) => p - q);

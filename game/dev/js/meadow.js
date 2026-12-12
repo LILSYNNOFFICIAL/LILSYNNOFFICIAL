@@ -7,6 +7,7 @@ import { buildRange, RANGE_CLEAR } from './range.js';
 const trainClear = (x, z) => TRAIN_CLEAR.some(([a, b, c, d]) => x > a && x < c && z > b && z < d) || groundsClear(x, z) || RANGE_CLEAR.some(([a, b, c, d]) => x > a && x < c && z > b && z < d); // + combat ring sand and agility course (2026-12-06)
 import { buildHouse } from './meadow-house.js';
 import { buildRooms } from './meadow-rooms.js';
+import { buildManor, manorClear } from './mansion.js';
 import { ROAD, TRAILS, buildFlowerSpecies, buildMountains, pineTemplate, buildLeafCarpet, buildStonePath, buildPathLanterns, buildFallingLeaves, buildLightShafts, buildDoorTree, buildTreeline } from './meadow-scenery.js';
 import { G, Tex, pbr, glowMat, spriteMat, fbm2, addShadowCaster, setSky, refreshEnv, grade, terrSubdiv } from './gfx.js';
 const B = window.BABYLON;
@@ -40,7 +41,7 @@ export function meadowHeight(x, z) {
   const dw = Math.hypot((x + 57) * 0.8, z - 40); h += (1 - smooth(3, 9, dw)) * 12;
   // flatten home + garden + yard + portal top
   const flat = (cx, cz, rx, rz, y, k = 1) => { const d = Math.max(Math.abs(x - cx) / rx, Math.abs(z - cz) / rz); const w = 1 - smooth(1, 1.6, d); h = h * (1 - w * k) + y * w * k; };
-  flat(0, -16, 16, 16, 0); flat(0, 54, 14, 12, 0.6); flat(0, 102, 9, 9, 3.6);
+  flat(0, -16, 16, 16, 0); flat(6.4, -67, 26, 25, 0); flat(0, 54, 14, 12, 0.6); // (6.4, -67): Synn Manor (mansion.js) flat(0, 102, 9, 9, 3.6);
   // stream bed
   const ds = Math.abs(z - streamX(x)); if (x > -46) h = h * smooth(2, 9, ds) + (1 - smooth(2, 9, ds)) * -0.2 - (1 - smooth(0.6, 2.6, ds)) * 0.8;
   // paths soften
@@ -111,6 +112,7 @@ export async function buildMeadow(opts = {}) {
   // ---- the house ----
   buildHouse(w, P);
   buildRooms(w); // hidden doors + the 9 secret rooms (README 3.12 / 6.15 lesson 6)
+  buildManor(w); // Synn Manor behind the farmhouse: 16 rooms, 5 secret ways, Star Notes, rewards (mansion.js, owner 2026-12-12)
   // ---- garden: picket fence, mailbox, arbor ----
   buildGarden(w);
   // ---- outside property: patio + pool, koi pond, willow, maples, ducks (CD 11.3) ----
@@ -126,7 +128,7 @@ export async function buildMeadow(opts = {}) {
   const tD = w.treeTemplate('D', { h: 12, crown: 5, trunk: 0.75, leaf: '#8e1730', leafKey: 'D', leafTex: Tex.leavesN }), tP = pineTemplate('P', { h: 15, r: 4.4 });
   tA.parent = tB.parent = tC.parent = tD.parent = tP.parent = w.root;
   const DOOR_TREE = [-50, 11.5];
-  const AP = ALLPATHS(); const avoid = (x, z) => Math.hypot(x + 25, z + 15) < 9 || propClear(x, z) || trainClear(x, z) || Math.min(...AP.map(p => distPoly(x, z, p))) < 5 || (Math.abs(x) < 18 && z > -38 && z < 2) || (Math.abs(x) < 16 && Math.abs(z - 54) < 14) || Math.hypot(x, z - 102) < 14 || Math.abs(z - streamX(x)) < 6 || Math.hypot(x - 24, z - 30) < 8 || Math.hypot(x + 19, z - 22) < 6 || Math.hypot(x - DOOR_TREE[0], z - DOOR_TREE[1]) < 7;
+  const AP = ALLPATHS(); const avoid = (x, z) => Math.hypot(x + 25, z + 15) < 9 || manorClear(x, z) || propClear(x, z) || trainClear(x, z) || Math.min(...AP.map(p => distPoly(x, z, p))) < 5 || (Math.abs(x) < 18 && z > -38 && z < 2) || (Math.abs(x) < 16 && Math.abs(z - 54) < 14) || Math.hypot(x, z - 102) < 14 || Math.abs(z - streamX(x)) < 6 || Math.hypot(x - 24, z - 30) < 8 || Math.hypot(x + 19, z - 22) < 6 || Math.hypot(x - DOOR_TREE[0], z - DOOR_TREE[1]) < 7;
   const rnd = mulberry(7);
   let placed = 0; const want = G.preset === 'LOW' ? 190 : G.preset === 'MEDIUM' ? 300 : 420; // denser (owner 2026-12-05: no cutting; instanced, 2 draw calls per template)
   for (let i = 0; i < want * 6 && placed < want; i++) {
@@ -164,8 +166,8 @@ export async function buildMeadow(opts = {}) {
   w.checkpointLamp = lampPost(w, P.checkpoint); w.shrine = heartShrine(w, P.shrine);
   // grass + flowers
   const grassArea = () => { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * 120; const x = Math.cos(a) * r, z = 30 + Math.sin(a) * r;
-    if (Math.min(...AP.map(p => distPoly(x, z, p))) < 1.5 || (Math.abs(x) < 8 && z < -16 && z > -31) || Math.abs(z - streamX(x)) < 2.4 || meadowHeight(x, z) > 9 || propClear(x, z) || trainClear(x, z)) return null; return { x, z }; };
-  const near = () => { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * 45; const x = Math.cos(a) * r, z = 25 + Math.sin(a) * r * 1.4; if (Math.min(...AP.map(p => distPoly(x, z, p))) < 1.3 || (Math.abs(x) < 8 && z < -16) || Math.abs(z - streamX(x)) < 2.4 || propClear(x, z) || trainClear(x, z)) return null; return { x, z }; };
+    if (Math.min(...AP.map(p => distPoly(x, z, p))) < 1.5 || (Math.abs(x) < 8 && z < -16 && z > -31) || manorClear(x, z) || Math.abs(z - streamX(x)) < 2.4 || meadowHeight(x, z) > 9 || propClear(x, z) || trainClear(x, z)) return null; return { x, z }; };
+  const near = () => { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * 45; const x = Math.cos(a) * r, z = 25 + Math.sin(a) * r * 1.4; if (Math.min(...AP.map(p => distPoly(x, z, p))) < 1.3 || (Math.abs(x) < 8 && z < -16) || manorClear(x, z) || Math.abs(z - streamX(x)) < 2.4 || propClear(x, z) || trainClear(x, z)) return null; return { x, z }; };
   w.grass(G.P.grass * 0.55, near, [1.05, 0.86, 0.52]); w.grass(G.P.grass * 0.45, grassArea, [1.1, 0.8, 0.45]);
   w.flowers(Math.round(G.P.flowers * 0.6), () => Math.random() < 0.6 ? near() : grassArea(), ['#ff7a2a', '#ffd84d', '#b04dff', '#d4152d']);
   // leaf carpet, cobblestone path with lanterns, falling leaves, light shafts, the door tree (autumn forest pass 2026-12-05)
