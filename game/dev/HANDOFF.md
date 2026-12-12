@@ -1,5 +1,10 @@
 # ROAD TO HER — Handoff prompt for the next AI
 
+## 2026-12-12 ~10:30 AM PT (Hark): `hark/mansion-wip` FIXED + MERGED + published (README rows 126, 138)
+- Details and test list in README row 138. Both WIP branches are now on main and can be deleted.
+- Open from it: the landing view (371 draws: meadow + far jellyfish seen through the tall windows; idea: hide far meadow decor/mobs while indoors, or cull mobs past ~60 m on LOW); the heavy bag sits just inside the gym door (passable, could move); owner Moto G walk-through.
+- NEXT: (4) lighting pass, (5) player/Cat GLB decimation, (6) cat.mjs fetch check, meadow click-to-move stop-short, ctxloss harness round 2.
+
 ## 2026-12-12 ~9:20 AM PT (Hark): `hark/rewards-wip` MERGED to main + published (README row 137)
 - Tests in row 137. The branch can be deleted. NEXT: (3) `hark/mansion-wip` boot stall (rebase on main first), then (4) lighting pass, then player/Cat GLB decimation.
 

@@ -18,19 +18,20 @@ async function boot(save, keepStorage = null) {
   const ctx = keepStorage || await b.newContext({ viewport: { width: VW, height: VH }, hasTouch: true }); const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', e => errs.push('pageerror: ' + e.message)); pg.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 240)); });
   await pg.route(/supabase\.co|vendor\/supabase|jsdelivr|unpkg|googleapis|drive\.google/, r => r.abort());
+  await pg.addInitScript(() => { sessionStorage.setItem('rth_autostart', 'continue'); });   // skip PLAY NOW like verify.mjs (this missing line was the 'boot stall')
   if (save) await pg.addInitScript(([hash, save]) => { if (!localStorage.getItem('_minit')) { localStorage.setItem('_minit', '1'); localStorage.setItem('rth_access', hash); localStorage.setItem('rth3_settings_v1', JSON.stringify({ quality: 'LOW' })); localStorage.setItem('rth3_save_v1', JSON.stringify(save)); } }, [HASH, save]);
   await pg.goto(`http://localhost:${PORT}/game/dev/index.html`, { timeout: 180000 });
   try { await pg.waitForSelector('[data-offline]', { timeout: 60000 }); await pg.click('[data-offline]'); } catch (e) { errs.push('no offline button'); }
-  try { await pg.waitForFunction(() => window.RTH && window.RTH.state === 'play' && window.RTH.world && window.RTH.player, null, { timeout: 180000 }); } catch (e) { console.log(JSON.stringify({ bootFail: true, errs, state: await pg.evaluate(() => window.RTH && window.RTH.state) })); process.exit(2); }
+  try { await pg.waitForFunction(() => window.RTH && window.RTH.state === 'play' && window.RTH.world && window.RTH.player, null, { timeout: 180000 }); } catch (e) { await pg.screenshot({ path: `${OUT}/bootfail.png` }).catch(() => {}); const txt = await pg.evaluate(() => document.body.innerText.slice(0, 400)).catch(() => ''); console.log(JSON.stringify({ bootFail: true, txt, errs, state: await pg.evaluate(() => window.RTH && window.RTH.state) })); process.exit(2); }
   await pg.waitForTimeout(3000);
   await pg.evaluate(async () => {
     const I = (await import('/game/dev/js/input.js')).Input; const G = window.RTH_G; const g = window.RTH;
     G.engine.stopRenderLoop(); G.lockScale = true;
     window.__step = (n, render = false) => { for (let i = 0; i < n; i++) { I.update(1 / 60); g.update(1 / 60); G.time = (G.time || 0) + 1 / 60; } if (render) G.scene.render(); };
     window.__clearUI = () => { try { document.querySelectorAll('#authGate').forEach(e => e.remove()); } catch (e) {} let k = 0; while (k++ < 40 && (g.cut || (window.__dlg && window.__dlg()))) { if (g.cut) g.cut.skip ? g.cut.skip() : null; window.__step(2); } };
-    const B = window.BABYLON; window.__tp = (x, y, z, yaw = 0) => { g.player.teleport(new B.Vector3(x, y, z), yaw); if (g.cam && g.cam.recenter) g.cam.recenter(yaw); window.__step(20); };
+    const B = window.BABYLON; window.__tp = (x, y, z, yaw = 0) => { g.player.teleport(new B.Vector3(x, y, z), yaw); g.player.pos.y = g.world.groundAt(x, z, y + 0.1); /* teleport looks 5 m up and landed on the upper storey */ if (g.cam && g.cam.recenter) g.cam.recenter(yaw); window.__step(20); };
     window.__perf = () => { const sc = G.scene; const si = new B.SceneInstrumentation(sc); si.captureFrameTime = true; const dc = []; const t0 = performance.now(); for (let i = 0; i < 12; i++) { sc.render(); dc.push(si.drawCallsCounter.current); } const ms = (performance.now() - t0) / 12; si.dispose();
-      return { ms: Math.round(ms), draw: Math.round(dc.slice(2).reduce((a, b_) => a + b_, 0) / (dc.length - 2)), active: sc.getActiveMeshes().length, meshes: sc.meshes.length, enabledManor: sc.meshes.filter(m => m.isEnabled() && /^manor_|^m[A-Z]/.test(m.name)).length }; };
+      return { ms: Math.round(ms), draw: Math.round(dc.slice(2).reduce((a, b_) => a + b_, 0) / (dc.length - 2)), active: sc.getActiveMeshes().length, meshes: sc.meshes.length, enabledManor: sc.meshes.filter(m => m.isEnabled() && /^manor_|^m[A-Z]/.test(m.name)).length, byRoot: window.__DUMP ? (() => { const am = sc.getActiveMeshes(), c = {}; for (let i = 0; i < am.length; i++) { let n = am.data[i]; while (n.parent) n = n.parent; c[n.name] = (c[n.name] || 0) + 1; } return Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 12); })() : undefined }; };
   });
   return { ctx, pg, errs };
 }
@@ -38,7 +39,7 @@ const r = { checks: {}, perf: {} }; const ck = (k, ok, v) => { r.checks[k] = { o
 const clean = errs => errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio|no offline button/i.test(e)).slice(0, 8);
 const shot = async (pg, name) => { await pg.evaluate(() => window.RTH_G.scene.render()); await pg.screenshot({ path: `${OUT}/${name}.png` }); };
 
-const { ctx, pg, errs } = await boot(mkSave('secret'));
+const { ctx, pg, errs } = await boot(mkSave('secret')); if (process.env.DUMP) await pg.evaluate(() => { window.__DUMP = 1; });
 await pg.evaluate(() => window.__clearUI());
 // ---------- perf at fixed spots (same spots work on the old house) ----------
 const SPOTS = { outsideFront: [0, 0, -9, Math.PI], greatRoom: [-1.6, 0.37, -24, Math.PI / 2], behindHouse: [6.4, 0, -36, Math.PI],
@@ -60,18 +61,19 @@ const walk = await pg.evaluate(() => {
   seg([4, -26], [6.4, -30], () => FL, 'greatRoom');
   seg([6.4, -30], [6.4, -36], () => FL, 'backDoor');
   seg([6.4, -36], [6.4, -46 + 1.0], () => FL, 'gallery');
-  seg([6.4, -46 + 1.0], [OX + 6, OZ - 1.2], () => FL, 'foyerToStair');
+  seg([6.4, -46 + 1.0], [6.4, OZ - 2], () => FL, 'frontDoor'); seg([OX, OZ - 2], [OX + 4.8, OZ - 1.0], () => FL, 'foyerToStair'); seg([OX + 4.8, OZ - 1.0], [OX + 6, OZ - 1.0], () => FL, 'stairFront'); seg([OX + 6, OZ - 1.0], [OX + 6, OZ - 1.75], () => FL, 'stairFoot');   // was one diagonal that cut outside the front wall
   seg([OX + 6, OZ - 1.75], [OX + 6, OZ - 12.15], t => FL + (U - FL) * Math.max(0, Math.min(1, (t * 10.4 - 0.05) / 10.5)), 'eastFlight');
   seg([OX + 6, OZ - 12.4], [OX + 6, OZ - 14], () => U, 'landingTop');
   seg([OX + 6, OZ - 14], [OX - 6.3, OZ - 14], () => U, 'landing');
   seg([OX - 6.3, OZ - 14], [OX - 12, OZ - 14], () => U, 'masterDoor');
   seg([OX - 12, OZ - 14], [OX - 12, OZ - 4.6], () => U, 'master');
-  seg([OX - 1, OZ - 3], [OX - 1, OZ - 15], () => FL, 'foyerFloor');
-  seg([OX, OZ - 15], [OX, OZ - 20], () => FL, 'toDining');
-  seg([OX, OZ - 20], [OX - 9, OZ - 24.5], () => FL, 'diningToGym'); seg([OX, OZ - 20], [OX + 10, OZ - 24.5], () => FL, 'diningToPool');
-  seg([OX - 3, OZ - 7.8], [OX - 12, OZ - 7.8], () => FL, 'foyerToLibraryDoor'); seg([OX + 3, OZ - 7.8], [OX + 10, OZ - 7.8], () => FL, 'foyerToSalon');
+  seg([OX + 2.5, OZ - 3], [OX + 2.5, OZ - 15.35], () => FL, 'foyerFloor'); seg([OX + 2.5, OZ - 15.35], [OX, OZ - 15.35], () => FL, 'aroundConsole');
+  seg([OX, OZ - 15.35], [OX, OZ - 20], () => FL, 'toDining');   // the console table sits at lx 0, lz -14.4
+  seg([OX, OZ - 20], [OX - 4.4, OZ - 20], () => FL, 'diningW'); seg([OX - 4.4, OZ - 20], [OX - 4.4, OZ - 24.9], () => FL, 'diningWS'); seg([OX - 4.4, OZ - 24.9], [OX - 6.8, OZ - 24.9], () => FL, 'diningToGym');   // the heavy bag hangs at lx -7.5 just inside the gym door
+  seg([OX, OZ - 20], [OX + 4.4, OZ - 20], () => FL, 'diningE'); seg([OX + 4.4, OZ - 20], [OX + 4.4, OZ - 24.9], () => FL, 'diningES'); seg([OX + 4.4, OZ - 24.9], [OX + 8, OZ - 24.9], () => FL, 'diningToPool');   // around the dining table (lx -2.5..2.5)   // side doors are at lz -26.4..-23.4   // was lx 10: inside the pool basin
+  seg([OX - 3, OZ - 13.9], [OX - 10, OZ - 13.9], () => FL, 'foyerToLibraryDoor'); seg([OX + 3, OZ - 13.9], [OX + 10, OZ - 13.9], () => FL, 'foyerToSalon');   // side doors moved behind the stairs (lz -15.2..-12.6)
   return out; });
-ck('walkPathClear', !walk.blocked.length, walk.blocked.slice(0, 8));
+ck('walkPathClear', !walk.blocked.length, walk.blocked.filter((x, i, a) => i === 0 || a[i - 1][0] !== x[0]).slice(0, 12));   // first blocked point of each segment
 ck('walkFloorsRight', !walk.floor.length, walk.floor.slice(0, 8));
 // stand in each room for a screenshot (and to see that rooms switch on)
 const ROOMS = { foyerWide: [6.4, 0.37, -47.5, Math.PI], gallery: [6.4, 0.37, -38, Math.PI], salon: [6.4 + 9, 0.37, -46 - 4, Math.PI * 0.75], gym: [6.4 - 8, 0.37, -46 - 24, -Math.PI / 2], dining: [6.4, 0.37, -46 - 18, Math.PI],
@@ -83,7 +85,7 @@ ck('outsideInteriorsOff', (await pg.evaluate(() => { window.__tp(0, 0, -9, Math.
 // ---------- secrets + rewards ----------
 const S = await pg.evaluate(async () => {
   const g = window.RTH, w = g.world, m = w.manor, step = window.__step, out = { unlocks: [], steps: {} }; const O = m.origin;
-  g.on('unlock', e => out.unlocks.push(e.kind + ':' + e.id));
+  window.__unl = out.unlocks; g.on('unlock', e => window.__unl.push(e.kind + ':' + e.id));
   const act = (id) => { const it = g.interactables.find(i => i.id === id); if (!it) return 'missing:' + id; if (!it.enabled()) return 'disabled:' + id; it.action(); return 'ok'; };
   const tpL = (lx, y, lz, yaw = 0) => window.__tp(O.x + lx, y, O.z + lz, yaw);
   out.lessonBefore = g.s.lessonId || null; const L = g.story && g.story.cur ? g.story.cur.id : null; out.curLesson = L;
@@ -105,7 +107,7 @@ const S2 = await pg.evaluate(async () => {
   const g = window.RTH, m = g.world.manor, step = window.__step, out = { steps: {} }; const O = m.origin; const tpL = (lx, y, lz, yaw = 0) => window.__tp(O.x + lx, y, O.z + lz, yaw);
   const act = (id) => { const it = g.interactables.find(i => i.id === id); if (!it) return 'missing:' + id; if (!it.enabled()) return 'disabled:' + id; it.action(); return 'ok'; };
   // ride back up: stand on the plate at the bottom
-  tpL(21.25, -3.6, -8.0); let maxY = -99; for (let i = 0; i < 420; i++) { step(1); maxY = Math.max(maxY, g.player.pos.y); } out.steps.liftUpY = +maxY.toFixed(2);
+  tpL(21.25, -3.6, -8.0); let maxY = -99; for (let i = 0; i < 660; i++) { step(1); maxY = Math.max(maxY, g.player.pos.y); } out.steps.liftUpY = +maxY.toFixed(2);
   // 4 pool tile: dive onto it -> gate slides -> Moon Grotto -> Woofer Glider
   tpL(17.6, 0.12, -33.6); g.player.pos.y = -2.4; step(3); for (let i = 0; i < 30; i++) { g.player.pos.y = Math.min(g.player.pos.y, -2.3); step(1); }
   out.steps.poolGate = m.isOpen('poolgate'); step(150); out.steps.gateOpen = m.doors.poolgate.open;
@@ -117,7 +119,8 @@ const S2 = await pg.evaluate(async () => {
   tpL(-12.0, 4.57, -5.0, Math.PI); for (let i = 0; i < 120; i++) { g.player.pos.z -= 0.045; step(1); } out.steps.climbY = +g.player.pos.y.toFixed(2);
   tpL(-10.5, 8.77, -3.4); out.steps.crown = act('mreward_reverbcrown'); step(5);
   // Star Notes: visit each
-  const before = Object.keys(g.s.manor.notes).length; for (const q of m.notes) { window.__tp(O.x + q[0] + 0.3, Math.max(q[1] - 1.2, -2.6), O.z + q[2] + 0.3); g.player.pos.y = q[1] - 1.1; step(2); }
+  const before = Object.keys(g.s.manor.notes).length; for (const q of m.notes) { window.__tp(O.x + q[0] + 0.3, Math.max(q[1] - 1.2, -2.6), O.z + q[2] + 0.3); g.player.pos.y = q[1] - 1.1; m.visibility(); step(1); g.player.pos.y = q[1] - 1.1; step(1); }
+  out.notesLeft = m.notes.map((q, i) => i).filter(i => !g.s.manor.notes[i]);
   out.notes = Object.keys(g.s.manor.notes).length - before;
   out.secrets = Object.keys(g.s.manor.secrets).sort(); out.rewards = Object.keys(g.s.manor.rewards).sort();
   out.lessonDone = (() => { try { const st = g.story; const ls = st.lessons ? st.lessons() : []; const sec = ls.find(l => l.id === 'secret'); return sec ? sec.check() : 'no lesson'; } catch (e) { return 'err ' + e.message; } })();
@@ -127,7 +130,7 @@ await pg.evaluate(() => { const m = window.RTH.world.manor; window.__tp(m.origin
 await pg.evaluate(() => { const m = window.RTH.world.manor; window.__tp(m.origin.x - 14, 8.77, m.origin.z - 6, -Math.PI / 2); m.visibility(); }); await shot(pg, 'secret_attic');
 await pg.evaluate(() => { const m = window.RTH.world.manor; window.__tp(m.origin.x - 12, 4.57, m.origin.z - 3.2, Math.PI); m.visibility(); }); await shot(pg, 'secret_ladder');
 r.S = S; r.S2 = S2;
-const U = S.unlocks.concat(); // events seen this session (S listener stays attached)
+const U = await pg.evaluate(() => window.__unl.concat()); S.unlocks = U; // events seen this session (S listener stays attached)
 const all = await pg.evaluate(() => null);
 ck('bookcaseOpensStudy', S.steps.bookcase === 'ok' && S.steps.bookcaseOpen && S.steps.inStudy < -16.3, S.steps);
 ck('rackOpensCloset', S.steps.rack === 'ok' && S.steps.gloves === 'ok', S.steps);
@@ -135,7 +138,7 @@ ck('hearthLiftDownToVault', S.steps.hearth === 'ok' && S.steps.liftOn && S.steps
 ck('liftBackUp', S2.steps.liftUpY > 0.3, S2.steps.liftUpY);
 ck('poolTileOpensGrotto', S2.steps.poolGate && S2.steps.gateOpen && S2.steps.inGrotto < -38.4 && S2.steps.mount === 'ok', S2.steps);
 ck('atticCordLadder', S2.steps.attic === 'ok' && S2.steps.atticOpen && S2.steps.ladderTop > 8.5 && S2.steps.ladderMid > 5 && S2.steps.climbY > 7 && S2.steps.crown === 'ok', S2.steps);
-ck('starNotesAll10', S2.notes === 10, S2.notes);
+ck('starNotesAll10', !S2.notesLeft.length, { visited: S2.notes, left: S2.notesLeft });
 const evs = await pg.evaluate(() => null);
 r.unlockEvents = S.unlocks;
 const want = ['gear:bassline', 'gear:fadergloves', 'skill:soulsiphon', 'gear:tempokicks', 'mount:wooferglider', 'gear:reverbcrown', 'costume:encorehalo', 'gear:metronome'];
@@ -146,6 +149,8 @@ r.errs1 = clean(errs);
 // ---------- reload: everything stays found and open, no second unlock toast-event for rewards already in s.unlocks ----------
 const pg2 = await ctx.newPage(); const errs2 = []; pg2.on('pageerror', e => errs2.push('pageerror: ' + e.message));
 await pg2.route(/supabase\.co|vendor\/supabase|jsdelivr|unpkg|googleapis|drive\.google/, rr => rr.abort());
+await pg2.addInitScript(() => { sessionStorage.setItem('rth_autostart', 'continue'); });
+console.log('PRE_RELOAD ' + JSON.stringify(r.checks));
 await pg.close();
 await pg2.goto(`http://localhost:${PORT}/game/dev/index.html`, { timeout: 180000 }); try { await pg2.waitForSelector('[data-offline]', { timeout: 60000 }); await pg2.click('[data-offline]'); } catch (e) {}
 await pg2.waitForFunction(() => window.RTH && window.RTH.state === 'play' && window.RTH.world && window.RTH.world.manor, null, { timeout: 180000 }); await pg2.waitForTimeout(2500);

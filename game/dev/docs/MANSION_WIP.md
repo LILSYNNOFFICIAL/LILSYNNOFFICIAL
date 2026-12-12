@@ -1,3 +1,5 @@
+# Synn Manor: MERGED to main 2026-12-12 ~10:30 AM PT (README row 138). The notes below are the original WIP notes.
+
 # Synn Manor (mansion redesign) — WORK IN PROGRESS, NOT VERIFIED, NOT ON MAIN (Hark, 2026-12-12 ~6:25 AM PT)
 Owner 5:40-5:43 AM PT: training house "as large as laura crofts mansion in tomb raider with hidden stuff and unlockables"; rewards "gear, mount, one attack that is psychic power which drains hp and mp from target"; "the more grand fantasia style stuff we add in, the better".
 Stopped at the owner's 80% daily rule (84%). Nothing here has run in a browser yet.

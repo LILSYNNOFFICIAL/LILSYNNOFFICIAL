@@ -189,8 +189,8 @@ export function buildManor(w) {
   // partitions: ground storey (y FL..U)
   const PG = { col: '#e8dccd', top: U - 0.05 };
   wall(C, 'x', -16, X0, X1, FL, U, [[-20.6, -18.4, FL, FL + 2.4, 'gap'], [-1.6, 1.6, FL, FL + 3.0, 'door'], [13.0, 15.4, FL, FL + 2.8, 'door']], PG);
-  wall(C, 'z', -7, -16, 0, FL, U, [[-9.4, -6.2, FL, FL + 3.0, 'door']], PG);
-  wall(C, 'z', 7, -16, 0, FL, U, [[-9.4, -6.2, FL, FL + 3.0, 'door']], PG);
+  wall(C, 'z', -7, -16, 0, FL, U, [[-15.2, -12.6, FL, FL + 3.0, 'door']], PG); // 2026-12-12: was lz -9.4..-6.2, hidden behind the solid stair flight (no way into the room)
+  wall(C, 'z', 7, -16, 0, FL, U, [[-15.2, -12.6, FL, FL + 3.0, 'door']], PG); // 2026-12-12: was lz -9.4..-6.2, hidden behind the solid stair flight (no way into the room)
   wall(C, 'z', -6, Z0, -16, FL, U, [[-26.4, -23.4, FL, FL + 2.8, 'door']], PG);
   wall(C, 'z', 6, Z0, -16, FL, RF, [[-26.4, -23.4, FL, FL + 2.8, 'door'], [-34, -18, U + 0.9, RF - 0.7, 'win']], Object.assign({}, PG, { top: U - 0.05, paneGroup: C }));
   // the hidden study and mirror closet walls (inside the Training Hall)
@@ -222,7 +222,7 @@ export function buildManor(w) {
   const lift = { y: LIFT.top, target: null, wait: 0, on: false };
   const FOOT = [X0 + 0.15, X1 - 0.15, Z0 + 0.15, Z1 - 0.05];
   w.groundOverrides.push((x, z) => { const lx = x - O.x, lz = z - O.z; if (inR(lx, lz, [LIFT.x0, LIFT.x1, LIFT.z0, LIFT.z1])) return lift.on ? lift.y : LIFT.top; if (inR(lx, lz, FOOT)) return FL; if (inR(lx, lz, [16.4, 22.1, -44.1, -37.8])) return FL; return null; });
-  w.groundOverrides.push((x, z) => { const lx = x - O.x, lz = z - O.z; for (const r of UPPER) if (inR(lx, lz, [r[0] + 0.05, r[1] - 0.05, r[2] + 0.05, r[3] - 0.05])) return U; return null; });
+  w.groundOverrides.push((x, z) => { const lx = x - O.x, lz = z - O.z; for (const r of UPPER) if (inR(lx, lz, [r[0] - 0.02, r[1] + 0.02, r[2] - 0.02, r[3] + 0.02])) return U; /* 2026-12-12: was inset 5 cm, which left a 10 cm seam between the landing and the master wing (fell to the ground floor) */ return null; });
   w.groundOverrides.push((x, z) => { const lx = x - O.x, lz = z - O.z; for (const st of STAIRS) if (lx > st.x0 && lx < st.x1 && lz < ST_Z0 + 0.2 && lz > ST_Z1 - 0.1) { const k = Math.max(0, Math.min(1, (ST_Z0 - lz) / (ST_Z0 - ST_Z1))); return FL + k * (U - FL); } return null; });
 
   // =========================================================================================
@@ -260,7 +260,7 @@ export function buildManor(w) {
     box(g, MT.vc, -1.4, 1.4, FL, FL + 0.85, -14.8, -14.0, { col: '#2a1d24' }); box(g, MT.marble, -1.5, 1.5, FL + 0.85, FL + 0.92, -14.9, -13.9); colBox(-1.5, 1.5, -14.9, -13.9, FL - 0.3, FL + 0.9); // console table
     cyl(g, MT.vc, 0, -14.4, FL + 0.92, FL + 1.3, 0.16, { n: 8, r1: 0.1, col: '#c9a24a' }); for (let k = 0; k < 5; k++) box(g, MT.vc, -0.04 + (k - 2) * 0.08, 0.04 + (k - 2) * 0.08, FL + 1.3, FL + 1.75, -14.44, -14.36, { col: '#ff4fa3' });
     painting(g, 'x', -16, 0, U + 2.3, 3.2, 1.6, 1, '#40285a'); for (const x of [-3.6, 3.6]) sconce(g, 'x', -16, x, U + 2.2, 1);
-    for (const x of [-4.4, 4.4]) { plant(g, x, -1.0, FL, 1.6); } sconce(g, 'z', -7, -14, FL + 2.2, 1); sconce(g, 'z', 7, -14, FL + 2.2, -1);
+    for (const x of [-2.1, 2.1]) { plant(g, x, -0.75, FL, 1.6); } // 2026-12-12: beside the door (was x +-4.4, z -1, which walled off the stair feet) sconce(g, 'z', -7, -14, FL + 2.2, 1); sconce(g, 'z', 7, -14, FL + 2.2, -1);
     for (const x of [-6.6, 6.6]) for (const z of [-15.6]) cyl(g, MT.marble, x, z, FL, U - 0.36, 0.22, { n: 10, col: '#f3ece4' }); }
   // ---- Library ----
   { const g = 'library'; rug(g, -19, -10, -12, -3.5, FL, '#26304e');
@@ -268,7 +268,7 @@ export function buildManor(w) {
     shelf(g, 'x', -10.4, -0.62, 5.2, 3.6, FL, -1, 6); shelf(g, 'x', -12.0, -15.43, 2.6, 3.6, FL, 1, 6);
     table(g, -14.5, -8, 2.6, 1.3, FL, 0.8, '#3a2a22'); chair(g, -15.6, -9.2, FL, -1); chair(g, -13.4, -9.2, FL, -1); chair(g, -15.6, -6.8, FL, 1); chair(g, -13.4, -6.8, FL, 1);
     for (const x of [-15.1, -13.9]) cyl(g, MT.warm, x, -8, FL + 0.8, FL + 1.05, 0.08, { n: 6 });
-    sofa(g, -10, -12.6, FL, 2.4, -1, '#5e1f2c'); cyl(g, MT.vc, -8.6, -3, FL, FL + 0.8, 0.12, { n: 6, col: '#3a2a22' }); cyl(g, MT.vc, -8.6, -3, FL + 0.8, FL + 1.5, 0.42, { n: 10, col: '#2c5a7a' }); colBox(-9.1, -8.1, -3.5, -2.5, FL - 0.3, FL + 1.5); // globe
+    sofa(g, -11.8, -12.6, FL, 2.4, -1, '#5e1f2c'); cyl(g, MT.vc, -8.6, -3, FL, FL + 0.8, 0.12, { n: 6, col: '#3a2a22' }); cyl(g, MT.vc, -8.6, -3, FL + 0.8, FL + 1.5, 0.42, { n: 10, col: '#2c5a7a' }); colBox(-9.1, -8.1, -3.5, -2.5, FL - 0.3, FL + 1.5); // globe
     for (const z of [-14.2, -2]) sconce(g, 'z', -7, z, FL + 2.4, -1); box(g, MT.vc, -20.9, -18.1, FL, FL + 0.01, -15.6, -15.3, { col: '#1a1418' }); }
   // the BOOKCASE door (slides east): dynamic, covers the gap at x -20.6..-18.4 on the z = -16 wall
   // ---- Music Salon ----
@@ -495,7 +495,9 @@ export function buildManor(w) {
     const g = api.game; if (!g) return; const p = g.player.pos; const lx = p.x - O.x, lz = p.z - O.z;
     // hearth lift: step on it and it rides to the other end
     if (lift.on) { const onIt = inR(lx, lz, [LIFT.x0 - 0.1, LIFT.x1 + 0.1, LIFT.z0 - 0.1, LIFT.z1 + 0.1]) && Math.abs(p.y - lift.y) < 0.7;
-      if (lift.target == null) { if (onIt) { lift.wait += dt; if (lift.wait > 0.7) { lift.target = lift.y > (LIFT.top + LIFT.bot) / 2 ? LIFT.bot : LIFT.top; lift.wait = 0; Audio.sfx && Audio.sfx('portal'); } } else lift.wait = 0; }
+      // 2026-12-12: call the lift down when it sits at the top and the player waits under the shaft in the vault (else they could be stuck below)
+      if (lift.target == null && !onIt && lift.y > (LIFT.top + LIFT.bot) / 2 && inR(lx, lz, [LIFT.x0 - 0.6, LIFT.x1 + 0.6, LIFT.z0 - 0.6, LIFT.z1 + 0.6]) && Math.abs(p.y - LIFT.bot) < 0.7) { lift.wait += dt; if (lift.wait > 0.7) { lift.target = LIFT.bot; lift.wait = 0; } }
+      else if (lift.target == null) { if (onIt) { lift.wait += dt; if (lift.wait > 0.7) { lift.target = lift.y > (LIFT.top + LIFT.bot) / 2 ? LIFT.bot : LIFT.top; lift.wait = 0; Audio.sfx && Audio.sfx('portal'); } } else lift.wait = 0; }
       else { const dir = Math.sign(lift.target - lift.y); lift.y += dir * Math.min(Math.abs(lift.target - lift.y), dt * 1.6); if (onIt) { p.y = Math.max(p.y, lift.y); if (dir < 0) p.y = lift.y; } if (Math.abs(lift.target - lift.y) < 1e-3) { lift.y = lift.target; lift.target = null; lift.wait = -1.5; } }
       lift.plate.position.y = lift.y; }
     // pool switch: dive onto the glowing tile
@@ -503,7 +505,7 @@ export function buildManor(w) {
     // Star Notes spin + pickup
     spin += dt * 1.8; const sm = g.s.manor;
     noteInst.forEach((n, i) => { if (!n.isEnabled()) return; n.rotation.y = spin + i; n.position.y = NOTES[i][1] + Math.sin(spin + i) * 0.08;
-      if (Math.abs(lx - NOTES[i][0]) < 1.0 && Math.abs(lz - NOTES[i][2]) < 1.0 && Math.abs(p.y + 0.9 - NOTES[i][1]) < 1.3) api.takeNote(i); });
+      if (Math.abs(lx - NOTES[i][0]) < 1.4 && Math.abs(lz - NOTES[i][2]) < 1.4 && Math.abs(p.y + 0.9 - NOTES[i][1]) < 1.3) api.takeNote(i); });
     for (const id in rewardMesh) { const n = rewardMesh[id]; if (n.isEnabled()) n.rotation.y = spin * 0.8; }
     // room name toast (once per room per visit)
     roomT -= dt; if (roomT <= 0) { roomT = 0.5; const st = storey(p.y); let cur = null;
