@@ -444,7 +444,7 @@ export const Input = {
   glyph(action) {
     const d = this.device;
     if (d === 'touch') {
-      const T = { block: ['shield', 'BLOCK'], forge: ['anvil', 'FORGE'], attack2: ['bolt', 'BOLT'], crouch: ['crawl', 'AUTO AT LOW GAPS'], attack: ['note', 'ATTACK'], jump: ['jump', 'JUMP'], dodge: ['dash', 'ROLL'], interact: ['hand', 'USE'], lock: ['target', 'LOCK'], mic: ['mic', 'MIC'], headbutt: ['impact', 'HEADBUTT'],
+      const T = { block: ['shield', 'BLOCK'], forge: ['anvil', 'FORGE'], attack2: ['bolt', 'BOLT'], crouch: ['crawl', 'AUTO AT LOW GAPS'], attack: ['note', 'ATTACK'], jump: ['jump', 'JUMP'], dodge: ['dash', 'DASH'], interact: ['hand', 'USE'], lock: ['target', 'LOCK'], mic: ['mic', 'MIC'], headbutt: ['impact', 'HEADBUTT'],
         potion: ['potion', 'POTION'], view: ['eye', 'VIEW'], weapon: ['swap', 'SWITCH'], pause: ['pause', ''], journal: ['book', 'JOURNAL'], inventory: ['cards', 'CARDS'], map: ['map', 'MAP'],
         store: ['bag', 'STORE'], autorun: ['autorun', 'AUTO'], move: ['move', 'LEFT THUMB'], look: ['eye', 'SWIPE RIGHT SIDE'], sprint: ['autorun', 'STICK TO THE EDGE'] }[action];
       if (!T) return `<span class="glyph">${action}</span>`;
