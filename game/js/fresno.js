@@ -12,7 +12,7 @@ import { G, pbr, glowMat } from './gfx.js';
 import { nightcrawlerWalker } from './cryptids.js';
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
-const CH = 400;
+const CH = 300; // chunk size (m). Was 400 (200 tried: 7.2k meshes, slower CPU): on LOW (far 220) chunks out to ~520 m stayed on and drew ~330k triangles (mobile lag, Hark 2026-12-12)
 const LIGHTS = ['#ff3b3b', '#3bff6a', '#3b8bff', '#ffd23b', '#ff7ad8', '#ffffff'];
 const WALLS = ['#e8dcc8', '#d8c8b0', '#c8d8e0', '#e0c8b8', '#d0d8c0', '#f0e8e0', '#b8a890', '#e8e0d0'];
 const VN = 'North Van Ness Boulevard';
@@ -143,9 +143,9 @@ export function buildFresno(w, data, opts = {}) {
     const wire = B.MeshBuilder.CreateBox('laneWire', { width: span, height: 0.04, depth: 0.04 }, s); wire.position.set(0, 8.9, z0); wire.material = pole; wire.parent = root; }
   // ----- streaming: only chunks near the player are drawn (GPU memory rule) -----
   const list = [...chunks.values()]; let acc = 1; const show = c => { for (const m of c.meshes) m.setEnabled(c.on); };
-  w.updaters.push(dt => { acc += dt; if (acc < 0.4) return; acc = 0; const p = (opts.playerPos && opts.playerPos()) || V3(0, 0, 0); const R = (G.P.far || 220) + CH * 0.75;
+  w.updaters.push(dt => { acc += dt; if (acc < 0.4) return; acc = 0; const p = (opts.playerPos && opts.playerPos()) || V3(0, 0, 0); const R = (G.P.far || 220) + CH * 0.72; // chunk centre within far clip + half its diagonal: nothing past the far clip is kept on
     for (const c of list) { const on = Math.hypot(c.x - p.x, c.z - p.z) < R; if (on !== c.on) { c.on = on; show(c); } } });
-  for (const c of list) { c.on = Math.hypot(c.x, c.z) < (G.P.far || 220) + CH * 0.75; show(c); }
+  for (const c of list) { c.on = Math.hypot(c.x, c.z) < (G.P.far || 220) + CH * 0.72; show(c); }
   // ----- collisions (grid lookup instead of thousands of world boxes) -----
   const [bx0, bz0, bx1, bz1] = data.bounds;
   (w.colliders = w.colliders || []).push((pos, rr) => { pos.x = Math.max(bx0 + 5, Math.min(bx1 - 5, pos.x)); pos.z = Math.max(bz0 + 5, Math.min(bz1 - 5, pos.z));
@@ -166,7 +166,10 @@ export function buildFresno(w, data, opts = {}) {
   const bm = new B.StandardMaterial('placeSignM', s); bm.diffuseTexture = bdt; bm.emissiveTexture = bdt; bm.opacityTexture = bdt; bm.disableLighting = true; bm.backFaceCulling = false; board.material = bm; board.parent = root; board.isPickable = false; board.billboardMode = B.Mesh.BILLBOARDMODE_Y; board.setEnabled(false); let boardFor = null;
   const letter = pl => { const g2 = bdt.getContext(); g2.clearRect(0, 0, 1024, 200); g2.fillStyle = 'rgba(20,10,30,0.78)'; g2.fillRect(8, 30, 1008, 140); g2.strokeStyle = '#ffd97a'; g2.lineWidth = 6; g2.strokeRect(8, 30, 1008, 140); g2.fillStyle = '#ffffff'; let fs = 84; g2.font = 'bold ' + fs + 'px system-ui, sans-serif'; while (g2.measureText(pl[2]).width > 960 && fs > 30) { fs -= 4; g2.font = 'bold ' + fs + 'px system-ui, sans-serif'; } g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.fillText(pl[2], 512, 102); bdt.update(); };
   const tag = document.createElement('div'); tag.id = 'fresnoStreet'; tag.style.cssText = 'position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:30;pointer-events:none;font:600 13px system-ui,sans-serif;color:#fff;background:rgba(20,12,30,.55);padding:4px 12px;border-radius:12px;letter-spacing:.04em;transition:opacity .4s';
-  const attr = document.createElement('div'); attr.textContent = 'Map data © OpenStreetMap contributors · Microsoft Building Footprints (ODbL)' + (opts.realStreet ? ' · Street objects © Mapillary contributors (CC-BY-SA 4.0)' : ''); attr.style.cssText = 'position:fixed;right:8px;bottom:4px;z-index:30;pointer-events:none;font:10px system-ui,sans-serif;color:rgba(255,255,255,.6)'; document.body.appendChild(attr); (w.disposers = w.disposers || []).push(() => attr.remove());
+  const attr = document.createElement('div'); attr.textContent = 'Map data © OpenStreetMap contributors · Microsoft Building Footprints (ODbL)' + (opts.realStreet ? ' · Street objects © Mapillary contributors (CC-BY-SA 4.0)' : ''); attr.style.cssText = 'position:fixed;right:8px;bottom:4px;z-index:30;pointer-events:none;font:10px system-ui,sans-serif;color:rgba(255,255,255,.6)'; attr.style.transition = 'opacity 1.2s'; document.body.appendChild(attr); const attrT = setTimeout(() => { attr.style.opacity = '0'; setTimeout(() => attr.remove(), 1400); }, 5000); (w.disposers = w.disposers || []).push(() => { clearTimeout(attrT); attr.remove(); });
+  // Owner 2026-12-12 7:47 AM PT: "does it have to have the map text at the bottom ... can't we get rid of that?" The licences need a
+  // credit, but OSMF's attribution guideline lets games show it at startup / in the credits and fade it after 5 s. So the line now
+  // shows for 5 s when Fresno loads, then fades out; the full credit stays in the end credits (js/credits.js).
   document.body.appendChild(tag); (w.disposers = w.disposers || []).push(() => tag.remove()); let nacc = 0;
   w.updaters.push(dt => { nacc += dt; if (nacc < 0.5) return; nacc = 0; const p = (opts.playerPos && opts.playerPos()) || V3(0, 0, 0); let best = null, bd = 40; const k0 = Math.floor(p.x / NG), k1 = Math.floor(p.z / NG);
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const n of ngrid.get((k0 + i) + ',' + (k1 + j)) || []) { const d = Math.hypot(n[0] - p.x, n[1] - p.z) * (n[2] === VN && Math.hypot(n[0] - p.x, n[1] - p.z) < 25 ? 0.4 : 1); if (d < bd) { bd = d; best = n[2]; } } // Van Ness wins within 25 m (side streets were winning on the lane)

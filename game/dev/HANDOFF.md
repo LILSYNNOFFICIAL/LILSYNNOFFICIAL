@@ -1,5 +1,11 @@
 # ROAD TO HER — Handoff prompt for the next AI
 
+## 2026-12-12 ~8:05 AM PT (Hark): MOBILE LAG fix all levels + Fresno map credit fade (README rows 134-135), published
+- js/daynight.js setExposure (per-frame exposure write was dirtying every material: the big lag). js/fresno.js CH 300 + far-clip chunk radius + 5 s credit fade. js/fresnostreet.js per-instance distance cut + LOW pole.
+- Perf (headless LOW 800x360, perfsweep.mjs, /workspace runs fix1/ch300): logic step 230-340 ms -> 0.2-7 ms on 1002, 1001, meadow, 1, 3, 41, 84, 140, 170, 250, 330, 369. Fresno render 10.7 -> 8.9 ms, tris 334k -> 246k (spawn), meshes 3,711 (enabled ~230), mats 146, no new textures. Owner: please feel Fresno + a normal level on the Moto G.
+- Checks: verify start PASS (meadow, notReady 0, 0 page errors), verify levels PASS (0 page errors on every level), ctxloss round 1 recovers; round 2 sits at 'boot' after the reload (harness null 'area'), SAME on untouched main 127be08, so not from this change: look at the ctxloss harness second round next time.
+- Next perf lever: player GLB (~60k tris) + Cat (~40k) decimation (gltf-transform simplify, keep skin), then Fresno spawn-area NPC (~50k).
+
 ## 2026-12-12 ~7:25 AM PT (Hark): FRESNO / ROSIE before Lv 15 -> Lv 16 (README row 132), published
 - js/game.js applyCodesToState + enterCode. Only node --check ran. Next session: add a fixes1212.mjs case (fresh save Lv 3, enter FRESNO -> Lv 16 + Fresno trip only, no whale; ROSIE -> Lv 99 + all 369).
 

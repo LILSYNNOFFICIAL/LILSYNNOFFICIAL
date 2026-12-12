@@ -18,7 +18,9 @@ const cyl = (s, h, d, y, t = 6, x = 0, z = 0, dt) => { const m = B.MeshBuilder.C
 const bx = (s, w, h, d, x, y, z) => { const m = B.MeshBuilder.CreateBox('b', { width: w, height: h, depth: d }, s); m.position.set(x, y, z); return m; };
 function templates(s) { // local +z points at the street (yaw from the data)
   const T = {};
-  T.pole = kit('fsPole', [[cyl(s, 11, 0.3, 5.5, 6, 0, 0, 0.22), '#5b4a3a'], [bx(s, 2.4, 0.12, 0.12, 0, 10.3, 0), '#4e3f30'], [cyl(s, 0.22, 0.09, 10.48, 5, -1, 0), '#6a7a70'], [cyl(s, 0.22, 0.09, 10.48, 5, 1, 0), '#6a7a70'], [cyl(s, 0.22, 0.09, 10.48, 5, 0.3, 0), '#6a7a70'], [cyl(s, 0.9, 0.5, 8.6, 7, 0, -0.32), '#7a7e80']], s);
+  // LOW (G.P.lite): no 9 cm insulators and a 5-sided transformer, ~48 tris a pole instead of ~124 (they are the most numerous tall thing on screen)
+  T.pole = G.P.lite ? kit('fsPole', [[cyl(s, 11, 0.3, 5.5, 5, 0, 0, 0.22), '#5b4a3a'], [bx(s, 2.4, 0.12, 0.12, 0, 10.3, 0), '#4e3f30'], [cyl(s, 0.9, 0.5, 8.6, 5, 0, -0.32), '#7a7e80']], s)
+    : kit('fsPole', [[cyl(s, 11, 0.3, 5.5, 6, 0, 0, 0.22), '#5b4a3a'], [bx(s, 2.4, 0.12, 0.12, 0, 10.3, 0), '#4e3f30'], [cyl(s, 0.22, 0.09, 10.48, 5, -1, 0), '#6a7a70'], [cyl(s, 0.22, 0.09, 10.48, 5, 1, 0), '#6a7a70'], [cyl(s, 0.22, 0.09, 10.48, 5, 0.3, 0), '#6a7a70'], [cyl(s, 0.9, 0.5, 8.6, 7, 0, -0.32), '#7a7e80']], s);
   T.lightPost = kit('fsLight', [[cyl(s, 8.4, 0.2, 4.2, 6, 0, 0, 0.13), '#8a8c90'], [bx(s, 0.08, 0.08, 2.2, 0, 8.2, 1.05), '#8a8c90'], [bx(s, 0.34, 0.16, 0.62, 0, 8.12, 2.2), '#9a9ca0']], s);
   T.lightHead = bx(s, 0.26, 0.04, 0.5, 0, 8.03, 2.2); T.lightHead.bakeCurrentTransformIntoVertices();
   T.tlight = kit('fsSignal', [[cyl(s, 6.4, 0.32, 3.2, 8, 0, 0, 0.24), '#7c7e82'], [bx(s, 0.16, 0.16, 6, 0, 6.1, 3), '#7c7e82'], [bx(s, 0.38, 1.1, 0.3, 0, 5.4, 4.6), '#c7a21e'], [bx(s, 0.38, 1.1, 0.3, 0, 5.4, 2.6), '#c7a21e'], [bx(s, 0.36, 1.0, 0.3, 0, 2.9, 0.2), '#c7a21e']], s);
@@ -66,9 +68,15 @@ export function buildFresnoStreet(w, data, opts = {}) {
   const meshes = {}; for (const tk of Object.keys(types)) { const m = T[tk]; m.name = 'fs_' + tk; m.material = matFor[tk]; m.isPickable = false; m.alwaysSelectAsActiveMesh = true; m.doNotSyncBoundingInfo = true;
     if (tk === 'drive' || tk === 'manhole') m.receiveShadows = true; meshes[tk] = { m, cap: 0, buf: null, cbuf: null }; }
   const list = [...chunks.values()]; const tall = new Set(['pole', 'lightPost', 'lightHead', 'tlight', 'tlamp']);
-  const fill = (p) => { const Rf = Math.min(G.P.far || 220, lite ? 300 : 460) + CH * 0.7, Rn = (lite ? 120 : 200) + CH * 0.7; const pick = {};
+  // Per-instance distance cut (Hark 2026-12-12 mobile lag): tall things (poles, street lights, signals) only up to the far clip,
+  // small things (aprons, carts, hydrants, mailboxes, signs, benches) only up to SMALL_R; was whole 200 m chunks out to 440 / 260 m
+  // on LOW, all drawn every frame (alwaysSelectAsActiveMesh). Rebuilt when the player has moved 24 m, as before.
+  const TALL_R = Math.min(G.P.far || 220, lite ? 220 : 460) + 30, SMALL_R = lite ? 90 : 170;
+  const cut = (a, p, R) => { const R2 = R * R; let k = 0; const out = new Float32Array(a.length); for (let i = 0; i < a.length; i += 16) { const dx = a[i + 12] - p.x, dz = a[i + 14] - p.z; if (dx * dx + dz * dz < R2) { out.set(a.subarray(i, i + 16), k); k += 16; } } return out.subarray(0, k); };
+  const cutC = (a, c, p, R) => { const R2 = R * R; let k = 0; const out = new Float32Array(c.length); for (let i = 0, j = 0; i < a.length; i += 16, j += 4) { const dx = a[i + 12] - p.x, dz = a[i + 14] - p.z; if (dx * dx + dz * dz < R2) { out.set(c.subarray(j, j + 4), k); k += 4; } } return out.subarray(0, k); };
+  const fill = (p) => { const Rf = TALL_R + CH * 0.71, Rn = SMALL_R + CH * 0.71; const pick = {};
     for (const c of list) { const d = Math.hypot(c.x - p.x, c.z - p.z); if (d > Rf) continue; const o = chunkMats.get(c);
-      for (const tk in o) { if (tk === 'binC') continue; if (!tall.has(tk) && d > Rn) continue; (pick[tk] = pick[tk] || []).push(o[tk]); if (tk === 'bin') (pick.binC = pick.binC || []).push(o.binC); } }
+      for (const tk in o) { if (tk === 'binC') continue; const isT = tall.has(tk); if (!isT && d > Rn) continue; const R = isT ? TALL_R : SMALL_R; const a = o[tk]; (pick[tk] = pick[tk] || []).push(cut(a, p, R)); if (tk === 'bin') (pick.binC = pick.binC || []).push(cutC(a, o.binC, p, R)); } }
     for (const tk in meshes) { const e = meshes[tk], arrs = pick[tk] || []; let n = 0; for (const a of arrs) n += a.length / 16;
       if (!n) { e.m.setEnabled(false); continue; }
       if (n > e.cap) { e.cap = Math.ceil(n * 1.3); e.buf = new Float32Array(e.cap * 16); if (tk === 'bin') e.cbuf = new Float32Array(e.cap * 4); e.fresh = true; }

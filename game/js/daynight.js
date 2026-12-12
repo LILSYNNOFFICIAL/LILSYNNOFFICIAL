@@ -13,6 +13,14 @@ import { Cutscene } from './story.js';
 import { levelSpec } from './levels-data.js';
 import { buildHouse, HOUSE, STUDIO } from './meadow-house.js';
 import { scopeAllLights } from './gfx.js';
+// MOBILE LAG FIX (Hark 2026-12-12, owner: "Fresno level ... lagging hard on mobile"). Every write to
+// imageProcessingConfiguration.exposure fires Babylon's onUpdateParameters, and EVERY material then marks ALL its sub-meshes
+// dirty (defines re-checked on the next render). apply() used to write exposure twice per frame on nightLift worlds
+// (Fresno 1002, Trailer Park 1001: base value, then x lift), so the value changed every frame: ~230-340 ms of CPU per
+// 1/60 s logic step on Fresno's 2,300 meshes (headless profile: _markAllSubMeshesAsDirty). Now: one write, quantised to
+// 1/400, skipped when unchanged. Twilight/dawn fades still move it (a handful of writes per minute instead of 60/s).
+function setExposure(s, v) { const ip = s.imageProcessingConfiguration; const q = Math.round(v * 400) / 400; if (Math.abs(ip.exposure - q) > 1e-6) ip.exposure = q; }
+
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
 export const CYCLE = { day: 3600, dusk: 240, night: 900, dawn: 240 }; // seconds of play
@@ -109,9 +117,10 @@ export class DayNight {
     G.hemi.diffuse = B.Color3.Lerp(B.Color3.Lerp(b.hemiC, new B.Color3(1, 0.75, 0.7), tw * 0.6), new B.Color3(0.45, 0.52, 0.85), n);
     const fc = B.Color3.Lerp(B.Color3.Lerp(b.fogC, new B.Color3(0.95, 0.62, 0.52), tw * 0.7), new B.Color3(0.05, 0.06, 0.14), n); s.fogColor = B.Color3.Lerp(fc, new B.Color3(0.62, 0.64, 0.68).scale(1 - n * 0.8), w.cloud * 0.35 * (1 - tw));
     const fd = b.fogD * w.fog * lerp(1, 1.25, n); G.worldFog = fd; s.fogDensity = Math.max(fd, 1.6 / G.P.far);
-    s.imageProcessingConfiguration.exposure = b.exp * lerp(1, 0.92, n);
+    let exp = b.exp * lerp(1, 0.92, n); // set ONCE per frame below, and only when it really changes (perf, 2026-12-12: see setExposure)
     // moonlit night for worlds that stay at night (Fresno 1002, Trailer Park 1001): readable streets, still night (2026-12-07 Hark)
-    const lift = (this.g.world && this.g.world.nightLift) || 0; if (lift && n > 0) { const k = lift * n; G.hemi.intensity += 0.85 * k; G.hemi.groundColor = B.Color3.Lerp(G.hemi.groundColor, new B.Color3(0.22, 0.24, 0.3), k); G.sun.intensity += 0.7 * k; s.imageProcessingConfiguration.exposure *= 1 + 0.45 * k; s.fogColor = B.Color3.Lerp(s.fogColor, new B.Color3(0.1, 0.12, 0.22), k); }
+    const lift = (this.g.world && this.g.world.nightLift) || 0; if (lift && n > 0) { const k = lift * n; G.hemi.intensity += 0.85 * k; G.hemi.groundColor = B.Color3.Lerp(G.hemi.groundColor, new B.Color3(0.22, 0.24, 0.3), k); G.sun.intensity += 0.7 * k; exp *= 1 + 0.45 * k; s.fogColor = B.Color3.Lerp(s.fogColor, new B.Color3(0.1, 0.12, 0.22), k); }
+    setExposure(s, exp);
     if (this.rain) { const p = this.g.player.pos; this.rain.emitter = V3(p.x, p.y + 12, p.z); this.rain.emitRate = (G.P.lite ? 380 : 900) * w.rain; }
   }
   onPhase(ph, prev) {
