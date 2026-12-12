@@ -1,5 +1,10 @@
 # ROAD TO HER — Handoff prompt for the next AI
 
+## 2026-12-12 ~6:25 AM PT (Hark): MANSION redesign NOT DONE — unverified WIP on branch hark/mansion-wip (commit f624d29), NOT on main / not published
+- Owner 5:40-5:43 AM PT: training house "as large as laura crofts mansion in tomb raider with hidden stuff and unlockables"; rewards "gear, mount, one attack that is psychic power which drains hp and mp from target". Stopped at the 80% daily rule (84%).
+- Branch has js/mansion.js (Synn Manor, 16 rooms, 5 secret ways, 10 Star Notes, rewards via g.emit('unlock', {kind, id}) using the rewards worker's ids), wiring in meadow.js / meadow-house.js / meadow-rooms.js / story.js / index.html, and tools/tests/mansion.mjs. Full notes + NOT DONE list: game/dev/docs/MANSION_WIP.md on that branch.
+- Blocker: the first headless boot of the branch stalled at 'boot' (2 CPUs shared with two other workers' test runs; cause not isolated). Next: verify.mjs start on the branch vs main side by side, then mansion.mjs, screenshots, perf vs old house, then merge.
+
 ## 2026-12-12 ~7 AM PT (Hark): CLICK-TO-MOVE IN THE UNDERGROUND fixed (README owner log 120) — published to /game
 - **Owner 5:55 AM PT:** "also in the underground area i cant click to go to an area - i have to use wasd which is inconvient".
 - **Area:** THE UNDERGROUND under the Enchanted Meadow (js/cave.js, entered through the pool passage / old well). **Root cause:** `game.clickAt` found the ground spot only with `scene.pick(... m.isPickable ...)`; cave.js builds `caveFloor` / `caveCeil` with `isPickable = false` and the meadow root is disabled while down, so a floor click hit nothing (no goal, no marker). Some meadow terrain spots had the same gap.

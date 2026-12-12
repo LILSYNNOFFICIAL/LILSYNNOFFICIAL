@@ -1,5 +1,7 @@
 # ROAD TO HER — Worklist for the next AI
 
+- **NOT DONE: Mansion redesign (owner 2026-12-12 5:40-5:43 AM PT).** Unverified WIP on branch `hark/mansion-wip` (f624d29), see its game/dev/docs/MANSION_WIP.md. Next: get the branch to boot headless, run mansion.mjs + verify/trainmobs/mobctl/status/cat, look at screenshots, compare perf to the old house, then merge + publish.
+
 **Where to work (2026-12-05):** `game/dev/` (https://lilsynn.com/game/dev/). Publish to the release `/game/` with `bash game/dev/tools/publish.sh`, commit `game/`. `game3/`/`game4/` removed (last commit `0b6c74e`). Full open list: HANDOFF.md → "OWNER WANTS, NOT DONE".
 
 - [x] 2026-12-12 ~7 AM PT: **click-to-move in the Underground** fixed (README owner log 120, HANDOFF top): js/game.js `_groundPoint` = pickable mesh or World.groundAt along the ray; new tools/tests/clickmove.mjs. Owner check on PC. Open question: tap-to-move on touch (does not exist; tap = lock-on).
