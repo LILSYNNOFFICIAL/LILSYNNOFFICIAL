@@ -154,6 +154,7 @@ export class Story {
     // bows for her hair (she turns them into mana for him)
     for (const [x, z] of [[3, 10], [-3, 16], [6, 33], [-4, 46], [10, 60], [-8, 62], [4, 88], [-12, 30]]) g.pickups.add('bow', V3(x, W.groundAt(x, z) + 0.35, z));
     if (W.rooms) W.rooms.setup(g); // hidden doors + secret-room chests (meadow-rooms.js)
+    if (W.manor) W.manor.setup(g); // Synn Manor secrets, Star Notes, rewards (mansion.js)
     // 2026-12-09: target practice range, the Underground under the pool, the Cat's side-quest bed, the sealed portal
     installRange(g, W); if (W.poolInfo) installCave(g, W, W.poolInfo); installCatBoard(g, V3(-4.2, 0, -12.2));
     if (!this._caveHook) { this._caveHook = 1; g.on('cave', () => setTimeout(() => this.escort(), 60)); }
@@ -225,7 +226,7 @@ export class Story {
       // lesson 6 (README 6.15 "Explore"), added 2026-12-05 (Hark): Shadow Man's line is the README's own; any hidden door counts (meadow-rooms.js)
       { id: 'secret', obj: 'Open a hidden door.', sm: 'This house keeps secrets, like you do. Fire, books, levers: try things.', at: V3(-2.5, 0, -13.2),
         marker: () => { const p = g.player.pos; return (Math.abs(p.x - MP.house.x) < 10.2 && p.z > MP.house.z - 10.5 && p.z < MP.house.z + 5.5) ? null : MP.door; },
-        check: () => !!(W.rooms && W.rooms.names.some(n => s.flags['door_' + n])) },
+        check: () => !!((W.rooms && W.rooms.names.some(n => s.flags['door_' + n])) || (W.manor && W.manor.anyOpen())) },
       { id: 'chest', obj: 'Open the chest under the garden arbor.', sm: 'Not every treasure is gold. Open one anyway.', at: V3(-5.5, 0, -6), marker: () => MP.arborChest,
         start: () => { const c = this.arborChest; g.addInteract('chestA', MP.arborChest, 'Open the chest', () => { g.removeInteract('chestA'); c.open(); Audio.sfx('chest'); s.chestsOpened.arbor = 1; s.syn += 3; s.potions += 1; g.addXP(8); UI.toast('Chest: +3 SYN · +1 Heart Potion'); UI.updateHud(); }, { verb: 'Open' }); },
         check: () => s.chestsOpened.arbor },

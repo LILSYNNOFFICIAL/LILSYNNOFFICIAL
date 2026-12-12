@@ -17,6 +17,7 @@ export const OPENINGS = {
   pantry: [-3.1, -2.1], library: [-0.1, 2.5],            // back wall (x ranges), ground floor
   hearth: [-4.15, -3.1], wardrobe: [-5.5, -4.55],         // left wall (z ranges): ground passage beside the fire / loft-level wardrobe
   rooftop: [-4.6, -3.5],                                  // left gable (z range), attic floor level: door to the roof deck
+  manor: [5.4, 7.4],                                      // back wall (x range), ground floor: the glass gallery to Synn Manor (mansion.js, 2026-12-12; was a purple window)
 };
 // rectangles covering [x0,x1] x [z0,z1] minus axis-aligned holes (grid split, cells merged along x)
 export function rectMinus(x0, x1, z0, z1, holes) {
@@ -127,7 +128,7 @@ export function buildHouse(w, P) {
   const gw = glassWarm, gp = glassPurple;
   wall('wFront', 'x', F, -X, X, [[-1.1, 1.1, FL, 3.25, null], [-6.4, -3.0, 1.25, 3.35, gw], [3.0, 6.4, 1.25, 3.35, gw], [-2.4, 2.4, 4.3, 6.75, gp], [-7.6, -5.4, 4.6, 6.2, gw], [5.4, 7.6, 4.6, 6.2, gp]]);
   const OP = OPENINGS; // secret-room doorways (meadow-rooms.js closes them with hidden doors)
-  wall('wBack', 'x', K, -X, X, [[-7.4, -3.8, 1.5, 3.1, gw], [-3.2, 3.2, 4.4, 6.7, gw], [5.2, 7.6, 1.4, 3.2, gp], [OP.pantry[0], OP.pantry[1], FL, 2.65, null], [OP.library[0], OP.library[1], FL, 3.0, null]]);
+  wall('wBack', 'x', K, -X, X, [[-7.4, -3.8, 1.5, 3.1, gw], [-3.2, 3.2, 4.4, 6.7, gw], [OP.manor[0], OP.manor[1], FL, 3.2, null], [OP.pantry[0], OP.pantry[1], FL, 2.65, null], [OP.library[0], OP.library[1], FL, 3.0, null]]);
   for (const sx of [-1, 1]) wall('wSide', 'z', sx * X, K, F, [[0.8, 4.2, 1.25, 3.35, sx < 0 ? gw : gp], [-8.4, -6.2, 4.6, 6.3, gw], ...(sx > 0 ? [[-8.6, -6.0, 1.4, 3.2, gw]] : [[OP.hearth[0], OP.hearth[1], FL, 2.6, null], [OP.wardrobe[0], OP.wardrobe[1], LF, LF + 2.1, null]])]);
   for (const g of glassList) { const p = B.MeshBuilder.CreatePlane('glass', { width: g.wd, height: g.ht }, s); p.material = g.mat; p.parent = H; p.isPickable = false;
     if (g.axis === 'x') p.position.set(g.a, g.y, g.fixed); else { p.position.set(g.fixed, g.y, g.a); p.rotation.y = Math.PI / 2; }
