@@ -144,7 +144,7 @@ export class Game {
     if (I.pressed.view) { const m = this.cam.cycleView(); UI.toast('View: ' + { normal: 'NORMAL', fp: 'FIRST PERSON', over: 'OVERHEAD' }[m]); document.getElementById('reticle').classList.toggle('hidden', m !== 'fp'); this.emit('view', m); }
     if (I.pressed.journal) { this.openJournal(); return; }
     if (I.pressed.inventory) { this.openCards(); return; }
-    if (I.pressed.map) UI.toast('World map opens with the Pink Whale (after Level 15).');
+    if (I.pressed.map) { import('./levels-flow.js').then(m => m.openWorldMap()).catch(() => UI.toast('World map opens with the Pink Whale (after Level 15).')); return; }   // owner 2026-12-12 7:26 AM PT: MAP button now opens the map (codes FRESNO / ROSIE count)
     if (I.pressed.store) UI.toast('🛒 The store opens from the Merchant in this build.');
     if (I.pressed.forge) { this.openForge(); return; }
     if (I.pressed.nextSong) Audio.next();
