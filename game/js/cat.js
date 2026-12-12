@@ -130,10 +130,10 @@ export function trySteal(g, cat, e) {
 // ---------------- psychic attacks + heal + Purr (called from Game.update after the enemies move) ----------------
 let T = null; const bolts = [], lifts = [];
 function tpl() { if (T && !T.isDisposed() && T.material && !T.material._rthDead) return T;
-  T = B.MeshBuilder.CreateIcoSphere('catPsiT', { radius: 0.13, subdivisions: 1 }, G.scene); T.material = glowMat('catPsiM', '#d36bff', 2.2); T.isVisible = false; T.isPickable = false;
+  T = B.MeshBuilder.CreateIcoSphere('catPsiT', { radius: 0.13, subdivisions: 1 }, G.scene); T.material = glowMat('catPsiM', '#d36bff', 1.15); T.isVisible = false; T.isPickable = false;
   T.material.onDisposeObservable.addOnce(() => { T.material._rthDead = true; }); T.metadata = { instancedTemplate: true }; return T; }
 function boltInst() { let b = bolts.find(x => !x.on); if (!b || b.m.isDisposed()) { if (b) bolts.splice(bolts.indexOf(b), 1); b = { m: tpl().createInstance('catPsi'), on: false }; b.m.isPickable = false; bolts.push(b); } b.on = true; b.m.setEnabled(true); return b; }
-function aura(cat, k) { const st = cat.cat || (cat.cat = {}); if (!st.aura || st.aura.isDisposed()) { st.aura = tpl().createInstance('catAura'); st.aura.isPickable = false; st.aura.parent = cat.a.pivot; st.aura.position.y = 0.45; st.aura.visibility = 0.5; }
+function aura(cat, k) { const st = cat.cat || (cat.cat = {}); if (!st.aura || st.aura.isDisposed()) { st.aura = tpl().createInstance('catAura'); st.aura.isPickable = false; st.aura.parent = cat.a.pivot; const sz = cat.a.size || { h: 0.62, d: 0.6 }; st.aura.position.set(0, sz.h * 0.78, (sz.d || 0.6) * 0.32); st.aura.setEnabled(false); }
   st.auraK = Math.max(st.auraK || 0, k); }
 
 export function catAssist(g, dt) {
@@ -146,9 +146,14 @@ export function catAssist(g, dt) {
     const k = L.t / CAT.LIFT_DUR; const h = CAT.LIFT_H * Math.sin(Math.min(1, k * 1.4) * Math.PI * 0.5) * (k > 0.85 ? Math.max(0, 1 - (k - 0.85) / 0.15) : 1);
     if (!L.boss && e.root) e.root.position.y += h;
     if (L.t >= CAT.LIFT_DUR) { lifts.splice(i, 1); FX.ring(e.pos, 2.4, '#d36bff', 0.4); g.cam && g.cam.shake(0.08); Audio.sfx('boom'); g.damage(e, L.dmg, { byCat: true, psi: true, kb: 4 }); g._catSlams = (g._catSlams || 0) + 1; } }
+  { const st = cat && cat.cat; if (st) {
+  // owner 2026-12-12 5:44 AM PT "wtf happened to the cat? is that a bag?": the aura was an instance of the bright bolt sphere that
+  // never switched off (instances ignore .visibility, so the "faint 0.12" idle glow drew at full glow) and sat over the Cat's back at
+  // 1.2-3.4x. Now: a small glint at the Cat's head, only for the ~0.4 s after a cast, and switched off otherwise.
+    if (st.aura && !st.aura.isDisposed()) { st.auraK = Math.max(0, (st.auraK || 0) - dt * 2.5); const on = st.auraK > 0.04; if (st.aura.isEnabled() !== on) st.aura.setEnabled(on); if (on) st.aura.scaling.setAll(0.25 + st.auraK * 0.4); }
+  } }
   if (!cat || !s || !pl || !cat.a.pivot.isEnabled() || calmNow(g) || !joined(g)) return;
   const st = cat.cat || (cat.cat = {});
-  if (st.aura && !st.aura.isDisposed()) { st.auraK = Math.max(0, (st.auraK || 0) - dt * 2.5); st.aura.scaling.setAll(1.2 + st.auraK * 2.2); st.aura.visibility = 0.12 + st.auraK * 0.5; }
   // Purr: close to him = +crit (status core)
   st.purrT = (st.purrT || 0) - dt; if (st.purrT <= 0) { st.purrT = 1; if (d2(cat.pos, pl.pos) < CAT.PURR_RANGE) Status.apply(pl, 'purr', { source: 'the Cat' }); }
   // heal

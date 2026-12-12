@@ -265,7 +265,11 @@ async function startGame(fresh) {
   if (fresh && Store.rosie) game.s.flags.prologue = true; // ROSIE drops straight into training
   game.applyCodesToState(); game.attachWeapon(); game.state = 'play'; Input.uiOpen = false; UI.updateHud(); UI.updateMusic(); onLevelUp(game);
   const s = game.s; Audio.onTrainHeard = () => { if (game.s) { game.s.flags.trainSong = true; try { game.save(); } catch (e) {} } };
-  if (!s.trainingDone && !s.flags.trainSong && Audio.list && Audio.list.trainingTrackId) Audio.fixedId = Audio.list.trainingTrackId; // training owns its song
+  // owner 2026-12-12 5:39 AM PT: "i did it again is only supposed to play once in training from there on its random songs that are played".
+  // Only in real training (meadow, not skipped, not finished) and only if this save has not started it yet (trainSong is now set the
+  // moment it starts, so a reload or a level change mid-song never replays it). Not in the random pool (Audio.reserved).
+  if (!s.trainingDone && !s.flags.trainSong && !s.flags.skipTraining && (!s.area || s.area === 'meadow') && Audio.list && Audio.list.trainingTrackId) Audio.fixedId = Audio.list.trainingTrackId; // training owns its song
+  else if (Audio.list && Audio.fixedId && Audio.fixedId === Audio.list.trainingTrackId) Audio.fixedId = null;
   Audio.start(true);
   if (s.area === 'realm1') { await enterRealm1(true); return; }
   if (s.area === 'level' && s.lvl) { await game.enterLevel(s.lvl.cur, true); return; }

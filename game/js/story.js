@@ -30,6 +30,7 @@ export class Companion {
     const d = flat(p.subtract(this.pos)); const L = d.length(); let sp = 0;
     if (L > stopAt) { sp = run ? (this.opts.run || 5.2) : (this.opts.walk || 2.0); if (L > 8) sp *= 1.5; const step = d.scale(Math.min(L - stopAt, sp * dt) / L); this.pos.addInPlace(step); this.a.yawTarget = Math.atan2(d.x, d.z); }
     const w = this.g.world; w.collide(this.pos, 0.3, this.pos.y); this.pos.y = w.groundAt(this.pos.x, this.pos.z, this.pos.y + 0.6);
+    if (this.g.cut && w.unclipStand) w.unclipStand(this.pos, this.a === (this.g.actors && this.g.actors.CAT) ? 0.2 : 0.35, this.pos.y);   // 2026-12-12: cutscene walks slide round furniture
     return { L, sp };
   }
   update(dt) {
@@ -74,7 +75,7 @@ installStatus(Companion.prototype);   // status core: the Girl, the Cat and Shad
 // ---------------- cutscenes ----------------
 export class Cutscene {
   constructor(game, steps) { this.g = game; this.steps = steps; this.i = -1; this.skipping = false; this.t = 0; this.adv = false; }
-  run() { return new Promise(res => { this.done = res; this.g.cut = this; UI.letterbox(true); UI.showHud(false); this.g.player.frozen = true; Audio.setDuck(0.35); this.next(); }); }
+  run() { return new Promise(res => { this.done = res; this.g.cut = this; { const cs = this.g.cat && this.g.cat.cat; if (cs && cs.aura && !cs.aura.isDisposed()) { cs.auraK = 0; cs.aura.setEnabled(false); } } UI.letterbox(true); UI.showHud(false); this.g.player.frozen = true; Audio.setDuck(0.35); this.next(); }); }
   next() {
     this.i++; const st = this.steps[this.i];
     if (!st) return this.finish();

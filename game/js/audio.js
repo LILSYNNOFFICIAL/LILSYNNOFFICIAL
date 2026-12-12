@@ -95,7 +95,7 @@ export const Audio = {
   prev() {
     if (!this.el || this.locked()) return; this._unfix();
     if (this.el.currentTime > 4 || !this.history.length) { this.el.currentTime = 0; this.el.play().catch(() => {}); this.playing = true; return; }
-    const id = this.history.pop(); if (this.current) this.bag.push(this.current.id); this.playId(id, true);
+    const tr = this.list && this.list.trainingTrackId; this.history = this.history.filter(h => h !== tr); if (!this.history.length) { this.el.currentTime = 0; this.el.play().catch(() => {}); this.playing = true; return; } const id = this.history.pop(); if (this.current) this.bag.push(this.current.id); this.playId(id, true);
   },
   next(auto) {
     if (this.locked()) return; if (!auto) this._unfix();
@@ -112,6 +112,7 @@ export const Audio = {
     const t = this.list.tracks.find(x => x.id === id); if (!t) return this.locked() ? null : this.next(true);
     if (!noHistory && this.current && this.current.id !== id) { this.history.push(this.current.id); if (this.history.length > 50) this.history.shift(); }
     this.current = t;
+    if (this.list && id === this.list.trainingTrackId && this.onTrainHeard) { try { this.onTrainHeard(); } catch (e) {} }   // 2026-12-12: once per save, counted when it starts
     if (this.el._id === id) { try { this.el.currentTime = 0; } catch (e) {} } // same song (loop / title): no reload
     else { const sp = this.els.find(e => e !== this.el && e._id === id);
       if (sp) { this.el.pause(); this.el = sp; this._attach(sp); try { sp.currentTime = 0; } catch (e) {} } // primed spare: instant

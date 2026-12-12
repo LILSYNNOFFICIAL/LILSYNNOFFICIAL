@@ -136,7 +136,7 @@ function setupEntities(g, L, w, P) {
   if (L.keeper) placeKeeper(g, L, w, P); if (L.shardwright) placeShardwright(g, L, w, P);
   placeCryptids(g, L, w, P); // background creatures + aliens (owner 2026-12-07 4:19 PM PT)
   // the Pink Whale (after Level 15): it waits above the start and flies you to any unlocked level
-  if (S.whale) placeWhale(g, w, P);
+  if (whaleUnlocked(g)) placeWhale(g, w, P);   // 2026-12-12: not for a whale flag a secret level set before Level 15
   // hazards + fall rescue
   let safe = g.player.pos.clone(), hzCd = 0;
   const upd = (dt) => { const p = g.player.pos; hzCd -= dt;
@@ -253,7 +253,7 @@ async function completeLevel(g, L) {
   if (first) { const syn = 2 + Math.floor(L.n / 25); s.syn += syn; g.addXP(10 + Math.floor(L.n / 8)); }
   const got = Object.keys(s.collected).filter(k => k.startsWith(`L${L.n}_`)).length;
   await UI.card(`<small>Level complete · ${L.R.name} · ${L.i} / 41</small><h2>${L.name.toUpperCase()}</h2><p>Broken hearts here: ${got} / ${L.hearts}. "${L.R.lessons[(L.i) % L.R.lessons.length]}"</p>`, 3200);
-  if (L.whale && !S.whale) { await whaleCutscene(g); S.whale = 1; }
+  if (L.whale && !S.whale) { await whaleCutscene(g); S.whale = 1; } if (L.whale) S.whaleReal = 1;
   if (L.n >= TOTAL_LEVELS) return;
   S.max = Math.max(S.max, L.n + 1); g.save();
   const ok = await enterLevel(L.n + 1, false);
@@ -276,11 +276,25 @@ function placeWhale(g, w, P) {
   const bc = B.MeshBuilder.CreateCylinder('whaleBeacon', { height: 0.2, diameter: 1.4, tessellation: 24 }, G.scene); bc.position.set(p.x, y + 0.1, p.z); bc.material = glowMat('whaleBeacon', '#ff8ad8', 1.4); bc.parent = w.root;
   g.addInteract('whale', p, 'Call the Pink Whale (world map)', () => openWorldMap(), { verb: 'Call', r: 2.4 });
 }
+// the real Pink Whale: met at Level 15 (whaleCutscene), or ROSIE / master unlock / LEVELSELECT. A secret level (Trailer Park / Fresno) no longer counts.
+export function whaleUnlocked(g) { const S = lv(g.s), C = Store.codes || {}; return !!((S.whale && (S.max >= 15 || S.whaleReal || C.master)) || (g.cheats && g.cheats.LEVELSELECT) || C.master || (g.s.flags && g.s.flags.allLevels)); }
 export function openWorldMap() {
-  const g = game, s = g.s, S = lv(s); if (!S.whale && !g.cheats?.LEVELSELECT && !g.cheats?.FRESNO && !g.cheats?.TRAILERPARK && !Store.codes.unlocked.includes('ICECREAM')) { UI.toast('The Pink Whale joins you after Level 15.'); return; }
+  const g = game, s = g.s, S = lv(s);
+  // owner 2026-12-12 5:35 AM PT: "if rosie or fresno cheat codes are entered before level 15, the pink whale/world map unlocks - fresno
+  // just unlocks you being able to go to fresno - rosie unlocks all levels for pink whale". The full map (realm tabs + level list) needs
+  // the real whale (Level 15, or ROSIE / master / level select). Before that, FRESNO / ICE CREAM / TRAILERPARK only open a small
+  // secret-trips box with just those destinations.
+  const whaleOpen = whaleUnlocked(g);
+  const fresnoOpen = !!(g.cheats && g.cheats.FRESNO) || Store.codes.unlocked.includes('FRESNO') || Store.codes.unlocked.includes('ICECREAM') || !!(lv(g.s).done && lv(g.s).done[1001]); // owner 2026-12-07 6:00 PM PT: cheat FRESNO unlocks the map
+  if (!whaleOpen) {
+    const trips = (trailerUnlocked(g) ? `<button class="btn" data-secret="1001">🐾 Secret: The Trailer Park</button>` : '') + (fresnoOpen ? `<button class="btn" data-secret="1002">🎄 Secret: Christmas Tree Lane, Fresno</button>` : '');
+    if (!trips) { UI.toast('The Pink Whale joins you after Level 15.'); return; }
+    g.paused = true; Input.uiOpen = true; const close0 = () => { UI.closeModal(); g.paused = false; Input.uiOpen = false; };
+    UI.openModal(`<h2>SECRET TRIP</h2><p>The Pink Whale joins you after Level 15. A code opened this trip for you:</p><div class="row" id="wmSecretOnly" style="flex-wrap:wrap;gap:6px">${trips}</div>`, () => close0());
+    document.querySelectorAll('[data-secret]').forEach(b => b.onclick = () => { close0(); enterLevel(+b.dataset.secret || 1001, false); }); return;
+  }
   g.paused = true; Input.uiOpen = true;
   const realmTabs = REALMS.map(R => `<button class="btn ${R.id === Math.ceil(Math.max(3, S.cur) / 41) ? 'primary' : ''}" data-realm="${R.id}">${R.id}. ${R.name}</button>`).join('');
-  const fresnoOpen = !!(g.cheats && g.cheats.FRESNO) || Store.codes.unlocked.includes('FRESNO') || Store.codes.unlocked.includes('ICECREAM') || !!(lv(g.s).done && lv(g.s).done[1001]); // owner 2026-12-07 6:00 PM PT: cheat FRESNO unlocks the map
   const mh = heartStatus(s).missing.find(m => m.key === 'meadow');
   const meadowBtn = s.trainingDone ? `<button class="btn" data-meadow="1" title="Training grounds, the Underground, the range">🌸 Enchanted Meadow (Level 0)${mh ? ' 💔' : ''}</button>` : '';   // 2026-12-09 revisit (PROPOSED)
   const secretBtn = meadowBtn + (trailerUnlocked(g) ? `<button class="btn" data-secret="1001">🐾 Secret: The Trailer Park</button>` : '') + (fresnoOpen ? `<button class="btn" data-secret="1002">🎄 Secret: Christmas Tree Lane, Fresno</button>` : '');

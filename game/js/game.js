@@ -73,9 +73,13 @@ export class Game {
   // store gear (gear.js, 2026-12-09): hooks read by progression.js (mana), entities.js (pickups), player.js (dash), ui.js (journal)
   // owner 2026-12-10 8:01 AM PT: "in cutscenes the characters are standing in the middle of furniture". Every cutscene frame, push the
   // people (LIL SYNN, the Girl, Shadow Man, the Cat, the Keeper, the Shardwright) and the player out of any prop collider they overlap.
+  // 2026-12-12 (owner 5:31 AM PT, same report again): colliders alone missed props that have none (dining chairs, small furniture),
+  // so each standing actor is now also tested against every prop's own box (world.unclipStand: pieces recorded before the merge),
+  // radius 0.35 m (Cat 0.2), and moved to the nearest clear floor. Actors in the air (Shadow Man rising, flying) are left alone.
   unclipCut() { const w = this.world; if (!w || !w.collide) return; const A = this.actors || {};
-    for (const k of ['LIL_SYNN', 'GIRL', 'SHADOW_MAN', 'CAT', 'KEEPER', 'SHARDWRIGHT']) { const a = A[k]; if (!a || !a.pivot || !a.pivot.isEnabled()) continue; const p = a.pivot.position; const q = p.clone(); w.collide(q, k === 'CAT' ? 0.2 : 0.3, q.y); if (Math.abs(q.x - p.x) + Math.abs(q.z - p.z) > 1e-4) { p.x = q.x; p.z = q.z; } }
-    const pl = this.player; if (pl && pl.pos) { const q = pl.pos.clone(); w.collide(q, 0.3, q.y); if (Math.abs(q.x - pl.pos.x) + Math.abs(q.z - pl.pos.z) > 1e-4) { pl.pos.x = q.x; pl.pos.z = q.z; } } }
+    const stand = (p, r) => { const gy = w.groundAt(p.x, p.z, p.y + 0.4); if (Math.abs(p.y - gy) > 0.25) return false; return w.unclipStand ? w.unclipStand(p, r, p.y) : (w.collide(p, r, p.y), false); };
+    for (const k of ['LIL_SYNN', 'GIRL', 'SHADOW_MAN', 'CAT', 'KEEPER', 'SHARDWRIGHT']) { const a = A[k]; if (!a || !a.pivot || !a.pivot.isEnabled()) continue; stand(a.pivot.position, k === 'CAT' ? 0.2 : 0.35); }
+    const pl = this.player; if (pl && pl.pos) stand(pl.pos, 0.35); }
   gearBroken(key) { return isBroken(this.s, key); }   // durability.js: a broken item gives no stats
   repairRows() { return repairRows(this.s); } repairAllCost() { return repairAllCost(this.s); } repairAt(key, pay, where) { return repairAt(this, key, pay, where); }
   manaRegenMul() { return Gear.manaMul(this); } pickupR() { return Gear.pickupR(this); } dashCdMul() { return Gear.dashCdMul(this); } storeSummary() { return storeSummary(this); }
@@ -533,6 +537,12 @@ export class Game {
   refreshContext() { const n = this.near; Input.setContext(n && !this.talking ? n.verb : null); UI.prompt(n ? () => `${Input.glyph('interact')} ${n.label}` : null); }
   // ---------------- quest marker + minimap ----------------
   setMarker(pos) { this.markerPos = pos; if (!this.marker) { const m = B.MeshBuilder.CreateCylinder('arrow', { height: 0.08, diameterTop: 0, diameterBottom: 0.5, tessellation: 3 }, G.scene); m.scaling.set(1, 1, 1.8); m.material = glowMat('arrowM', '#ffcf5a', 2.2); m.isPickable = false; this.marker = m;
+      // owner 2026-12-12 5:52 AM PT: "also the yellow arrow - make the tip green so user knows which way to go lol". The tip vertex is
+      // found from the mesh itself (the far point of the flat triangle); a smaller copy of the same triangle, in bright green with the
+      // same glow, sits on it sharing that tip, so the shaft stays gold and the point reads green.
+      { const P = m.getVerticesData(B.VertexBuffer.PositionKind); let tx = 0, tz = 0, best = -1; for (let i = 0; i < P.length; i += 3) { const d = Math.hypot(P[i], P[i + 2] * 1.8); if (d > best + 1e-4) { best = d; tx = P[i]; tz = P[i + 2]; } }
+        const k = 0.45; const tip = B.MeshBuilder.CreateCylinder('arrowTip', { height: 0.08, diameterTop: 0, diameterBottom: 0.5, tessellation: 3 }, G.scene); tip.parent = m; tip.scaling.setAll(k);
+        tip.position.set(tx * (1 - k), 0.03, tz * (1 - k)); tip.material = glowMat('arrowTipM', '#3cff6b', 1.0); tip.isPickable = false; this.markerTip = tip; }
       // 2026-12-09 quest marker: a soft gold beam standing on the objective (one mesh, no light)
       const bm = B.MeshBuilder.CreateCylinder('questBeam', { height: 7, diameterTop: 0.15, diameterBottom: 0.55, tessellation: 10, cap: B.Mesh.NO_CAP }, G.scene); bm.material = glowMat('questBeamM', '#ffcf5a', 1.6, 0.32); bm.material.disableDepthWrite = true; bm.material.backFaceCulling = false; bm.isPickable = false; this.beam = bm; }
     this.marker.setEnabled(!!pos); this.beam.setEnabled(!!pos); }

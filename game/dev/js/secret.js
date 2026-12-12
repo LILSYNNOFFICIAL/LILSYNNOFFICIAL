@@ -103,7 +103,7 @@ async function extraScene(g) { if (document.getElementById('extraScene')) return
   else { const img = document.createElement('img'); img.src = '/game/extra/mov/EXTRA.jpg'; img.style.cssText = 'max-width:100%;max-height:100%;object-fit:contain'; ov.appendChild(img); ov.onclick = close; }
   const x = document.createElement('div'); x.textContent = '✕'; x.style.cssText = 'position:absolute;top:16px;right:22px;color:#fff;font:700 28px system-ui;cursor:pointer'; x.onclick = e => { e.stopPropagation(); close(); }; ov.appendChild(x); }
 async function sleepAndWake(g, api) { const s = g.s; UI.fade(true); await wait(900); await UI.card('<small>Fresno</small><h2>HOME</h2><p>He goes home and sleeps.</p>', 2600);
-  const S = s.lvl; S.whale = 1; s.flags = s.flags || {}; s.flags.trailerDone = 1; if (!s.cards.includes(SPELL)) s.cards.push(SPELL); const slot = s.hotbar.findIndex((c, i) => i > 0 && !c); if (slot >= 0) s.hotbar[slot] = SPELL;
+  const S = s.lvl; if ((S.max || 3) >= 15 || S.whaleReal) S.whale = 1; /* owner 2026-12-12 5:35 AM PT: beating Fresno before Level 15 no longer hands over the whale map */ s.flags = s.flags || {}; s.flags.trailerDone = 1; if (!s.cards.includes(SPELL)) s.cards.push(SPELL); const slot = s.hotbar.findIndex((c, i) => i > 0 && !c); if (slot >= 0) s.hotbar[slot] = SPELL;
   UI.fade(false); await api.wakeOnWhale(); await UI.card('<small>Hidden item unlocked</small><h2>✨ THE HIDDEN SPELL</h2><p>A magic spell that takes 95% of a target\'s full health. Stronger than any weapon in the game.</p>', 4200);
   g.save(); UI.updateHud(); api.complete(); }
 export { levelSpec };

@@ -178,7 +178,7 @@ export function setupScene(engine) {
 // level, so it costs nothing per frame beyond a distance check. HIGH / ULTRA keep everything. Never touches characters
 // (skinned), instance templates, thin-instance fields (grass, flowers), the sky, the objective arrow or the lock ring.
 const CULL_K = { LOW: 350, MEDIUM: 550 };
-const CULL_SKIP = new Set(['arrow', 'lockRing', 'blobTpl']);
+const CULL_SKIP = new Set(['arrow', 'arrowTip', 'lockRing', 'blobTpl']);
 function cullable(m) {
   if (!(m instanceof B.Mesh) || m.isDisposed() || m.skeleton || m.hasThinInstances || m.alwaysSelectAsActiveMesh || m.infiniteDistance || m.applyFog === false) return false;
   if (CULL_SKIP.has(m.name) || (m.metadata && (m.metadata.instancedTemplate || m.metadata.noCull || m.metadata.ground)) || (m.instances && m.instances.length)) return false;

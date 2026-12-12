@@ -20,8 +20,8 @@ export const MATERIAL_TUNING = {
   CAT:             { rough: 0.95, metal: 0.6, env: 1.0,  spec: 0.6,  albedo: 1.08, lift: 0.12, neutral: 1 },
   THE_KEEPER:      { rough: 0.85, metal: 1.0, env: 1.0,  spec: 0.8,  albedo: 1.08, lift: 0.1,  neutral: 1 },
   THE_SHARDWRIGHT: { rough: 0.75, metal: 1.0, env: 1.1,  spec: 1.0,  albedo: 1.08, lift: 0.1,  neutral: 1 },
-  DRAGON:          { rough: 1.0,  metal: 1.0, env: 1.0,  spec: 1.0  },   // already 0.35: only the env fix
-  WHALE:           { rough: 1.0,  metal: 1.0, env: 1.0,  spec: 1.0  },   // already 0.32: only the env fix
+  DRAGON:          { rough: 1.0,  metal: 1.0, env: 1.0,  spec: 1.0, noMip: 0 },   // already 0.35: only the env fix
+  WHALE:           { rough: 1.0,  metal: 1.0, env: 1.0,  spec: 1.0, noMip: 0 },   // already 0.32: only the env fix
 };
 
 export function tuneCharacterMaterials(name, meshes) {
@@ -49,6 +49,14 @@ export function tuneCharacterMaterials(name, meshes) {
         ip.toneMappingType = B.ImageProcessingConfiguration.TONEMAPPING_KHR_PBR_NEUTRAL ?? 2; ip.exposure = 1.0; ip.contrast = 1.05; B._charIP = ip; }
       mt.imageProcessingConfiguration = B._charIP;
     }
+    // owner 2026-12-12 5:31 AM PT "the females breasts change color": the runtime GLBs use an auto-UV atlas of hundreds of tiny
+    // islands with dark gaps between them (no edge padding). With mipmaps, every halving of the texture blends neighbouring islands,
+    // so as the camera pulls back (cutscene cuts, the phone's lower render scale) her chest and face took the yellow of the dress
+    // islands beside them in the atlas, and the hair went blonde. The colour texture (also the emissive "lift") is now sampled
+    // from the full-size image only (linear, no mip levels); the normal / roughness maps keep their mips. Measured in
+    // tools/tests/girlchest.mjs (phone render scale, 0.75-7 m).
+    if (t.noMip !== 0 && mt.albedoTexture) { const at = mt.albedoTexture; const fix = () => { try { at.updateSamplingMode(B.Texture.LINEAR_LINEAR ?? 2); } catch (e) {} };
+      if (at.isReady && at.isReady()) fix(); else B.Texture.WhenAllReady([at], fix); }
     if (t.sheen) { mt.sheen.isEnabled = true; mt.sheen.intensity = t.sheen; mt.sheen.color = new B.Color3(1, 0.97, 0.9); mt.sheen.roughness = 0.5; }
   }
 }

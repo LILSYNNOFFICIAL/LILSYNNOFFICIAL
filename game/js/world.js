@@ -9,7 +9,7 @@ export class World {
     this.name = name; this.root = new B.TransformNode(name, G.scene);
     this.circles = []; this.boxes = []; this.camMeshes = []; this.updaters = []; this.interactables = []; this.hazards = [];
     this.swimZones = []; // deep water: { x0, x1, z0, z1, surface, floor } (axis-aligned; pool lesson 12)
-    this.heightFn = () => 0; this.groundOverrides = []; this.staticProps = [];
+    this.heightFn = () => 0; this.groundOverrides = []; this.staticProps = []; this.pieceBoxes = [];
   }
   height(x, z) { return this.heightFn(x, z); }
   // highest standable surface at (x,z) not above y+step
@@ -45,6 +45,38 @@ export class World {
     if (this.colliders) for (const f of this.colliders) f(pos, r, y); // big streamed maps (Fresno) collide through a grid
     if (this.bounds) { const bd = this.bounds; const d = Math.hypot(pos.x - bd.x, pos.z - bd.z); if (d > bd.r) { pos.x = bd.x + (pos.x - bd.x) / d * bd.r; pos.z = bd.z + (pos.z - bd.z) / d * bd.r; } }
   }
+  // ---- cutscene staging guard (owner 2026-12-12 5:31 AM PT "in cutscenes the characters stand in the middle of furniture") ----
+  // Static props are merged by material (mergeStatic / mergeList), so after the build a chair is part of one big mesh and its own
+  // box is gone. recordPieces keeps every piece's world box (name + min/max) taken just before the merge; propBoxes() turns those,
+  // plus the props that stay separate meshes, into the furniture list a standing actor must not overlap (body height only).
+  recordPieces(list) { for (const m of list) { try { m.computeWorldMatrix(true); const bb = m.getBoundingInfo().boundingBox; const a = bb.minimumWorld, b = bb.maximumWorld;
+    this.pieceBoxes.push({ n: m.name, x0: a.x, y0: a.y, z0: a.z, x1: b.x, y1: b.y, z1: b.z }); } catch (e) { /* a piece without geometry */ } } }
+  propBoxes() {
+    if (this._props && this._propsN === this.pieceBoxes.length) return this._props;
+    const SKIP = /stair|riser|stringer|floor|found|rug|slab|roof|ground|terrain|water|pool|sky|grass|blade|flower|leaf|shadow|blob|heart|pickup|glow|fx|particle|portal|light|lamp|sign|poster|text|neon|led|scr|beam|cord|glass|window|frame|rec|wall|step|path|fence|rail|baluster|trim|ivy|vine|moss|petal|cloud/i;
+    const ok = b => !SKIP.test(b.n) && b.x1 - b.x0 <= 4 && b.z1 - b.z0 <= 4 && Math.max(b.x1 - b.x0, b.z1 - b.z0) >= 0.2 && b.y1 - b.y0 >= 0.12;
+    const out = this.pieceBoxes.filter(ok);
+    if (this.root) for (const m of this.root.getChildMeshes(false)) { if ((m.metadata && (m.metadata.merged || m.metadata.dynamic)) || m instanceof B.InstancedMesh || m.skeleton || !m.isEnabled() || !m.isVisible) continue;
+      const bb = m.getBoundingInfo().boundingBox, a = bb.minimumWorld, c = bb.maximumWorld; const pb = { n: m.name, x0: a.x, y0: a.y, z0: a.z, x1: c.x, y1: c.y, z1: c.z }; if (ok(pb)) out.push(pb); }
+    this._props = out; this._propsN = this.pieceBoxes.length; return out;
+  }
+  // does a standing circle (feet y, radius r) overlap a prop at body height (feet+0.3 .. feet+1.3)? returns the worst box or null
+  propHit(x, z, r, y, props = this.propBoxes()) { let worst = null, wd = 0;
+    for (const b of props) { if (b.y1 < y + 0.3 || b.y0 > y + 1.3) continue; if (x < b.x0 - r || x > b.x1 + r || z < b.z0 - r || z > b.z1 + r) continue;
+      const cx = Math.max(b.x0, Math.min(x, b.x1)), cz = Math.max(b.z0, Math.min(z, b.z1)); const d = Math.hypot(x - cx, z - cz); const pen = (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1) ? r + 1 : r - d; if (pen > 0.01 && pen > wd) { wd = pen; worst = b; } }
+    return worst; }
+  // push a standing actor to the nearest clear floor: out of colliders (collide) and out of prop boxes; facing is left alone
+  unclipStand(pos, r, y) {
+    const props = this.propBoxes(); const q = pos.clone(); this.collide(q, r, y);
+    for (let it = 0; it < 6; it++) { const b = this.propHit(q.x, q.z, r, y, props); if (!b) break;
+      const opts = [[b.x0 - r - 0.02 - q.x, 0], [b.x1 + r + 0.02 - q.x, 0], [0, b.z0 - r - 0.02 - q.z], [0, b.z1 + r + 0.02 - q.z]].sort((u, v) => Math.hypot(u[0], u[1]) - Math.hypot(v[0], v[1]));
+      q.x += opts[0][0]; q.z += opts[0][1]; this.collide(q, r, y); }
+    if (this.propHit(q.x, q.z, r, y, props)) {   // boxed in: nearest clear spot on a small spiral around the mark
+      let found = null; for (let rad = 0.25; rad <= 2.5 && !found; rad += 0.25) for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; const t = pos.clone(); t.x += Math.cos(a) * rad; t.z += Math.sin(a) * rad;
+        const t2 = t.clone(); this.collide(t2, r, y); if (Math.abs(t2.x - t.x) + Math.abs(t2.z - t.z) > 1e-3) continue; const gy = this.groundAt(t.x, t.z, y + 0.4); if (Math.abs(gy - y) > 0.3) continue; if (!this.propHit(t.x, t.z, r, y, props)) { found = t; break; } }
+      if (found) { q.x = found.x; q.z = found.z; } }
+    const moved = Math.abs(q.x - pos.x) + Math.abs(q.z - pos.z) > 1e-4; if (moved) { pos.x = q.x; pos.z = q.z; } return moved;
+  }
   addCircle(x, z, r, top = null) { const c = { x, z, r, top }; this.circles.push(c); return c; }
   addBox(x, z, hw, hd, rot = 0, top = null, walk = false) { const b = { x, z, hw, hd, rot, top, walk }; this.boxes.push(b); return b; }
   cam(m) { m.metadata = Object.assign(m.metadata || {}, { cam: true }); this.camMeshes.push(m); return m; }
@@ -69,7 +101,7 @@ export class World {
     }
     let n = 0;
     for (const [, list] of groups) { if (list.length < 2) continue; const cam = list.some(m => m.metadata && m.metadata.cam); const recv = list.some(m => m.receiveShadows);
-      const merged = B.Mesh.MergeMeshes(list, true, true); if (!merged) continue; merged.parent = node === this.root ? this.root : null; merged.metadata = Object.assign(merged.metadata || {}, { merged: true }); if (node !== this.root) merged.setParent(this.root); merged.receiveShadows = recv; merged.isPickable = cam; if (cam) this.cam(merged); addShadowCaster(merged, false); merged.freezeWorldMatrix(); n += list.length; }
+      this.recordPieces(list); const merged = B.Mesh.MergeMeshes(list, true, true); if (!merged) continue; merged.parent = node === this.root ? this.root : null; merged.metadata = Object.assign(merged.metadata || {}, { merged: true }); if (node !== this.root) merged.setParent(this.root); merged.receiveShadows = recv; merged.isPickable = cam; if (cam) this.cam(merged); addShadowCaster(merged, false); merged.freezeWorldMatrix(); n += list.length; }
     this.camMeshes = this.camMeshes.filter(m => !m.isDisposed());
     return n;
   }
@@ -77,7 +109,7 @@ export class World {
   mergeList(list) {
     const groups = new Map();
     for (const m of list) { if (!m || m.isDisposed() || !m.material || m.getChildren().length) continue; const k = m.material.uniqueId; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(m); }
-    for (const [, l] of groups) { if (l.length < 2) continue; const cam = l.some(m => m.metadata && m.metadata.cam); const merged = B.Mesh.MergeMeshes(l, true, true); if (!merged) continue;
+    for (const [, l] of groups) { if (l.length < 2) continue; const cam = l.some(m => m.metadata && m.metadata.cam); this.recordPieces(l); const merged = B.Mesh.MergeMeshes(l, true, true); if (!merged) continue;
       merged.setParent(this.root); merged.metadata = { merged: true }; merged.receiveShadows = true; merged.isPickable = cam; if (cam) this.cam(merged); merged.freezeWorldMatrix(); }
     this.camMeshes = this.camMeshes.filter(m => !m.isDisposed()); this.staticProps = [];
   }
