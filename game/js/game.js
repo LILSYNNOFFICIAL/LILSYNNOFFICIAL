@@ -618,10 +618,13 @@ export class Game {
     const C = Store.codes; if (!C.unlocked.includes(code)) C.unlocked.push(code);
     let msg = c.msg; if (c.toggle) { C.toggles[code] = !C.toggles[code]; msg += C.toggles[code] ? ' ON' : ' OFF'; }
     if (c.mark) C.cheated = true; Store.saveCodes();
+    if (code === 'FRESNO' && this.s) { this.applyCodesToState(); UI.updateHud && UI.updateHud(); this.save(); }
     return '✔ ' + msg + (c.mark ? ' <small style="color:#bba7e8">(cheat: this save can\'t earn the True ending)</small>' : '');
   }
   applyCodesToState() {
     const s = this.s, C = Store.codes; if (C.cheated) s.cheated = true; const rosie = false; // Her mode (YELLOW DRESS, internal slot name 'rosie') no longer unlocks everything or marks the save (owner 2026-12-05)
+    // owner 2026-12-12 7:18 AM PT: FRESNO or ROSIE used before character Lv 15 -> jump to Lv 16 (once per save), on top of the code's normal job
+    if ((C.unlocked.includes('FRESNO') || C.unlocked.includes('ROSIE')) && !s.flags.codeLv16) { s.flags.codeLv16 = 1; if ((s.level || 1) < 15) { s.level = 16; s.xp = 0; try { onLevelUp(this); } catch (e) {} UI.toast && UI.toast('✦ CODE BOOST · Lv 16'); } }
     if (C.unlocked.includes('SHADOWMAN') && !s.flags.shadowDouble) { s.flags.shadowDouble = 1; s.maxHearts *= 2; s.hearts = s.maxHearts; }
     if (C.unlocked.includes('CELLO') || rosie) { if (!s.cards.includes('cello')) s.cards.push('cello'); s.flags.celloCode = 1; }
     if (rosie) { for (const k of ['blade', 'wand', 'hammer']) s.weapons[k] = s.weapons[k] || 10; for (const k of ['healnote', 'speed', 'bassdrop', 'sonic']) if (!s.cards.includes(k)) s.cards.push(k); s.flags.skipTraining = 1; s.potions = Math.max(s.potions, 9); }

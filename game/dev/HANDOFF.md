@@ -1,5 +1,8 @@
 # ROAD TO HER — Handoff prompt for the next AI
 
+## 2026-12-12 ~7:25 AM PT (Hark): FRESNO / ROSIE before Lv 15 -> Lv 16 (README row 132), published
+- js/game.js applyCodesToState + enterCode. Only node --check ran. Next session: add a fixes1212.mjs case (fresh save Lv 3, enter FRESNO -> Lv 16 + Fresno trip only, no whale; ROSIE -> Lv 99 + all 369).
+
 ## 2026-12-12 ~7:10 AM PT (Hark): SESSION WRAP (hard stop, daily usage 84%) — START HERE NEXT SESSION
 - **Live on /game today:** status core (254cbc7), SYN cap 1M/24 h + 10k/call (dd54384; applied live on Supabase lilsynn-games and verified by re-reading the function), the Cat as Sparx (00aea75), Underground click-to-move (d9fdf7f), owner fixes 121-125 (5cad3ec). README rows 114-131.
 - **Parked off main:** `hark/rewards-wip` (cdf346e) and `hark/mansion-wip` (f624d29).
