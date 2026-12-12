@@ -284,7 +284,7 @@ function ensurePost(scene) {
   if (!G.pipeline) {
     const p = new B.DefaultRenderingPipeline('post', true, scene, [G.postCam]);
     p.samples = 1; p.fxaaEnabled = true; p.imageProcessingEnabled = true;
-    p.bloomEnabled = true; p.bloomThreshold = 0.82; p.bloomWeight = 0.35; p.bloomKernel = 64; p.bloomScale = 0.5;
+    p.bloomEnabled = true; p.bloomThreshold = G.preset === 'MEDIUM' ? 0.72 : 0.66; p.bloomWeight = G.preset === 'MEDIUM' ? 0.34 : 0.42; /* lighting pass 2026-12-12 (was 0.82 / 0.35) */ p.bloomKernel = 64; p.bloomScale = 0.5;
     p.grainEnabled = false; p.chromaticAberrationEnabled = true; p.chromaticAberration.aberrationAmount = 6; p.chromaticAberration.radialIntensity = 0.6;
     p.sharpenEnabled = true; p.sharpen.edgeAmount = 0.18; p.depthOfFieldEnabled = false; p.depthOfFieldBlurLevel = B.DepthOfFieldEffectBlurLevel.Low;
     G.pipeline = p;

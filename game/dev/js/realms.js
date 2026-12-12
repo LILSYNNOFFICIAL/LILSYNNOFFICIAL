@@ -5,6 +5,7 @@
 // the lanes (half a heart, back to safe ground), never on the path. Sky / cosmic / shadow floors end in a soft drop with glowing rails;
 // a fall puts you back on the path. Story text comes from levels-data.js (README quotes); nothing new is invented here.
 import { World, makeLantern } from './world.js';
+import { applyLook } from './lighting.js';
 import { G, Tex, pbr, glowMat, spriteMat, fbm2, addShadowCaster, setSky, refreshEnv, grade, terrSubdiv } from './gfx.js';
 import { FX, Enemy, makeChest, makeHooded, makeKitten } from './entities.js';
 import { artTex, rng, rockBlock } from './meadow-training.js';
@@ -176,7 +177,7 @@ export async function buildLevel(game, n) {
   G.sun.direction = V3(-0.4 + (L.i % 5) * 0.2, -0.75, 0.5).normalize(); G.sun.intensity = night ? 1.2 : sea ? 1.8 : 2.6; G.sun.diffuse = new B.Color3(...sk.sun);
   G.hemi.diffuse = new B.Color3(...mix([1, 1, 1], sk.horizon, 0.3)); G.hemi.groundColor = new B.Color3(...R.ground); G.hemi.intensity = sea ? 0.9 : 0.72;
   const hues = { forest: [120, 200], kingdom: [40, 260], sky: [330, 210], city: [320, 270], sea: [190, 220], temple: [160, 40], cosmic: [280, 250], shadow: [270, 260], dragon: [330, 30] }[kit];
-  grade({ exposure: night ? 0.95 : 1.04, contrast: 1.12, sat: 22, hHue: hues[0], sHue: hues[1] }); refreshEnv();
+  grade({ exposure: night ? 0.95 : 1.04, contrast: 1.12, sat: 22, hHue: hues[0], sHue: hues[1] }); applyLook(w, { horizon: sk.horizon, indoor: inside }); refreshEnv();
   // keep-out zones for props: paths, rest, pocket, hub, arena, start
   const arenaR = L.kind !== 'level' ? 22 : 0;
   const clear = (x, z) => Math.hypot(x - P.rest.x, z - P.rest.z) < 10 || Math.hypot(x - P.pocket.x, z - P.pocket.z) < 8 || Math.hypot(x - P.hub.x, z - P.hub.z) < 9 || Math.hypot(x - P.exit.x, z - P.exit.z) < 8 || (arenaR && Math.hypot(x - P.arena.x, z - P.arena.z) < arenaR) || Math.hypot(x, z) < 7;

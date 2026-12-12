@@ -38,8 +38,9 @@ const measure = (pg) => pg.evaluate((TOP) => { window.__TOP = TOP; const G = win
   t = performance.now(); window.__step(12); const step = (performance.now() - t) / 12;
   const am = sc.getActiveMeshes(); let tris = 0, inst = 0; for (let i = 0; i < am.length; i++) { const m = am.data[i]; const n = (m.getTotalIndices ? m.getTotalIndices() : 0) / 3; const k = m.hasThinInstances ? m.thinInstanceCount : 1; tris += n * Math.max(1, k); inst += m.hasThinInstances ? k : 0; }
   const top = window.__TOP ? Array.from({ length: am.length }, (_, i) => am.data[i]).map(m => [m.name + (m.parent ? "<" + m.parent.name + (m.parent.parent ? "<" + m.parent.parent.name : "") : ""), Math.round((m.getTotalIndices ? m.getTotalIndices() : 0) / 3 * Math.max(1, m.hasThinInstances ? m.thinInstanceCount : 1)), m.hasThinInstances ? m.thinInstanceCount : 0]).sort((a, b) => b[1] - a[1]).slice(0, 14) : undefined;
-  return { top, render: +render.toFixed(1), step: +step.toFixed(2), draw, active: am.length, tris: Math.round(tris), thin: inst, meshes: sc.meshes.length, enabled: sc.meshes.filter(m => m.isEnabled()).length, mats: sc.materials.length, preset: G.preset, rw: G.engine.getRenderWidth() }; }, !!process.env.TOP);
+  return { top, render: +render.toFixed(1), step: +step.toFixed(2), draw, active: am.length, tris: Math.round(tris), thin: inst, meshes: sc.meshes.length, enabled: sc.meshes.filter(m => m.isEnabled()).length, mats: sc.materials.length, texMB: (() => { try { return +window.RTH_perfStats().texMB.toFixed(1); } catch (e) { return null; } })(), preset: G.preset, rw: G.engine.getRenderWidth() }; }, !!process.env.TOP);
 const look = (pg, x, z, yaw, pitch, zoom) => pg.evaluate(([x, z, yaw, pitch, zoom]) => { const g = window.RTH, w = g.world; g.player.teleport(new BABYLON.Vector3(x, w.groundAt(x, z), z), yaw); g.cam.yaw = yaw; g.cam.pitch = pitch; g.cam.zoom = zoom; g.cam.dist = zoom; g.cam.curDist = zoom; window.__step(40); g.cam.yaw = yaw; g.cam.pitch = pitch; window.__step(2, true); }, [x, z, yaw, pitch, zoom]);
+const shot = async (pg, name) => { if (process.env.SHOT) { await pg.evaluate(() => window.__step(1, true)); await pg.screenshot({ path: `${OUT}/${name}.png` }); } };
 const res = {};
 const LEVELS = (process.env.LEVELS || '1002').split(',').map(s => s.trim());
 for (const L of LEVELS) { const r = {};
@@ -49,10 +50,10 @@ for (const L of LEVELS) { const r = {};
   try {
     if (L !== 'meadow' && +L > 2) await pg.waitForFunction((n) => window.RTH.world && window.RTH.world.levelSpec && window.RTH.world.levelSpec.n === n, +L, { timeout: 200000 });
     await pg.evaluate(() => window.__clearUI && window.__clearUI()); r.boot = Math.round((Date.now() - t0) / 1000);
-    r.spawn = await measure(pg);
+    r.spawn = await measure(pg); await shot(pg, 'L' + L + '_spawn');
     if (L === '1002' || L === '1001') { const spots = [['lane', 0, -40, 0, 0.18, 22], ['vanness', 4, 700, 0, 0.22, 10], ['side', 300, 400, 1.57, 0.25, 10], ['lane_n', 4, 1800, 0, 0.18, 10]];
-      for (const [nm, x, z, yaw, p, zm] of spots) { await look(pg, x, z, yaw, p, zm); r[nm] = await measure(pg); } }
-    else if (process.env.SPOTS) { const sp = await pg.evaluate(() => { const P = window.RTH.world.layout; return P ? [[P.rest.x + 6, P.rest.z - 10], [P.exit.x, P.exit.z - 20]] : []; }); let i = 0; for (const [x, z] of sp) { await look(pg, x, z, -0.5, 0.22, 10); r['s' + (i++)] = await measure(pg); } }
+      for (const [nm, x, z, yaw, p, zm] of spots) { await look(pg, x, z, yaw, p, zm); r[nm] = await measure(pg); await shot(pg, 'L' + L + '_' + nm); } }
+    else if (process.env.SPOTS) { const sp = await pg.evaluate(() => { const P = window.RTH.world.layout; return P ? [[P.rest.x + 6, P.rest.z - 10], [P.exit.x, P.exit.z - 20]] : []; }); let i = 0; for (const [x, z] of sp) { await look(pg, x, z, -0.5, 0.22, 10); r['s' + i] = await measure(pg); await shot(pg, 'L' + L + '_s' + i); i++; } }
   } catch (e) { r.error = String(e).slice(0, 300); }
   r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 4); res[L] = r; console.log('L' + L, JSON.stringify(r)); await ctx.close(); }
 fs.writeFileSync(`${OUT}/perf.json`, JSON.stringify(res, null, 1)); await b.close(); srv.close(); process.exit(0);

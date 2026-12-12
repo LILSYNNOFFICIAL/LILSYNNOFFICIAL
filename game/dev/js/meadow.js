@@ -1,5 +1,6 @@
 // Level 0: the big wooden house and the Enchanted Meadow.
 import { World, makeLantern } from './world.js';
+import { applyLook } from './lighting.js';
 import { buildProperty, propClear } from './meadow-property.js';
 import { buildTraining, TRAIN_CLEAR } from './meadow-training.js';
 import { buildCombatRing, buildAgility, groundsClear, ringPostAngles } from './meadow-grounds.js';
@@ -83,6 +84,7 @@ export async function buildMeadow(opts = {}) {
   G.hemi.diffuse = new B.Color3(0.82, 0.78, 1); G.hemi.groundColor = new B.Color3(0.32, 0.22, 0.26); G.hemi.intensity = 0.66;
   grade({ exposure: 1.08, contrast: 1.1, sat: 14, hHue: 26, sHue: 268 });
   buildMountains(w, { haze: HAZE });
+  applyLook(w, { horizon: [1.0, 0.56, 0.46] });
   refreshEnv();
 
   // ---- water: the stream ----

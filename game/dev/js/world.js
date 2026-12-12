@@ -1,6 +1,7 @@
 // Shared world utilities: terrain, colliders, props, particles.
 import { G, Tex, pbr, glowMat, spriteMat, grassMaterial, fbm2, addShadowCaster, addSceneryCaster } from './gfx.js';
 import { Store } from './save.js';
+import { bakeTerrainLight } from './lighting.js';
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
 
@@ -130,6 +131,7 @@ export class World {
     const g = B.MeshBuilder.CreateGround(this.name + '_ground', { width: size, height: size, subdivisions: subdiv, updatable: false }, s);
     const pos = g.getVerticesData(B.VertexBuffer.PositionKind); const cols = [];
     for (let i = 0; i < pos.length; i += 3) { const x = pos[i] + (this.originX || 0), z = pos[i + 2] + (this.originZ || 0); pos[i + 1] = this.heightFn(x, z); const c = colorFn(x, z, pos[i + 1]); cols.push(c[0], c[1], c[2], 1); }
+    if (this.bakeLight !== false) bakeTerrainLight(pos, cols, subdiv, size); // lighting pass 2026-12-12: baked sky-occlusion + ridge light (build time only)
     g.setVerticesData(B.VertexBuffer.PositionKind, pos); g.setVerticesData(B.VertexBuffer.ColorKind, cols);
     const idx = g.getIndices(); const nrm = []; B.VertexData.ComputeNormals(pos, idx, nrm); g.setVerticesData(B.VertexBuffer.NormalKind, nrm);
     g.position.x = this.originX || 0; g.position.z = this.originZ || 0;

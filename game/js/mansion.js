@@ -14,6 +14,7 @@
 // Performance: every static box is written straight into per-(room, material) vertex buffers (no per-prop meshes, nothing to merge
 // later), vertex colours instead of extra materials, interiors render only while LIL SYNN is inside and on that storey.
 import { G, Tex, pbr, glowMat } from './gfx.js';
+import { wallLight } from './lighting.js';
 import { makeChest, FX } from './entities.js';
 import { Audio } from './audio.js';
 import { UI } from './ui.js';
@@ -80,8 +81,13 @@ export function buildManor(w) {
   const bucket = (group, mat, cam) => { const k = group + '|' + mat.uniqueId + (cam ? '|k' : ''); let b = buckets.get(k); if (!b) { b = { group, mat, cam, p: [], n: [], u: [], c: [], i: [] }; buckets.set(k, b); } return b; };
   const hexC = {}; const col3 = (h) => hexC[h] || (hexC[h] = B.Color3.FromHexString(h));
   // axis-aligned (optionally rotated) box written into a bucket; UVs are world-scaled (tile m per repeat)
+  // lighting pass 2026-12-12: soft contact shadow / bounce gradient baked into the vertex colours (lighting.js wallLight); glow + water skipped
+  const NOBAKE = new Set([MT.win, MT.warm, MT.purple, MT.cyan, MT.ember, MT.star, MT.water, MT.gold]); const SH = U - FL;
+  const bakeFloor = (y) => (y >= RF - 0.05 ? RF : y >= U - 0.05 ? U : y >= FL - 0.05 ? FL : VY);
   function quadFace(b, pts, nrm, uvs, c) {
-    const base = b.p.length / 3; for (let k = 0; k < 4; k++) { b.p.push(pts[k][0], pts[k][1], pts[k][2]); b.n.push(nrm[0], nrm[1], nrm[2]); b.u.push(uvs[k][0], uvs[k][1]); b.c.push(c.r, c.g, c.b, 1); }
+    const bake = !NOBAKE.has(b.mat); const fl = bake ? bakeFloor(Math.min(pts[0][1], pts[1][1], pts[2][1], pts[3][1]) + 0.05) : 0;
+    const base = b.p.length / 3; for (let k = 0; k < 4; k++) { b.p.push(pts[k][0], pts[k][1], pts[k][2]); b.n.push(nrm[0], nrm[1], nrm[2]); b.u.push(uvs[k][0], uvs[k][1]);
+      if (bake) { const m = wallLight(pts[k][1] - fl, SH, nrm[1]); b.c.push(c.r * m[0], c.g * m[1], c.b * m[2], 1); } else b.c.push(c.r, c.g, c.b, 1); }
     const e1 = sub(pts[1], pts[0]), e2 = sub(pts[2], pts[0]); const cr = cross(e1, e2); const flip = dot(cr, nrm) > 0; // Babylon's front face = the opposite winding
     if (flip) b.i.push(base, base + 2, base + 1, base, base + 3, base + 2); else b.i.push(base, base + 1, base + 2, base, base + 2, base + 3);
   }
