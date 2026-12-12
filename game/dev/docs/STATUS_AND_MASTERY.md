@@ -42,11 +42,14 @@
 | Harmony | **Harmony Shield** (4 s), **Sound Barrier** (5 s, Echo Guardian) |
 | Kind Heart | **Kind Word** card (heal 1 + blocks the next hit, 3 s) |
 | Second Wind | data + revive rule built; no source yet (rare drop / Kind Word upgrade later) |
-| Purr | the Cat within 3 m |
+| Purr | the Cat within 3 m (js/cat.js, built 2026-12-12 with the Cat rework) |
 | Stun (BONK!) | headbutt 1 s (on mobs) |
 | Bass Shake | **Bass Drop** (every mob in the ring, 4 s) |
 | Off-Key | 5 note hits on one mob (6 s) |
 | Cleanse | Heart Potion cures Sour Note + Bleed · Healing Note cleanses 1 · walking into a pink heart (mic absorb) clears 1 |
+
+### The Cat (owner log 116-117, js/cat.js)
+- Mind Lift (hard control, through the core: bosses half, immunity, diminishing) then a slam; Psychic Burst puts Off-Beat on mobs. Pickpaw reads `MOB_STATUS[kind].steal` (common / rare / SYN; bosses rare only).
 
 ### Mobs (MOB_STATUS, wired = training + Realm 1; other realms are data entries for their art passes)
 | Mob | Self-buff (when) | Inflicts on hit | Wired |

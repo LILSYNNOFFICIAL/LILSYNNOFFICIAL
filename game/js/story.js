@@ -9,6 +9,7 @@ import { PROP } from './meadow-property.js';
 import { TRAIN } from './meadow-training.js';
 import { lerpAngle } from './actors.js';
 import { Status, installStatus } from './status.js';
+import { catThink } from './cat.js';
 import { TRAINING_QUESTS, questOfLesson, questTracker, trainingQuestsDone, NEW_REQUIRED } from './quests.js';
 import { installCave, CAVE_NODES } from './cave.js';
 import { installRange, RANGE, rangeBoardsHit } from './range.js';
@@ -54,13 +55,12 @@ class CatCompanion extends Companion {
   onEnemyGone() {}
   update(dt) {
     if (this.g.catPlay) return; // play-as-Cat (catquests.js) drives this actor
+    catThink(this, dt);   // Sparx fetch + Pickpaw dash (js/cat.js, owner 2026-12-12)
     super.update(dt); const g = this.g;
     const near = g.enemies.find(e => e.alive && !e.passive && B.Vector3.Distance(e.pos, this.pos) < 9 && e.state !== 'chase');
     if (near && this.hissT <= 0 && g.combatEnabled) { this.hissT = 6; Audio.sfx('hiss'); const d = near.pos.subtract(g.player.pos); const ang = Math.atan2(d.x, d.z) - g.cam.yaw; const arrows = ['⬆', '↗', '➡', '↘', '⬇', '↙', '⬅', '↖']; const i = ((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8; UI.toast(`🐈‍⬛ The Cat hisses ${arrows[i]}`); }
     this.hissT -= dt;
-    // fetch loose broken hearts near LIL SYNN (after training)
-    if (g.s && g.s.trainingDone && !this.fetching && this.mode === 'follow') { const h = g.pickups.items.find(it => it.kind === 'broken' && !it.vel && B.Vector3.Distance(it.base, g.player.pos) < 3.5); if (h) { this.fetching = h; this.mode = 'idle'; } }
-    if (this.fetching) { const h = this.fetching; if (!g.pickups.items.includes(h)) { this.fetching = null; this.mode = 'follow'; } else { const r = this.moveTo(h.base, dt, true, 0.2); if (r.L < 0.5) { g.pickups.items.splice(g.pickups.items.indexOf(h), 1); g.pickups.take(h, g); this.fetching = null; this.mode = 'follow'; Audio.sfx('meow'); } } }
+    // (2026-12-12: the old 3.5 m broken-heart fetch after training is replaced by catThink's Sparx fetch, js/cat.js)
     // sit when idle
     const moving = this.a.speedN > 0.05; this.sit += ((moving ? 0 : 1) - this.sit) * Math.min(1, dt * 3);
     this.a.body.rotation.x = -this.sit * 0.35; this.a.body.position.y = -this.sit * 0.04;
