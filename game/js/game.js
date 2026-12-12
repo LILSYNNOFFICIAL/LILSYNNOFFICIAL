@@ -427,8 +427,8 @@ export class Game {
     // 2) NPC / interactable -> walk there and use it
     const its = this.interactables.filter(i => i.enabled());
     let it = this._nearestOnScreen(its, x, y, i => (typeof i.pos === 'function' ? i.pos() : i.pos), [0.3, 1.1, 1.7], 70);
-    const gp = sc.pick(x, y, m => m.isPickable && m.isVisible && m.isEnabled() && !(m.metadata && m.metadata.enemy));
-    if (!it && gp && gp.hit) { const q = gp.pickedPoint; let bd = 1.6; for (const i of its) { const ip = typeof i.pos === 'function' ? i.pos() : i.pos; const d = B.Vector3.Distance(flat(ip), flat(q)); if (d < bd) { bd = d; it = i; } } }
+    const gq = this._groundPoint(x, y);
+    if (!it && gq) { const q = gq; let bd = 1.6; for (const i of its) { const ip = typeof i.pos === 'function' ? i.pos() : i.pos; const d = B.Vector3.Distance(flat(ip), flat(q)); if (d < bd) { bd = d; it = i; } } }
     if (it) {
       const posOf = () => (typeof it.pos === 'function' ? it.pos() : it.pos); const ip = posOf(); this.showClickMarker(ip, true);
       const use = () => { this.updateInteract(); if (this.near === it && !this.talking) { it.action(); this.emit('interact', it.id); } };
@@ -436,10 +436,28 @@ export class Game {
       return;
     }
     // 3) ground -> walk (double-click or a far spot runs)
-    if (gp && gp.hit) {
-      const q = gp.pickedPoint.clone(); const far = B.Vector3.Distance(flat(q), flat(p.pos)) > 14;
+    if (gq) {
+      const q = gq; const far = B.Vector3.Distance(flat(q), flat(p.pos)) > 14;
       this.showClickMarker(q, false); p.setClickGoal({ pos: q, stop: 0.25, run: dbl || far }); this.emit('clickMove');
     }
+  }
+  // 2026-12-12 (owner 5:55 AM PT, README owner log 120: "in the underground area i cant click to go to an area"): the spot on the ground under
+  // the cursor. Many floors are built with isPickable = false (the Underground's floor grid, parts of the meadow terrain), so a mesh pick alone
+  // found nothing there. Now: the first pickable mesh OR the walkable surface along the same ray (World.groundAt, which hands over to the
+  // cave floor when he is down there), whichever the ray meets first. Down in the Underground the spot is pulled back inside the cave plan.
+  _groundPoint(x, y) {
+    const sc = G.scene, cam = sc.activeCamera, w = this.world; if (!cam || !w) return null;
+    const gp = sc.pick(x, y, m => m.isPickable && m.isVisible && m.isEnabled() && !(m.metadata && m.metadata.enemy));
+    const ray = sc.createPickingRay(x, y, B.Matrix.Identity(), cam); const o = ray.origin, d = ray.direction;
+    const maxT = Math.min(gp && gp.hit ? gp.distance : 1e9, 90);
+    const under = (t) => { const px = o.x + d.x * t, py = o.y + d.y * t, pz = o.z + d.z * t; return py <= w.groundAt(px, pz, py); };
+    let hitT = null;
+    if (!under(0)) { let prev = 0; for (let t = 0.4; t <= maxT; t += 0.4) { if (under(t)) { let lo = prev, hi = t; for (let k = 0; k < 10; k++) { const m = (lo + hi) / 2; if (under(m)) hi = m; else lo = m; } hitT = hi; break; } prev = t; } }
+    let q = null, src = 'none';
+    if (hitT != null) { q = new B.Vector3(o.x + d.x * hitT, 0, o.z + d.z * hitT); q.y = w.groundAt(q.x, q.z, o.y + d.y * hitT + 0.3); src = 'terrain'; }
+    else if (gp && gp.hit) { q = gp.pickedPoint.clone(); src = 'mesh'; }
+    const cave = w.cave; if (q && cave && cave.under(this.player.pos.y)) { cave.constrain(q, 0.45); q.y = cave.floorAt(q.x, q.z); }
+    this._lastGround = { src, mesh: gp && gp.hit ? gp.pickedMesh.name : null, x, y }; return q;
   }
   showClickMarker(pos, target) {
     if (!this._cm) {

@@ -2,6 +2,7 @@
 
 **Where to work (2026-12-05):** `game/dev/` (https://lilsynn.com/game/dev/). Publish to the release `/game/` with `bash game/dev/tools/publish.sh`, commit `game/`. `game3/`/`game4/` removed (last commit `0b6c74e`). Full open list: HANDOFF.md → "OWNER WANTS, NOT DONE".
 
+- [x] 2026-12-12 ~7 AM PT: **click-to-move in the Underground** fixed (README owner log 120, HANDOFF top): js/game.js `_groundPoint` = pickable mesh or World.groundAt along the ray; new tools/tests/clickmove.mjs. Owner check on PC. Open question: tap-to-move on touch (does not exist; tap = lock-on).
 - [x] 2026-12-12 ~3:50 AM PT: **the Cat as Sparx** BUILT + published (README owner log 115-117, 4.4, HANDOFF top): fetch drops within 8 m of LIL SYNN from the bow on, Psi Bolt / Mind Lift / Psychic Burst, Pickpaw steal (SYN through the normal earn path), Purr. OPEN: owner Moto G check (does the Cat feel too strong? fetch speed, steal rate), cat run-out pathing around walls (straight line + collide only).
 - [x] 2026-12-12 ~3:35 AM PT: **SYN play-earn cap 1,000,000 / 24 h**, 10,000 per call (owner log 119): new migration 20261212110000_rth_earn_cap_1m.sql + js/online.js. Applied live by Hark (owner to confirm).
 - [ ] **NEXT: lighting pass** (owner yes 2026-12-12 2:15 AM PT): fake the Afterlight demo's global-illumination look cheaply for Moto G / AMD iGPU: baked soft light into vertex colours, bloom, colour grading, fog. No real-time GI.
