@@ -63,6 +63,20 @@
 | wisp | Echo Veil (aggro, 40%) | none | yes |
 | armor / statue / brute / storm / gull / shade / graffiti / jelly / crab / sentinel / comet / mirror | Bass Wall, Echo Veil, Mosh, Tempo, Golden Hour, Feedback | Sundered, Stone Skin, Stun, Sour Note, Strobe, Off-Beat, Bass Shake, Pinned, Muted, Final Bar | data only |
 
+## REWARD SYSTEMS (built 2026-12-12, README owner log 120-122) — names and numbers PROPOSED (js/rewards-data.js, MOB_MP in js/status-data.js)
+| What | Our name (PROPOSED) | id | Numbers |
+|---|---|---|---|
+| Psychic drain attack (card) | **Soul Siphon** | soulsiphon | 14 m, 8 s cd, 5 mana; 10 power x level/gear; heals 50% of HP drained (20 HP = 1 heart, max 1/cast); takes up to 15 MP only from mobs with MP, 60% back as mana |
+| Gear, head | **Reverb Crown** | reverbcrown | +4% damage |
+| Gear, body | **Bassline Coat** | bassline | 8% less damage taken |
+| Gear, hands | **Fader Gloves** | fadergloves | +6% damage |
+| Gear, feet | **Tempo Kicks** | tempokicks | +8% move speed |
+| Gear, accessory | **Metronome Charm** | metronome | 5% less damage taken, +3% speed |
+| Costume (looks only, over gear) | **Encore Halo** | encorehalo | gold glow ring over his head |
+| Mount | **Woofer Glider** | wooferglider | x1.6 speed; no attacks; knocked off by any hit; off in cutscenes / boss fights / indoors |
+| Gear caps | | | damage 30%, defense 30%, speed 25% |
+| Mob spells (MP) | Hex Spark (wisp), Static Crack (storm), Sting Pulse (jelly), Warden Beam (sentinel), Tail Flare (comet), Glass Echo (mirror), Tractor Zap (ufo) | MOB_MP | MP 30/40/30/50/40/60/80, cost 10-20, 0.5-1 heart magic hit; wisp has no MP regen, others 0.5-1 MP/s |
+
 ## How it works
 - Every effect has a type (buff or debuff), a duration, stacks (max), a source, and an icon with a draining timer ring.
 - Icons sit in a row under the hearts. Buffs have a gold rim, debuffs a purple rim. Tap or hover one to read it.

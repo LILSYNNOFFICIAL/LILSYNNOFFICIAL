@@ -85,3 +85,18 @@ export const MOB_STATUS = {
   comet:     { wired: false, buffs: [{ id: 'tempo', when: 'aggro', chance: 0.7 }], inflicts: [{ id: 'bassshake', chance: 0.35 }], steal: { common: 'syn', rare: 'mpotion', syn: 3 } },
   mirror:    { wired: false, buffs: [{ id: 'feedback', when: 'aggro', chance: 0.8 }], inflicts: [{ id: 'offbeat', chance: 0.3 }, { id: 'finalbar', chance: 0.05 }], steal: { common: 'syn', rare: 'card', syn: 5 } },
 };
+
+// MOB MP (owner 2026-12-12 5:42 AM PT "yes some mobs the magic ones will have mp"): magic-type mobs carry an MP pool and spend it on
+// their spell. At 0 MP they can't cast and fall back to the normal lunge, so Soul Siphon (js/rewards.js) draining MP stops their magic.
+// Mobs NOT listed here have no MP (Soul Siphon then drains HP only). All names and numbers PROPOSED.
+// mp: pool, cost: MP per cast, regen: MP a second (0 = only what they start with), range (m), cd (s between casts),
+// dmg (hearts, a 'magic' hit: Echo Veil / Feedback / block apply), spell (shown over the mob), color (the bolt).
+export const MOB_MP = {
+  wisp:     { mp: 30, cost: 10, regen: 0, range: 8, cd: 3.5, dmg: 0.5, spell: 'Hex Spark', color: '#b06cff' },
+  storm:    { mp: 40, cost: 10, regen: 0.5, range: 9, cd: 4, dmg: 0.5, spell: 'Static Crack', color: '#fff36a' },
+  jelly:    { mp: 30, cost: 10, regen: 0.5, range: 7, cd: 4, dmg: 0.5, spell: 'Sting Pulse', color: '#ffb0f0' },
+  sentinel: { mp: 50, cost: 15, regen: 0.5, range: 10, cd: 5, dmg: 1, spell: 'Warden Beam', color: '#ffd76a' },
+  comet:    { mp: 40, cost: 10, regen: 0.5, range: 10, cd: 3.5, dmg: 0.5, spell: 'Tail Flare', color: '#8a6aff' },
+  mirror:   { mp: 60, cost: 15, regen: 1, range: 9, cd: 4.5, dmg: 1, spell: 'Glass Echo', color: '#6a2aff' },
+  ufo:      { mp: 80, cost: 20, regen: 1, range: 12, cd: 5, dmg: 1, spell: 'Tractor Zap', color: '#6affd8' },
+};

@@ -19,7 +19,9 @@ import { npcQuestLines } from './npcquests.js';
 import { icon as _icon } from './icons.js';
 import { heartStatus } from './hearts.js';
 import { Net } from './online.js';   // signed-in check for server-confirmed SYN spends (2026-12-09)
-import { Gear, applyPendingBoosts, heartBoostTick, storeSummary } from './gear.js';   // store gear + boosts in gameplay (2026-12-09 #6)
+import { Gear, applyPendingBoosts, heartBoostTick, storeSummary } from './gear.js';
+import { Rewards } from './rewards.js';   // mansion rewards: gear slots, the mount, Soul Siphon (owner 2026-12-12 5:40-5:43 AM PT)
+import { isAttackCard } from './cards.js';   // store gear + boosts in gameplay (2026-12-09 #6)
 import { wearWeapon, wearGear, isBroken, repairAt, repairRows, repairAll, repairAllCost } from './durability.js';   // gear durability + repair (README 6.9, 2026-12-09 #7)
 setUiHelpers(_icon, c => (CARDS[c] ? CARDS[c].name : c));
 const B = window.BABYLON;
@@ -58,7 +60,7 @@ export class Game {
     this.enemies = []; this.pickups = new Pickups(); this.interactables = []; this.targets = []; this.projectiles = []; this.cool = {}; this.combo = { n: 0, t: 0 };
     this.attacking = 0; this.micUp = false; this.calm = 0; this.speedBuff = 0; this.combatEnabled = true; this.faceYaw = null; this.marker = null;
     this.tmp = {}; this.lessonHooks = {}; this.cut = null; this.bossFight = null;
-    Status.g = this; Status.ui = UI;
+    Status.g = this; Status.ui = UI; Rewards.init(this, { UI, FX, Audio, giveCard, isAttackCard: c => isAttackCard(c) && !['healnote', 'speed'].includes(c) && !['heal', 'shield', 'calm'].includes((CARDS[c] || {}).atk) });
   }
   // ---------------- state ----------------
   get cheats() { return Store.codes.toggles; }
@@ -81,10 +83,10 @@ export class Game {
   manaRegenMul() { return Gear.manaMul(this); } pickupR() { return Gear.pickupR(this); } dashCdMul() { return Gear.dashCdMul(this); } storeSummary() { return storeSummary(this); }
   xpNeeded() { return xpCurve(this.s.level); }   // PROPOSED curve 2026-12-09 (progression.js)
   addXP(n) { const s = this.s; if (n > 0) n = Math.round(n * Gear.xpMul(this)); s.xp += n; while (s.xp >= this.xpNeeded()) { s.xp -= this.xpNeeded(); s.level++; s.syn += 1; UI.toast(`✦ LEVEL UP · Lv ${s.level} · +1 SYN · +3% damage`); Audio.sfx('levelup'); FX.burst(this.player.pos.add(V3(0, 1, 0)), '#ffcf5a', 50); this._lvUp = true; } if (this._lvUp) { this._lvUp = false; onLevelUp(this); } UI.updateHud(); }
-  speedMul() { const sm = this.player && this.player.statMods; return (sm ? sm.speed : 1) * Gear.speedMul(this) * (this.blocking ? 0.45 : 1) * (this.speedBuff > 0 ? 1.5 : 1) * (this.elephant() ? 1.4 : 1) * (this.catPlay ? 1.3 : 1); }
+  speedMul() { const sm = this.player && this.player.statMods; return (sm ? sm.speed : 1) * Gear.speedMul(this) * (this.blocking ? 0.45 : 1) * (this.speedBuff > 0 ? 1.5 : 1) * (this.elephant() ? 1.4 : 1) * (this.catPlay ? 1.3 : 1) * Rewards.speedMul(this); }   // + mansion gear speed and the mount (rewards.js)
   // the Blue Elephant shield (605 E Yale, Fresno; owner 2026-12-07 5:33 PM PT): equipped when s.gear.shield === 'blueElephant'
   elephant() { const g = this.s && this.s.gear; return !!(g && g.shield === 'blueElephant'); }
-  dmgMul() { return Math.pow(1.03, this.s.level - 1); }
+  dmgMul() { return Math.pow(1.03, this.s.level - 1) * Rewards.dmgMul(this); }   // + mansion gear damage (rewards.js)
   blockChance() { const sm = this.player && this.player.statMods; return (sm ? sm.blockMul : 1) * Math.min(Gear.blockCap(this) / 100, (this.gearBroken('g.hoodie') ? 0 : (this.s.hoodie - 1) * 0.055) + Gear.blockPct(this) / 100); }   // Neon Hoodie + store gear block_pct (cap 50%, or the outfit's block_cap_pct)
   dashColor() { return this.cheats.PURPLERAIN ? '#9a4dff' : '#ff4fd8'; }
   cdFrac(card) { const c = this.cool[card]; if (!c) return 0; const tot = card === 'strike' ? WEAPONS[this.s.weapon].cd : cardCd(this.s, card) * Gear.cdMul(this); return Math.max(0, c / tot); }
@@ -113,7 +115,7 @@ export class Game {
     this.handleActions(dt);
     this.player.update(dt, this.cam);
     if (this.bossFight && this.bossFight.target) Status.tick(this.bossFight.target, dt);   // boss targets carry statuses too
-    StatusHUD.update(this, dt / Math.max(0.05, this.timeScale));
+    StatusHUD.update(this, dt / Math.max(0.05, this.timeScale)); Rewards.tick(this, dt);
     this.cam.update(dt, this.player, this.world, this.player.lockTarget);
     this.updateActors(dt);
     for (const e of this.enemies) e.update(dt, this); this.enemies = this.enemies.filter(e => e.alive);
@@ -180,7 +182,7 @@ export class Game {
     return t;
   }
   strike() {
-    const s = this.s; const w = WEAPONS[s.weapon] || WEAPONS.notes; if ((this.cool.strike || 0) > 0) return; if (this._fearBlocks()) return;
+    const s = this.s; const w = WEAPONS[s.weapon] || WEAPONS.notes; if ((this.cool.strike || 0) > 0) return; if (this._fearBlocks()) return; if (Rewards.blockAttack(this)) return;   // riding the mount: no attacks
     this.cool.strike = w.cd; const t = this.autoFace(w.kind === 'ranged' ? w.range : w.range + 1.5);
     if (w.kind === 'ranged' && t && B.Vector3.Distance(t.pos, this.player.pos) < 1.7) { this.cool.strike = 0; return this.headbutt(); }   // too close to throw: headbutt
     // touch has no headbutt button (owner 2026-12-04: on-screen = melee, jump, dash only): the attack button headbutts in the headbutt lesson
@@ -248,7 +250,7 @@ export class Game {
     for (const e of this.allTargets()) if (B.Vector3.Distance(flat(e.pos), flat(p.pos)) < radius + (e.r || 0.4)) this.damage(e, dmg, { kb: 9, area: true, inflict });
   }
   useCard(c, quick = false) {
-    const s = this.s; if (!CARDS[c]) return; if (!s.cards.includes(c)) { if (!quick) UI.toast('You don\'t have that card yet'); return; }
+    const s = this.s; if (!CARDS[c]) return; if (Rewards.blockAttack(this, c)) return; if (!s.cards.includes(c)) { if (!quick) UI.toast('You don\'t have that card yet'); return; }
     if ((this.cool[c] || 0) > 0) { UI.toast(`${CARDS[c].name} cooling down`); return; }
     { const sm = this.player.statMods; if (sm && sm.cantCast && c !== 'potion' && c !== 'manapotion') { UI.toast('🔇 Muted: no cards right now'); Audio.sfx('warn'); return; } if (sm && sm.cantAttack && CARDS[c] && CARDS[c].atk !== 'heal' && !['potion', 'manapotion', 'healnote', 'speed'].includes(c) && CARDS[c].atk !== 'shield') { UI.toast('😱 Too scared to attack'); return; } }
     const p = this.player; const D = CARDS[c];
@@ -286,6 +288,7 @@ export class Game {
       case 'healnote': if (s.hearts >= s.maxHearts && !Status.cleanse(p, 1)) { UI.toast('Your hearts are already whole.'); return false; } this.heal(1); Status.cleanse(p, 1); FX.notes(p.pos.add(V3(0, 1.4, 0)), 8, '#7affc8'); break;   // Healing Note cleanses 1 debuff
       case 'speed': Status.apply(p, 'tempo', { duration: 6, source: 'Speed Tempo' }); UI.toast('⏩ Tempo · +50% speed'); FX.ring(p.pos, 2, '#29e0ff'); break;
       case 'sonic': { const cost = this.cheats.SONICBOOM ? 0 : 10; if (s.mana < cost) { UI.toast('Not enough pink mana: collect pink hearts'); return false; } s.mana -= cost; const t = this.autoFace(16); p.a.attack(2.2); this.shoot('note', 12 * this.dmgMul() * (this.cheats.SONICBOOM ? 3 : 1), t, Audio.onBeatNow()); break; }
+      case 'soulsiphon': if (!Rewards.siphon(this)) return false; break;   // psychic drain (rewards.js, owner 2026-12-12 5:40 AM PT)
       case 'lightning': if (!castLightning(this)) return false; break; // attack 2 (2026-12-09): auto-targets the nearest foe in front, js/lightning.js
       case 'hiddenspell': { // owner 2026-12-07: 95% of a target's overall HP, more than any weapon
         const t = this.autoFace(22); if (!t) { UI.toast('No target in range'); return false; } const full = t.maxHp || t.hpMax || (t.boss && t.boss.phaseHp ? Math.max(...t.boss.phaseHp) : 0) || (t.hp || 300);
@@ -332,10 +335,11 @@ export class Game {
       if (this.shieldT > 0 || (pm && pm.block) || Status.onHit(p)) { FX.floatText('BLOCK', p.pos.add(V3(0, 2, 0)), 'cyan'); p.inv = 0.3; Audio.sfx('bonk'); return false; }   // Harmony / Kind Heart (status core) + store shield_s
       if (pm && pm.reflectMagic && type === 'magic' && from) { FX.floatText('FEEDBACK', p.pos.add(V3(0, 2, 0)), 'cyan'); p.inv = 0.3; let tg = null, bd = 6; for (const t of this.allTargets()) { const d = B.Vector3.Distance(flat(t.pos), flat(from)); if (d < bd) { bd = d; tg = t; } } if (tg) this.damage(tg, 20 * this.dmgMul(), { reflect: true, kb: 6 }); return false; }
       if (pm) dmg *= pm.taken * (type === 'melee' ? pm.takenPhys : pm.takenMagic);   // Bass Wall (physical) / Echo Veil (magic)
+      dmg *= Rewards.takenMul(this);   // mansion gear defense (rewards.js)
       if (this.blocking) { const lv = (s.block && s.block.lv) || 1; const st = blockStats(lv);   // BLOCK (owner 2026-12-09 #2), forge.js
         if (Math.random() * 100 < st.dodge) { FX.floatText('DODGE', p.pos.add(V3(0, 2, 0)), 'cyan'); p.inv = 0.35; Audio.sfx('swing'); this.emit('block', type); return false; }
         const cut = blockCut(lv, type); dmg *= 1 - cut; FX.floatText(`BLOCK -${Math.round(cut * 100)}%`, p.pos.add(V3(0, 2, 0)), 'cyan'); Audio.sfx('bonk'); this.emit('block', type);
-        s.hearts -= dmg; p.inv = 0.5; wearGear(this); UI.updateHud(); if (this.cheats.INFINITEHEARTS && s.hearts < 0.5) s.hearts = 0.5; if (s.hearts <= 0) this.faded(); return true; }
+        s.hearts -= dmg; p.inv = 0.5; wearGear(this); Rewards.onHurt(this); UI.updateHud(); if (this.cheats.INFINITEHEARTS && s.hearts < 0.5) s.hearts = 0.5; if (s.hearts <= 0) this.faded(); return true; }
       const cd = classDef(s); if (cd) dmg *= 1 - cd;   // Echo Guardian
     }
     if (this.elephant()) { dmg *= 0.5; // Blue Elephant: magic + all-element resistance (half damage, PROPOSED reading)
@@ -343,7 +347,7 @@ export class Game {
         if (tg) { this._reflecting = true; try { this.damage(tg, 4000, { kb: 10, reflect: true }); FX.floatText('REFLECT', p.pos.add(V3(0, 2.3, 0)), 'cyan'); FX.ring(p.pos, 2.2, '#6ab8ff', 0.35); } finally { this._reflecting = false; } } } }
     if (type !== 'env' && Math.random() * 100 < Gear.dodgePct(this)) { FX.floatText('DODGE', p.pos.add(V3(0, 2, 0)), 'cyan'); p.inv = 0.35; Audio.sfx('swing'); return false; }   // store gear dodge_pct
     if (Math.random() < this.blockChance()) { FX.floatText('BLOCK', p.pos.add(V3(0, 2, 0)), 'cyan'); p.inv = 0.4; return false; }
-    s.hearts -= dmg; p.inv = 0.9; wearGear(this); Audio.sfx('hurt'); this.cam.shake(0.18); Input.rumble(1, 0.8, 220);
+    s.hearts -= dmg; p.inv = 0.9; wearGear(this); Rewards.onHurt(this);   // knocked off the mount Audio.sfx('hurt'); this.cam.shake(0.18); Input.rumble(1, 0.8, 220);
     if (from) { const d = flat(p.pos.subtract(from)); if (d.length() > 0.01) p.vel.addInPlace(d.normalize().scale(6)); }
     FX.burst(p.pos.add(V3(0, 1.2, 0)), '#ff2d55', 16);
     if (this.cheats.INFINITEHEARTS && s.hearts < 0.5) s.hearts = 0.5;

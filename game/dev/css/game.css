@@ -831,3 +831,25 @@ body.dev-touch.dlg-open .toasts>*:not(:last-child){display:none}
 .stmob .sti .sk{font-size:7px;height:9px;line-height:7px;min-width:9px;right:-3px;bottom:-3px}
 @media (max-height:440px){.sti{width:19px;height:19px}.sti .gl{font-size:10px}.sti .rg{-webkit-mask:radial-gradient(circle,transparent 7px,#000 7.5px);mask:radial-gradient(circle,transparent 7px,#000 7.5px)}}
 body.st-haze::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at center,rgba(150,210,120,.06) 30%,rgba(110,170,80,.38) 100%)}
+/* mansion rewards (2026-12-12, js/rewards.js): locked-target HP + MP bars, gear & costume panel, top-row reward buttons */
+.rwtgt{position:absolute;left:0;top:0;width:54px;margin-left:-27px;pointer-events:none;z-index:4;display:flex;flex-direction:column;gap:2px}
+.rwtgt.hidden{display:none}
+.rwtgt i{display:block;height:4px;border-radius:2px;background:rgba(10,4,20,.7);overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.18)}
+.rwtgt i.mp{height:3px}
+.rwtgt i b{display:block;height:100%;width:100%;transition:width .12s}
+.rwtgt i.hp b{background:linear-gradient(90deg,#ff2d7a,#ff8ac8)}
+.rwtgt i.mp b{background:linear-gradient(90deg,#3a8bff,#8fd0ff)}
+.rwic{font-size:17px;line-height:1;font-style:normal}
+body.dev-touch .rwic{font-size:15px}
+.rwsum{font-size:13px;margin:2px 0 8px;opacity:.9}
+.rwgrid{display:flex;flex-direction:column;gap:6px}
+.rwslot{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.rwsl{min-width:92px;font-size:13px;font-weight:700;opacity:.85}
+.rwitem{min-height:40px;padding:4px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.22);background:rgba(20,8,40,.6);color:#fff;font-size:13px;text-align:left;cursor:pointer}
+.rwitem small{display:block;font-size:11px;opacity:.75}
+.rwitem.on{border-color:var(--cyan,#29e0ff);background:rgba(41,224,255,.18);box-shadow:0 0 8px rgba(41,224,255,.4)}
+.rwnone{font-size:12px;opacity:.6}
+.rwpanel .rwgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}
+.rwpanel .rwslot{flex-wrap:nowrap}
+.rwpanel .rwsl{min-width:84px}
+@media (max-width:600px){.rwpanel .rwgrid{grid-template-columns:1fr}}
