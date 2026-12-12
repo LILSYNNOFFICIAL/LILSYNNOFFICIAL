@@ -1,5 +1,8 @@
 # ROAD TO HER — Handoff prompt for the next AI
 
+## 2026-12-12 ~9:00 AM PT (Hark): regression suites on main done (README row 136), published
+- PASS list + the 1024x600 HUD fix (css/game.css) in row 136. Open from it: cat.mjs fetch check (bank 2 vs 1: tighten the test or the Cat), meadow click-to-move short stops, ctxloss harness round 2. NEXT: (2) rewards-wip rebase/tests/merge, (3) mansion-wip, (4) lighting pass, then player/Cat GLB decimation.
+
 ## 2026-12-12 ~8:05 AM PT (Hark): MOBILE LAG fix all levels + Fresno map credit fade (README rows 134-135), published
 - js/daynight.js setExposure (per-frame exposure write was dirtying every material: the big lag). js/fresno.js CH 300 + far-clip chunk radius + 5 s credit fade. js/fresnostreet.js per-instance distance cut + LOW pole.
 - Perf (headless LOW 800x360, perfsweep.mjs, /workspace runs fix1/ch300): logic step 230-340 ms -> 0.2-7 ms on 1002, 1001, meadow, 1, 3, 41, 84, 140, 170, 250, 330, 369. Fresno render 10.7 -> 8.9 ms, tris 334k -> 246k (spawn), meshes 3,711 (enabled ~230), mats 146, no new textures. Owner: please feel Fresno + a normal level on the Moto G.

@@ -755,6 +755,7 @@ body.dev-touch .tbtn{width:34px;height:34px;font-size:14px}
 .tctl.big{background:radial-gradient(circle at 50% 32%,#ff7ad0,#d6358f 62%,#9c1462);border:3px solid rgba(255,235,248,.92);box-shadow:0 0 18px rgba(255,79,180,.45)}
 .tctl.big .al{font-family:var(--f-display);font-weight:800;font-size:calc(var(--u,360px) * .029);letter-spacing:.02em;line-height:1;pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.5)}
 .tctl.big .ah{font-size:calc(var(--u,360px) * .0175);opacity:.9;letter-spacing:.02em;margin-top:3px;pointer-events:none;white-space:nowrap}
+.tctl.big .al,.tctl.big .ah{max-width:100%;overflow:hidden;text-overflow:clip} /* 2026-12-12 Hark: at 1024x600 the labels were 3 px wider than the 83 px ATTACK button (mobctl spill) */
 .tctl.big.pressed{background:radial-gradient(circle at 50% 35%,#ffb0e4,#e04aa0 70%)}
 .tctl.jump{border:3px solid rgba(255,255,255,.92);background:radial-gradient(circle at 50% 30%,rgba(60,40,90,.75),rgba(18,10,34,.82) 70%)}
 .tctl.jump em{font-size:calc(var(--u,360px) * .03)!important;letter-spacing:.06em}
@@ -798,7 +799,7 @@ body.tactical-open .objective,body.tactical-open #touch .tctl.ctx{opacity:0!impo
 body.dev-touch .objective{overflow:hidden}
 body.dev-touch .objective.tight .qh,body.dev-touch .objective.tight ul.ql li.done,body.dev-touch .objective.tight ul.ql li.todo{display:none}
 body.tactical-open #touch .tctl:not([data-id=attack]),body.tactical-open .hud-tr,body.tactical-open #music,body.tactical-open #swNotice,body.tactical-open #lockRet{opacity:0!important;pointer-events:none!important;visibility:hidden}
-.tactical .ts b{font-size:max(10px,calc(var(--u,360px) * .028));max-width:none;margin-top:1px}
+.tactical .ts b{font-size:max(10px,min(13px,calc(var(--u,360px) * .028)));max-width:none;margin-top:1px}
 .tactical .ts.more b{font-size:max(11px,calc(var(--u,360px) * .032))}
 .tactical .tcenter{font-size:max(11px,calc(var(--u,360px) * .033))}
 body.dlg-open #swNotice{display:none}

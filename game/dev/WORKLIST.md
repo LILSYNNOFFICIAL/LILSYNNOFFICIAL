@@ -3,6 +3,7 @@
 - **START HERE (2026-12-12 7:10 AM PT wrap):** run regression suites on main first, then merge `hark/rewards-wip`, then fix + merge `hark/mansion-wip`, then the lighting pass. Details: HANDOFF top.
 - **NOT DONE: Mansion redesign (owner 2026-12-12 5:40-5:43 AM PT).** Unverified WIP on branch `hark/mansion-wip` (f624d29), see its game/dev/docs/MANSION_WIP.md. Next: get the branch to boot headless, run mansion.mjs + verify/trainmobs/mobctl/status/cat, look at screenshots, compare perf to the old house, then merge + publish.
 
+- [x] 2026-12-12 ~9 AM PT: regression suites on main (README 136); 1024x600 HUD label fix. Open: cat fetch check, meadow click-to-move, ctxloss harness round 2.
 - [x] 2026-12-12 ~8:05 AM PT: **mobile lag** (README 134-135): exposure write per frame fixed (all levels), Fresno chunk/street trims, Fresno credit fades after 5 s. NOT DONE: decimate player GLB (~60k tris) + Cat (~40k); owner Moto G feel test.
 
 **Where to work (2026-12-05):** `game/dev/` (https://lilsynn.com/game/dev/). Publish to the release `/game/` with `bash game/dev/tools/publish.sh`, commit `game/`. `game3/`/`game4/` removed (last commit `0b6c74e`). Full open list: HANDOFF.md → "OWNER WANTS, NOT DONE".
