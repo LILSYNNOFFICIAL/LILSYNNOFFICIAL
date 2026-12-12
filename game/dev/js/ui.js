@@ -44,9 +44,10 @@ export const QUICK_SLOTS = [1, 2, 3];
 // height of the centre above the TOP of the bottom band, radius], in px on an 800x360 phone, scaled by k = short side / 360 (0.85-1.3)
 // x the Button size setting. The bottom band (--tbot) is safe-area + clamp(24.5% of the short side, 80, 100) = 88 px at 800x360,
 // clear of Android's gesture / nav bar; nothing sits in it.
+// v7c (owner 2026-12-12 2:11 AM PT "Switch jump and attack buttons"): JUMP now in the thumb corner, ATTACK where JUMP was.
 export const V7 = {
-  attack: [58, 32, 32], skill1: [104, 90, 18], skill2: [62, 132, 18], skill3: [24, 90, 18], loadout: [116, 136, 14],
-  jump: [165, 82, 28], block: [210, 24, 24], dodge: [120, 24, 24], interact: [178, 138, 22],
+  attack: [165, 82, 32], skill1: [104, 90, 18], skill2: [62, 132, 18], skill3: [24, 90, 18], loadout: [116, 136, 14],
+  jump: [58, 32, 28], block: [210, 24, 24], dodge: [120, 24, 24], interact: [178, 138, 22],
 };
 export function touchDefaults(W, H, ins = { t: 0, r: 0, b: 0, l: 0 }, bs = 1) {
   const u = Math.min(W, H), k = clampN(u / 360, 0.85, 1.3) * bs, m = clampN(u * 0.03, 8, 16);
