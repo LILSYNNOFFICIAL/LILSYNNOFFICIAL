@@ -183,6 +183,8 @@ export const UI = {
   // doesn't fit, it goes compact (heading, quest name and the current step only); anything still too tall is clipped, never drawn on the stick.
   fitTracker() {
     const el = document.getElementById('objective'); if (!el) return; const g = this._geo;
+    { el.style.marginTop = ''; const row = document.getElementById('stRow');   // status core (2026-12-12): the tracker starts under the status icon row
+      if (row && row.classList.contains('on') && el.offsetParent) { const rb = row.getBoundingClientRect(), eb = el.getBoundingClientRect(); if (rb.bottom + 4 > eb.top && rb.left < eb.right && rb.right > eb.left) el.style.marginTop = Math.ceil(rb.bottom + 4 - eb.top) + 'px'; } }
     if (Input.device !== 'touch' || !g || !el.offsetParent) { el.style.maxHeight = ''; el.classList.remove('tight'); return; }
     const top = el.getBoundingClientRect().top; const jr = g.joyRest, joyTop = jr.y - g.joyRadius;
     const jx0 = jr.x - g.joyRadius, er = el.getBoundingClientRect(); if (er.right < jx0) { el.style.maxHeight = ''; el.classList.remove('tight'); return; }

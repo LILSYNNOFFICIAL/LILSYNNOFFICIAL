@@ -1,6 +1,64 @@
-# Buffs, Debuffs, Upgrades and Mastery — design plan (owner 2026-12-11, PROPOSED numbers, not built yet)
+# Buffs, Debuffs, Upgrades and Mastery — design plan (owner 2026-12-11, PROPOSED numbers) · STATUS CORE BUILT 2026-12-12
 
 > Owner wants this **Grand Fantasia-style**, for a **single-player** game (not an MMO). Owner 9:39 PM PT: buffs / debuffs are coming as their own task ("status system: yes"). The **upgrade ranks I–V** and the **Mastery grind** were requested 9:43 PM PT. Every number below is PROPOSED until the owner confirms it. Nothing in this file is built yet except the small generic hook it plugs into: `player.applyStatus(id, { duration, immunity, onStart, onEnd, tick })` in js/player.js (2026-12-11), used today only by the practice gloomlings' goo freeze (`'frozen'`, 5 s, 3 s immunity, js/jellybean.js). See README 6.4 "Status effects" and owner log 106-111.
+
+## BUILT 2026-12-12 (README owner log 114)
+- Owner 2:49 AM PT: yes, build it with the PROPOSED numbers as they are; "mobs have different attacks in game and some have buffs and debuffs as well as lil synn". 2:51 AM PT: "think final fantasy meets grand fantasia" (Grand Fantasia structure: icon row, ranks, mastery later; Final Fantasy-style effect mechanics). 2:52 AM PT: "only name them something different": no Final Fantasy names anywhere the player sees. Every name below is PROPOSED: rename in `js/status-data.js` (`STATUS[id].name`), nothing else changes.
+- **Built:** build order steps 1-3 + the mob framework (step 4 for training + Realm 1). `js/status.js` (the shared manager + HUD), `js/status-data.js` (the ONE tuning table: `ST` rules, `STATUS` effects, `MOB_STATUS` per mob kind: self-buffs, debuffs it inflicts, the Cat's steal table, `wired` flag). Rules as written below (hard control 3 s immunity, re-applied within 10 s lasts x0.5 then x0.25, a 4th inside the window is refused; bosses half duration + 15 s immunity). Damage-type split was cheap and is in: strikes / headbutts = physical, cards / area rings / lightning / star shots = magic (Bass Wall vs Echo Veil); mob melee = physical, thrown / boss attacks = magic.
+- **Not built yet:** step 5 boss signatures; upgrades I–V; Mastery; Encore / Echo / Her Song / Aviator Focus / Spotlight / Charmed / Exposed / Shocked; Golden Hour **card** (there is no Golden Hour card in js/cards.js, so the buff exists for mobs only; not invented); Cat Purr from petting (Purr is from standing close); mash-out; Moon Heal.
+
+### Name table (original names, PROPOSED; FF column is reference for the owner only and never shown)
+| FF-style mechanic (reference only) | Our name (PROPOSED) | id | Notes |
+|---|---|---|---|
+| Haste | **Tempo** | tempo | +50% move speed (Speed Tempo card; mobs: fox, storm, comet, shade) |
+| Slow | **Bass Shake** | bassshake | -40% speed (Bass Drop) |
+| Protect | **Bass Wall** | basswall | -40% physical damage taken |
+| Shell | **Echo Veil** | echoveil | -40% magic damage taken |
+| Regen | **Golden Hour** | goldenhour | 1 heart / 5 s (mobs: +8% max HP / 5 s) |
+| Poison | **Sour Note** | sournote | 0.25 heart / 2 s, Heart Potion cures |
+| Blind | **Strobe** | strobe | 50% of own hits miss (doc's "Blinded") |
+| Silence | **Muted** | muted | no cards / abilities (doc's "Silenced") |
+| Berserk | **Mosh** | mosh | +50% damage, +20% speed, never gives up the chase (mobs; player side not wired) |
+| Sleep | **Lullaby** | lullaby | asleep until hit |
+| Stop | **Freeze Frame** | frozen | can't move or act; the goo shows it as **Goo'd** |
+| Petrify | **Stone Skin** -> **Set in Stone** | stoneskin / setinstone | slowed per stack; 3 stacks = 3 s stone |
+| Confuse | **Off-Beat** | offbeat | player: left / right swapped (doc's "Dazed"); mobs: stumble, no attacks |
+| Doom | **Final Bar** | finalbar | countdown 12 s then KO; cleanse it |
+| Reflect | **Feedback** | feedback | magic bounces back at the caster |
+| Float | **Lift** | lift | data only (no ground hazards read it yet) |
+| Reraise | **Second Wind** | secondwind | revive once at 1 heart |
+| (stun) | **Stun** (BONK!) | stun | headbutt 1 s, Bass Drop Slam 1.2 s |
+| (root) | **Pinned** | root | can't move 2 s (doc's "Pinched") |
+| (vulnerable) | **Off-Key** | offkey | +20% damage taken, from 5 note hits (hidden "Notes" counter) |
+| (shield) | **Harmony** / **Kind Heart** | harmony / kindheart | block every hit / block the next hit |
+| (crit) | **Purr** | purr | +10% crit while the Cat is within 3 m |
+| (Cat) | **Mind Lift** | mindlift | the Cat holds a mob in the air 1.6 s (hard control) |
+| doc themed, kept | Spores, Bleed, Fear, Sundered, Nibbled | | as in the realm table |
+
+### Where each LIL SYNN effect comes from today (mapped to cards that exist in js/cards.js)
+| Effect | Source |
+|---|---|
+| Tempo | **Speed Tempo** card (6 s) |
+| Harmony | **Harmony Shield** (4 s), **Sound Barrier** (5 s, Echo Guardian) |
+| Kind Heart | **Kind Word** card (heal 1 + blocks the next hit, 3 s) |
+| Second Wind | data + revive rule built; no source yet (rare drop / Kind Word upgrade later) |
+| Purr | the Cat within 3 m |
+| Stun (BONK!) | headbutt 1 s (on mobs) |
+| Bass Shake | **Bass Drop** (every mob in the ring, 4 s) |
+| Off-Key | 5 note hits on one mob (6 s) |
+| Cleanse | Heart Potion cures Sour Note + Bleed · Healing Note cleanses 1 · walking into a pink heart (mic absorb) clears 1 |
+
+### Mobs (MOB_STATUS, wired = training + Realm 1; other realms are data entries for their art passes)
+| Mob | Self-buff (when) | Inflicts on hit | Wired |
+|---|---|---|---|
+| practice jellybeans | none | goo = Freeze Frame "Goo'd" 5 s · bite = Nibbled | yes |
+| gloomling | Tempo (low HP, 50%) | none | yes |
+| moss sprite | Golden Hour 10 s (low HP) | Spores 35% | yes |
+| thorn fox | Tempo 5 s (aggro, 60%) | Bleed 40% | yes |
+| shadow blob | Mosh (low HP, 70%) | Fear 30% | yes |
+| wisp-bat | none | Strobe 3 s 25% | yes |
+| wisp | Echo Veil (aggro, 40%) | none | yes |
+| armor / statue / brute / storm / gull / shade / graffiti / jelly / crab / sentinel / comet / mirror | Bass Wall, Echo Veil, Mosh, Tempo, Golden Hour, Feedback | Sundered, Stone Skin, Stun, Sour Note, Strobe, Off-Beat, Bass Shake, Pinned, Muted, Final Bar | data only |
 
 ## How it works
 - Every effect has a type (buff or debuff), a duration, stacks (max), a source, and an icon with a draining timer ring.

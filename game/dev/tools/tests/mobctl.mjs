@@ -97,17 +97,21 @@ const ovCheck = async (state, P = pg) => { const B = await boxesInPage(P); const
   ck(`noOverlap_${state}`, !ov.length && !B.spill.length && (B.ringFont == null || B.ringFont >= 10), (ov.concat(B.spill.map(x => 'spill ' + x)).join(', ') || `${B.boxes.length} boxes clear`) + (B.ringFont != null ? ` · ring label ${B.ringFont}px` : '')); };
 
 await ovCheck('rest');
+// status core (2026-12-12, README owner log 114): with 4 effects showing, the icon row under the hearts (inside .stats) still overlaps nothing
+await pg.evaluate(async () => { const S = (await import('/game/dev/js/status.js')).Status; const p = window.RTH.player; for (const id of ['tempo', 'goldenhour', 'bleed', 'sundered']) S.apply(p, id); window.__step(12, true); });
+await ovCheck('statusIcons'); await pg.screenshot({ path: `${OUT}/status_icons_${T.vw}x${T.vh}.png` });
+await pg.evaluate(async () => { const S = (await import('/game/dev/js/status.js')).Status; const p = window.RTH.player; for (const k in (p.status || {})) S.clear(p, k, true); window.__step(12, true); });
 
 await pg.evaluate(async () => { const UI = (await import('/game/dev/js/ui.js')).UI; UI.updateTouchContext(); const g = window.RTH; g.refreshContext && g.refreshContext(); window.__step(2, true); });
 // ---- HUD v7 (owner 2026-12-11 6:03 PM PT): mockup positions, labels, tactical hold menu, tap-to-lock, arrange editor ----
 { const cen = v => [v[0] + v[2] / 2, v[1] + v[3] / 2, v[2] / 2];
   r.v7 = { hudV: await pg.evaluate(async () => (await import('/game/dev/js/ui.js')).HUD_VERSION), pos: Object.fromEntries(Object.entries(T.c).map(([k, v]) => [k, cen(v).map(n => Math.round(n))])) };
-  if (T.vw === 800 && T.vh === 360) { const want = { attack: [742, 240, 32], jump: [635, 190, 28], block: [590, 248, 24], dodge: [680, 248, 24], skill1: [696, 182, 18], skill2: [738, 140, 18], skill3: [776, 182, 18] };   // v7b spacing (owner 2026-12-11 7:12 PM PT)
+  if (T.vw === 800 && T.vh === 360) { const want = { attack: [635, 190, 32], jump: [742, 240, 28],   /* JUMP / ATTACK swapped, owner log 112 */ block: [590, 248, 24], dodge: [680, 248, 24], skill1: [696, 182, 18], skill2: [738, 140, 18], skill3: [776, 182, 18] };   // v7b spacing (owner 2026-12-11 7:12 PM PT)
     const bad = Object.entries(want).filter(([k, w]) => { const c = r.v7.pos[k]; return !c || Math.abs(c[0] - w[0]) > 4 || Math.abs(c[1] - w[1]) > 4 || Math.abs(c[2] - w[2]) > 2; }).map(([k]) => k + ':' + r.v7.pos[k]); ck('v7bLayout800x360', !bad.length, bad.join(',') || 'all within 4 px'); }
   ck('v7HudVersion7', r.v7.hudV === 7, r.v7.hudV);
   ck('v7JumpLargestMainButton', T.c.jump[2] > T.c.block[2] && T.c.jump[2] > T.c.dodge[2] && T.c.attack[2] > T.c.jump[2] && !T.c.skill4, [T.c.attack[2], T.c.jump[2], T.c.block[2], T.c.dodge[2]]);
   r.v7.labels = await pg.evaluate(() => ({ roll: document.querySelector('#touch .tctl[data-id=dodge] em').textContent, attack: document.querySelector('#tAttack').textContent.trim(), blockBorder: getComputedStyle(document.querySelector('#touch .tctl[data-id=block]')).borderTopColor }));
-  ck('v7Labels', r.v7.labels.roll === 'ROLL' && /ATTACK/.test(r.v7.labels.attack) && /hold = menu/.test(r.v7.labels.attack), r.v7.labels);
+  ck('v7Labels', r.v7.labels.roll === 'DASH' /* ROLL renamed DASH, owner log 113 */ && /ATTACK/.test(r.v7.labels.attack) && /hold = menu/.test(r.v7.labels.attack), r.v7.labels);
   // touch helpers (synthetic TouchEvents, so the device stays 'touch')
   await pg.evaluate(() => { window.__tch = (type, el, x, y, id = 7) => { const t = new Touch({ identifier: id, target: el, clientX: x, clientY: y }); el.dispatchEvent(new TouchEvent(type, { touches: type === 'touchend' ? [] : [t], changedTouches: [t], targetTouches: type === 'touchend' ? [] : [t], bubbles: true, cancelable: true })); }; });
   // tap = instant basic attack, no menu
@@ -214,6 +218,9 @@ r.touchErrors = clean(errs); await ctx.close();
     const hb = document.getElementById('hotbar'); const b = hb.getBoundingClientRect(); return { trayVisible: hb.offsetParent !== null && getComputedStyle(hb).display !== 'none', tray: [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height), Math.round(innerHeight - b.bottom)], slots: hb.querySelectorAll('.slot').length, slot2: hb.querySelector('[data-slot="1"]').title, touchHidden: document.getElementById('touch').classList.contains('hidden') }; });
   await pg.evaluate(() => { if (!document.getElementById('swNotice')) { const d = document.createElement('div'); d.id = 'swNotice'; d.textContent = 'Hardware acceleration is off in this browser (software WebGL). Turn it on in browser settings for smooth play · running on LOW'; document.body.appendChild(d); } });
   await ovCheck('desktopRest', pg);
+  await pg.evaluate(async () => { const S = (await import('/game/dev/js/status.js')).Status; const p = window.RTH.player; for (const id of ['tempo', 'goldenhour', 'bleed', 'sundered']) S.apply(p, id); window.__step(12, true); });
+  await ovCheck('desktopStatusIcons', pg); await pg.screenshot({ path: `${OUT}/status_1366x768_desktop.png` });
+  await pg.evaluate(async () => { const S = (await import('/game/dev/js/status.js')).Status; const p = window.RTH.player; for (const k in (p.status || {})) S.clear(p, k, true); window.__step(12, true); });
   await pg.screenshot({ path: `${OUT}/hud_1366x768_desktop.png` });
   await pg.evaluate(async () => { const UI = (await import('/game/dev/js/ui.js')).UI; UI.say('SHADOW MAN', 'Desktop check: the dialogue box and the hardware notice never share the same spot on screen.', () => {}); window.__step(2, true); await new Promise(r => setTimeout(r, 500)); });
   await ovCheck('desktopDialogue', pg); await pg.screenshot({ path: `${OUT}/dialog_1366x768_desktop.png` });

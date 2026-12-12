@@ -120,7 +120,7 @@ export function openForge(g, tab = 'cards') {
 let bubble = null;
 export function blockTick(g, held) {
   const p = g.player; const on = !!held && !p.frozen && !g.catPlay && !p.swimming && !g.cut; g.blocking = on;
-  const shield = (g.shieldT || 0) > 0, vis = on || shield;
+  const shield = (g.shieldT || 0) > 0 || !!(p.statMods && p.statMods.block), vis = on || shield;
   if (!bubble && vis) { const sc = p.a.pivot.getScene(); bubble = B.MeshBuilder.CreateSphere('blockBubble', { diameter: 2.1, segments: 10 }, sc);
     const m = new B.StandardMaterial('blockBubbleM', sc); m.diffuseColor = new B.Color3(0, 0, 0); m.specularColor = new B.Color3(0, 0, 0); m.emissiveColor = new B.Color3(0.25, 0.75, 1); m.alpha = 0.18; m.backFaceCulling = false; m.disableLighting = true;
     bubble.material = m; bubble.isPickable = false; bubble.parent = p.a.pivot; bubble.position.y = 0.95; bubble.metadata = { global: true }; }

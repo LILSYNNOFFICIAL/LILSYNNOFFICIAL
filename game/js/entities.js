@@ -2,6 +2,8 @@
 import { G, Tex, pbr, glowMat, spriteMat, addShadowCaster, blobShadow } from './gfx.js';
 import { heartMesh, makeLantern } from './world.js';
 import { Audio } from './audio.js';
+import { Status, installStatus, mobBuffTick } from './status.js';
+import { MOB_STATUS } from './status-data.js';
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
 
@@ -242,7 +244,8 @@ export class Enemy {
   get pos() { return this.root.position; }
   hit(dmg, from, game, opts = {}) {
     if (!this.alive) return false; this.hp -= dmg; this.flash = 0.12; this.state = 'chase';
-    const dir = this.pos.subtract(from); dir.y = 0; if (dir.length() > 0.01) dir.normalize(); this.kb.copyFrom(dir.scale(opts.kb ?? 7)); if (opts.stun) this.stun = Math.max(this.stun, opts.stun);
+    const dir = this.pos.subtract(from); dir.y = 0; if (dir.length() > 0.01) dir.normalize(); this.kb.copyFrom(dir.scale(opts.kb ?? 7)); if (opts.stun) Status.apply(this, 'stun', { duration: opts.stun, source: 'hit' });   // status core: hard control rules (immunity, diminishing, bosses)
+    Status.onHit(this);
     game.showEnemyBar(this);
     if (this.hp <= 0) { this.die(game); return true; } return false;
   }
@@ -262,17 +265,21 @@ export class Enemy {
     if (this.flash > 0) { this.flash -= dt; this.mat.emissiveColor = this.flash > 0 ? new B.Color3(1, 1, 1).scale(Math.max(0, this.flash * 8)) : (this._glow || B.Color3.Black()); }
     // knockback
     if (this.kb.lengthSquared() > 0.01) { this.pos.addInPlace(this.kb.scale(dt)); this.kb.scaleInPlace(Math.pow(0.002, dt)); }
+    Status.tick(this, dt); if (!this.alive) return; const sm = this.statMods; const smv = sm ? sm.speed : 1;   // status core (js/status.js)
+    if (!this.passive && game.combatEnabled) mobBuffTick(this, dt, MOB_STATUS[this.kind]);
     if (this.stun > 0) { this.stun -= dt; this.body.rotation.y += dt * 8; }
+    else if (sm && sm.cantAct) { if (this.status.mindlift) this.body.rotation.y += dt * 3; }
     else if (game.calm > 0) { /* Patience card: frozen */ }
+    else if (sm && sm.confuse && !this.passive) { this.pos.x += Math.sin(this.t * 1.7) * dt * d.speed * 0.6; this.pos.z += Math.cos(this.t * 1.3) * dt * d.speed * 0.6; this.root.rotation.y += dt * 4; }   // Off-Beat: stumbles about, no attacks
     else if (!this.passive && game.combatEnabled) {
       if (this.state === 'idle' && dist < this.aggro) { this.state = 'chase'; game.onAggro && game.onAggro(this); }
       if (this.state === 'chase') {
-        if (B.Vector3.Distance(this.pos, this.home) > this.leash + 6 || dist > this.leash + 8) this.state = 'return';
-        else if (dist > d.r + 0.6) { const sp = d.speed * (d.hop ? (Math.sin(this.t * 7) > 0 ? 1.6 : 0.2) : 1); this.pos.addInPlace(to.normalize().scale(sp * dt)); }
+        if (!(sm && sm.dmg > 1.3) && (B.Vector3.Distance(this.pos, this.home) > this.leash + 6 || dist > this.leash + 8)) this.state = 'return';   // Mosh: never gives up the chase
+        else if (dist > d.r + 0.6) { const sp = d.speed * smv * (d.hop ? (Math.sin(this.t * 7) > 0 ? 1.6 : 0.2) : 1); this.pos.addInPlace(to.normalize().scale(sp * dt)); }
         this.cool -= dt;
-        if (dist < d.r + 0.9 && this.cool <= 0 && (this.alt == null || Math.abs(pl.pos.y + 1 - this.pos.y) < 2.6)) { this.cool = 1.4 + Math.random() * 0.6; this.lunge = 0.25; game.enemyHitsPlayer(this, d.dmg); }
+        if (dist < d.r + 0.9 && this.cool <= 0 && !(sm && sm.cantAttack) && (this.alt == null || Math.abs(pl.pos.y + 1 - this.pos.y) < 2.6)) { this.cool = 1.4 + Math.random() * 0.6; this.lunge = 0.25; game.enemyHitsPlayer(this, d.dmg); }
         this.root.rotation.y = Math.atan2(to.x, to.z);
-      } else if (this.state === 'return') { const h = this.home.subtract(this.pos); h.y = 0; if (h.length() < 0.5) this.state = 'idle'; else this.pos.addInPlace(h.normalize().scale(d.speed * dt)); this.root.rotation.y = Math.atan2(h.x, h.z); }
+      } else if (this.state === 'return') { const h = this.home.subtract(this.pos); h.y = 0; if (h.length() < 0.5) this.state = 'idle'; else this.pos.addInPlace(h.normalize().scale(d.speed * smv * dt)); this.root.rotation.y = Math.atan2(h.x, h.z); }
       else { this.pos.x += Math.sin(this.t * 0.5) * dt * 0.4; this.pos.z += Math.cos(this.t * 0.4) * dt * 0.4; }
     }
     if (w) { w.collide(this.pos, d.r * 0.8, this.pos.y); const gy = w.groundAt(this.pos.x, this.pos.z, this.pos.y + 0.5); if (this.sky && this.state === 'chase') { const want = Math.max(6, pl.pos.y - gy + 0.4); this.alt += (want - this.alt) * Math.min(1, dt * 0.9); } this.pos.y = d.fly ? gy + (this.alt != null ? this.alt : 1.6) + Math.sin(this.t * 2) * 0.3 : gy; }
@@ -283,3 +290,4 @@ export class Enemy {
     if (this.wings) { const f = Math.sin(this.t * 25) * 0.8; this.wings[0].rotation.z = f; this.wings[1].rotation.z = -f; }
   }
 }
+installStatus(Enemy.prototype);   // status core on every mob (jellybeans are Enemy-prototype objects too)

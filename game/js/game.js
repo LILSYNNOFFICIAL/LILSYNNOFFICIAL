@@ -7,6 +7,8 @@ import { UI, CARDS, WEAPONS } from './ui.js';
 import { FX, Pickups, Enemy, makeWeaponMesh, makeHooded } from './entities.js';
 import { lerpAngle } from './actors.js';
 import { catAssist } from './cat.js';
+import { Status, StatusHUD } from './status.js';   // status core (owner 2026-12-12, README owner log 114)
+import { MOB_STATUS } from './status-data.js';
 import { castLightning } from './lightning.js';
 // 2026-12-09 owner #2-#8: cards that level up, the Forge + Block, mob loot, progression (+2 rule, classes), NPC quests
 import { cardMul, cardCd, giveCard } from './cards.js';
@@ -56,6 +58,7 @@ export class Game {
     this.enemies = []; this.pickups = new Pickups(); this.interactables = []; this.targets = []; this.projectiles = []; this.cool = {}; this.combo = { n: 0, t: 0 };
     this.attacking = 0; this.micUp = false; this.calm = 0; this.speedBuff = 0; this.combatEnabled = true; this.faceYaw = null; this.marker = null;
     this.tmp = {}; this.lessonHooks = {}; this.cut = null; this.bossFight = null;
+    Status.g = this; Status.ui = UI;
   }
   // ---------------- state ----------------
   get cheats() { return Store.codes.toggles; }
@@ -78,11 +81,11 @@ export class Game {
   manaRegenMul() { return Gear.manaMul(this); } pickupR() { return Gear.pickupR(this); } dashCdMul() { return Gear.dashCdMul(this); } storeSummary() { return storeSummary(this); }
   xpNeeded() { return xpCurve(this.s.level); }   // PROPOSED curve 2026-12-09 (progression.js)
   addXP(n) { const s = this.s; if (n > 0) n = Math.round(n * Gear.xpMul(this)); s.xp += n; while (s.xp >= this.xpNeeded()) { s.xp -= this.xpNeeded(); s.level++; s.syn += 1; UI.toast(`✦ LEVEL UP · Lv ${s.level} · +1 SYN · +3% damage`); Audio.sfx('levelup'); FX.burst(this.player.pos.add(V3(0, 1, 0)), '#ffcf5a', 50); this._lvUp = true; } if (this._lvUp) { this._lvUp = false; onLevelUp(this); } UI.updateHud(); }
-  speedMul() { return Gear.speedMul(this) * (this.blocking ? 0.45 : 1) * (this.speedBuff > 0 ? 1.5 : 1) * (this.elephant() ? 1.4 : 1) * (this.catPlay ? 1.3 : 1); }
+  speedMul() { const sm = this.player && this.player.statMods; return (sm ? sm.speed : 1) * Gear.speedMul(this) * (this.blocking ? 0.45 : 1) * (this.speedBuff > 0 ? 1.5 : 1) * (this.elephant() ? 1.4 : 1) * (this.catPlay ? 1.3 : 1); }
   // the Blue Elephant shield (605 E Yale, Fresno; owner 2026-12-07 5:33 PM PT): equipped when s.gear.shield === 'blueElephant'
   elephant() { const g = this.s && this.s.gear; return !!(g && g.shield === 'blueElephant'); }
   dmgMul() { return Math.pow(1.03, this.s.level - 1); }
-  blockChance() { return Math.min(Gear.blockCap(this) / 100, (this.gearBroken('g.hoodie') ? 0 : (this.s.hoodie - 1) * 0.055) + Gear.blockPct(this) / 100); }   // Neon Hoodie + store gear block_pct (cap 50%, or the outfit's block_cap_pct)
+  blockChance() { const sm = this.player && this.player.statMods; return (sm ? sm.blockMul : 1) * Math.min(Gear.blockCap(this) / 100, (this.gearBroken('g.hoodie') ? 0 : (this.s.hoodie - 1) * 0.055) + Gear.blockPct(this) / 100); }   // Neon Hoodie + store gear block_pct (cap 50%, or the outfit's block_cap_pct)
   dashColor() { return this.cheats.PURPLERAIN ? '#9a4dff' : '#ff4fd8'; }
   cdFrac(card) { const c = this.cool[card]; if (!c) return 0; const tot = card === 'strike' ? WEAPONS[this.s.weapon].cd : cardCd(this.s, card) * Gear.cdMul(this); return Math.max(0, c / tot); }
 
@@ -109,6 +112,8 @@ export class Game {
     blockTick(this, I.held.block);
     this.handleActions(dt);
     this.player.update(dt, this.cam);
+    if (this.bossFight && this.bossFight.target) Status.tick(this.bossFight.target, dt);   // boss targets carry statuses too
+    StatusHUD.update(this, dt / Math.max(0.05, this.timeScale));
     this.cam.update(dt, this.player, this.world, this.player.lockTarget);
     this.updateActors(dt);
     for (const e of this.enemies) e.update(dt, this); this.enemies = this.enemies.filter(e => e.alive);
@@ -175,7 +180,7 @@ export class Game {
     return t;
   }
   strike() {
-    const s = this.s; const w = WEAPONS[s.weapon] || WEAPONS.notes; if ((this.cool.strike || 0) > 0) return;
+    const s = this.s; const w = WEAPONS[s.weapon] || WEAPONS.notes; if ((this.cool.strike || 0) > 0) return; if (this._fearBlocks()) return;
     this.cool.strike = w.cd; const t = this.autoFace(w.kind === 'ranged' ? w.range : w.range + 1.5);
     if (w.kind === 'ranged' && t && B.Vector3.Distance(t.pos, this.player.pos) < 1.7) { this.cool.strike = 0; return this.headbutt(); }   // too close to throw: headbutt
     // touch has no headbutt button (owner 2026-12-04: on-screen = melee, jump, dash only): the attack button headbutts in the headbutt lesson
@@ -209,14 +214,24 @@ export class Game {
     { const fl = this.s && this.s.flags; if (fl && fl.dadCoffee && !opts.reflect && (opts.ranged || opts.area || opts.magic)) dmg += 72; } // Dad's coffee (637 E Dayton): +72 magic damage (spells + ranged)
     if (!opts.reflect) { dmg *= classDmgMul(this.s, opts) * (this._cardMul || 1) * (opts.fx ? 1 : Gear.dmgMul(this, opts));   // store gear damage_pct / magic_pct (gear.js)
       const av = this.s && this.s.gear && this.s.gear.lv && this.s.gear.lv.aviators; const avOn = av && !(this.gearBroken && this.gearBroken('g.aviators')); if (!opts.fx && Math.random() * 100 < (avOn ? av * 3 : 0) + Gear.critPct(this)) { dmg *= 1.5; opts.crit = true; } }   // Pink Aviators +3%/lv + store crit_pct   // Pink Aviators: +3% crit per level
-    const p = this.player; const pos = e.pos.add(V3(0, (e.h || 0.8), 0)); e._lastBy = opts.lightning ? 'bolt' : 'std'; if (opts.crit) FX.floatText('CRIT', pos.add(V3(0, 0.5, 0)), 'gold');
+    const p = this.player; const pos = e.pos.add(V3(0, (e.h || 0.8), 0)); e._lastBy = opts.lightning ? 'bolt' : 'std';
+    // status core (README 6.4): his Strobe misses, his Mosh / On Beat / Hype, Purr crit; the mob's Off-Key, Bass Wall (physical), Echo Veil (magic),
+    // Feedback (magic bounces back). Damage type: strikes / headbutts / cat swipes = physical; cards, area rings, lightning, star shots = magic.
+    if (!opts.reflect && !opts.byCat) { const pm = p.statMods; if (pm) { if (pm.miss && Math.random() < pm.miss) { FX.floatText('MISS', pos, 'cyan'); return; } dmg *= pm.dmg;
+        if (!opts.crit && !opts.fx && pm.crit && Math.random() * 100 < pm.crit) { dmg *= 1.5; opts.crit = true; } } }
+    if (opts.crit) FX.floatText('CRIT', pos.add(V3(0, 0.5, 0)), 'gold');
+    const magic = !!(opts.magic || opts.card || opts.area || opts.lightning || opts.ranged === 'star' || opts.psi); const em = e.statMods;
+    if (em && !opts.reflect) { if (magic && em.reflectMagic && !opts.byCat) { FX.floatText('FEEDBACK', pos, 'cyan'); this.hurt(0.5, e.pos, 'magic'); return; }
+      dmg *= em.taken * (magic ? em.takenMagic : em.takenPhys); }
+    if (!opts.reflect) { if (opts.inflict) for (const id of opts.inflict) Status.apply(e, id, { source: 'LIL SYNN' }); if (opts.ranged === 'note' && !opts.byCat) Status.apply(e, 'notehit', { source: 'LIL SYNN' });
+      if (e.onHit) Status.onHit(e); }
     if (e.dmgScale && e.dmgScale !== 1 && !opts.wish) dmg *= e.dmgScale;   // Purple Dragon: hits read at 80,000,000-HP scale (owner 2026-12-09)
     if (e.onHit) { const r = e.onHit(dmg, opts); if (r === 'block') { FX.floatText('BLOCK', pos, 'cyan'); Audio.sfx('bonk'); return; } FX.burst(pos, '#ffd6f5', 10, { min: 0.05, max: 0.12 }); FX.floatText(Math.round(dmg).toLocaleString() + (opts.onBeat ? ' ♪' : ''), pos, opts.onBeat ? 'gold' : ''); Audio.sfx('hit'); return; }
     const killed = e.hit(dmg, p.pos, this, { kb: opts.kb ?? 6, stun: opts.stun }); FX.burst(pos, '#ffd6f5', 12, { min: 0.05, max: 0.14 });
     FX.floatText(Math.round(dmg) + (opts.onBeat ? ' ♪ ON BEAT' : ''), pos, opts.onBeat ? 'gold' : ''); Audio.sfx(killed ? 'hitBig' : 'hit');
   }
   headbutt() {
-    if ((this.cool.headbutt || 0) > 0) return; this.cool.headbutt = 0.6; this.autoFace(2);
+    if ((this.cool.headbutt || 0) > 0 || this._fearBlocks()) return; this.cool.headbutt = 0.6; this.autoFace(2);
     const p = this.player; p.a.attack(2.6); this.attacking = 0.25; p.vel.addInPlace(V3(Math.sin(p.yaw), 0, Math.cos(p.yaw)).scale(5));
     setTimeout(() => { const hit = this.meleeHit(1.3, 4 * this.dmgMul(), { kb: 9, stun: 1.0, cone: 0.4 }); if (hit) { FX.floatText('BONK!', p.pos.add(V3(0, 2.1, 0)), 'big'); Audio.sfx('bonk'); this.emit('headbutt'); } }, 120);
   }
@@ -227,14 +242,15 @@ export class Game {
     FX.floatText('BASS PULSE', p.pos.add(V3(0, 2.4, 0)), 'gold big'); this.emit('charged');
   }
   area(radius, mult, color, name) {
-    const p = this.player; const base = (WEAPONS[this.s.weapon] || WEAPONS.notes).dmg * this.dmgMul(); let dmg = base * mult;
+    const p = this.player; const inflict = name === 'bassdrop' ? ['bassshake'] : null; /* Bass Drop: Bass Shake (slow 40%) on every mob it hits */ const base = (WEAPONS[this.s.weapon] || WEAPONS.notes).dmg * this.dmgMul(); let dmg = base * mult;
     if (this.combo.t > 0 && this.combo.n >= 2 && name !== 'cello') { dmg *= 2; FX.floatText('ENCORE', p.pos.add(V3(0, 2.4, 0)), 'gold big'); this.combo.n = 0; }
     FX.ring(p.pos, radius, color, 0.5); FX.ring(p.pos, radius * 0.6, '#ffffff', 0.35); this.cam.shake(0.1); Input.rumble(0.7, 0.5, 160);
-    for (const e of this.allTargets()) if (B.Vector3.Distance(flat(e.pos), flat(p.pos)) < radius + (e.r || 0.4)) this.damage(e, dmg, { kb: 9, area: true });
+    for (const e of this.allTargets()) if (B.Vector3.Distance(flat(e.pos), flat(p.pos)) < radius + (e.r || 0.4)) this.damage(e, dmg, { kb: 9, area: true, inflict });
   }
   useCard(c, quick = false) {
     const s = this.s; if (!CARDS[c]) return; if (!s.cards.includes(c)) { if (!quick) UI.toast('You don\'t have that card yet'); return; }
     if ((this.cool[c] || 0) > 0) { UI.toast(`${CARDS[c].name} cooling down`); return; }
+    { const sm = this.player.statMods; if (sm && sm.cantCast && c !== 'potion' && c !== 'manapotion') { UI.toast('🔇 Muted: no cards right now'); Audio.sfx('warn'); return; } if (sm && sm.cantAttack && CARDS[c] && CARDS[c].atk !== 'heal' && !['potion', 'manapotion', 'healnote', 'speed'].includes(c) && CARDS[c].atk !== 'shield') { UI.toast('😱 Too scared to attack'); return; } }
     const p = this.player; const D = CARDS[c];
     // 2026-12-09: mana cards (owner: "mana attacks like Lightning use mana"); Lightning costs 6 mana (PROPOSED)
     const mana = this.cheats.PINKMAGIC ? 0 : (c === 'lightning' ? 6 : D.mana || 0);
@@ -255,8 +271,8 @@ export class Game {
     if (D.atk === 'multi') { const ts = this.allTargets().filter(e => B.Vector3.Distance(e.pos, p.pos) < 18).sort((a, b) => B.Vector3.Distance(a.pos, p.pos) - B.Vector3.Distance(b.pos, p.pos)).slice(0, D.n);
       if (!ts.length) { UI.toast('No target in range'); return false; } p.a.attack(2.2); ts.forEach((t, i) => setTimeout(() => this.shoot('note', base * D.mult, t, false), i * 90)); return; }
     if (D.atk === 'cone') { p.a.attack(1.9); this._wpnShow = true; this.autoFace(D.r); FX.ring(p.pos.add(V3(Math.sin(p.yaw) * 1.6, 0, Math.cos(p.yaw) * 1.6)), D.r * 0.6, '#ffd36a', 0.35); this.meleeHit(D.r, base * D.mult / this._cardMul, { kb: 8, cone: 0.35, tag: '' }); Audio.sfx('swing'); return; }
-    if (D.atk === 'shield') { this.shieldT = D.t; FX.ring(p.pos, 2.2, '#ffd36a'); Audio.sfx('uiOk'); UI.toast(`${D.name}: every hit blocked for ${D.t} s`); return; }
-    if (D.atk === 'heal') { if (D.heal) this.heal(D.heal); if (D.t) this.shieldT = D.t; return; }
+    if (D.atk === 'shield') { Status.apply(p, 'harmony', { duration: D.t, source: D.name }); FX.ring(p.pos, 2.2, '#ffd36a'); Audio.sfx('uiOk'); UI.toast(`${D.name}: every hit blocked for ${D.t} s`); return; }
+    if (D.atk === 'heal') { if (D.heal) this.heal(D.heal); if (D.t) Status.apply(p, 'kindheart', { duration: D.t, source: D.name }); return; }   // Kind Word: Kind Heart (1-hit shield + heal)
     if (D.atk === 'calm') { this.calm = D.t; FX.ring(p.pos, 8, '#bfeaff', 0.8); Audio.sfx('bell'); return; }
   }
   _baseCard(c) {
@@ -266,9 +282,9 @@ export class Game {
       case 'shockwave': this.area(4.5, 1.4, '#ff4fd8', c); Audio.sfx('shock'); p.a.attack(1.5); break;
       case 'bassdrop': this.area(6.5, 2.4, '#9a4dff', c); Audio.sfx('boom'); p.a.attack(1.2); break;
       case 'cello': this.area(7, 0.3 * 10, '#ff5fb8', c); Audio.sfx('cello'); break;
-      case 'potion': if (s.potions <= 0) { UI.toast('No Heart Potions. The Merchant sells them for 2 SYN.'); return false; } if (s.hearts >= s.maxHearts) { UI.toast('Your hearts are already whole.'); return false; } s.potions--; this.heal(2); break;
-      case 'healnote': if (s.hearts >= s.maxHearts) { UI.toast('Your hearts are already whole.'); return false; } this.heal(1); FX.notes(p.pos.add(V3(0, 1.4, 0)), 8, '#7affc8'); break;
-      case 'speed': this.speedBuff = 6; UI.toast('⏩ Speed Tempo'); FX.ring(p.pos, 2, '#29e0ff'); break;
+      case 'potion': if (s.potions <= 0) { UI.toast('No Heart Potions. The Merchant sells them for 2 SYN.'); return false; } if (s.hearts >= s.maxHearts) { UI.toast('Your hearts are already whole.'); return false; } s.potions--; this.heal(2); Status.cleanse(p, 9, 'potion'); break;   // Heart Potion also cures Sour Note + Bleed
+      case 'healnote': if (s.hearts >= s.maxHearts && !Status.cleanse(p, 1)) { UI.toast('Your hearts are already whole.'); return false; } this.heal(1); Status.cleanse(p, 1); FX.notes(p.pos.add(V3(0, 1.4, 0)), 8, '#7affc8'); break;   // Healing Note cleanses 1 debuff
+      case 'speed': Status.apply(p, 'tempo', { duration: 6, source: 'Speed Tempo' }); UI.toast('⏩ Tempo · +50% speed'); FX.ring(p.pos, 2, '#29e0ff'); break;
       case 'sonic': { const cost = this.cheats.SONICBOOM ? 0 : 10; if (s.mana < cost) { UI.toast('Not enough pink mana: collect pink hearts'); return false; } s.mana -= cost; const t = this.autoFace(16); p.a.attack(2.2); this.shoot('note', 12 * this.dmgMul() * (this.cheats.SONICBOOM ? 3 : 1), t, Audio.onBeatNow()); break; }
       case 'lightning': if (!castLightning(this)) return false; break; // attack 2 (2026-12-09): auto-targets the nearest foe in front, js/lightning.js
       case 'hiddenspell': { // owner 2026-12-07: 95% of a target's overall HP, more than any weapon
@@ -299,14 +315,23 @@ export class Game {
     }
   }
   hitStop(t) { this.timeScale = 0.05; clearTimeout(this._hs); this._hs = setTimeout(() => { if (!document.querySelector('#skillwheel:not(.hidden)')) this.timeScale = this.tactical ? 0.1 : 1; }, t * 1000); }   // tactical: HUD v7 hold-Attack menu keeps time slowed
-  enemyHitsPlayer(e, dmg) { this.hurt(dmg, e.pos, 'melee'); }
+  enemyHitsPlayer(e, dmg) {
+    const em = e.statMods; if (em && (em.cantAct || em.cantAttack)) return false;
+    if (em && em.miss && Math.random() < em.miss) { FX.floatText('MISS', this.player.pos.add(V3(0, 2, 0)), 'cyan'); return false; }   // the mob is Strobed
+    const landed = this.hurt(dmg * (em ? em.dmg : 1), e.pos, 'melee');
+    if (landed) { const t = MOB_STATUS[e.rangeMob ? 'rangeMob' : e.kind]; if (t && t.inflicts) for (const f of t.inflicts) if (Math.random() < f.chance) Status.apply(this.player, f.id, { duration: f.dur, stacks: f.stacks, source: e.kind }); }   // its debuffs (status-data.js)
+    return landed; }
+  _fearBlocks() { const sm = this.player && this.player.statMods; if (sm && sm.cantAttack) { if (!this._fearT || G.time - this._fearT > 1) { this._fearT = G.time; FX.floatText('😱', this.player.pos.add(V3(0, 2.1, 0)), 'cyan'); } return true; } return false; }
   // type: 'melee' (mob hits), 'magic' (boss orbs, rings, fans: anything thrown from a position), 'env' (hazards, drowning: not attacks)
   hurt(dmg, from, type) {
     const s = this.s, p = this.player; if (p.inv > 0 || this.cheats.GODMODE || this.cut) return false;
     if (this.tactical && type !== 'env') return false;   // HUD v7 (owner 2026-12-11): while the slowed-time attack menu is open, enemies deal no damage
     type = type || (from ? 'magic' : 'env');
     if (type !== 'env') {
-      if (this.shieldT > 0) { FX.floatText('BLOCK', p.pos.add(V3(0, 2, 0)), 'cyan'); p.inv = 0.3; Audio.sfx('bonk'); return false; }   // Harmony Shield / Sound Barrier / Kind Word
+      const pm = p.statMods;
+      if (this.shieldT > 0 || (pm && pm.block) || Status.onHit(p)) { FX.floatText('BLOCK', p.pos.add(V3(0, 2, 0)), 'cyan'); p.inv = 0.3; Audio.sfx('bonk'); return false; }   // Harmony / Kind Heart (status core) + store shield_s
+      if (pm && pm.reflectMagic && type === 'magic' && from) { FX.floatText('FEEDBACK', p.pos.add(V3(0, 2, 0)), 'cyan'); p.inv = 0.3; let tg = null, bd = 6; for (const t of this.allTargets()) { const d = B.Vector3.Distance(flat(t.pos), flat(from)); if (d < bd) { bd = d; tg = t; } } if (tg) this.damage(tg, 20 * this.dmgMul(), { reflect: true, kb: 6 }); return false; }
+      if (pm) dmg *= pm.taken * (type === 'melee' ? pm.takenPhys : pm.takenMagic);   // Bass Wall (physical) / Echo Veil (magic)
       if (this.blocking) { const lv = (s.block && s.block.lv) || 1; const st = blockStats(lv);   // BLOCK (owner 2026-12-09 #2), forge.js
         if (Math.random() * 100 < st.dodge) { FX.floatText('DODGE', p.pos.add(V3(0, 2, 0)), 'cyan'); p.inv = 0.35; Audio.sfx('swing'); this.emit('block', type); return false; }
         const cut = blockCut(lv, type); dmg *= 1 - cut; FX.floatText(`BLOCK -${Math.round(cut * 100)}%`, p.pos.add(V3(0, 2, 0)), 'cyan'); Audio.sfx('bonk'); this.emit('block', type);
@@ -326,7 +351,9 @@ export class Game {
   }
   async faded() {
     const s = this.s;
+    if (Status.has(this.player, 'secondwind')) { Status.clear(this.player, 'secondwind'); s.hearts = 1; this.player.inv = 2; FX.burst(this.player.pos.add(V3(0, 1, 0)), '#ffe36a', 40); Audio.sfx('heart'); UI.toast('🔆 Second Wind: back on your feet', 2600); UI.updateHud(); return; }
     if (s.revives > 0) { s.revives--; s.hearts = s.maxHearts; this.player.inv = 2; FX.burst(this.player.pos.add(V3(0, 1, 0)), '#ffe36a', 40); Audio.sfx('heart'); UI.toast(`🔆 Revive Token: back on your feet (${s.revives} left)`, 3200); UI.updateHud(); this.save(); return; }   // store boost (gear.js)
+    { const pl = this.player; for (const k in (pl.status || {})) Status.clear(pl, k, true); }   // fading clears every effect (Final Bar, Freeze Frame...)
     this.player.frozen = true; UI.fade(true); await UI.card('<small>You faded</small><h2>NOT YET</h2><p>"Even when you fall, there\'s a place to start again."</p>', 2200);
     s.hearts = s.maxHearts; const cp = s.checkpoint ? V3(s.checkpoint.x, 0, s.checkpoint.z) : this.world.spawnPoint;
     this.player.teleport(cp); this.enemies.forEach(e => { e.pos.copyFrom(e.home); e.state = 'idle'; e.hp = e.maxHp; }); this.bossFight && this.bossFight.reset && this.bossFight.reset();
@@ -344,7 +371,7 @@ export class Game {
     const s = this.s;
     if (it.kind === 'broken') { s.brokenBank += it.value * (s.heartBoost ? s.heartBoost.x : 1);   // Double Hearts boost doubles the bank, not the finale count
        s.brokenTotal += it.value; if (it.id) s.collected[it.id] = 1; Audio.sfx('heart'); FX.burst(it.mesh.position, '#ff2d7a', 18); FX.floatText('+💔', it.mesh.position, ''); this.emit('broken', it); }
-    if (it.kind === 'pink') { s.mana = Math.min(s.maxMana, s.mana + 20); Audio.sfx('mana'); FX.notes(this.player.pos.add(V3(0, 1.6, 0)), 5); FX.floatText('+20 ♪', this.player.pos.add(V3(0, 2.2, 0)), 'big'); this.emit('mana'); }
+    if (it.kind === 'pink') { Status.cleanse(this.player, 1); s.mana = Math.min(s.maxMana, s.mana + 20); Audio.sfx('mana'); FX.notes(this.player.pos.add(V3(0, 1.6, 0)), 5); FX.floatText('+20 ♪', this.player.pos.add(V3(0, 2.2, 0)), 'big'); this.emit('mana'); }
     if (it.kind === 'health') { this.heal(s.maxHearts); this.emit('health'); }
     if (it.kind === 'potion') { s.potions++; Audio.sfx('pickup'); UI.toast('+1 Heart Potion'); }
     if (it.kind === 'syn') { s.syn += it.value; Audio.sfx('coin'); FX.floatText('+' + it.value + ' SYN', it.mesh.position, 'gold'); }

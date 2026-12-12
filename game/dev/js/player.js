@@ -5,6 +5,7 @@ import { Store } from './save.js';
 import { Audio } from './audio.js';
 import { FX } from './entities.js';
 import { lerpAngle } from './actors.js';
+import { Status } from './status.js';
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -25,30 +26,21 @@ export class Player {
     this.a = actor; this.game = game; this.pos = actor.pivot.position; this.vel = V3(0, 0, 0); this.vy = 0;
     this.onGround = true; this.coyote = 0; this.jumpBuf = 0; this.jumps = 0; this.airDash = true;
     this.dashT = 0; this.dashCd = 0; this.dashDir = V3(0, 0, 1); this.inv = 0; this.radius = 0.35; this.speedN = 0; this.frozen = false; this.lastGroundY = 0;
-    this.trail = null; this.landV = 0; this.dashCount = 0; this.jumpCount = 0; this.distRun = 0; this.lockTarget = null;
+    this.isPlayer = true; this.trail = null; this.landV = 0; this.dashCount = 0; this.jumpCount = 0; this.distRun = 0; this.lockTarget = null;
   }
   get yaw() { return this.a.yaw; }
   // goal: { pos: Vector3 | () => Vector3, stop: metres, run: bool, onArrive: fn }
   setClickGoal(goal) { this.clickGoal = Object.assign({ stop: 0.3 }, goal); }
   cancelClick() { if (!this.clickGoal) return; this.clickGoal = null; this.game.onClickMoveEnd && this.game.onClickMoveEnd(false); }
-  // ---- status effects (owner 2026-12-11 9:39 PM PT: FF-style buffs / debuffs come later as their own task; this is the small
-  // generic hook they plug into). applyStatus(id, { duration, immunity, onStart, onEnd, tick }) -> true if applied, false if the
-  // player is immune (an earlier one of the same id ended < immunity s ago) or it is already running (refreshes nothing).
-  // Built-in effect today: 'frozen' (can't move, jump, roll or attack; used by the practice gloomlings' goo). No icons / UI yet.
-  applyStatus(id, o = {}) {
-    const st = this.status || (this.status = {}); const im = this.statusImmune || (this.statusImmune = {});
-    if (st[id] || (im[id] || 0) > 0) return false;
-    st[id] = { id, t: o.duration ?? 1, dur: o.duration ?? 1, immunity: o.immunity ?? 0, onEnd: o.onEnd, tick: o.tick };
-    if (id === 'frozen') { this._statusFroze = !this.frozen; this.frozen = true; this.vel.setAll(0); this.dashT = 0; this.cancelClick(); }
-    o.onStart && o.onStart(st[id]); this.game.emit && this.game.emit('status', { id, on: true }); return true;
-  }
-  hasStatus(id) { return !!(this.status && this.status[id]); }
-  clearStatus(id) { const e = this.status && this.status[id]; if (!e) return; delete this.status[id]; (this.statusImmune || (this.statusImmune = {}))[id] = e.immunity;
-    if (id === 'frozen' && this._statusFroze) { this.frozen = false; this._statusFroze = false; } e.onEnd && e.onEnd(e); this.game.emit && this.game.emit('status', { id, on: false }); }
-  tickStatus(dt) {
-    const im = this.statusImmune; if (im) for (const k in im) { im[k] -= dt; if (im[k] <= 0) delete im[k]; }
-    const st = this.status; if (!st) return; for (const k of Object.keys(st)) { const e = st[k]; e.t -= dt; e.tick && e.tick(e, dt); if (k === 'frozen' && this._statusFroze) this.frozen = true; if (e.t <= 0) this.clearStatus(k); }
-  }
+  // ---- status effects: the shared status core (js/status.js, owner 2026-12-12 2:49 AM PT, README owner log 114). Same contract as the
+  // 2026-12-11 hook: applyStatus(id, { duration, immunity, onStart, onEnd, tick }) -> true / false; hasStatus, clearStatus, tickStatus.
+  // 'frozen' (Freeze Frame; the goo shows "Goo'd") and every cantAct effect set player.frozen (only cleared if the status set it).
+  applyStatus(id, o = {}) { return Status.apply(this, id, o); }
+  hasStatus(id) { return Status.has(this, id); }
+  clearStatus(id) { return Status.clear(this, id); }
+  tickStatus(dt) { return Status.tick(this, dt); }
+  cleanse(n, kind) { return Status.cleanse(this, n, kind); }
+  dispel(n) { return Status.dispel(this, n); }
   teleport(p, yaw) { this.pos.copyFrom(p); this.pos.y = this.game.world.groundAt(p.x, p.z, p.y + 5); this.vel.setAll(0); this.vy = 0; if (yaw != null) this.a.setYaw(yaw); }
   update(dt, cam) {
     const w = this.game.world; const I = Input; const S = Store.settings;
@@ -58,6 +50,7 @@ export class Player {
       const fy = cam.yaw; const f = V3(Math.sin(fy), 0, Math.cos(fy)), r = V3(Math.cos(fy), 0, -Math.sin(fy));
       move = f.scale(I.move.y).add(r.scale(I.move.x)); mag = I.move.mag;
       if (cam.mode === 'fp') { move = f.scale(I.move.y).add(r.scale(I.move.x)); }
+      if (this.statMods && this.statMods.confuse) move = f.scale(I.move.y).add(r.scale(-I.move.x));   // Off-Beat: left and right swapped
     }
     // click-to-move (desktop): steer straight at the goal; WASD / stick / any freeze cancels it
     const cg = this.clickGoal; let clickRun = false;

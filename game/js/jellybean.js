@@ -10,6 +10,7 @@ import { G, pbr, glowMat, blobShadow } from './gfx.js';
 import { FX, Enemy } from './entities.js';
 import { Audio } from './audio.js';
 import { UI } from './ui.js';
+import { Status } from './status.js';
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
 
@@ -100,11 +101,12 @@ function zoneGoal(e, zone) {
 }
 function jellyUpdate(e, dt, game) {
   if (!e.alive) return; const j = e.jb, pl = game.player, w = game.world; e.t += dt;
+  Status.tick(e, dt); if (!e.alive) return; const ca = !!(e.statMods && e.statMods.cantAct);   // status core: stun / Mind Lift etc. hold it still
   const to = pl.pos.subtract(e.pos); to.y = 0; const dist = to.length();
   // hit flash: swap to the white flash-body instance for a moment
   if (e.flash > 0) e.flash -= dt; const fl = e.flash > 0; if (fl !== j._fl) { j._fl = fl; j.flashM.setEnabled(fl); e.body.setEnabled(!fl); }
   if (e.kb.lengthSquared() > 0.01) { e.pos.addInPlace(e.kb.scale(dt)); e.kb.scaleInPlace(Math.pow(0.002, dt)); }
-  const active = !e.passive && game.combatEnabled && !(game.calm > 0) && !(e.stun > 0);
+  const active = !e.passive && game.combatEnabled && !(game.calm > 0) && !(e.stun > 0) && !ca;
   if (e.stun > 0) { e.stun -= dt; e.root.rotation.y += dt * 8; }
   // brain: where to hop next
   let goal = null, stop = 0.2, chase = false;
@@ -125,7 +127,7 @@ function jellyUpdate(e, dt, game) {
   let hopY = 0;
   if (j.ph === 'ground') {
     j.gt -= dt;
-    const busy = j.biteT > 0 || j.tell > 0 || e.stun > 0;
+    const busy = j.biteT > 0 || j.tell > 0 || e.stun > 0 || ca;
     if (!busy && goal && j.gt <= 0) { const gx = goal.x - e.pos.x, gz = goal.z - e.pos.z, L = Math.hypot(gx, gz);
       if (L > stop + 0.15) { const len = Math.min(L - stop, chase ? 1.25 : 0.75); j.ad = chase ? 0.4 : 0.46; j.hh = chase ? 0.42 : 0.34; j.vx = gx / L * len / j.ad; j.vz = gz / L * len / j.ad; j.ph = 'air'; j.at = 0; j.sv += 5.5; j.yaw = Math.atan2(gx, gz);
         for (const a of j.ants) a.vx -= 9; }
@@ -183,8 +185,8 @@ function splat(p, txt, game) { FX.burst(p, '#b14dff', 18, { min: 0.05, max: 0.14
 export function gooed(game) {
   const p = game.player; const t = tpl(game.world.root); let coat = null; const tint = document.getElementById('gooTint') || Object.assign(document.createElement('div'), { id: 'gooTint' });
   if (!tint.parentNode) document.body.appendChild(tint);
-  return p.applyStatus('frozen', { duration: JB.GOO_FREEZE, immunity: JB.GOO_IMMUNE,
-    onStart: () => { coat = t.coat.createInstance('jbCoat'); coat.isPickable = false; coat.parent = p.a.pivot; coat.position.y = 0.95; tint.classList.add('on'); UI.toast && UI.toast('GOOED! Frozen 5 s', 1800); Audio.sfx && Audio.sfx('hurt'); game.cam && game.cam.shake && game.cam.shake(0.12); },
+  return p.applyStatus('frozen', { duration: JB.GOO_FREEZE, immunity: JB.GOO_IMMUNE, name: "Goo'd", source: 'goo',
+    onStart: () => { coat = t.coat.createInstance('jbCoat'); coat.isPickable = false; coat.parent = p.a.pivot; coat.position.y = 0.95; tint.classList.add('on'); UI.toast && UI.toast(`GOOED! Frozen ${Math.round((p.status.frozen && p.status.frozen.dur) || JB.GOO_FREEZE)} s`, 1800); Audio.sfx && Audio.sfx('hurt'); game.cam && game.cam.shake && game.cam.shake(0.12); },
     tick: (st) => { if (coat && !coat.isDisposed()) { const k = st.dur - st.t; coat.scaling.set(1.0 + Math.sin(k * 9) * 0.06, 2.0 + Math.sin(k * 7 + 1) * 0.08, 1.0 + Math.cos(k * 8) * 0.06); coat.rotation.y = Math.sin(k * 5) * 0.2; } },
     onEnd: () => { if (coat && !coat.isDisposed()) coat.dispose(); coat = null; tint.classList.remove('on'); FX.burst(p.pos.add(V3(0, 1, 0)), '#b14dff', 16); } });
 }

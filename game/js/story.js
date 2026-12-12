@@ -8,6 +8,7 @@ import { P as MP } from './meadow.js';
 import { PROP } from './meadow-property.js';
 import { TRAIN } from './meadow-training.js';
 import { lerpAngle } from './actors.js';
+import { Status, installStatus } from './status.js';
 import { TRAINING_QUESTS, questOfLesson, questTracker, trainingQuestsDone, NEW_REQUIRED } from './quests.js';
 import { installCave, CAVE_NODES } from './cave.js';
 import { installRange, RANGE, rangeBoardsHit } from './range.js';
@@ -31,7 +32,7 @@ export class Companion {
     return { L, sp };
   }
   update(dt) {
-    if (this.mode === 'boss') return; this.t += dt; let sp = 0; const pl = this.g.player;
+    if (this.mode === 'boss') return; this.t += dt; let sp = 0; const pl = this.g.player; if (this.status) Status.tick(this, dt);
     if (this.mode === 'follow' && pl) {
       const off = this.opts.side || -1; const back = V3(-Math.sin(pl.yaw), 0, -Math.cos(pl.yaw)), side = V3(Math.cos(pl.yaw), 0, -Math.sin(pl.yaw));
       const goal = pl.pos.add(back.scale(this.opts.dist || 2)).add(side.scale(off * (this.opts.sideDist || 1.0)));
@@ -67,6 +68,8 @@ class CatCompanion extends Companion {
     const sc = g.cheats.MEOW ? 3 : 1; this.a.pivot.scaling.setAll(sc);
   }
 }
+
+installStatus(Companion.prototype);   // status core: the Girl, the Cat and Shadow Man can carry effects too (README 6.4)
 
 // ---------------- cutscenes ----------------
 export class Cutscene {
