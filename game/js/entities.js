@@ -4,6 +4,7 @@ import { heartMesh, makeLantern } from './world.js';
 import { Audio } from './audio.js';
 import { Status, installStatus, mobBuffTick } from './status.js';
 import { MOB_STATUS } from './status-data.js';
+import { mobMpInit, mobCast } from './mobmagic.js';   // magic mobs carry MP (owner 2026-12-12 5:42 AM PT)
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
 
@@ -239,7 +240,7 @@ export class Enemy {
       if (kids.length) mergeIntoParent(body, kids); }
     if (kind === 'moss') { const leafT = enemyTpl('ml', () => { const t = B.MeshBuilder.CreateIcoSphere('ml', { radius: 0.2, subdivisions: 1 }, s); t.material = pbr('leafMatA'); return t; }); const leaf = leafT.createInstance('ml'); leaf.position.y = 0.35; leaf.parent = body; leaf.isPickable = false; }
     this.state = 'idle'; this.t = Math.random() * 5; this.cool = 0; this.flash = 0; this.stun = 0; this.kb = V3(0, 0, 0); this.aggro = opts.aggro ?? 12; this.leash = opts.leash ?? 22; this.lunge = 0;
-    this.passive = !!opts.passive; this.hpBar = null; this.y = pos.y;
+    this.passive = !!opts.passive; this.hpBar = null; this.y = pos.y; mobMpInit(this);
   }
   get pos() { return this.root.position; }
   hit(dmg, from, game, opts = {}) {
@@ -276,7 +277,7 @@ export class Enemy {
       if (this.state === 'chase') {
         if (!(sm && sm.dmg > 1.3) && (B.Vector3.Distance(this.pos, this.home) > this.leash + 6 || dist > this.leash + 8)) this.state = 'return';   // Mosh: never gives up the chase
         else if (dist > d.r + 0.6) { const sp = d.speed * smv * (d.hop ? (Math.sin(this.t * 7) > 0 ? 1.6 : 0.2) : 1); this.pos.addInPlace(to.normalize().scale(sp * dt)); }
-        this.cool -= dt;
+        this.cool -= dt; mobCast(this, game, dist, dt, sm, FX);   // MP spell at range (mobmagic.js); no-op for mobs without MP
         if (dist < d.r + 0.9 && this.cool <= 0 && !(sm && sm.cantAttack) && (this.alt == null || Math.abs(pl.pos.y + 1 - this.pos.y) < 2.6)) { this.cool = 1.4 + Math.random() * 0.6; this.lunge = 0.25; game.enemyHitsPlayer(this, d.dmg); }
         this.root.rotation.y = Math.atan2(to.x, to.z);
       } else if (this.state === 'return') { const h = this.home.subtract(this.pos); h.y = 0; if (h.length() < 0.5) this.state = 'idle'; else this.pos.addInPlace(h.normalize().scale(d.speed * smv * dt)); this.root.rotation.y = Math.atan2(h.x, h.z); }

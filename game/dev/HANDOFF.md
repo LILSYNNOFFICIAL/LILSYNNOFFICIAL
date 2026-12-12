@@ -1,5 +1,8 @@
 # ROAD TO HER — Handoff prompt for the next AI
 
+## 2026-12-12 ~9:20 AM PT (Hark): `hark/rewards-wip` MERGED to main + published (README row 137)
+- Tests in row 137. The branch can be deleted. NEXT: (3) `hark/mansion-wip` boot stall (rebase on main first), then (4) lighting pass, then player/Cat GLB decimation.
+
 ## 2026-12-12 ~9:00 AM PT (Hark): regression suites on main done (README row 136), published
 - PASS list + the 1024x600 HUD fix (css/game.css) in row 136. Open from it: cat.mjs fetch check (bank 2 vs 1: tighten the test or the Cat), meadow click-to-move short stops, ctxloss harness round 2. NEXT: (2) rewards-wip rebase/tests/merge, (3) mansion-wip, (4) lighting pass, then player/Cat GLB decimation.
 
