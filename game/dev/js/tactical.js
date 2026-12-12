@@ -37,13 +37,17 @@ export const Tactical = {
     if (it && it.card) this.fire(it.card);
   },
   fire(c) { const g = this.g; if (!g || !g.s) return; if (g.blocking) return; g.useCard(c); },
-  // geometry: the ring sits up and to the left of the ATTACK button (mockup), kept on screen
+  // geometry (v7b, owner 2026-12-11 7:12 PM PT "LOOK AT YOUR SCREENSHOTS"): every other button, the top icons, the music pill and the
+  // quest tracker fade out while the ring is open (body.tactical-open), and the whole ring sits on screen in the right half, left of
+  // ATTACK (never over it) and above the bottom band, so the thumb slides left / up from ATTACK onto a slot.
   geo() {
     const a = $('#touch .tctl[data-id=attack]').getBoundingClientRect(); const u = Math.min(innerWidth, innerHeight), k = Math.max(0.85, Math.min(1.3, u / 360));
-    const R = 66 * k, d = 40 * k, pad = 6;
-    let cx = a.left + a.width / 2 - 124 * k, cy = a.top + a.height / 2 - 56 * k;   // ring sits just left of / above ATTACK, never over it
-    cx = Math.max(R + d / 2 + pad, Math.min(innerWidth - R - d / 2 - pad, cx)); cy = Math.max(R + d / 2 + pad, Math.min(innerHeight - R - d / 2 - pad, cy));
-    return { cx, cy, R, d, k };
+    const R = 74 * k, d = 42 * k, outer = R + d * 0.75, pad = 6;
+    const bot = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tbot')) || 0;
+    let cx = a.left - 8 - outer, cy = a.top + a.height / 2 - 40 * k;
+    cx = Math.max(innerWidth / 2 + outer * 0.25, Math.min(innerWidth - outer - pad, cx));
+    cy = Math.max(outer + pad, Math.min(innerHeight - bot - outer, cy));
+    return { cx, cy, R, d, k, outer };
   },
   show() {
     const g = this.g; this.open = true; this.sel = -1; this.page = 0; this._dwell = 0;
@@ -69,7 +73,9 @@ export const Tactical = {
       return `<div class="ts ${t.more ? 'more' : ''} ${cool ? 'cool' : ''} ${i === this.sel ? 'sel' : ''}" style="left:${(t.x - G.d / 2).toFixed(1)}px;top:${(t.y - G.d / 2).toFixed(1)}px;width:${G.d.toFixed(1)}px;height:${G.d.toFixed(1)}px">${t.more ? '' : icon(CARD_ICON[t.card] || 'sparkle')}<b>${nm}</b></div>`; }).join('');
     const ring = `<div class="tring" style="left:${(G.cx - G.R - G.d * 0.75).toFixed(1)}px;top:${(G.cy - G.R - G.d * 0.75).toFixed(1)}px;width:${(2 * (G.R + G.d * 0.75)).toFixed(1)}px;height:${(2 * (G.R + G.d * 0.75)).toFixed(1)}px"></div>`;
     const pg = P.length > 1 ? ` · page ${this.page + 1}/${P.length}` : '';
-    this.el.innerHTML = `<div class="tdim"></div><div class="ttitle"><b>TIME SLOWED</b><small>slide to an attack, let go to use it${pg}<br>let go anywhere else to cancel</small></div>${ring}${html}<div class="tcenter" style="left:${G.cx.toFixed(1)}px;top:${G.cy.toFixed(1)}px">${this.sel >= 0 && this.slots[this.sel] && this.slots[this.sel].card ? CARDS[this.slots[this.sel].card].name : 'slide'}</div>`;
+    // the TIME SLOWED title sits between the joystick and the ring (never over either)
+    const jr = Input.joyRest || { x: 95 }, tl = jr.x + (Input.joyRadius || 50) + 8, tr = innerWidth - (G.cx - G.outer - 8);
+    this.el.innerHTML = `<div class="tdim"></div><div class="ttitle" style="left:${tl.toFixed(0)}px;right:${tr.toFixed(0)}px"><b>TIME SLOWED</b><small>slide to an attack, let go to use it${pg}<br>let go anywhere else to cancel</small></div>${ring}${html}<div class="tcenter" style="left:${G.cx.toFixed(1)}px;top:${G.cy.toFixed(1)}px">${this.sel >= 0 && this.slots[this.sel] && this.slots[this.sel].card ? CARDS[this.slots[this.sel].card].name : 'slide'}</div>`;
     void s;
   },
   // which slot is under the thumb (only when the thumb is ON a slot: lifting off empty space cancels)

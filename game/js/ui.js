@@ -38,27 +38,32 @@ const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
 // touch favourite buttons skill1..skill3 fire hotbar slots 2..4 (slot 1 is Strike = the ATTACK tap). The bar on desktop is the
 // same s.hotbar, so the loadout picker (openLoadout) and the desktop bar always show the same cards.
 export const QUICK_SLOTS = [1, 2, 3];
-// HUD v7 "Tactical hybrid" (owner approved 2026-12-11 6:03 PM PT, mockup tactical.png). Positions are the mockup's, measured on an
-// 800x360 phone from the RIGHT edge (rx) and the BOTTOM edge (by) inside the safe area, and scaled by k = short side / 360
-// (0.85-1.3) x the Button size setting, so a 915x412 phone gets the same layout a little bigger. Nothing sits in the bottom band
-// (--tbot: ~61 px + safe-area at 800x360, clear of Android's gesture / nav bar).
+// HUD v7 "Tactical hybrid" (owner approved 2026-12-11 6:03 PM PT, mockup tactical.png). v7b (owner 2026-12-11 7:12 PM PT "SHIT IT
+// OVERLAPPING"): same layout intent (big JUMP with BLOCK and ROLL flanking below it, biggest ATTACK at the right, 3 favourites on an
+// arc over ATTACK) re-spaced so no two controls' bounding boxes touch. Each entry is [distance of the centre from the RIGHT edge,
+// height of the centre above the TOP of the bottom band, radius], in px on an 800x360 phone, scaled by k = short side / 360 (0.85-1.3)
+// x the Button size setting. The bottom band (--tbot) is safe-area + clamp(24.5% of the short side, 80, 100) = 88 px at 800x360,
+// clear of Android's gesture / nav bar; nothing sits in it.
 export const V7 = {
-  attack: [58, 124, 32], skill1: [116, 124, 18], skill2: [102, 163, 18], skill3: [64, 182, 18], loadout: [24, 212, 14],
-  jump: [200, 129, 28], block: [244, 92, 21], dodge: [152, 92, 21], interact: [176, 205, 22],
+  attack: [58, 32, 32], skill1: [104, 90, 18], skill2: [62, 132, 18], skill3: [24, 90, 18], loadout: [116, 136, 14],
+  jump: [165, 82, 28], block: [210, 24, 24], dodge: [120, 24, 24], interact: [178, 138, 22],
 };
 export function touchDefaults(W, H, ins = { t: 0, r: 0, b: 0, l: 0 }, bs = 1) {
   const u = Math.min(W, H), k = clampN(u / 360, 0.85, 1.3) * bs, m = clampN(u * 0.03, 8, 16);
-  const bot = ins.b + clampN(u * 0.17, 58, 80);
-  const R = W - ins.r, Bt = H - ins.b; const out = {};
+  const bot = ins.b + clampN(u * 0.245, 80, 100);
+  const R = W - ins.r, Bt = H - bot; const out = {};
   for (const id in V7) { const [rx, by, r] = V7[id]; out[id] = { x: R - rx * k, y: Bt - by * k, d: 2 * r * k }; }
   out.interact.ctx = true;
   for (const id in out) { const o = out[id]; o.x = clampN(o.x, ins.l + m + o.d / 2, W - ins.r - 4 - o.d / 2); o.y = clampN(o.y, ins.t + m + o.d / 2, H - bot - o.d / 2); }
-  // joystick rest: ~95 px from the left edge, ~150 px above the bottom on an 800x360 phone (unchanged from v6); movable in the editor
-  const RAD = clampN(u * 0.15, 48, 66);
-  const jy = H - Math.max(bot + RAD + 8, u * 0.42);
+  // joystick rest (v7b): ~95 px from the left edge, resting on the bottom band, so the quest tracker above it has room
+  const RAD = clampN(u * 0.14, 46, 64);
+  const jy = H - bot - RAD - 4;
   out.joy = { x: ins.l + clampN(u * 0.265, 90, 120), y: jy, d: RAD * 2, joy: true };
   return { items: out, u, k, bot, joyRadius: RAD, joyRest: { x: out.joy.x, y: out.joy.y }, grid: Math.max(6, Math.round(u / 45)), margin: m };
 }
+// axis-aligned box of a placed control ({x, y, d} = centre + diameter), and whether two boxes overlap (gap px kept clear)
+const boxOf = L => ({ l: L.x - L.d / 2, t: L.y - L.d / 2, r: L.x + L.d / 2, b: L.y + L.d / 2 });
+const boxHit = (a, b, gap = 0) => a.l < b.r + gap && a.r > b.l - gap && a.t < b.b + gap && a.b > b.t - gap;
 
 const cardIc = c => icon(CARD_ICON[c] || 'sparkle');
 const wepIc = (k, cls) => icon(WEAPON_ICON[k] || 'sword', cls);
@@ -93,7 +98,7 @@ export const UI = {
     Audio.onTrack = t => this.updateMusic();
     $('#skipBtn').onclick = () => game.cut && game.cut.skip();
     $('#rotateOk').onclick = () => { this._portraitOk = true; this.checkOrientation(); };
-    Input.on('device', () => { this.refreshPrompts(); this.applyTouchVisibility(); });
+    Input.on('device', () => { this.refreshPrompts(); this.applyTouchVisibility(); this.fitTracker(); });
     Input.on('toast', t => this.toast(t));
     Input.on('wheel', w => this.skillWheel(w));
     $('#dialog').addEventListener('click', e => { if (e.target.closest('.dbtn')) return; this.dlgNext(); });
@@ -139,7 +144,16 @@ export const UI = {
       out[k] = { x, y, d: dia, o: o.o != null ? o.o : 1, ctx: d.ctx, joy: d.joy };
     }
     // the joystick is arranged like a button (HUD v7 editor): its rest spot and radius follow the saved offset + size
-    if (out.joy) { const j = out.joy; j.x = clampN(j.x, ins.l + j.d / 2 + 4, W * 0.4); j.y = clampN(j.y, ins.t + j.d / 2 + 4, H - D.bot - j.d / 2 + 8); D.joyRest = { x: j.x, y: j.y }; D.joyRadius = j.d / 2; }
+    const fixJoy = j => { j.x = clampN(j.x, ins.l + j.d / 2 + 4, W * 0.4); j.y = clampN(j.y, ins.t + j.d / 2 + 4, H - D.bot - j.d / 2); };
+    if (out.joy) fixJoy(out.joy);
+    // v7b (owner 2026-12-11 7:12 PM PT): a saved arrangement may never leave two controls overlapping (an old save, a smaller screen,
+    // a bigger Button size). Outside the editor, any arranged control that overlaps another falls back to its default spot and size.
+    if (!document.body.classList.contains('editing')) for (let pass = 0; pass < 2; pass++) for (const k in out) {
+      if (!it[k] || !(it[k].dx || it[k].dy || (it[k].s && it[k].s !== 1))) continue;
+      if (!Object.keys(out).some(o => o !== k && boxHit(boxOf(out[k]), boxOf(out[o]), 2))) continue;
+      const d = D.items[k]; out[k] = { ...out[k], x: d.x, y: d.y, d: d.d }; if (out[k].joy) fixJoy(out[k]);
+    }
+    if (out.joy) { D.joyRest = { x: out.joy.x, y: out.joy.y }; D.joyRadius = out.joy.d / 2; }
     return { ...D, items: out, W, H, ins };
   },
   applyTouchLayout() {
@@ -162,7 +176,17 @@ export const UI = {
     const dl = g.joyRest.x + g.joyRadius + 10, avail = left - 8 - dl; void top;
     r.setProperty('--dlg-l', (avail >= 300 ? dl : g.ins.l + 8).toFixed(0) + 'px'); r.setProperty('--dlg-r', (g.W - left + 8).toFixed(0) + 'px'); r.setProperty('--dlg-b', g.bot.toFixed(0) + 'px');
     r.setProperty('--grid', g.grid + 'px');
-    this._rowW();
+    this._rowW(); this.fitTracker();
+  },
+  // v7b (owner 2026-12-11 7:12 PM PT): on touch the quest tracker ends 8 px above the joystick's resting ring. When the full checklist
+  // doesn't fit, it goes compact (heading, quest name and the current step only); anything still too tall is clipped, never drawn on the stick.
+  fitTracker() {
+    const el = document.getElementById('objective'); if (!el) return; const g = this._geo;
+    if (Input.device !== 'touch' || !g || !el.offsetParent) { el.style.maxHeight = ''; el.classList.remove('tight'); return; }
+    const top = el.getBoundingClientRect().top; const jr = g.joyRest, joyTop = jr.y - g.joyRadius;
+    const jx0 = jr.x - g.joyRadius, er = el.getBoundingClientRect(); if (er.right < jx0) { el.style.maxHeight = ''; el.classList.remove('tight'); return; }
+    const max = Math.max(0, Math.floor(joyTop - 8 - top)); el.style.maxHeight = max + 'px';
+    el.classList.remove('tight'); if (el.scrollHeight > max + 1) el.classList.add('tight');
   },
   _rowW() { const row = document.getElementById('iconRow'); if (row && row.offsetWidth) document.documentElement.style.setProperty('--row-w', (row.offsetWidth + 10) + 'px'); },
   applyTouchVisibility() { const t = Input.device === 'touch' && this.game.state === 'play' && !this.game.cut && !document.body.classList.contains('cine'); $('#touch').classList.toggle('hidden', !t); this.checkOrientation(); },
@@ -220,6 +244,12 @@ export const UI = {
     if (prev >= 0 && s.hotbar[prev] !== 'strike') s.hotbar[prev] = s.hotbar[hi] === 'strike' ? null : s.hotbar[hi];
     s.hotbar[hi] = c; g.onHotbarChanged && g.onHotbarChanged(c); g.save && g.save(); this.renderHotbar();
   },
+  // v7b: name of the control that the placed control `id` overlaps (bounding boxes, 2 px kept clear), or '' when it is clear
+  _hudOverlap(id) {
+    const g = this._geo; if (!g || !g.items[id]) return ''; const a = boxOf(g.items[id]);
+    for (const k in g.items) { if (k === id) continue; if (boxHit(a, boxOf(g.items[k]), 2)) { const el = document.querySelector(`#touch .tctl[data-id=${k}]`); return ((el && el.getAttribute('aria-label')) || k).replace(/\s*\(.*\)/, '').toUpperCase(); } }
+    return '';
+  },
   openHudEditor() {
     this.closeModal(); const ed = $('#hudEdit'); ed.classList.remove('hidden'); document.body.classList.add('editing'); $('#touch').classList.remove('hidden');
     const backup = JSON.parse(JSON.stringify(this.hudLayout)); const work = this.hudLayout; work.items = work.items || {};
@@ -242,11 +272,14 @@ export const UI = {
         if (snap) { const st = g.grid / g.u; const base = g.items[el.dataset.id]; const bx = base.x - (L.dx || 0) * g.u, by = base.y - (L.dy || 0) * g.u;
           dx = (Math.round((bx + dx * g.u) / g.grid) * g.grid - bx) / g.u; dy = (Math.round((by + dy * g.u) / g.grid) * g.grid - by) / g.u; void st; }
         L.dx = dx; L.dy = dy; this.applyTouchLayout(); ev.preventDefault(); };
-      const up = () => { window.removeEventListener('touchmove', mv); window.removeEventListener('mousemove', mv); window.removeEventListener('touchend', up); window.removeEventListener('mouseup', up); };
+      const up = () => { window.removeEventListener('touchmove', mv); window.removeEventListener('mousemove', mv); window.removeEventListener('touchend', up); window.removeEventListener('mouseup', up);
+        // v7b: a drop that lands on another control is refused: the control snaps back to where the drag started
+        const hit = this._hudOverlap(el.dataset.id); if (hit) { L.dx = ox; L.dy = oy; this.applyTouchLayout(); this.toast('Too close to ' + hit + ' · moved back'); } };
       window.addEventListener('touchmove', mv, { passive: false }); window.addEventListener('mousemove', mv); window.addEventListener('touchend', up); window.addEventListener('mouseup', up);
     };
     this._heDown = onDown; document.addEventListener('touchstart', onDown, { passive: false, capture: true }); document.addEventListener('mousedown', onDown, { capture: true });
-    $('#heSize').oninput = e => { if (sel) { item(sel.dataset.id).s = +e.target.value; this.applyTouchLayout(); } };
+    $('#heSize').oninput = e => { if (sel) { const L = item(sel.dataset.id), prev = L.s || 1; L.s = +e.target.value; this.applyTouchLayout();
+      const hit = this._hudOverlap(sel.dataset.id); if (hit) { L.s = prev; e.target.value = prev; this.applyTouchLayout(); this.toast('Too close to ' + hit + ' to grow · move it first'); } } };
     $('#heOp').oninput = e => { if (sel) { item(sel.dataset.id).o = +e.target.value; this.applyTouchLayout(); } };
     $('#heSnap').onclick = () => { snap = !snap; $('#heSnap').classList.toggle('on', snap); ed.classList.toggle('nosnap', !snap); };
     $('#heReset').onclick = () => { work.items = {}; this.applyTouchLayout(); if (sel) pick(sel); this.toast('Layout reset to default'); };
@@ -256,7 +289,7 @@ export const UI = {
     $('#heDone').onclick = () => close(true); $('#heCancel').onclick = () => close(false);
   },
   // ---------- HUD ----------
-  showHud(v) { $('#hud').classList.toggle('hidden', !v); this.applyTouchVisibility(); if (v) requestAnimationFrame(() => this._rowW()); },
+  showHud(v) { $('#hud').classList.toggle('hidden', !v); this.applyTouchVisibility(); if (v) requestAnimationFrame(() => { this._rowW(); this.fitTracker(); }); },
   heartSvg(fill) { // fill: 1, 0.5, 0
     const p = 'M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.2 4.3 2.4.7-1.2 2.2-2.4 4.3-2.4 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z';
     if (fill >= 1) return `<svg viewBox="0 0 24 24"><defs><linearGradient id="hg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7ac0"/><stop offset="1" stop-color="#e0006f"/></linearGradient></defs><path d="${p}" fill="url(#hg)" stroke="#ffd0e6" stroke-width=".9"/><path d="M7 8.2c.8-1 2-1.2 2.8-.6" stroke="#fff" stroke-opacity=".7" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg>`;
@@ -281,7 +314,7 @@ export const UI = {
     this.updateTouchContext();
   },
   updateMusic() { const t = Audio.current; $('#mTitle').textContent = t ? t.title : 'Music'; const lk = Audio.locked(); document.querySelectorAll('#music .mbtn[data-m=next], #music .mbtn[data-m=prev]').forEach(b => { b.disabled = lk; b.classList.toggle('locked', lk); b.title = lk ? 'Plays through once before you can skip' : ''; }); const u = $('#mToggle use'); if (u) u.setAttribute('href', Audio.playing ? '#i-pause' : '#i-play'); },
-  objective(text, sub = 'OBJECTIVE') { $('#objective').innerHTML = text ? `<b>${sub}</b><div class="ot">${text}</div>` : ''; this._obj = [text, sub]; },
+  objective(text, sub = 'OBJECTIVE') { $('#objective').innerHTML = text ? `<b>${sub}</b><div class="ot">${text}</div>` : ''; this._obj = [text, sub]; this.fitTracker(); },
   refreshPrompts() { if (this._obj) this.objective(...this._obj); if (this._prompt) this.prompt(this._prompt); if (this.game && this.game.hint) this.game.hint(); },
   prompt(html) { this._prompt = html; const el = $('#prompt'); if (!html) { el.classList.add('hidden'); return; } el.innerHTML = typeof html === 'function' ? html() : html; el.classList.remove('hidden'); },
   toast(t, ms = 2400) {

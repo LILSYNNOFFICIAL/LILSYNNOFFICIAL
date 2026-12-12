@@ -23,7 +23,7 @@ export function questTracker({ head, title, steps = [], hint = '', dist = null }
   const sv = UI.game && UI.game.s; if (sv && sv.qHideDone) steps = steps.filter(st => st.state !== 'done');
   const li = steps.map(st => `<li class="${st.state}">${st.state === 'done' ? '✔' : st.state === 'cur' ? '▸' : '○'} <span>${st.t}</span>${st.prog ? ` <em>${st.prog}</em>` : ''}${st.sub ? `<ul>${st.sub.map(x => `<li class="${x.state}">${x.state === 'done' ? '✔' : x.state === 'cur' ? '▸' : '○'} ${x.t}${x.keys && x.state === 'cur' ? ` <span class="qk">${x.keys}</span>` : ''}</li>`).join('')}</ul>` : ''}</li>`).join('');
   const html = `<b>${head}</b><div class="qt">${title}${dist != null && dist > 3 ? ` <small class="qd">◆ ${Math.round(dist)} m</small>` : ''}</div><ul class="ql">${li}</ul>${hint ? `<div class="qh">${hint}</div>` : ''}`;
-  if (html !== lastHtml) { el.innerHTML = html; lastHtml = html; }
+  if (html !== lastHtml) { el.innerHTML = html; lastHtml = html; UI.fitTracker && UI.fitTracker(); }
   UI._obj = null; // plain objective() refresh must not overwrite the tracker
 }
 export function clearTracker() { lastHtml = ''; }

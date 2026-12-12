@@ -789,3 +789,24 @@ body.editing #joy{opacity:.35}
 .tactical .tcenter{position:absolute;transform:translate(-50%,-50%);color:#c9b6ff;font-size:calc(var(--u,360px) * .033);white-space:nowrap}
 .panel.loadout .qslots{grid-template-columns:repeat(3,1fr)!important;max-width:260px}
 body.tactical-open .objective,body.tactical-open #touch .tctl.ctx{opacity:0!important}
+/* HUD v7b (owner 2026-12-11 7:12 PM PT "SHIT IT OVERLAPPING - LOOK AT YOUR SCREENSHOTS"): nothing overlaps anything.
+   Labels fit inside their buttons, the quest tracker stops above the joystick (js/ui.js fitTracker), the tactical ring is the only
+   thing on the right while it is open, and the hardware-acceleration notice never sits on the dialogue box. */
+.tctl.roll em,.tctl.block em{font-size:calc(var(--u,360px) * .021)!important;letter-spacing:.02em!important}
+.tctl.jump em{letter-spacing:.04em}
+.tctl.ctx em{font-size:calc(var(--u,360px) * .021);letter-spacing:.04em;max-width:90%;overflow:hidden;text-overflow:clip;white-space:nowrap}
+body.dev-touch .objective{overflow:hidden}
+body.dev-touch .objective.tight .qh,body.dev-touch .objective.tight ul.ql li.done,body.dev-touch .objective.tight ul.ql li.todo{display:none}
+body.tactical-open #touch .tctl:not([data-id=attack]),body.tactical-open .hud-tr,body.tactical-open #music,body.tactical-open #swNotice,body.tactical-open #lockRet{opacity:0!important;pointer-events:none!important;visibility:hidden}
+.tactical .ts b{font-size:max(10px,calc(var(--u,360px) * .028));max-width:none;margin-top:1px}
+.tactical .ts.more b{font-size:max(11px,calc(var(--u,360px) * .032))}
+.tactical .tcenter{font-size:max(11px,calc(var(--u,360px) * .033))}
+body.dlg-open #swNotice{display:none}
+body.dev-touch #swNotice{bottom:calc(6px + env(safe-area-inset-bottom));font-size:12px;padding:4px 8px 4px 12px;max-width:calc(100vw - 24px)}
+body.dev-touch.dlg-open .objective{visibility:hidden}
+@media (max-height:520px) and (orientation:landscape){ body.dev-touch .objective{top:calc(106px + var(--sat))} }
+body:not(.dev-touch) .dialog{bottom:calc(86px + var(--sab))}
+body.dev-touch.dlg-open .toasts>*:not(:last-child){display:none}
+#modal:not(.hidden)~#swNotice,#hudEdit:not(.hidden)~#swNotice,body.editing #swNotice{display:none}
+@media (max-height:520px){ .pf{background:rgba(13,5,28,.99);box-shadow:0 -12px 12px rgba(13,5,28,.92)} }
+@media (max-height:520px){ body.dlg-open .objective{visibility:hidden} }
