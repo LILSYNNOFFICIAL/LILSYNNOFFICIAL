@@ -6,6 +6,7 @@ import { Audio } from './audio.js';
 import { FX } from './entities.js';
 import { lerpAngle } from './actors.js';
 import { Status } from './status.js';
+import { FLY } from './mounts.js';   // Dev Dragon flight numbers (owner 2026-12-13, code DEVFLY)
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -31,7 +32,7 @@ export class Player {
   get yaw() { return this.a.yaw; }
   // goal: { pos: Vector3 | () => Vector3, stop: metres, run: bool, onArrive: fn }
   setClickGoal(goal) { this.clickGoal = Object.assign({ stop: 0.3 }, goal); }
-  cancelClick() { if (!this.clickGoal) return; this.clickGoal = null; this.game.onClickMoveEnd && this.game.onClickMoveEnd(false); }
+  cancelClick(why = 'other') { if (!this.clickGoal) return; this._clickEnd = why; this.clickGoal = null; this.game.onClickMoveEnd && this.game.onClickMoveEnd(false); }
   // ---- status effects: the shared status core (js/status.js, owner 2026-12-12 2:49 AM PT, README owner log 114). Same contract as the
   // 2026-12-11 hook: applyStatus(id, { duration, immunity, onStart, onEnd, tick }) -> true / false; hasStatus, clearStatus, tickStatus.
   // 'frozen' (Freeze Frame; the goo shows "Goo'd") and every cantAct effect set player.frozen (only cleared if the status set it).
@@ -55,15 +56,15 @@ export class Player {
     // click-to-move (desktop): steer straight at the goal; WASD / stick / any freeze cancels it
     const cg = this.clickGoal; let clickRun = false;
     if (cg) {
-      if (mag > 0.05 || this.frozen || !I.enabled) this.cancelClick();
+      if (mag > 0.05 || this.frozen || !I.enabled) this.cancelClick(mag > 0.05 ? 'input' : this.frozen ? 'frozen' + (this.game.cut ? ':cut' : '') : 'disabled');
       else {
         const tp = typeof cg.pos === 'function' ? cg.pos() : cg.pos; const dx = tp.x - this.pos.x, dz = tp.z - this.pos.z; const d = Math.hypot(dx, dz);
-        if (d <= cg.stop) { this.clickGoal = null; this.game.onClickMoveEnd && this.game.onClickMoveEnd(true); cg.onArrive && cg.onArrive(); }
+        if (d <= cg.stop) { this._clickEnd = 'arrived'; this.clickGoal = null; this.game.onClickMoveEnd && this.game.onClickMoveEnd(true); cg.onArrive && cg.onArrive(); }
         else {
           // stuck detection + simple obstacle sliding: if we stop closing in, swing the heading sideways for a moment
           cg.t = (cg.t || 0) + dt; if (d < (cg.best ?? 1e9) - 0.15) { cg.best = d; cg.t = 0; }
           if (cg.t > 0.35 && !cg.slide) { cg.slide = 0.6; cg.side = cg.side ? -cg.side : 1; cg.slides = (cg.slides || 0) + 1; }
-          if (cg.slides > 4 || cg.t > 2.5) { this.cancelClick(); }
+          if (cg.slides > 4 || cg.t > 2.5) { this.cancelClick('stuck'); }
           else {
             let hx = dx / d, hz = dz / d;
             if (cg.slide > 0) { cg.slide -= dt; const a = cg.side * 1.05; const c = Math.cos(a), sn = Math.sin(a); const nx = hx * c - hz * sn; hz = hx * sn + hz * c; hx = nx; if (cg.slide <= 0) cg.slide = 0; }
@@ -117,17 +118,36 @@ export class Player {
     // Blue Elephant flight (owner 2026-12-07): hold Jump in the air to rise, let go to float down, Crouch to drop
     const flyOK = this.game.elephant && this.game.elephant() && !this.frozen && !this.onGround;
     this.flying = false; if (flyOK) { const gyF = w.groundAt(this.pos.x, this.pos.z); if (I.held.jump && this.jumps >= 1) { this.vy = this.pos.y - gyF > 140 ? Math.min(this.vy, 0.5) : Math.max(this.vy, 5.8); this.flying = true; } else if (I.held.crouch) this.vy = Math.min(this.vy, -9); else this.vy = Math.max(this.vy, -3.2); }
+    // Dev Dragon flight (owner 2026-12-13 3:01 AM PT, code DEVFLY; js/mounts.js FLY): Jump takes off and climbs, Crouch (C, touch ▼) descends,
+    // let go to hover; ceiling FLY.ceiling m over the ground; lands when it touches solid ground going down (never over deep water)
+    const dragon = this.game.mountFly && this.game.mountFly() && !this.frozen;
+    if (!dragon) this.dragonAir = false;
+    else {
+      if (!this.dragonAir && I.pressed.jump) { this.dragonAir = true; this.onGround = false; this.vy = FLY.takeoff; }
+      if (this.dragonAir) { const gyA = w.groundAt(this.pos.x, this.pos.z, this.pos.y); const tv = I.held.jump ? FLY.climb : I.held.crouch ? -FLY.descend : 0;
+        this.vy += (tv - this.vy) * Math.min(1, FLY.hoverDamp * dt); if (this.pos.y - gyA >= FLY.ceiling && this.vy > 0) { this.vy = 0; this.pos.y = gyA + FLY.ceiling; }
+        this.jumps = 2; this.coyote = 0; this.jumpBuf = 0; }
+    }
     // integrate
     const nx = this.pos.x + this.vel.x * dt, nz = this.pos.z + this.vel.z * dt;
-    const np = V3(nx, this.pos.y, nz); w.collide(np, this.radius, this.pos.y);
+    const np = V3(nx, this.pos.y, nz);
+    const high = this.dragonAir && this.pos.y - w.groundAt(this.pos.x, this.pos.z, this.pos.y) > 4;   // over the treetops: only the level edge holds him
+    if (high) { const bd = w.bounds; if (bd) { const d = Math.hypot(np.x - bd.x, np.z - bd.z); if (d > bd.r) { np.x = bd.x + (np.x - bd.x) / d * bd.r; np.z = bd.z + (np.z - bd.z) / d * bd.r; } } }
+    else w.collide(np, this.radius, this.pos.y);
     // step limit: refuse walking up walls taller than a step unless airborne above them
     const g = w.groundAt(np.x, np.z, this.pos.y);
     if (this.onGround && g > this.pos.y + 0.55) { np.x = this.pos.x; np.z = this.pos.z; }
     this.pos.x = np.x; this.pos.z = np.z;
-    this.vy -= 19 * dt; if (this.dashT > 0 && !this.onGround) this.vy = Math.max(this.vy, -1);
+    if (!this.dragonAir) this.vy -= 19 * dt; if (this.dashT > 0 && !this.onGround) this.vy = Math.max(this.vy, -1);
     this.pos.y += this.vy * dt;
     const gy = w.groundAt(this.pos.x, this.pos.z, this.pos.y);
-    if (this.pos.y <= gy + 0.02) {
+    if (this.dragonAir && this.pos.y <= gy + 0.02) {   // dragon touching down: land on solid ground, hover over deep water
+      const szL = w.swimAt && !(w.cave && w.cave.under(this.pos.y)) ? w.swimAt(this.pos.x, this.pos.z) : null;
+      if (szL && szL.surface > gy + 0.9) { this.pos.y = Math.max(gy, szL.surface + 0.6); this.vy = Math.max(0, this.vy); }
+      else if (this.vy <= 0.01 && !I.held.jump) { this.dragonAir = false; this.pos.y = gy; this.vy = 0; this.onGround = true; this.jumps = 0; this.landCount = (this.landCount || 0) + 1; }
+      else this.pos.y = gy + 0.02;
+    } else if (this.dragonAir) { this.onGround = false; }
+    else if (this.pos.y <= gy + 0.02) {
       if (!this.onGround) { const impact = -this.vy; if (impact > 4) { this.a.land(impact / 6); Audio.sfx('land'); this.game.cam.shake(Math.min(0.15, impact * 0.012)); } }
       // snap down slopes while grounded, but allow stepping down
       this.pos.y = gy; this.vy = 0; this.onGround = true; this.jumps = 0; this.airDash = true; this.coyote = 0.12; this.lastGroundY = gy;
@@ -143,7 +163,8 @@ export class Player {
     else if (hs > 0.3) this.a.yawTarget = Math.atan2(this.vel.x, this.vel.z);
     if (this.game.faceYaw != null) { this.a.yawTarget = this.game.faceYaw; }
     this.speedN = this.onGround ? clamp(hs / 6.0, 0, 1) : 0.3;
-    this.a.update(dt, this.dashT > 0 ? 1 : this.speedN, { turnRate: this.dashT > 0 ? 20 : 13, pitch: this.dashT > 0 ? 0.25 : 0, yOff: 0 });
+    const ride = this.game.rideY || 0;   /* on the Pink Wolf / Dev Dragon (mounts.js): stand still on the saddle, the mount does the running */
+    this.a.update(dt, ride ? 0.02 : this.dashT > 0 ? 1 : this.speedN, { turnRate: this.dashT > 0 ? 20 : 13, pitch: ride ? 0 : this.dashT > 0 ? 0.25 : 0, yOff: ride });
     this.distRun += hs * dt;
     if (this.air != null && this.air < (this.airMax || 14)) { this.air = Math.min(this.airMax || 14, this.air + dt * 6); airMeter(this.air / (this.airMax || 14)); } else if (this.air != null) { airMeter(null); this.air = null; }
     this.underwater = false;

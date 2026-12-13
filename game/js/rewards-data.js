@@ -39,6 +39,10 @@ export const COSTUMES = {
 // ---- the ONE mount (locked until unlock kind 'mount' id 'wooferglider'): a low-poly hover speaker board built in code ----
 export const MOUNTS = {
   wooferglider: { name: 'Woofer Glider', ic: '🔊', speed: 1.6, color: '#1a1030', glow: '#ff4fd8', desc: '+60% travel speed · no attacking while riding · knocked off by any hit' },
+  // DEV mounts (owner 2026-12-13 3:00 / 3:01 AM PT, codes DEVMOUNT / DEVFLY; js/mounts.js). "+100 run speed" = x2.0 in the game's +N% unit.
+  // sturdy = a hit does not knock him off (dev mounts; PROPOSED), attacks = the wolf's own attacks while riding, fly = free flight.
+  pinkwolf: { name: 'Pink Wolf', ic: '🐺', speed: 2.0, color: '#ff8fc8', glow: '#ff8fc8', model: 'wolf', sturdy: true, attacks: true, dev: true, desc: '+100% run speed · Fang Snap / Pounce Rush / Moon Howl while riding · DEV' },
+  devdragon: { name: 'Dev Dragon', ic: '🐉', speed: 2.0, color: '#5b2b93', glow: '#c23aa4', model: 'dragon', sturdy: true, fly: true, dev: true, desc: '+100% run speed · flies: Jump climbs, Crouch (C / ▼) descends · DEV' },
 };
 // starter set handed out by the mansion (mansion-build fires these): 5 gear + 1 costume + the mount + Soul Siphon
 export const STARTER_UNLOCKS = [

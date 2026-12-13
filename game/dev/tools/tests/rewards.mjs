@@ -82,6 +82,7 @@ const T = await pg.evaluate(async () => {
   wisp.passive = false; wisp.state = 'chase'; wisp.castCd = 0; let cz = 0; const off2 = g.on('mobCast', () => cz++); for (let i = 0; i < 60 * 5; i++) { wisp.pos.copyFrom(p.pos.add(new B.Vector3(6, 0, 0))); step(1); } off2(); out.castAfterDrain = cz; wisp.passive = true;
   wisp.root.dispose(); wisp.alive = false; gl.root.dispose(); gl.alive = false; g.setLock(null);
   // mount: speed, no attacks, dismount on hit / cutscene / indoors; potions still allowed
+  out.mountStartIndoors = R.indoors(g); g.player.teleport(new B.Vector3(-6, 0, 30), 0); step(2);   // 2026-12-13: the indoors hook is now live (farmhouse / manor): summon from open meadow
   const spOff = g.speedMul(); const ok = R.summon(); const spOn = g.speedMul(); out.mount = { ok, ratio: +(spOn / spOff).toFixed(3), mounted: R.mounted(), btnOn: document.getElementById('btnRwMount').classList.contains('on') };
   g.cool.strike = 0; const st0 = g.cool.strike; g.strike(); out.mount.strikeBlocked = (g.cool.strike || 0) === st0; g.cool.shockwave = 0; g.useCard('shockwave'); out.mount.cardBlocked = !(g.cool.shockwave > 0);
   s.potions = 1; s.hearts = 3; g.cool.potion = 0; g.useCard('potion'); out.mount.potionOk = s.hearts === 5; out.mount.stillOn = R.mounted();

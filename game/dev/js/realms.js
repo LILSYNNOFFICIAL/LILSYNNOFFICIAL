@@ -195,6 +195,7 @@ export async function buildLevel(game, n) {
     try { buildYale(game, w, data); skyMobs(game, w); buildDayton(game, w, data); } catch (e) { console.error('[rth] yale', e); } // 605 E Yale Ave (owner 2026-12-07 5:33 PM PT, README row 81)
     w.forceNight = true; w.nightLift = 1; try { darkness(game); } catch (e) {} }
   if (inside) { G.sun.intensity *= 0.35; G.hemi.intensity *= 0.8; }
+  if (inside) w.indoorAt = () => true;   // interior levels (caves, sewers, inside landmarks): no riding (rewards.js indoors)
   // the walkable path: stone or crystal pavers + lanterns
   const pathCol = '#' + R.path.map(v => Math.round(Math.min(1, v * 1.05) * 255).toString(16).padStart(2, '0')).join('');
   if (!isFresno) for (const poly of P.paths) buildStonePath(w, H, poly, { width: 1.1, color: pathCol });

@@ -20,7 +20,8 @@ import { icon as _icon } from './icons.js';
 import { heartStatus } from './hearts.js';
 import { Net } from './online.js';   // signed-in check for server-confirmed SYN spends (2026-12-09)
 import { Gear, applyPendingBoosts, heartBoostTick, storeSummary } from './gear.js';
-import { Rewards } from './rewards.js';   // mansion rewards: gear slots, the mount, Soul Siphon (owner 2026-12-12 5:40-5:43 AM PT)
+import { Rewards } from './rewards.js';
+import { unlock, unlocked } from './unlocks.js';   // DEV mount codes (owner 2026-12-13)   // mansion rewards: gear slots, the mount, Soul Siphon (owner 2026-12-12 5:40-5:43 AM PT)
 import { isAttackCard } from './cards.js';   // store gear + boosts in gameplay (2026-12-09 #6)
 import { wearWeapon, wearGear, isBroken, repairAt, repairRows, repairAll, repairAllCost } from './durability.js';   // gear durability + repair (README 6.9, 2026-12-09 #7)
 setUiHelpers(_icon, c => (CARDS[c] ? CARDS[c].name : c));
@@ -40,7 +41,7 @@ export const CODES = {
   CATDAD: { mark: false, toggle: true, msg: 'Tiny crown for the Cat' }, MEOW: { mark: false, toggle: true, msg: 'Giant Cat' }, UNDERWATER: { mark: true, msg: 'Unlimited air.' }, WINGS: { mark: true, msg: 'Flight where supported.' },
   FASTLANE: { mark: false, msg: 'Vehicles unlocked (Shadow City).' }, MUSICBOX: { mark: true, msg: 'All musical weapons unlocked.' }, 369: { mark: true, msg: 'Magic sword level 369 (forged in a later build).' },
   PINKSTORM: { mark: true, msg: 'Pink Storm ability unlocked.' }, GALAXY: { mark: false, msg: 'Cosmic outfit (later build).' }, CROWN: { mark: false, msg: 'Royal golden outfit (later build).' },
-  STAGELIGHTS: { mark: false, msg: 'Concert outfit (later build).' }, ACOUSTIC: { mark: false, msg: 'Acoustic mode (later build).' }, TRAILERPARK: { mark: true, msg: 'Secret Trailer Park unlocked on the Pink Whale map.' }, FRESNO: { mark: true, msg: 'Secret Fresno map unlocked on the Pink Whale map.' }, ICECREAM: { mark: true, msg: 'ICE CREAM: dropping you into Fresno with every real pole, light, sign and driveway.' }, BLACKCAT: { mark: false, msg: 'Special cat abilities.' },
+  STAGELIGHTS: { mark: false, msg: 'Concert outfit (later build).' }, ACOUSTIC: { mark: false, msg: 'Acoustic mode (later build).' }, TRAILERPARK: { mark: true, msg: 'Secret Trailer Park unlocked on the Pink Whale map.' }, FRESNO: { mark: true, msg: 'Secret Fresno map unlocked on the Pink Whale map.' }, DEVMOUNT: { mark: true, msg: 'DEV MOUNT: the Pink Wolf (+100% run speed, Fang Snap / Pounce Rush / Moon Howl). Tap 🐺 to ride.' }, DEVFLY: { mark: true, msg: 'DEV FLY: the Dev Dragon (+100% run speed, flies: Jump climbs, C / ▼ descends). Tap 🐉 to ride.' }, ICECREAM: { mark: true, msg: 'ICE CREAM: dropping you into Fresno with every real pole, light, sign and driveway.' }, BLACKCAT: { mark: false, msg: 'Special cat abilities.' },
   SHADOWHUNTER: { mark: false, msg: 'Shadow Man outfit (later build).' }, ENCORE: { mark: false, msg: 'Final performance replay (after the ending).' }, SYNTIENT: { mark: false, msg: 'The SYNTIENT room (later build).' },
   LILLEGEND: { mark: false, msg: 'Legendary outfit (later build).' }, GOLDENTICKET: { mark: false, msg: 'Bonus areas unlocked (later build).' },
 };
@@ -89,6 +90,7 @@ export class Game {
   addXP(n) { const s = this.s; if (n > 0) n = Math.round(n * Gear.xpMul(this)); s.xp += n; while (s.xp >= this.xpNeeded()) { s.xp -= this.xpNeeded(); s.level++; s.syn += 1; UI.toast(`✦ LEVEL UP · Lv ${s.level} · +1 SYN · +3% damage`); Audio.sfx('levelup'); FX.burst(this.player.pos.add(V3(0, 1, 0)), '#ffcf5a', 50); this._lvUp = true; } if (this._lvUp) { this._lvUp = false; onLevelUp(this); } UI.updateHud(); }
   speedMul() { const sm = this.player && this.player.statMods; return (sm ? sm.speed : 1) * Gear.speedMul(this) * (this.blocking ? 0.45 : 1) * (this.speedBuff > 0 ? 1.5 : 1) * (this.elephant() ? 1.4 : 1) * (this.catPlay ? 1.3 : 1) * Rewards.speedMul(this); }   // + mansion gear speed and the mount (rewards.js)
   // the Blue Elephant shield (605 E Yale, Fresno; owner 2026-12-07 5:33 PM PT): equipped when s.gear.shield === 'blueElephant'
+  mountFly() { return Rewards.flyMount(); }   /* Dev Dragon (DEVFLY): player.js flies while this is true */
   elephant() { const g = this.s && this.s.gear; return !!(g && g.shield === 'blueElephant'); }
   dmgMul() { return Math.pow(1.03, this.s.level - 1) * Rewards.dmgMul(this); }   // + mansion gear damage (rewards.js)
   blockChance() { const sm = this.player && this.player.statMods; return (sm ? sm.blockMul : 1) * Math.min(Gear.blockCap(this) / 100, (this.gearBroken('g.hoodie') ? 0 : (this.s.hoodie - 1) * 0.055) + Gear.blockPct(this) / 100); }   // Neon Hoodie + store gear block_pct (cap 50%, or the outfit's block_cap_pct)
@@ -436,6 +438,11 @@ export class Game {
     const its = this.interactables.filter(i => i.enabled());
     let it = this._nearestOnScreen(its, x, y, i => (typeof i.pos === 'function' ? i.pos() : i.pos), [0.3, 1.1, 1.7], 70);
     const gq = this._groundPoint(x, y);
+    // 2026-12-13 (README 145, meadow click-to-move 'stops short / overshoots'): the 70 px screen test ignored depth, so an interactable far
+    // BEHIND the clicked ground (the meadow mailbox ~15 m back along the view) stole a floor click and he walked off toward it. Keep a
+    // screen-picked interactable only when it is near the ground spot or in front of it (an NPC standing over the click).
+    if (it && gq) { const ip = typeof it.pos === 'function' ? it.pos() : it.pos; const cp = sc.activeCamera.globalPosition;
+      if (B.Vector3.Distance(flat(ip), flat(gq)) > 3 && B.Vector3.Distance(cp, ip) > B.Vector3.Distance(cp, gq) - 0.5) it = null; }
     if (!it && gq) { const q = gq; let bd = 1.6; for (const i of its) { const ip = typeof i.pos === 'function' ? i.pos() : i.pos; const d = B.Vector3.Distance(flat(ip), flat(q)); if (d < bd) { bd = d; it = i; } } }
     if (it) {
       const posOf = () => (typeof it.pos === 'function' ? it.pos() : it.pos); const ip = posOf(); this.showClickMarker(ip, true);
@@ -623,6 +630,8 @@ export class Game {
     let msg = c.msg; if (c.toggle) { C.toggles[code] = !C.toggles[code]; msg += C.toggles[code] ? ' ON' : ' OFF'; }
     if (c.mark) C.cheated = true; Store.saveCodes();
     if (code === 'FRESNO' && this.s) { this.applyCodesToState(); UI.updateHud && UI.updateHud(); this.save(); }
+    // owner 2026-12-13 3:00 / 3:01 AM PT: DEVMOUNT / DEVFLY unlock + equip their mount (and ride it at once when riding is allowed here)
+    if ((code === 'DEVMOUNT' || code === 'DEVFLY') && this.s) { this.applyCodesToState(); const id = code === 'DEVMOUNT' ? 'pinkwolf' : 'devdragon'; Rewards.selectMount(id); if (!Rewards.mounted() || Rewards.mountId !== id) this._devRide = id; this.save(); }
     return '✔ ' + msg + (c.mark ? ' <small style="color:#bba7e8">(cheat: this save can\'t earn the True ending)</small>' : '');
   }
   applyCodesToState() {
@@ -648,6 +657,8 @@ export class Game {
       s.lvl = Object.assign({ cur: 3, max: 3, done: {}, intro: {}, travel: {}, items: {}, whale: 0 }, s.lvl || {}); s.lvl.max = 369; s.lvl.whale = 1;
     }
     if (s.flags.lightning) giveLightning(s);
+    // DEV mounts (owner 2026-12-13): unlocked in the save once the code was entered on this device (ROSIE / master unlock gives both too)
+    for (const [code, id] of [['DEVMOUNT', 'pinkwolf'], ['DEVFLY', 'devdragon']]) if (C.unlocked.includes(code) && !unlocked(s, 'mount', id)) { unlock(this, 'mount', id); if (!(s.rewards && s.rewards.mount)) { s.rewards = s.rewards || { eq: {}, costume: null }; s.rewards.mount = id; } }
     if (C.unlocked.includes('MUSICBOX')) for (const k of ['blade', 'wand', 'hammer']) s.weapons[k] = s.weapons[k] || 1;
   }
   // ---------------- tiny event bus for lessons ----------------

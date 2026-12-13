@@ -489,6 +489,55 @@ export function buildManor(w) {
   }
   w.updaters.push((dt) => { visT -= dt; if (visT <= 0) { visT = 0.2; visibility(); } });
 
+  // SHELL CULL (2026-12-13, owner log 141): while the CAMERA is inside the manor shell, everything outside it (meadow decor, far
+  // mobs, NPCs) that the solid shell hides is skipped by the renderer. The window panes are opaque glow, so the only ways out are the
+  // front door (gallery) and the pool-gate gap once open. A mesh stays drawn when its bounding sphere touches the shell or the line
+  // from the camera to it leaves through an opening (opening grown by 1.2 m + the sphere's size at the wall), so nothing the player
+  // can see pops. Uses layerMask (renderer skip only): game logic, colliders, picking and isEnabled are untouched. Manor meshes,
+  // big meshes (terrain, sky) and infinite-distance meshes are never touched. Runs every 0.1 s, only while the camera is inside.
+  const CULL_BIT = 0x10000000, SHB = [X0 - 0.25, X1 + 0.25, VY - 6, RF + 4.4, Z0 - 0.25, Z1 + 0.25];
+  const OPEN_F = [[-1.3, 1.3, FL, FL + 3.3]], OPEN_B = [[18.0, 20.4, FL, FL + 2.5]];
+  let culled = new Map(), cullT = 0;
+  // manor meshes and the story characters (anything under an actor's *_pivot: they can be teleported next to him between two cull passes) are never culled
+  const underM = (m) => { for (let p = m.parent; p; p = p.parent) { if (p === M) return true; if (!p.parent && /_pivot$/.test(p.name)) return true; } return false; };
+  const uncullAll = () => { if (!culled.size) return; for (const [m, lm] of culled) if (!m.isDisposed()) m.layerMask = lm; culled = new Map(); };
+  function shellCull() {
+    const cam = s.activeCamera; if (!cam || !w.root || !w.root.isEnabled() || api.shellCullOff) { uncullAll(); return; }
+    cam.getViewMatrix(); const cp = cam.globalPosition, cx = cp.x - O.x, cy = cp.y, cz = cp.z - O.z;   /* fresh: the last render may be a frame old */
+    if (!(cx > X0 + 0.2 && cx < X1 - 0.2 && cz > Z0 + 0.2 && cz < Z1 - 0.2 && cy > VY - 5 && cy < RF + 4.2)) { uncullAll(); return; }
+    const gateOpen = !!(doors.poolgate && (doors.poolgate.open || doors.poolgate.opening)); const next = new Map();
+    for (const m of s.meshes) {
+      if (!m.isEnabled() || m.infiniteDistance || m._shellSkip) continue;
+      if (m._shellSkip === undefined) { m._shellSkip = underM(m) || /^sky|^manor/i.test(m.name); if (m._shellSkip) continue; }
+      m.computeWorldMatrix(); const bs = m.getBoundingInfo().boundingSphere, r = bs.radiusWorld; if (r > 30) continue;
+      const px = bs.centerWorld.x - O.x, py = bs.centerWorld.y, pz = bs.centerWorld.z - O.z;
+      const ddx = Math.max(SHB[0] - px, 0, px - SHB[1]), ddy = Math.max(SHB[2] - py, 0, py - SHB[3]), ddz = Math.max(SHB[4] - pz, 0, pz - SHB[5]);
+      let hide = false;
+      if (ddx * ddx + ddy * ddy + ddz * ddz > (r + 0.3) * (r + 0.3)) {
+        const dx = px - cx, dy = py - cy, dz = pz - cz; let t = 1e9, face = '';
+        if (dx > 1e-6) { const k = (SHB[1] - cx) / dx; if (k < t) { t = k; face = 'x'; } } else if (dx < -1e-6) { const k = (SHB[0] - cx) / dx; if (k < t) { t = k; face = 'x'; } }
+        if (dy > 1e-6) { const k = (SHB[3] - cy) / dy; if (k < t) { t = k; face = 'y'; } } else if (dy < -1e-6) { const k = (SHB[2] - cy) / dy; if (k < t) { t = k; face = 'y'; } }
+        if (dz > 1e-6) { const k = (SHB[5] - cz) / dz; if (k < t) { t = k; face = 'zf'; } } else if (dz < -1e-6) { const k = (SHB[4] - cz) / dz; if (k < t) { t = k; face = 'zb'; } }
+        const ops = face === 'zf' ? OPEN_F : face === 'zb' && gateOpen ? OPEN_B : null; hide = true;
+        if (ops && t < 1) { const ex = cx + dx * t, ey = cy + dy * t, mg = 1.2 + r * t;
+          for (const o of ops) if (ex > o[0] - mg && ex < o[1] + mg && ey > o[2] - mg && ey < o[3] + mg) { hide = false; break; } }
+        if (t >= 1) hide = false;
+      }
+      if (hide) { const was = culled.has(m) ? culled.get(m) : m.layerMask; next.set(m, was); m.layerMask = CULL_BIT; }
+      else if (culled.has(m)) m.layerMask = culled.get(m);
+    }
+    for (const [m, lm] of culled) if (!next.has(m) && !m.isDisposed() && m.layerMask === CULL_BIT) m.layerMask = lm;
+    culled = next;
+  }
+  w.updaters.push((dt) => { cullT -= dt; if (cullT <= 0) { cullT = 0.1; shellCull(); } });
+  if (w.root) w.root.onDisposeObservable.add(() => { culled = new Map(); });
+  // INDOORS hook (rewards.js Rewards.indoors: no mount inside, a mount is dropped at the door): the manor shell, the grotto, the glass gallery, the farmhouse
+  w.indoorAt = (q) => { const lx = q.x - O.x, lz = q.z - O.z;
+    if (lx > X0 && lx < X1 && lz > Z0 && lz < Z1 && q.y < RF + 4.4) return true;                                   // manor (all storeys, vault)
+    const gr = ROOM_DEF.grotto[0]; if (lx > gr[0] && lx < gr[1] && lz > gr[4] && lz < gr[5] && q.y < U + 1) return true;
+    if (lx > -1.3 && lx < 1.3 && lz >= Z1 && lz < 11.6 && q.y < FL + 3.2) return true;                               // glass gallery to the farmhouse
+    return !!(w._houseAt && w._houseAt(q)); };
+
   // =========================================================================================
   // door animation, lift, pool switch, notes, room toasts
   // =========================================================================================
@@ -528,7 +577,7 @@ export function buildManor(w) {
     enabledRooms: () => enabledRooms.slice(), lift, isOpen: (n) => !!(doors[n] && (doors[n].open || doors[n].opening)),
     anyOpen: () => MANOR_SECRETS.some(n => api.isOpen(n)),
     toWorld: (lx, y, lz) => V3(O.x + lx, y, O.z + lz),
-    visibility: () => visibility(true),
+    visibility: () => visibility(true), shellCull: () => { shellCull(); return culled.size; }, shellCulled: () => culled.size, shellCullOff: false,
     open(name, instant = false) { const d = doors[name]; if (!d || d.open || d.opening) return false; d.t = 0;
       if (instant) { d.t = 1; d.apply(1); finish(d); } else d.opening = true;
       const g = api.game; if (g) { const sm = g.s.manor; if (!sm.secrets[name]) { sm.secrets[name] = 1; if (!instant) { UI.toast('✦ A hidden way opens'); Audio.sfx('portal'); FX.burst(V3(O.x + d.at[0], d.y + 1.2, O.z + d.at[2]), '#e8d8ff', 18, { up: 1, g: 1 }); g.emit && g.emit('secretDoor', 'manor_' + name); g.save && g.save(); } } g.removeInteract('mdoor_' + name); }

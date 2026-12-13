@@ -31,7 +31,7 @@ async function boot(save, keepStorage = null) {
     window.__clearUI = () => { try { document.querySelectorAll('#authGate').forEach(e => e.remove()); } catch (e) {} let k = 0; while (k++ < 40 && (g.cut || (window.__dlg && window.__dlg()))) { if (g.cut) g.cut.skip ? g.cut.skip() : null; window.__step(2); } };
     const B = window.BABYLON; window.__tp = (x, y, z, yaw = 0) => { g.player.teleport(new B.Vector3(x, y, z), yaw); g.player.pos.y = g.world.groundAt(x, z, y + 0.1); /* teleport looks 5 m up and landed on the upper storey */ if (g.cam && g.cam.recenter) g.cam.recenter(yaw); window.__step(20); };
     window.__perf = () => { const sc = G.scene; const si = new B.SceneInstrumentation(sc); si.captureFrameTime = true; const dc = []; const t0 = performance.now(); for (let i = 0; i < 12; i++) { sc.render(); dc.push(si.drawCallsCounter.current); } const ms = (performance.now() - t0) / 12; si.dispose();
-      return { ms: Math.round(ms), draw: Math.round(dc.slice(2).reduce((a, b_) => a + b_, 0) / (dc.length - 2)), active: sc.getActiveMeshes().length, meshes: sc.meshes.length, enabledManor: sc.meshes.filter(m => m.isEnabled() && /^manor_|^m[A-Z]/.test(m.name)).length, byRoot: window.__DUMP ? (() => { const am = sc.getActiveMeshes(), c = {}; for (let i = 0; i < am.length; i++) { let n = am.data[i]; while (n.parent) n = n.parent; c[n.name] = (c[n.name] || 0) + 1; } return Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 12); })() : undefined }; };
+      return { ms: Math.round(ms), tris: Math.round(sc.getActiveIndices() / 3), draw: Math.round(dc.slice(2).reduce((a, b_) => a + b_, 0) / (dc.length - 2)), active: sc.getActiveMeshes().length, meshes: sc.meshes.length, enabledManor: sc.meshes.filter(m => m.isEnabled() && /^manor_|^m[A-Z]/.test(m.name)).length, byRoot: window.__DUMP ? (() => { const am = sc.getActiveMeshes(), c = {}; for (let i = 0; i < am.length; i++) { let n = am.data[i]; while (n.parent) n = n.parent; c[n.name] = (c[n.name] || 0) + 1; } return Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 12); })() : undefined }; };
   });
   return { ctx, pg, errs };
 }
@@ -43,11 +43,19 @@ const { ctx, pg, errs } = await boot(mkSave('secret')); if (process.env.DUMP) aw
 await pg.evaluate(() => window.__clearUI());
 // ---------- perf at fixed spots (same spots work on the old house) ----------
 const SPOTS = { outsideFront: [0, 0, -9, Math.PI], greatRoom: [-1.6, 0.37, -24, Math.PI / 2], behindHouse: [6.4, 0, -36, Math.PI],
-  foyer: [6.4, 0.37, -48, Math.PI], pool: [6.4 + 14, 0.37, -46 - 17.5, Math.PI], landing: [6.4, 4.57, -46 - 14, 0], library: [6.4 - 14, 0.37, -46 - 12, Math.PI] };
+  foyer: [6.4, 0.37, -48, Math.PI], pool: [6.4 + 14, 0.37, -46 - 17.5, Math.PI], landing: [6.4, 4.57, -46 - 14, 0], library: [6.4 - 14, 0.37, -46 - 12, Math.PI],
+  foyerOut: [6.4, 0.37, -46 - 9, 0], outsideAgain: [0, 0, -9, Math.PI], landingAgain: [6.4, 4.57, -46 - 14, 0], landingBack: [6.4, 4.57, -46 - 14, Math.PI], landingSide: [6.4 - 4, 4.57, -46 - 14, Math.PI / 2] };
 const hasManor = await pg.evaluate(() => !!window.RTH.world.manor);
-for (const [k, [x, y, z, yaw]] of Object.entries(SPOTS)) { if (!hasManor && /foyer|pool|landing|library/.test(k)) continue;
-  r.perf[k] = await pg.evaluate(([x, y, z, yaw]) => { window.__tp(x, y, z, yaw); window.__step(15); if (window.RTH.world.manor) window.RTH.world.manor.visibility(); return window.__perf(); }, [x, y, z, yaw]);
-  await shot(pg, 'perf_' + k); }
+for (const [k, [x, y, z, yaw]] of Object.entries(SPOTS)) { if (process.env.SPOTS && !process.env.SPOTS.split(',').includes(k)) continue; if (!hasManor && /foyer|pool|landing|library/.test(k)) continue;
+  r.perf[k] = await pg.evaluate(([x, y, z, yaw]) => { window.__tp(x, y, z, yaw); window.__step(15); const mm = window.RTH.world.manor; if (mm) { mm.visibility(); if (mm.shellCull) mm.shellCull(); } const out = window.__perf();
+    // shell cull (owner log 141): same frame with the cull off; popPx = share of pixels that differ (0 = nothing visible was culled)
+    if (mm && mm.shellCull) { const gl = window.RTH_G.engine._gl, W = gl.drawingBufferWidth, H = gl.drawingBufferHeight; const grab = () => { window.RTH_G.scene.render(); const a = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, a); return a; };
+      { const cp = window.RTH_G.scene.activeCamera.globalPosition, o = mm.origin; out.camLocal = [+(cp.x - o.x).toFixed(1), +cp.y.toFixed(1), +(cp.z - o.z).toFixed(1)]; } out.culled = mm.shellCulled(); const on = grab(); const on2 = grab(); mm.shellCullOff = true; mm.shellCull(); const off = grab(); const pOff = window.__perf(); mm.shellCullOff = false; mm.shellCull();
+      let d = 0; for (let i = 0; i < on.length; i += 4) if (Math.abs(on[i] - off[i]) > 24 || Math.abs(on[i + 1] - off[i + 1]) > 24 || Math.abs(on[i + 2] - off[i + 2]) > 24) d++;
+      let dn = 0; for (let i = 0; i < on.length; i += 4) if (Math.abs(on[i] - on2[i]) > 24 || Math.abs(on[i + 1] - on2[i + 1]) > 24 || Math.abs(on[i + 2] - on2[i + 2]) > 24) dn++;
+      out.popPx = +(d / (W * H)).toFixed(5); out.noisePx = +(dn / (W * H)).toFixed(5); /* same frame twice with the cull on: animation noise floor */ out.drawCullOff = pOff.draw; out.activeCullOff = pOff.active; }
+    return out; }, [x, y, z, yaw]);
+  await shot(pg, 'perf_' + k); if (process.env.POPSHOT) { await pg.evaluate(() => { const mm = window.RTH.world.manor; mm.shellCullOff = true; mm.shellCull(); }); await shot(pg, 'perf_' + k + '_cullOff'); await pg.evaluate(() => { const mm = window.RTH.world.manor; mm.shellCullOff = false; mm.shellCull(); }); } }
 if (hasManor) r.manorStatic = await pg.evaluate(() => { const m = window.RTH.world.manor; const sc = window.RTH_G.scene; const all = sc.meshes.filter(x => /^manor_/.test(x.name)); return { staticMeshes: m.meshCount, tris: m.tris, groups: Object.fromEntries(Object.entries(m.groups).map(([k, v]) => [k, v.length])), totalManorMeshes: all.length }; });
 if (MODE === 'perf' || !hasManor) { r.errs = clean(errs); console.log(JSON.stringify(r)); await ctx.close(); await b.close(); srv.close(); process.exit(0); }
 

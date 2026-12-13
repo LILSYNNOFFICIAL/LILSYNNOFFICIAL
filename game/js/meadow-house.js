@@ -89,6 +89,7 @@ export function buildHouse(w, P) {
   const s = G.scene; const H = new B.TransformNode('house', s); H.parent = w.root; H.position.copyFrom(P.house);
   const hx = P.house.x, hz = P.house.z; const { W, front: F, back: K, floor: FL, loft: LF, eave: EV, ridge: RG } = HOUSE;
   const D = F - K, zc = (F + K) / 2, X = W / 2;
+  w._houseAt = (q) => q.x > hx - X && q.x < hx + X && q.z > hz + K && q.z < hz + F - 0.3 && q.y < FL + 9;   // inside the farmhouse walls (mount dismount, rewards.js indoors)
   const wood = pbr('houseWood', { tex: Tex.planks(s), uv: 1, rough: 0.8, bump: Tex.normalNoise(s, 'tNrmH', 50), bumpLevel: 0.4, color: '#6a4e40' });
   const woodDark = pbr('houseWoodDark', { tex: Tex.planks(s), uv: 1, rough: 0.75, color: '#3a2a22' });
   const trim = pbr('houseTrim', { color: '#1f1714', rough: 0.7 });

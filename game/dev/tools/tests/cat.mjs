@@ -50,6 +50,9 @@ const T = await pg.evaluate(async () => {
   g.enemies.forEach(e => { if (e.rangeMob) e.passive = true; });
   near(); step(30);
   // fetch: heart at 6 m credited, heart at 10 m left alone
+  // 2026-12-13 (README 144): other pickups the meadow already had within 14 m (the Cat rightly fetches anything within 8 m of him) made bank 2:
+  // move them away first so only the two test hearts count (and record what was there)
+  out.clearedNearby = []; for (const it of g.pickups.items.slice()) { const ip = it.pos || (it.mesh && it.mesh.position); if (!ip) continue; if (Math.hypot(ip.x - p.pos.x, ip.z - p.pos.z) < 14) { out.clearedNearby.push(it.kind || it.type || '?'); if (g.pickups.remove) g.pickups.remove(it); else { it.mesh && it.mesh.dispose(); g.pickups.items.splice(g.pickups.items.indexOf(it), 1); } } }
   const bank0 = g.s.brokenBank; const f0 = g._catFetched || 0;
   const h6 = g.pickups.add('broken', p.pos.add(V(6, 0.4, 0)), { value: 1 }); const h10 = g.pickups.add('broken', p.pos.add(V(-10, 0.4, 0)), { value: 1 });
   let t = 0; while (t < 300 && g.pickups.items.includes(h6)) { step(1); t++; }

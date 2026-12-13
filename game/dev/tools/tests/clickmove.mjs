@@ -45,15 +45,15 @@ const clickTest = (pg, o) => pg.evaluate(async ({ yaw, dist, side, pitch, zoom }
   return { st: { cut: !!g.cut, dlg: UI.dialogVisible(), frozen: !!p.frozen, modal: !!UI.modalOpen(), paused: !!g.paused }, start: [p.pos.x, p.pos.y, p.pos.z], target: [tx, ty, tz], sx: sc ? sc.x + cv.left : null, sy: sc ? sc.y + cv.top : null };
 }, o);
 const after = (pg, n = 240) => pg.evaluate((n) => { const g = window.RTH, p = g.player; let moved = false; const s0 = p.pos.clone(); for (let i = 0; i < n; i++) { window.__step(1); if (!p.clickGoal && i > 5) break; } window.__step(1, true);
-  return { end: [p.pos.x, p.pos.y, p.pos.z], goal: !!p.clickGoal, moved: BABYLON.Vector3.Distance(s0, p.pos) }; }, n);
+  return { end: [p.pos.x, p.pos.y, p.pos.z], goal: !!p.clickGoal, moved: BABYLON.Vector3.Distance(s0, p.pos), why: p._clickEnd || null, lesson: g.story && g.story.lesson ? g.story.lesson.id || g.story.lesson.k : null }; }, n);
 async function doClick(pg, label, o, out) {
   const a = await clickTest(pg, o); if (a.sx == null) { out[label] = { pass: false, why: 'target off screen' }; return; }
   // a real mouse click: press + release in place within 300 ms (input.js free-cursor click)
   await pg.mouse.move(a.sx, a.sy); await pg.mouse.down(); await pg.waitForTimeout(40); await pg.mouse.up(); await pg.waitForTimeout(30);
-  const gotGoal = await pg.evaluate(() => !!window.RTH.player.clickGoal);
+  const gotGoal = await pg.evaluate(() => !!window.RTH.player.clickGoal); const goalPos = await pg.evaluate(() => { const cg = window.RTH.player.clickGoal; const q = cg && (typeof cg.pos === 'function' ? cg.pos() : cg.pos); return q ? [+q.x.toFixed(2), +q.y.toFixed(2), +q.z.toFixed(2)] : null; });
   const b = await after(pg); const d = Math.hypot(b.end[0] - a.target[0], b.end[2] - a.target[2]);
   const lg = await pg.evaluate(() => window.RTH._lastGround || {}); const src = lg.src + (lg.mesh ? ':' + lg.mesh : '');
-  out[label] = { pass: gotGoal && d < 1.2, gotGoal, src, ...(gotGoal ? {} : { st: a.st }), missBy: +d.toFixed(2), walked: +b.moved.toFixed(2), screen: [Math.round(a.sx), Math.round(a.sy)], target: a.target.map(v => +v.toFixed(2)) };
+  out[label] = { pass: gotGoal && d < 1.2, gotGoal, src, ...(gotGoal ? {} : { st: a.st }), missBy: +d.toFixed(2), walked: +b.moved.toFixed(2), why: b.why, lesson: b.lesson, goalPos, screen: [Math.round(a.sx), Math.round(a.sy)], target: a.target.map(v => +v.toFixed(2)) };
   if (process.env.SHOTS) await pg.screenshot({ path: `${OUT}/${label}.png`, timeout: 15000 }).catch(() => {});
 }
 const res = { label: LABEL }; const OK = []; const FAIL = [];
