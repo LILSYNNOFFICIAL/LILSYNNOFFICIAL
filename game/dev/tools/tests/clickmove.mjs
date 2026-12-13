@@ -54,7 +54,7 @@ async function doClick(pg, label, o, out) {
   const b = await after(pg); const d = Math.hypot(b.end[0] - a.target[0], b.end[2] - a.target[2]);
   const lg = await pg.evaluate(() => window.RTH._lastGround || {}); const src = lg.src + (lg.mesh ? ':' + lg.mesh : '');
   out[label] = { pass: gotGoal && d < 1.2, gotGoal, src, ...(gotGoal ? {} : { st: a.st }), missBy: +d.toFixed(2), walked: +b.moved.toFixed(2), why: b.why, lesson: b.lesson, goalPos, screen: [Math.round(a.sx), Math.round(a.sy)], target: a.target.map(v => +v.toFixed(2)) };
-  if (process.env.SHOTS) await pg.screenshot({ path: `${OUT}/${label}.png`, timeout: 15000 }).catch(() => {});
+  if (process.env.SHOTS) await pg.screenshot({ timeout: 120000, path: `${OUT}/${label}.png`, timeout: 15000 }).catch(() => {});
 }
 const res = { label: LABEL }; const OK = []; const FAIL = [];
 const report = (k, v) => { res[k] = v; for (const [n, r] of Object.entries(v)) { if (n === 'errors') continue; (r.pass ? OK : FAIL).push(k + '.' + n); } console.log(k, JSON.stringify(v)); };

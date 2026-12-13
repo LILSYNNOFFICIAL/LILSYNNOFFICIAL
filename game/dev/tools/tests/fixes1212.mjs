@@ -38,7 +38,7 @@ if (PART.includes('a')) {
   const { ctx, pg, errs } = await boot('climb', { flags: { prologue: true, bowGiven: 1 } });
   await pg.evaluate(() => { window.__clearUI(); document.querySelectorAll('#swNotice').forEach(e => e.style.display = 'none'); });
   const topDown = async (file, extra) => { await pg.evaluate((extra) => { const g = window.RTH, B = window.BABYLON, G = window.RTH_G; const c = g.cat.pos; const t = extra === 'arrow' ? g.player.pos : c;
-      g.cam.override = { pos: new B.Vector3(t.x + 0.3, t.y + (extra === 'arrow' ? 4.5 : 2.4), t.z - 0.9), look: new B.Vector3(t.x, t.y + 0.25, t.z) }; g.cam.update(0, g.player, g.world); G.scene.render(); }, extra); await pg.screenshot({ path: file, timeout: 120000 }); };
+      g.cam.override = { pos: new B.Vector3(t.x + 0.3, t.y + (extra === 'arrow' ? 4.5 : 2.4), t.z - 0.9), look: new B.Vector3(t.x, t.y + 0.25, t.z) }; g.cam.update(0, g.player, g.world); G.scene.render(); }, extra); await pg.screenshot({ timeout: 120000, path: file, timeout: 120000 }); };
   const A = await pg.evaluate(async () => { const g = window.RTH, p = g.player, step = window.__step, B = window.BABYLON, V = (x, y, z) => new B.Vector3(x, y, z); const out = {};
     const Enemy = (await import('/game/dev/js/entities.js')).Enemy; const cat = g.cat; g.enemies.forEach(e => { e.passive = true; });
     cat.place(p.pos.add(V(-1, 0, -1)), 0); step(90); const st = cat.cat || {}; out.idle = { auraExists: !!st.aura, auraOn: !!(st.aura && st.aura.isEnabled()) };
@@ -83,7 +83,7 @@ if (PART.includes('b')) {
   ck('noMapBeforeL15WithoutCodes', !T.none.modal && T.none.levels === 0, T.none);
   ck('fresnoOnlyOpensFresno', T.fresno.modal && T.fresno.secretOnly === 1 && T.fresno.levels === 0 && T.fresno.realmTabs === 0 && T.fresno.fresnoBtn === 1 && !T.fresno.whaleOpen, T.fresno);
   ck('rosieOpensEveryWhaleLevel', T.rosie.modal && T.rosie.realms === 9 && T.rosie.total === 369 && T.rosie.open === 369 && T.rosie.whaleOpen, T.rosie);
-  await pg.screenshot({ path: `${OUT}/rosie_map.png`, timeout: 120000 }).catch(() => {});
+  await pg.screenshot({ timeout: 120000, path: `${OUT}/rosie_map.png`, timeout: 120000 }).catch(() => {});
   allErrs.push(...errs); await ctx.close();
 }
 r.errs = clean(allErrs); ck('noPageErrors', !r.errs.length, r.errs);

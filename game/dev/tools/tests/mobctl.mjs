@@ -100,7 +100,7 @@ const ovCheck = async (state, P = pg) => { const B = await boxesInPage(P); const
 await ovCheck('rest');
 // status core (2026-12-12, README owner log 114): with 4 effects showing, the icon row under the hearts (inside .stats) still overlaps nothing
 await pg.evaluate(async () => { const S = (await import('/game/dev/js/status.js')).Status; const p = window.RTH.player; for (const id of ['tempo', 'goldenhour', 'bleed', 'sundered']) S.apply(p, id); window.__step(12, true); });
-await ovCheck('statusIcons'); await pg.screenshot({ path: `${OUT}/status_icons_${T.vw}x${T.vh}.png` });
+await ovCheck('statusIcons'); await pg.screenshot({ timeout: 120000, path: `${OUT}/status_icons_${T.vw}x${T.vh}.png` });
 await pg.evaluate(async () => { const S = (await import('/game/dev/js/status.js')).Status; const p = window.RTH.player; for (const k in (p.status || {})) S.clear(p, k, true); window.__step(12, true); });
 
 await pg.evaluate(async () => { const UI = (await import('/game/dev/js/ui.js')).UI; UI.updateTouchContext(); const g = window.RTH; g.refreshContext && g.refreshContext(); window.__step(2, true); });
@@ -127,14 +127,14 @@ await pg.evaluate(async () => { const UI = (await import('/game/dev/js/ui.js')).
     window.__tch('touchmove', a, sb.left + sb.width / 2, sb.top + sb.height / 2); await new Promise(r => setTimeout(r, 60)); const sel = !!document.querySelector('#tactical .ts.sel');
     window.__tch('touchend', a, sb.left + sb.width / 2, sb.top + sb.height / 2); await new Promise(r => setTimeout(r, 60));
     return { open, hurt, nm, sel, fired: Object.keys(g.cool).filter(k => g.cool[k] > 0 && k !== 'strike'), after: g.timeScale, closed: !document.querySelector('#tactical .ts') }; });
-  await pg.screenshot({ path: `${OUT}/tactical_after_${VW}x${VH}.png` });
+  await pg.screenshot({ timeout: 120000, path: `${OUT}/tactical_after_${VW}x${VH}.png` });
   const H = r.v7.hold; ck('v7HoldOpensSlowedMenu', H.open.ts === 0.1 && H.open.slots >= 5 && H.open.title === 'TIME SLOWED' && /saturate/.test(H.open.filt) && H.hurt === false, H.open);
   ck('v7SlideReleaseFires', H.sel && H.fired.length === 1 && H.after === 1 && H.closed, H);
   // screenshot of the open menu, then release on nothing = cancel
   r.v7.cancel = await pg.evaluate(async () => { const g = window.RTH; g.cool = {}; const a = document.getElementById('tAttack'); const b = a.getBoundingClientRect(); const x = b.left + b.width / 2, y = b.top + b.height / 2;
     window.__tch('touchstart', a, x, y); await new Promise(r => setTimeout(r, 420)); window.__step(1, true); return { x, y }; });
   await ovCheck('ringOpen');
-  await pg.screenshot({ path: `${OUT}/tactical_open_${VW}x${VH}.png` });
+  await pg.screenshot({ timeout: 120000, path: `${OUT}/tactical_open_${VW}x${VH}.png` });
   r.v7.cancel = await pg.evaluate(async ({ x, y }) => { const g = window.RTH; const a = document.getElementById('tAttack'); window.__tch('touchend', a, x - 2, y + 2); await new Promise(r => setTimeout(r, 60)); return { fired: Object.keys(g.cool).filter(k => g.cool[k] > 0 && k !== 'strike'), ts: g.timeScale, filt: document.getElementById('c').style.filter }; }, r.v7.cancel);
   ck('v7ReleaseOnNothingCancels', !r.v7.cancel.fired.length && r.v7.cancel.ts === 1 && !/saturate/.test(r.v7.cancel.filt), r.v7.cancel);
   // more than 8 owned attacks: 7 + "More >"
@@ -157,7 +157,7 @@ await pg.evaluate(async () => { const UI = (await import('/game/dev/js/ui.js')).
     document.getElementById('heDone').click(); await new Promise(r => setTimeout(r, 100)); const saved = JSON.parse(localStorage.getItem('rth3_hud_v1'));
     return { shown, j0, j1: { ...I.joyRest }, jw0: jb.width, jw, saved, editingOff: !document.body.classList.contains('editing') }; });
   const E = r.v7.edit; ck('v7EditorMovesJoystickAndResizes', E.shown && E.j1.x > E.j0.x + 30 && E.j1.y < E.j0.y - 10 && E.jw > E.jw0 * 1.05 && E.saved.v === 7 && E.saved.items.joy && E.saved.items.jump.s === 1.1 && E.editingOff, E);
-  await pg.screenshot({ path: `${OUT}/arranged_${VW}x${VH}.png` });
+  await pg.screenshot({ timeout: 120000, path: `${OUT}/arranged_${VW}x${VH}.png` });
   // v7b: the editor refuses a drop on another control (snaps back) and a resize that would overlap; a saved layout that overlaps falls back to default
   r.v7.refuse = await pg.evaluate(async () => { const UI = (await import('/game/dev/js/ui.js')).UI; UI.openHudEditor(); await new Promise(r => setTimeout(r, 100));
     const q = id => document.querySelector(`#touch .tctl[data-id=${id}]`); const c = e => { const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };
@@ -175,14 +175,14 @@ await pg.evaluate(async () => { const UI = (await import('/game/dev/js/ui.js')).
 }
 
 await pg.evaluate(() => { document.querySelectorAll('#toasts > *').forEach(e => e.remove()); window.__step(2, true); });   // the editor's toasts are transient
-await pg.screenshot({ path: `${OUT}/hud_${VW}x${VH}_touch.png` });
+await pg.screenshot({ timeout: 120000, path: `${OUT}/hud_${VW}x${VH}_touch.png` });
 // dialogue box clear of every control (interact included) and of the joystick
 r.dialog = await pg.evaluate(async () => { document.querySelectorAll('#toasts > *').forEach(e => e.remove()); const UI = (await import('/game/dev/js/ui.js')).UI; UI.say('SHADOW MAN', 'Phone check: the dialogue box sits between the joystick and the buttons, clear of every control. A long line wraps here so the box grows upward, never down into the band.', () => {}); window.__step(2, true); await new Promise(r => setTimeout(r, 500));
   const b = document.getElementById('dialog').getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height), Math.round(innerHeight - b.bottom)]; });
 const dHits = ent.filter(([, v]) => rectHit(v, r.dialog)).map(([k]) => k); ck('dialogClearOfControls', !dHits.length && r.dialog[4] >= 80, dHits.join(',') || r.dialog);
 await pg.evaluate(() => { if (!document.getElementById('swNotice')) { const d = document.createElement('div'); d.id = 'swNotice'; d.textContent = 'Hardware acceleration is off in this browser (software WebGL). Turn it on in browser settings for smooth play · running on LOW'; document.body.appendChild(d); } });
 await ovCheck('dialogue');
-await pg.screenshot({ path: `${OUT}/dialog_${VW}x${VH}_touch.png` });
+await pg.screenshot({ timeout: 120000, path: `${OUT}/dialog_${VW}x${VH}_touch.png` });
 // loadout picker: slot 1 -> Bass Drop
 r.loadout = await pg.evaluate(async () => { const UI = (await import('/game/dev/js/ui.js')).UI; UI.closeDialog(); const g = window.RTH, s = g.s;
   for (const c of ['sonic', 'bassdrop', 'speed', 'healnote', 'drumblast', 'pianostrike']) if (!s.cards.includes(c)) s.cards.push(c);
@@ -191,7 +191,7 @@ r.loadout = await pg.evaluate(async () => { const UI = (await import('/game/dev/
   const opened = !!document.querySelector('#panel.loadout'); const tiles = document.querySelectorAll('#panel [data-card]').length;
   document.querySelector('#panel [data-q="0"]').click(); document.querySelector('#panel [data-card="bassdrop"]').click();
   await new Promise(r => setTimeout(r, 200)); return { before, opened, tiles, hotbar: s.hotbar.slice(), saved: JSON.parse(localStorage.getItem('rth3_save_v1')).hotbar }; });
-await pg.screenshot({ path: `${OUT}/loadout_${VW}x${VH}_touch.png` });
+await pg.screenshot({ timeout: 120000, path: `${OUT}/loadout_${VW}x${VH}_touch.png` });
 r.loadout.after = await pg.evaluate(async () => { const UI = (await import('/game/dev/js/ui.js')).UI; document.getElementById('loDone').click(); UI.renderHotbar(); window.__step(1); return document.querySelector('#touch .tctl[data-id=skill1]').dataset.card; });
 ck('loadoutSwapChangesQuickSlot', r.loadout.opened && r.loadout.before === 'shockwave' && r.loadout.after === 'bassdrop' && r.loadout.saved[1] === 'bassdrop', r.loadout);
 // Clear completed (journal) + reload
@@ -199,7 +199,7 @@ r.quests = await pg.evaluate(async () => { const UI = (await import('/game/dev/j
   const n0 = document.querySelectorAll('#panel .item.quest').length, d0 = document.querySelectorAll('#panel .item.quest.done').length; const btn = document.getElementById('jClear'); btn && btn.click(); await new Promise(r => setTimeout(r, 200));
   const n1 = document.querySelectorAll('#panel .item.quest').length, d1 = document.querySelectorAll('#panel .item.quest.done').length; const show = !!document.getElementById('jShow');
   UI.closeModal(); g.resume(); return { n0, d0, n1, d1, show, btn: !!btn, saved: Object.keys(JSON.parse(localStorage.getItem('rth3_save_v1')).qCleared || {}).length }; });
-await pg.screenshot({ path: `${OUT}/journal_${VW}x${VH}_touch.png` });
+await pg.screenshot({ timeout: 120000, path: `${OUT}/journal_${VW}x${VH}_touch.png` });
 await pg.evaluate(() => sessionStorage.setItem('rth_autostart', 'continue')); await pg.reload();
 try { await pg.waitForSelector('[data-offline]', { timeout: 60000 }); await pg.click('[data-offline]'); } catch (e) {}
 await pg.waitForFunction(() => window.RTH && window.RTH.state === 'play' && window.RTH.player, null, { timeout: 180000 }); await pg.waitForTimeout(3000);
@@ -220,11 +220,11 @@ r.touchErrors = clean(errs); await ctx.close();
   await pg.evaluate(() => { if (!document.getElementById('swNotice')) { const d = document.createElement('div'); d.id = 'swNotice'; d.textContent = 'Hardware acceleration is off in this browser (software WebGL). Turn it on in browser settings for smooth play · running on LOW'; document.body.appendChild(d); } });
   await ovCheck('desktopRest', pg);
   await pg.evaluate(async () => { const S = (await import('/game/dev/js/status.js')).Status; const p = window.RTH.player; for (const id of ['tempo', 'goldenhour', 'bleed', 'sundered']) S.apply(p, id); window.__step(12, true); });
-  await ovCheck('desktopStatusIcons', pg); await pg.screenshot({ path: `${OUT}/status_1366x768_desktop.png` });
+  await ovCheck('desktopStatusIcons', pg); await pg.screenshot({ timeout: 120000, path: `${OUT}/status_1366x768_desktop.png` });
   await pg.evaluate(async () => { const S = (await import('/game/dev/js/status.js')).Status; const p = window.RTH.player; for (const k in (p.status || {})) S.clear(p, k, true); window.__step(12, true); });
-  await pg.screenshot({ path: `${OUT}/hud_1366x768_desktop.png` });
+  await pg.screenshot({ timeout: 120000, path: `${OUT}/hud_1366x768_desktop.png` });
   await pg.evaluate(async () => { const UI = (await import('/game/dev/js/ui.js')).UI; UI.say('SHADOW MAN', 'Desktop check: the dialogue box and the hardware notice never share the same spot on screen.', () => {}); window.__step(2, true); await new Promise(r => setTimeout(r, 500)); });
-  await ovCheck('desktopDialogue', pg); await pg.screenshot({ path: `${OUT}/dialog_1366x768_desktop.png` });
+  await ovCheck('desktopDialogue', pg); await pg.screenshot({ timeout: 120000, path: `${OUT}/dialog_1366x768_desktop.png` });
   await pg.evaluate(async () => { (await import('/game/dev/js/ui.js')).UI.closeDialog(); });
   ck('desktopTrayPresent', r.desk.trayVisible && r.desk.slots === 8 && r.desk.touchHidden, r.desk); ck('desktopBarMirrorsLoadout', r.desk.slot2 === 'Bass Drop', r.desk.slot2);
   r.deskErrors = clean(errs); await ctx.close(); }

@@ -46,10 +46,10 @@ for (const L of (process.env.JBONLY ? [] : ['move', 'controls', 'strike'])) {
     ck('move:weakSlow', b.hp.every(h => h <= 11) && b.speed.every(v => v <= 1.2), [b.hp, b.speed]);
     // walk the player to the outer meadow: shot of the roamers, minimap
     await pg.evaluate(() => { const g = window.RTH; g.player.teleport ? g.player.teleport(new BABYLON.Vector3(30, g.world.groundAt(30, 36) + 0.1, 36)) : g.player.pos.set(30, 0, 36); g.player.a.setYaw(0.6); g.cam.yaw = 0.6; window.__step(40, true); });
-    await pg.screenshot({ path: `${OUT}/trainmobs_outer_meadow.png` });
+    await pg.screenshot({ timeout: 120000, path: `${OUT}/trainmobs_outer_meadow.png` });
     await pg.evaluate(() => { const g = window.RTH; const P = new BABYLON.Vector3(44, 0, 56); g.player.teleport(new BABYLON.Vector3(P.x, g.world.groundAt(P.x, P.z) + 0.1, P.z)); g.player.a.setYaw(0.1); g.cam.yaw = 0.1; window.__step(240, true); });
     const c = await info(pg); r.nearRange = c; ck('move:penFillsWhenNear', c.pen >= 4, c.pen);
-    await pg.screenshot({ path: `${OUT}/trainmobs_range_pen.png` });
+    await pg.screenshot({ timeout: 120000, path: `${OUT}/trainmobs_range_pen.png` });
     const hurt = await pg.evaluate(() => { const g = window.RTH; const h0 = g.s.hearts; const e = g.enemies.find(e => e.rangeMob && !e.roamer); g.player.teleport(e.pos.add(new BABYLON.Vector3(0.6, 0.1, 0))); window.__step(240); return [h0, g.s.hearts]; });
     ck('move:harmlessBeforeAttackLesson', hurt[0] === hurt[1], hurt);
   }
@@ -73,7 +73,7 @@ if (!process.env.JBONLY) { const { ctx, pg, errs } = await boot('combat'); await
     e.home = P.clone(); e.zone = { c: P.clone(), r: 1.5 }; e.leash = 30; e.aggro = 14; window.__JB = e; g.s.hearts = 5; window.__step(2); });
   r.jbTris = await pg.evaluate(() => window.__JBm.jellyTris());
   await pg.evaluate(async () => { const I = window.__I; I.setDevice('touch'); const UI = (await import('/game/dev/js/ui.js')).UI; UI.applyTouchLayout(); UI.applyTouchVisibility(); const n = document.getElementById('swNotice'); if (n) n.remove(); const st = document.createElement('style'); st.textContent = '#dialog{display:none!important}'; document.head.appendChild(st); window.__clearUI(); });
-  const shot = async (name) => { for (let k = 0; k < 4; k++) { await pg.evaluate(() => window.RTH_G.scene.render()); await pg.waitForTimeout(400); } await pg.evaluate(async () => { const UI = (await import('/game/dev/js/ui.js')).UI; for (let k = 0; k < 12 && UI.dialogOpen && UI.dialogOpen(); k++) { try { UI.dlgSkip(); } catch (e) {} try { UI.closeDialog(); } catch (e) {} window.__step(2); } document.querySelectorAll('.toast').forEach(t => t.remove()); window.__step(0, true); }); await pg.screenshot({ path: `${SH}/${name}` }); };
+  const shot = async (name) => { for (let k = 0; k < 4; k++) { await pg.evaluate(() => window.RTH_G.scene.render()); await pg.waitForTimeout(400); } await pg.evaluate(async () => { const UI = (await import('/game/dev/js/ui.js')).UI; for (let k = 0; k < 12 && UI.dialogOpen && UI.dialogOpen(); k++) { try { UI.dlgSkip(); } catch (e) {} try { UI.closeDialog(); } catch (e) {} window.__step(2); } document.querySelectorAll('.toast').forEach(t => t.remove()); window.__step(0, true); }); await pg.screenshot({ timeout: 120000, path: `${SH}/${name}` }); };
   // idle close-up (camera in front of the mob)
   const place = (f, rt) => pg.evaluate(([f, rt]) => { const g = window.RTH, e = window.__JB, q = window.__rel(f, rt); e.pos.set(q.x, g.world.groundAt(q.x, q.z), q.z); const cp = window.RTH_G.scene.activeCamera.position; q.yaw = Math.atan2(cp.x - q.x, cp.z - q.z); e.root.rotation.y = q.yaw; e.jb.yaw = q.yaw; e.jb.gt = 99; e.zone = null; e.state = 'idle'; e.passive = true; }, [f, rt]);
   await pg.evaluate(() => { const e = window.__JB; e.cool = 999; e.jb.gooCd = 999; e.zone = null; e.jb.gt = 99; });

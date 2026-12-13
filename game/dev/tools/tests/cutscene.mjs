@@ -59,7 +59,7 @@ await pg.evaluate(() => {
   window.__nextBeat = () => { const c = g.cut; if (!c) return false; const i0 = c.i; let guard = 0; while (g.cut === c && c.i === i0 && guard++ < 1500) window.__step(1); return !!g.cut; };
 });
 const shots = process.env.SHOTS !== '0'; const beats = []; let n = 0;
-while (n++ < 40) { const b0 = await pg.evaluate(() => window.__beat()); if (!b0) break; beats.push(b0); if (shots) await pg.screenshot({ path: `${OUT}/prologue_${String(b0.i).padStart(2, "0")}.png`, timeout: 120000 }); const more = await pg.evaluate(() => window.__nextBeat()); if (!more) break; }
+while (n++ < 40) { const b0 = await pg.evaluate(() => window.__beat()); if (!b0) break; beats.push(b0); if (shots) await pg.screenshot({ timeout: 120000, path: `${OUT}/prologue_${String(b0.i).padStart(2, "0")}.png`, timeout: 120000 }); const more = await pg.evaluate(() => window.__nextBeat()); if (!more) break; }
 const clips = beats.flatMap(b => b.clips.map(c => Object.assign({ beat: b.i }, c)));
 ck('prologueBeatsRan', beats.length >= 20, beats.length);
 const wclips = await pg.evaluate(() => window.__walkClips());

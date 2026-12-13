@@ -111,6 +111,6 @@ const ov = await pg.evaluate(() => { const R = e => e && e.offsetParent !== null
   const bad = Object.entries(others).filter(([k, e]) => e && (e.innerHTML || '').trim() !== '' || k === 'minimap' || k === 'joystick').filter(([k, e]) => hit(row, R(e))).map(([k]) => k);
   return { row: row && [row.left, row.top, row.width, row.height].map(Math.round), tracker: R(document.getElementById('objective')) && (b => [b.left, b.top, b.width, b.height].map(Math.round))(R(document.getElementById('objective'))), bad }; });
 ck('statusRowNoOverlap', !ov.bad.length && ov.row, ov);
-await pg.screenshot({ path: `${OUT}/status_hud_${VW}x${VH}.png` });
+await pg.screenshot({ timeout: 120000, path: `${OUT}/status_hud_${VW}x${VH}.png` });
 r.errs = clean(errs); ck('noPageErrors', !r.errs.length, r.errs);
 r.pass = Object.values(r.checks).every(c => c.ok); console.log(JSON.stringify(r, null, 0)); await ctx.close(); await b.close(); srv.close(); process.exit(r.pass ? 0 : 1);
