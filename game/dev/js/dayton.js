@@ -4,6 +4,7 @@
 // semi-ghostly (brownish skin, gray/black hair): "Son, you're doing well. Take this." A cup of coffee: +72 magic damage. They hug; he fades
 // up into the sky; the town gets darker. Then: the gate at the back of the house, and what is under it.
 // GPU memory rule (README top): no textures; ~10 small meshes + one merged ghost, built only in 1002 and disposed on leave.
+import { enterCrawl } from './fresnoextras.js';
 import { G, pbr, glowMat } from './gfx.js';
 import { FX } from './entities.js';
 import { UI } from './ui.js';
@@ -58,7 +59,11 @@ export function buildDayton(g, w, data) {
   const back = (t, out, y = 0) => V3(hx - F.nx * (F.dep + out) + F.tx * t, y, hz - F.nz * (F.dep + out) + F.tz * t);
   const gate = mk('daytonGate', 1.4, 1.8, 0.08, back(F.ext * 0.6, 1.2, 0.9), pbr('daytonGateM', { color: '#6a5038', rough: 0.9 }));
   const vent = mk('daytonVent', 0.9, 0.3, 0.04, back(0, -0.02, 0.25), glowMat('daytonVentM', '#8a3aff', 1.6)); vent.rotation.y = yaw + Math.PI;
-  const D = { root, F, door, doorSpot: at(doorT, 1.4), gateSpot: back(F.ext * 0.6, 2.0), wins, porchL, lightsOn: false };
+  // the trap door in the back (owner 2026-12-13 4:53 PM PT "the trap door in the back doesn't work"): a wooden hatch on the ground under
+  // the purple vent; it opens once Dad has given the coffee and drops him UNDER THE HOUSE (js/fresnoextras.js crawlspace)
+  const trapM = pbr('daytonTrapM', { color: '#4a3424', rough: 0.95 }); const trap = mk('daytonTrap', 1.3, 0.07, 1.1, back(0, 1.1, 0.035), trapM);
+  mk('daytonTrapRing', 0.22, 0.09, 0.05, back(0.35, 1.5, 0.05), glowMat('daytonTrapRingM', '#c89aff', 0.8));
+  const D = { root, F, door, doorSpot: at(doorT, 1.4), gateSpot: back(F.ext * 0.6, 2.0), trapSpot: back(0, 1.9), trap, wins, porchL, lightsOn: false };
   D.setLights = on => { D.lightsOn = on; for (const q of wins) q.setEnabled(on); porchL.setEnabled(on); };
   // dad on the porch while it's his turn
   const dad = new Dad(root); D.dad = dad; const dp = at(doorT, 0.55); dad.pivot.position.copyFrom(dp); dad.pivot.rotation.y = Math.atan2(F.nx, F.nz);
@@ -93,5 +98,8 @@ export async function daytonScene(g) { const w = g.world, D = w.dayton; if (!D |
   if (g.setMarker) g.setMarker(D.gateSpot);
 }
 
-export async function daytonGate(g) { const s = g.s; if (!s.flags || !s.flags.dadCoffee) { UI.toast('(The gate is latched from the other side.)'); return; }
-  UI.toast('(Under the house, something big is breathing. Purple light leaks through the vents.)'); Audio.sfx('portal'); }
+// the back gate + trap door: before Dad's scene it's latched (and says where to go); after it, the trap door opens (2026-12-13 fix: it
+// used to only print the "something big is breathing" toast and never went anywhere)
+export async function daytonGate(g) { const s = g.s; if (!s.flags || !s.flags.dadCoffee) { UI.toast(s.flags && s.flags.blueElephant ? '(Latched. Someone is home: knock on the red door first.)' : '(Latched. The house is dark. Not yet.)'); Audio.sfx('bonk'); return; }
+  const D = g.world.dayton; if (D && D.trap && !D.trapOpen) { D.trapOpen = true; D.trap.rotation.x = -1.2; }
+  UI.toast('(Under the house, something big is breathing. Purple light leaks through the vents. You climb down.)'); enterCrawl(g); }
