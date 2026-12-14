@@ -14,6 +14,7 @@ import { levelSpec, REALMS } from './levels-data.js';
 import { loadFresno, buildFresno, pickHome, faceOf } from './fresno.js'; import { buildYale, skyMobs, darkness } from './yale.js'; import { buildDayton } from './dayton.js'; import { loadFresnoStreet, buildFresnoStreet } from './fresnostreet.js'; // real poles, lights, signs, driveways (Mapillary, owner 2026-12-08) // the real Fresno map (owner 2026-12-07 5:18 PM PT)
 import { planLagoons, carveLagoons, buildLagoons, shoreProps, openWater, SUNKEN } from './sunken.js'; // Sunken World lagoons + real swimming (2026-12-13)
 import { houseBeacons, fresnoEggs } from './fresnoextras.js';
+import { buildShadowDrive } from './shadowdrive.js'; // Shadow City driving: the parked Neon Ride (2026-12-13)
 import { buildSkybound } from './skybound.js'; // Skybound gliding + air currents (2026-12-13)
 import { biomeLook, biomeHeight, biomeProps, INTERIOR, NO_GRASS } from './biomes.js'; // every level its own little world (owner 2026-12-07 4:19 PM PT)
 const B = window.BABYLON;
@@ -193,6 +194,7 @@ export async function buildLevel(game, n) {
   if (lagoons.length) buildLagoons(game, w, L, R, lagoons, rng(L.seed + 505));
   if (L.R.id === 5 && (biome === 'lake' || biome === 'water')) openWater(game, w, L, biome);   // Sunken World lake / sea levels: swim, don't walk the bottom
   if (L.R.id === 3) buildSkybound(game, w, L, P, H, rng(L.seed + 303));   // Skybound Isles: hold Jump in the air to glide, air currents lift (js/skybound.js)
+  if (L.R.id === 4) buildShadowDrive(game, w, L, P, H);   // Shadow City: the Neon Ride parked beside the start (js/shadowdrive.js)
   if (isFresno) { const data = w._fresnoData; const home = pickHome(data);
     const keepOut = (x, z, rad) => (z < 230 && z > -30 && (clear(x, z) || w._dp(x, z) < rad + 1.5));
     const street = await loadFresnoStreet();

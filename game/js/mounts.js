@@ -17,7 +17,7 @@ export const WOLF_ATK = {
   howl:   { name: 'Moon Howl',   ic: '🌙', dmg: 10, radius: 7, cd: 8.0, stun: 1.5, fear: 2 },    // ring round him: small hit, Stun (stagger) 1.5 s + Fear 2 s
 };
 export const FLY = { climb: 7.5, descend: 9, ceiling: 45, takeoff: 6.5, hoverDamp: 4 };        // m/s up / down, max height over the ground (m)
-export const RIDE_Y = { wolf: 0.92, dragon: 1.42 };                                            // his feet on the saddle
+export const RIDE_Y = { wolf: 0.92, dragon: 1.42, car: 0.28 };                                            // his feet on the saddle
 
 // ---------- helpers ----------
 const noPick = (root) => { for (const m of root.getChildMeshes(false)) { m.isPickable = false; m.receiveShadows = false; } };
@@ -139,6 +139,27 @@ export function buildDragon(parent) {
     head.rotation.x = Math.sin(t * 1.3) * 0.05; for (let k = 1; k < tail.length; k++) tail[k].position.x = Math.sin(t * 2 - k * 0.6) * 0.06 * k;
   };
   return { root, anim, rideY: RIDE_Y.dragon, kind: 'dragon' };
+}
+
+// ---------- NEON RIDE (Shadow City car, 2026-12-13, README owner log 152; js/shadowdrive.js) ----------
+// An open-top neon convertible, 1.8 x 3.6 m, he sits in the middle (doors hide his legs). Boxes + one wheel cylinder (3 instances),
+// 4 small materials (body, dark trim, pink glow, headlight glow), no textures, no lights. Front is +z like the other mounts.
+export function buildCar(parent) {
+  const s = G.scene; const root = new B.TransformNode('mountCar', s); root.parent = parent;
+  const mats = { body: pbr('carBody', { color: '#22113a', rough: 0.35, metal: 0.6 }), dark: pbr('carTrim', { color: '#0d0814', rough: 0.7 }), neon: glowMat('carNeon', '#ff4fd8', 1.4), lamp: glowMat('carLamp', '#fff3d6', 1.6) };
+  const box = (n, m, x, y, z, w, h, d) => { const b = B.MeshBuilder.CreateBox(n, { width: w, height: h, depth: d }, s); b.material = m; b.parent = root; b.position.set(x, y, z); return b; };
+  box('carFloor', mats.dark, 0, 0.34, 0, 1.7, 0.16, 3.5);
+  box('carHood', mats.body, 0, 0.62, 1.15, 1.7, 0.44, 1.25); box('carTrunk', mats.body, 0, 0.6, -1.28, 1.7, 0.4, 0.95);
+  for (const sx of [-1, 1]) box('carDoor' + sx, mats.body, sx * 0.8, 0.66, -0.05, 0.12, 0.5, 1.6);
+  const ws = box('carGlass', mats.neon, 0, 1.02, 0.5, 1.5, 0.42, 0.04); ws.rotation.x = -0.45; ws.visibility = 0.55;
+  box('carSkirt', mats.neon, 0, 0.24, 0, 1.76, 0.04, 3.4);
+  const l0 = box('carLamp', mats.lamp, -0.55, 0.66, 1.79, 0.36, 0.12, 0.04); inst(l0, 'carLampR', root, V3(0.55, 0.66, 1.79));
+  const wheels = []; const w0 = cyl('carWheel', mats.dark, root, V3(-0.86, 0.34, 1.12), 0.26, 0.66, 0.66, 14); w0.rotation.z = Math.PI / 2; wheels.push(w0);
+  for (const [x, z] of [[0.86, 1.12], [-0.86, -1.18], [0.86, -1.18]]) wheels.push(inst(w0, 'carWheelI', root, V3(x, 0.34, z), V3(0, 0, Math.PI / 2)));
+  noPick(root); root.setEnabled(false);
+  let spin = 0;
+  const anim = (dt, speed) => { spin += dt * speed * 15.2 / 0.33; for (const wl of wheels) wl.rotation.x = spin; root.rotation.x = 0; root.position.y = Math.abs(Math.sin(spin * 0.15)) * 0.015 * speed; };
+  return { root, anim, rideY: RIDE_Y.car, kind: 'car' };
 }
 
 // ---------- wolf attacks (rewards.js calls these while he rides the Pink Wolf) ----------

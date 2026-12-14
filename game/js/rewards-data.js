@@ -43,6 +43,8 @@ export const MOUNTS = {
   // sturdy = a hit does not knock him off (dev mounts; PROPOSED), attacks = the wolf's own attacks while riding, fly = free flight.
   pinkwolf: { name: 'Pink Wolf', ic: '🐺', speed: 2.0, color: '#ff8fc8', glow: '#ff8fc8', model: 'wolf', sturdy: true, attacks: true, dev: true, desc: '+100% run speed · Fang Snap / Pounce Rush / Moon Howl while riding · DEV' },
   devdragon: { name: 'Dev Dragon', ic: '🐉', speed: 2.0, color: '#5b2b93', glow: '#c23aa4', model: 'dragon', sturdy: true, fly: true, dev: true, desc: '+100% run speed · flies: Jump climbs, Crouch (C / ▼) descends · DEV' },
+  // Shadow City car (2026-12-13, README owner log 152; js/shadowdrive.js): parked on every Shadow City level; code FAST LANE makes it a mount anywhere riding is allowed. PROPOSED.
+  neonride: { name: 'Neon Ride', ic: '🚗', speed: 2.2, color: '#22113a', glow: '#ff4fd8', model: 'car', sturdy: true, vehicle: true, desc: '+120% speed · ram mobs by driving into them · parked on every Shadow City level, anywhere with code FAST LANE' },
 };
 // starter set handed out by the mansion (mansion-build fires these): 5 gear + 1 costume + the mount + Soul Siphon
 export const STARTER_UNLOCKS = [

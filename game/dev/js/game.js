@@ -629,6 +629,7 @@ export class Game {
     const C = Store.codes; if (!C.unlocked.includes(code)) C.unlocked.push(code);
     let msg = c.msg; if (c.toggle) { C.toggles[code] = !C.toggles[code]; msg += C.toggles[code] ? ' ON' : ' OFF'; }
     if (c.mark) C.cheated = true; Store.saveCodes();
+    if (code === 'FASTLANE' && this.s) { this.applyCodesToState(); Rewards.syncButtons(); this.save(); }   /* the Neon Ride on the 🔊 button anywhere riding is allowed (js/shadowdrive.js) */
     if (code === 'FRESNO' && this.s) { this.applyCodesToState(); UI.updateHud && UI.updateHud(); this.save(); }
     // owner 2026-12-13 3:00 / 3:01 AM PT: DEVMOUNT / DEVFLY unlock + equip their mount (and ride it at once when riding is allowed here)
     if ((code === 'DEVMOUNT' || code === 'DEVFLY') && this.s) { this.applyCodesToState(); const id = code === 'DEVMOUNT' ? 'pinkwolf' : 'devdragon'; Rewards.selectMount(id); if (!Rewards.mounted() || Rewards.mountId !== id) this._devRide = id; this.save(); }
@@ -658,7 +659,7 @@ export class Game {
     }
     if (s.flags.lightning) giveLightning(s);
     // DEV mounts (owner 2026-12-13): unlocked in the save once the code was entered on this device (ROSIE / master unlock gives both too)
-    for (const [code, id] of [['DEVMOUNT', 'pinkwolf'], ['DEVFLY', 'devdragon']]) if (C.unlocked.includes(code) && !unlocked(s, 'mount', id)) { unlock(this, 'mount', id); if (!(s.rewards && s.rewards.mount)) { s.rewards = s.rewards || { eq: {}, costume: null }; s.rewards.mount = id; } }
+    for (const [code, id] of [['DEVMOUNT', 'pinkwolf'], ['DEVFLY', 'devdragon'], ['FASTLANE', 'neonride']]) if (C.unlocked.includes(code) && !unlocked(s, 'mount', id)) { unlock(this, 'mount', id); if (!(s.rewards && s.rewards.mount)) { s.rewards = s.rewards || { eq: {}, costume: null }; s.rewards.mount = id; } }
     if (C.unlocked.includes('MUSICBOX')) for (const k of ['blade', 'wand', 'hammer']) s.weapons[k] = s.weapons[k] || 1;
   }
   // ---------------- tiny event bus for lessons ----------------

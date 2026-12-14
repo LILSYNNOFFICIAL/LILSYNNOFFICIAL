@@ -19,6 +19,7 @@ import { installCatBoard } from './catquests.js';
 import { gateCheck, gateMessage, trackRespawn, recLevel } from './progression.js';   // owner 2026-12-09 #7: the +2 level rule, grinding
 import { installNpcQuests } from './npcquests.js';
 import { heartStatus, missingText } from './hearts.js';   // 2026-12-09: placed + reachable hearts for the finale   // owner 2026-12-09 #4 #5: NPC quest chains, fetch quests, bounties
+import { driveInteracts } from './shadowdrive.js';   // Shadow City driving (2026-12-13)
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -126,6 +127,7 @@ function setupEntities(g, L, w, P) {
   g.addInteract('merchant', P.merchant, 'Trade with the Merchant', () => { g.emit('npcTalk', 'merchant'); g.paused = true; UI.openMerchant('trade'); }, { verb: 'Trade', r: 2.6 });
   g.addInteract('cp', P.checkpoint, 'Light the checkpoint lamp', () => { if (w.lamp.lit) return; w.lamp.lit = true; w.lamp.lan.light.intensity = 1.6; s.checkpoint = { x: P.checkpoint.x + 1.5, z: P.checkpoint.z + 1.5 }; Audio.sfx('bell'); UI.toast('✦ Checkpoint'); g.save(); }, { verb: 'Light' });
   g.addInteract('shrine', P.shrine, 'Rest at the heart shrine', () => { if (w.shrine.used) { UI.toast('The shrine is resting. (Once per level)'); return; } w.shrine.used = true; g.heal(s.maxHearts); }, { verb: 'Rest' });
+  if (w.drive) driveInteracts(g, w);   // Shadow City: Drive / Park the Neon Ride (js/shadowdrive.js)
   g.addInteract('obelisk', P.obelisk, 'Touch the landmark obelisk', () => { g.removeInteract('obelisk'); g.emit('obelisk'); w.obRune.material = glowMat('obRuneOn', R.accent, 2); Audio.sfx('bell'); UI.say('THE OBELISK', `"${L.lesson}"`); g.addXP(4); }, { verb: 'Touch' });
   if (!S.done[L.n] || !S['chest' + L.n]) g.addInteract('chest', P.chest, 'Open the chest', () => { g.removeInteract('chest'); S['chest' + L.n] = 1; g.emit('levelChest'); w.chest.open(); Audio.sfx('chest'); const syn = 3 + Math.floor(L.n / 30); s.syn += syn; if (L.n % 3 === 0) s.potions += 1; g.addXP(6 + Math.floor(L.n / 20)); UI.toast(`Chest: +${syn} SYN` + (L.n % 3 === 0 ? ' · +1 Heart Potion' : '')); UI.updateHud(); g.save(); }, { verb: 'Open' });
   // pocket guard

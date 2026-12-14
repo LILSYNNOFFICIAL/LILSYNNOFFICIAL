@@ -10,7 +10,7 @@
 import { SIPHON, SLOTS, GEAR, GEAR_CAPS, COSTUMES, MOUNTS } from './rewards-data.js';
 import { markUnlocked, unlocked } from './unlocks.js';
 import { mobMagicFx } from './mobmagic.js';
-import { buildWolf, buildDragon, WolfAtk, WOLF_ATK, FLY } from './mounts.js';   // DEV mounts (DEVMOUNT / DEVFLY, owner 2026-12-13)
+import { buildWolf, buildDragon, buildCar, WolfAtk, WOLF_ATK, FLY } from './mounts.js';   // DEV mounts (DEVMOUNT / DEVFLY, owner 2026-12-13)
 import { G, glowMat, pbr } from './gfx.js';
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
@@ -81,8 +81,8 @@ export const Rewards = {
   selectMount(id) { const s = this.g && this.g.s; if (!s || !MOUNTS[id] || !unlocked(s, 'mount', id)) return false; this.st().mount = id; if (this.mounted() && this.mountId !== id) { this.dismount(''); this.summon(); } this.syncButtons(); return true; },
   flyMount() { return this.mounted() && !!MOUNTS[this.mountId].fly; },
   toggleMount() { this.mounted() ? this.dismount('') : this.summon(); },
-  summon(g = this.g) {
-    const id = this.ownedMount(); if (!id) { UIref && UIref.toast('No mount yet: it is hidden in the mansion'); return false; }
+  summon(g = this.g, force = null) {   /* force: ride this mount without owning it (the Neon Ride parked on a Shadow City level) */
+    const id = force && MOUNTS[force] ? force : this.ownedMount(); if (!id) { UIref && UIref.toast('No mount yet: it is hidden in the mansion'); return false; }
     if (g.cut || g.state !== 'play') return false;
     if (this.indoors(g)) { UIref && UIref.toast('No riding indoors'); return false; }
     if (g.bossFight) { UIref && UIref.toast('No riding in a boss fight'); return false; }
@@ -111,7 +111,7 @@ export const Rewards = {
     if (r && FXref && kind !== 'bite') FXref.floatText(WOLF_ATK[kind].name, g.player.pos.add(V3(0, 2.6, 0)), 'gold'); return r; },
   buildMount(id) {
     const m = MOUNTS[id], s = G.scene, pivot = this.g.player.a.pivot; if (this.mountMesh) this.mountMesh.dispose(); this.mdl = null; this.cones = null;
-    if (m.model === 'wolf' || m.model === 'dragon') { this.mdl = (m.model === 'wolf' ? buildWolf : buildDragon)(pivot); this.mountMesh = this.mdl.root; return; }
+    if (m.model === 'wolf' || m.model === 'dragon' || m.model === 'car') { this.mdl = (m.model === 'wolf' ? buildWolf : m.model === 'car' ? buildCar : buildDragon)(pivot); this.mountMesh = this.mdl.root; return; }
     const root = new B.TransformNode('mount_' + id, s); root.parent = pivot; root.position.set(0, 0.06, 0);
     const deck = B.MeshBuilder.CreateBox('mDeck', { width: 0.75, height: 0.1, depth: 1.7 }, s); deck.material = pbr('mountDeck', { color: m.color, rough: 0.4, metal: 0.5 }); deck.parent = root;
     const cones = []; for (const z of [-0.45, 0.45]) { const c = B.MeshBuilder.CreateCylinder('mCone', { height: 0.06, diameterTop: 0.5, diameterBottom: 0.28, tessellation: 12 }, s); c.position.set(0, -0.08, z); c.parent = root; c.material = glowMat('mountGlow', m.glow, 1.4); cones.push(c); }
