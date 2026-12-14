@@ -50,11 +50,18 @@ export const V7 = {
   attack: [165, 82, 32], skill1: [104, 90, 18], skill2: [62, 132, 18], skill3: [24, 90, 18], loadout: [116, 136, 14],
   jump: [58, 32, 28], block: [210, 24, 24], dodge: [120, 24, 24], interact: [178, 138, 22],
 };
+// owner log 153 (2026-12-13): portrait phones (375-430 px wide) get a taller, narrower arc of the same controls (ATTACK still the biggest,
+// JUMP in the thumb corner, DASH above JUMP, BLOCK above ATTACK, USE above DASH, favourites + loadout on top), so the cluster ends
+// ~180 px from the right edge and never reaches the joystick; no two bounding boxes touch (v7b rule). Same units as V7; checked by tools/tests/gfxui.mjs hud at 375x812 / 390x844.
+export const V7P = {
+  jump: [48, 30, 28], dodge: [48, 100, 24], attack: [130, 50, 34], block: [132, 125, 24], interact: [48, 168, 22],
+  skill1: [132, 178, 18], skill2: [90, 218, 18], skill3: [40, 228, 18], loadout: [160, 228, 14],
+};
 export function touchDefaults(W, H, ins = { t: 0, r: 0, b: 0, l: 0 }, bs = 1) {
   const u = Math.min(W, H), k = clampN(u / 360, 0.85, 1.3) * bs, m = clampN(u * 0.03, 8, 16);
   const bot = ins.b + clampN(u * 0.245, 80, 100);
-  const R = W - ins.r, Bt = H - bot; const out = {};
-  for (const id in V7) { const [rx, by, r] = V7[id]; out[id] = { x: R - rx * k, y: Bt - by * k, d: 2 * r * k }; }
+  const R = W - ins.r, Bt = H - bot; const out = {}; const LAY = H > W * 1.15 ? V7P : V7;
+  for (const id in LAY) { const [rx, by, r] = LAY[id]; out[id] = { x: R - rx * k, y: Bt - by * k, d: 2 * r * k }; }
   out.interact.ctx = true;
   for (const id in out) { const o = out[id]; o.x = clampN(o.x, ins.l + m + o.d / 2, W - ins.r - 4 - o.d / 2); o.y = clampN(o.y, ins.t + m + o.d / 2, H - bot - o.d / 2); }
   // joystick rest (v7b): ~95 px from the left edge, resting on the bottom band, so the quest tracker above it has room
@@ -92,15 +99,22 @@ export const UI = {
     document.querySelectorAll('#touch .tctl[data-id=loadout], #touch .tctl.skill').forEach(el => { const h = e => { if (document.body.classList.contains('editing') || !this.game || this.game.state !== 'play' || this.game.paused) return;
       if (el.dataset.id === 'loadout' || !el.dataset.card) { e.preventDefault(); this.openLoadout(); } };
       el.addEventListener('touchstart', h, { passive: false }); el.addEventListener('click', h); });
-    let rz; const onResize = () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { this.applyTouchLayout(); this.checkOrientation(); }); };
+    let rz; const onResize = () => { this.applyTouchLayout(); cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { this.applyTouchLayout(); this.checkOrientation(); }); };   // owner log 153: lay out at once too, so a slow frame (low-end phone) never shows controls in the notch
     window.addEventListener('resize', onResize); window.addEventListener('orientationchange', onResize);
     document.querySelectorAll('#iconRow .tbtn').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); Audio.sfx('ui'); Input._virtPress(b.dataset.a); }));
     Input.on('autorun', on => $('#btnAuto').classList.toggle('on', !!on));
-    document.querySelectorAll('#music .mbtn').forEach(b => b.onclick = () => { const m = b.dataset.m; if (m === 'next') Audio.next(); if (m === 'toggle') Audio.toggle(); if (m === 'prev') Audio.prev(); if (m === 'replay') Audio.replay(); this.updateMusic(); });
+    document.querySelectorAll('#music .mbtn').forEach(b => b.onclick = () => { const m = b.dataset.m; if (m === 'next') Audio.next(); if (m === 'toggle') Audio.toggle(); if (m === 'prev') Audio.prev(); if (m === 'replay') Audio.replay(); this.updateMusic(); this._musicOpen(true); });
+    // owner log 153: the music player is a compact pill; tap = open the transport, tap again / tap elsewhere / 6 s idle = closed
+    { const mu = $('#music'), pill = $('#mPill'); if (mu && pill) { const tap = e => { e.preventDefault(); e.stopPropagation(); Audio.sfx('ui'); this._musicOpen(!mu.classList.contains('open')); };
+      pill.addEventListener('click', tap); pill.addEventListener('touchstart', tap, { passive: false }); pill.addEventListener('mousedown', e => e.stopPropagation());
+      mu.addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
+      document.addEventListener('pointerdown', e => { if (mu.classList.contains('open') && !mu.contains(e.target)) this._musicOpen(false); }, true); } }
     Audio.onTrack = t => this.updateMusic();
     $('#skipBtn').onclick = () => game.cut && game.cut.skip();
-    $('#rotateOk').onclick = () => { this._portraitOk = true; this.checkOrientation(); };
-    Input.on('device', () => { this.refreshPrompts(); this.applyTouchVisibility(); this.fitTracker(); });
+    // owner log 153: the rotate hint is dismissible (X) and remembered on this device
+    try { this._portraitOk = localStorage.getItem('rth_rotate_ok') === '1'; } catch (e) {}
+    { const rx = $('#rotateOk'); const h = e => { e.preventDefault(); e.stopPropagation(); this._portraitOk = true; try { localStorage.setItem('rth_rotate_ok', '1'); } catch (er) {} this.checkOrientation(); }; rx.addEventListener('click', h); rx.addEventListener('touchstart', h, { passive: false }); }
+    Input.on('device', () => { this.refreshPrompts(); this.applyTouchVisibility(); this.fitTracker(); this._rowW(); requestAnimationFrame(() => this._rowW()); });
     Input.on('toast', t => this.toast(t));
     Input.on('wheel', w => this.skillWheel(w));
     $('#dialog').addEventListener('click', e => { if (e.target.closest('.dbtn')) return; this.dlgNext(); });
@@ -192,7 +206,19 @@ export const UI = {
     const max = Math.max(0, Math.floor(joyTop - 8 - top)); el.style.maxHeight = max + 'px';
     el.classList.remove('tight'); if (el.scrollHeight > max + 1) el.classList.add('tight');
   },
-  _rowW() { const row = document.getElementById('iconRow'); if (row && row.offsetWidth) document.documentElement.style.setProperty('--row-w', (row.offsetWidth + 10) + 'px'); },
+  // --row-w / --row-h: icon row size. --row-bot / --row-rt: where the row actually ends inside #hud (measured from its real box, so the
+  // portrait music pill sits under the icon column on every level, whatever buttons other modules add later). A ResizeObserver +
+  // MutationObserver keep it current when buttons are inserted / hidden (owner log 153, 2026-12-14: pill overlapped icons on Level 41).
+  _rowW() { const row = document.getElementById('iconRow'); if (!row) return; const de = document.documentElement.style;
+    // measured synchronously (forced layout) so a slow frame never leaves the pill on a stale value: icon row changes, body device /
+    // mode classes, injected styles, resize / orientation all re-measure at once; the ResizeObserver catches anything else at the next frame
+    if (!this._rowObs && window.ResizeObserver) { const f = () => this._rowW(); this._rowObs = new ResizeObserver(f); this._rowObs.observe(row);
+      new MutationObserver(f).observe(row, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden'] });
+      new MutationObserver(f).observe(document.body, { attributes: true, attributeFilter: ['class'] }); new MutationObserver(f).observe(document.head, { childList: true });
+      addEventListener('resize', f); addEventListener('orientationchange', () => { f(); setTimeout(f, 300); }); }
+    if (!row.offsetWidth) return; de.setProperty('--row-w', (row.offsetWidth + 10) + 'px'); de.setProperty('--row-h', (row.offsetHeight + 2) + 'px');
+    const hb = (row.offsetParent || document.body).getBoundingClientRect(), rb = row.getBoundingClientRect();
+    de.setProperty('--row-bot', Math.ceil(rb.bottom - hb.top + 4) + 'px'); de.setProperty('--row-rt', Math.max(0, Math.round(hb.right - rb.right)) + 'px'); },
   applyTouchVisibility() { const t = Input.device === 'touch' && this.game.state === 'play' && !this.game.cut && !document.body.classList.contains('cine'); $('#touch').classList.toggle('hidden', !t); this.checkOrientation(); },
   checkOrientation() { const show = Input.device === 'touch' && window.innerHeight > window.innerWidth && !this._portraitOk && this.game && this.game.state === 'play'; $('#rotate').classList.toggle('hidden', !show); },
   // contextual buttons: shown only when they do something right now (called ~10×/s from renderHotbar, writes only on change)
@@ -317,7 +343,8 @@ export const UI = {
     if (hb._last !== html) { hb.innerHTML = html; hb._last = html; }
     this.updateTouchContext();
   },
-  updateMusic() { const t = Audio.current; $('#mTitle').textContent = t ? t.title : 'Music'; const lk = Audio.locked(); document.querySelectorAll('#music .mbtn[data-m=next], #music .mbtn[data-m=prev]').forEach(b => { b.disabled = lk; b.classList.toggle('locked', lk); b.title = lk ? 'Plays through once before you can skip' : ''; }); const u = $('#mToggle use'); if (u) u.setAttribute('href', Audio.playing ? '#i-pause' : '#i-play'); },
+  _musicOpen(on) { const mu = $('#music'); if (!mu) return; clearTimeout(this._muT); mu.classList.toggle('open', !!on); const p = $('#mPill'); if (p) p.setAttribute('aria-expanded', on ? 'true' : 'false'); if (on) this._muT = setTimeout(() => this._musicOpen(false), 6000); },
+  updateMusic() { const mu = $('#music'); if (mu) mu.classList.toggle('playing', !!Audio.playing); const t = Audio.current; $('#mTitle').textContent = t ? t.title : 'Music'; const lk = Audio.locked(); document.querySelectorAll('#music .mbtn[data-m=next], #music .mbtn[data-m=prev]').forEach(b => { b.disabled = lk; b.classList.toggle('locked', lk); b.title = lk ? 'Plays through once before you can skip' : ''; }); const u = $('#mToggle use'); if (u) u.setAttribute('href', Audio.playing ? '#i-pause' : '#i-play'); },
   objective(text, sub = 'OBJECTIVE') { $('#objective').innerHTML = text ? `<b>${sub}</b><div class="ot">${text}</div>` : ''; this._obj = [text, sub]; this.fitTracker(); },
   refreshPrompts() { if (this._obj) this.objective(...this._obj); if (this._prompt) this.prompt(this._prompt); if (this.game && this.game.hint) this.game.hint(); },
   prompt(html) { this._prompt = html; const el = $('#prompt'); if (!html) { el.classList.add('hidden'); return; } el.innerHTML = typeof html === 'function' ? html() : html; el.classList.remove('hidden'); },
@@ -425,7 +452,7 @@ export const UI = {
     const row = (l, c, d) => `<div class="row"><span class="rl">${l}${d ? `<small>${d}</small>` : ''}</span>${c}</div>`;
     const grp = h => `<h3>${h}</h3>`;
     let body = '';
-    if (t === 'graphics') body = grp('Picture') + row('Graphics quality', seg('quality', isMobileUA ? ['AUTO', 'LOW', 'MEDIUM'] : ['AUTO', 'LOW', 'MEDIUM', 'HIGH', 'ULTRA']), 'Lighting applies instantly; characters, grass and trees switch after a reload (you get a Reload button). Saved. Auto benchmarks your device once and picks for you.') + row('Frame-rate target', seg('fpsTarget', ['AUTO', '30', '60'])) + row('Field of view', rng('fov', 60, 90, 1)) + row('Brightness', rng('brightness', 0.7, 1.4, 0.05)) + row('Performance readout', chk('showFps'), 'FPS, frame time, draw calls and triangles in the corner. F3 toggles it anywhere.')
+    if (t === 'graphics') body = grp('Picture') + row('Graphics quality', seg('quality', isMobileUA ? ['AUTO', 'LOW', 'MEDIUM'] : ['AUTO', 'LOW', 'MEDIUM', 'HIGH', 'ULTRA']), 'Lighting applies instantly; characters, grass and trees switch after a reload (you get a Reload button). Saved. Auto benchmarks your device once and picks for you. High / Ultra (computers): sharper 2K rock textures, ambient occlusion and anti-aliasing. Low / Medium and phones: lighter 1K textures and fewer particles, for smooth play.') + row('Frame-rate target', seg('fpsTarget', ['AUTO', '30', '60'])) + row('Field of view', rng('fov', 60, 90, 1)) + row('Brightness', rng('brightness', 0.7, 1.4, 0.05)) + row('Performance readout', chk('showFps'), 'FPS, frame time, draw calls and triangles in the corner. F3 toggles it anywhere.')
       + grp('Comfort') + row('Camera shake', chk('shake')) + row('Reduce motion', chk('reduceMotion'), 'Turns menu and HUD animations off');
     if (t === 'camera') body = grp('Mouse') + row('Mouse mode', seg('mouseLook', ['drag', 'lock']), 'Free cursor: click to move, drag to look. Pointer lock: the mouse always turns the camera (Esc frees it).') + grp('Sensitivity') + row('Mouse', rng('sensMouse', 0.2, 3, 0.05)) + row('Controller', rng('sensPad', 0.2, 3, 0.05)) + row('Touch swipe', rng('sensTouch', 0.2, 3, 0.05)) + row('Touch look momentum', rng('touchInertia', 0, 0.95, 0.05))
       + grp('Behaviour') + row('Invert X', chk('invertX')) + row('Invert Y', chk('invertY')) + row('Auto-follow camera', seg('autoTurn', ['off', 'gentle', 'strong']), 'Swings gently behind you while you move') + row('Aim assist', rng('aimAssist', 0, 1, 0.05));

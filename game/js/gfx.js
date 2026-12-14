@@ -1,5 +1,6 @@
 // Rendering: engine, quality presets, post-processing, sky, procedural textures & materials.
 import { Store } from './save.js';
+import { autoCap, syncSSAO, ssaoShed } from './graphics-pipeline.js';   // owner log 153: tiers, SSAO, Firefox+iGPU cap
 const B = window.BABYLON;
 // Props built from MeshBuilder spheres never pass a segment count; Babylon's default (32) is ~2k triangles for a
 // 7 cm eye. Default to 12 segments; callers that pass segments keep theirs.
@@ -31,7 +32,8 @@ export function resolvePreset() {
   if (q !== 'AUTO') return isMobile && (q === 'HIGH' || q === 'ULTRA') ? 'MEDIUM' : q;
   // AUTO: the result of the one-time GPU benchmark (see autoBenchmark), else a safe start
   if (G.softwareGL) return 'LOW';
-  if (Store.settings.autoPreset && PRESETS[Store.settings.autoPreset]) return Store.settings.autoPreset;
+  // owner log 153 (2026-12-13): AUTO never goes above LOW on Firefox + an integrated GPU or after a context loss (graphics-pipeline.js autoCap)
+  if (Store.settings.autoPreset && PRESETS[Store.settings.autoPreset]) return autoCap(Store.settings.autoPreset);
   // first launch: start on LOW (the benchmark upgrades if the GPU is clearly fast enough)
   return 'LOW';
 }
@@ -115,6 +117,9 @@ export function dynamicResolution(dt) {
     if ((over && G._ffOver < 4) || (under && G._ffUnder < 8)) return;
     G._ffOver = 0; G._ffUnder = 0;
   }
+  // owner log 153: SSAO (high tier only) is the first thing shed when over budget and the last thing restored
+  if (G.ssao && G._ft > budget * 1.1 && G._ssaoOn !== false) { ssaoShed(true); return; }
+  if (G.ssao && G._ssaoOn === false && G._ft < budget * 0.7 && !G.fxLevel && G.renderScale >= 0.999) { ssaoShed(false); return; }
   if (G._ft > budget * 1.1) {
     if (G.renderScale > minS + 1e-3 && !G.lockScale) G.renderScale = isFirefox ? ffStep(G.renderScale, -1, minS) : Math.max(minS, G.renderScale * 0.92);
     else if (G.fxLevel < 3) { G.fxLevel++; if (G.fxLevel === 1 && p) p.bloomEnabled = false; if (G.fxLevel === 2 && G.glow) G.glow.isEnabled = false; if (G.fxLevel === 3 && G.shadow) G.shadow.getShadowMap().refreshRate = 2; }
@@ -266,6 +271,7 @@ export function setupPost(scene, camera) {
 function ensurePost(scene) {
   if (!scene || !G.postCam) return;
   if (!G.P.post) {
+    syncSSAO(scene, G.postCam);   // disposes SSAO + the geometry buffer when the tier drops
     if (G.pipeline) { G.pipeline.dispose(); G.pipeline = null; }
     if (G.glow) { G.glow.dispose(); G.glow = null; }
     // Firefox LOW (2026-12-08, owner: garden draws on HIGH, not on LOW, Firefox + AMD iGPU): HIGH renders into an offscreen
@@ -281,10 +287,13 @@ function ensurePost(scene) {
     return;
   }
   if (G.ffIP) { G.ffIP.dispose(G.postCam); G.ffIP = null; }
+  // owner log 153: SSAO2 on the high tier only, created BEFORE the default pipeline on the camera (AO on the HDR frame, then tone map /
+  // bloom). When it appears on a live pipeline, the default pipeline is rebuilt after it; disposing it again needs no rebuild.
+  if (syncSSAO(scene, G.postCam) && G.pipeline) { G.pipeline.dispose(); G.pipeline = null; }
   if (!G.pipeline) {
     const p = new B.DefaultRenderingPipeline('post', true, scene, [G.postCam]);
     p.samples = 1; p.fxaaEnabled = true; p.imageProcessingEnabled = true;
-    p.bloomEnabled = true; p.bloomThreshold = G.preset === 'MEDIUM' ? 0.72 : 0.66; p.bloomWeight = G.preset === 'MEDIUM' ? 0.34 : 0.42; /* lighting pass 2026-12-12 (was 0.82 / 0.35) */ p.bloomKernel = 64; p.bloomScale = 0.5;
+    p.bloomEnabled = true; p.bloomThreshold = G.preset === 'MEDIUM' ? 0.78 : 0.74; p.bloomWeight = G.preset === 'MEDIUM' ? 0.28 : 0.32; /* owner log 153: warm subtle bloom = high threshold, low weight (lighting pass 2026-12-12 had 0.72-0.66 / 0.34-0.42) */ p.bloomKernel = 64; p.bloomScale = 0.5;
     p.grainEnabled = false; p.chromaticAberrationEnabled = true; p.chromaticAberration.aberrationAmount = 6; p.chromaticAberration.radialIntensity = 0.6;
     p.sharpenEnabled = true; p.sharpen.edgeAmount = 0.18; p.depthOfFieldEnabled = false; p.depthOfFieldBlurLevel = B.DepthOfFieldEffectBlurLevel.Low;
     G.pipeline = p;

@@ -26,6 +26,9 @@ const LOOK = {
   underground: { sky: { zenith: [0.02, 0.02, 0.04], horizon: [0.08, 0.08, 0.12], fog: [0.07, 0.07, 0.11], sun: [0.7, 0.8, 1] }, ground: [0.24, 0.22, 0.26], path: [0.46, 0.42, 0.4], leaf: ['#6a5a8a', '#4a6a8a', '#5a4a6a'], accent: '#6af0ff' },
   sewer: { sky: { zenith: [0.02, 0.03, 0.02], horizon: [0.08, 0.1, 0.07], fog: [0.08, 0.1, 0.06], sun: [0.8, 1, 0.7] }, ground: [0.22, 0.24, 0.2], path: [0.44, 0.42, 0.38], leaf: ['#4a5a3a', '#3a4a2a', '#5a6a3a'], accent: '#7aff5a' },
 };
+// fog density multiplier per biome on top of the realm kit's EXP2 density (owner log 153, 2026-12-13): thick humid jungle and
+// spirit mist, dusty underground / sewer air, clear desert and open water. realms.js multiplies its fogD by this.
+export const BIOME_FOG = { forest: 1.2, jungle: 1.45, lake: 0.85, desert: 0.7, pyramid: 0.75, pyramidIn: 1.4, landmark: 1.25, spirit: 1.35, mirror: 0.8, nebula: 0.9, water: 0.8, underground: 1.6, sewer: 1.7, trailer: 1, fresno: 1 };
 export function biomeLook(L) { const b = L.biome; if (!b || b === 'realm' || L.secret || !LOOK[b]) return L.R; const o = LOOK[b]; return Object.assign({}, L.R, o, { accent: o.accent || L.R.accent, id: L.R.id + '_' + b }); }
 // terrain shaping per biome (added to the realm's height)
 export function biomeHeight(L, h, dp, x, z, P) { const b = L.biome;

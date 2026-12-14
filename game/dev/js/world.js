@@ -1,4 +1,6 @@
 // Shared world utilities: terrain, colliders, props, particles.
+import { rockPBR } from './graphics-pipeline.js';   // owner log 153: shared PBR rock set (2K high tier / 1K low)
+export function rockMat(s) { const k = rockPBR(s); return pbr('rockMat', { tex: k.albedo, uv: 1.4, bump: k.normal, bumpLevel: 0.9, rough: 0.86, color: '#e6ddd2' }); }
 import { G, Tex, pbr, glowMat, spriteMat, grassMaterial, fbm2, addShadowCaster, addSceneryCaster } from './gfx.js';
 import { Store } from './save.js';
 import { bakeTerrainLight } from './lighting.js';
@@ -261,7 +263,7 @@ export class World {
     const p = r.getVerticesData('position'); const seed = opts.seed != null ? opts.seed : Math.random() * 100; // opts.seed: a fixed shape for hero rocks (waterfall cliff)
     for (let j = 0; j < p.length; j += 3) { const n = fbm2(p[j] / size * 1.2 + seed, p[j + 1] / size * 1.2 + p[j + 2] / size, 4, 3); const k = 0.7 + n * 0.6; p[j] *= k * (opts.sx || 1); p[j + 1] *= k * (opts.sy || 0.75); p[j + 2] *= k * (opts.sz || 1); }
     r.setVerticesData('position', p); r.createNormals(true);
-    r.material = opts.mat || pbr('rockMat', { tex: Tex.stone(s), uv: 2, bump: Tex.normalNoise(s, 'tNrmR', 30), bumpLevel: 1.2, rough: 0.9 });
+    r.material = opts.mat || rockMat(s);   // shared Poly Haven Rock Face 03 PBR set (owner log 153; was Tex.stone + noise normal)
     const y = this.heightFn(x, z); r.position.set(x, y + (opts.lift ?? size * 0.25), z); r.rotation.y = Math.random() * 6; r.receiveShadows = true; this.own(r); this.cam(r); if (!opts.keep) this.staticProps.push(r); this.blob(x, z, size * 1.25 * (opts.sx || 1));
     const topY = opts.top !== undefined ? opts.top : (opts.standable ? r.position.y + size * (opts.sy || 0.75) * 0.9 : null);
     this.addCircle(x, z, size * 0.85 * (opts.sx || 1), topY);

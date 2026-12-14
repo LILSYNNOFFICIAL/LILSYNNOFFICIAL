@@ -1,4 +1,5 @@
 // Level 0: the big wooden house and the Enchanted Meadow.
+import { levelAtmosphere, rockPBR, scatterFerns } from './graphics-pipeline.js';
 import { World, makeLantern } from './world.js';
 import { applyLook } from './lighting.js';
 import { buildProperty, propClear } from './meadow-property.js';
@@ -85,7 +86,7 @@ export async function buildMeadow(opts = {}) {
   grade({ exposure: 1.08, contrast: 1.1, sat: 14, hHue: 26, sHue: 268 });
   buildMountains(w, { haze: HAZE });
   applyLook(w, { horizon: [1.0, 0.56, 0.46] });
-  refreshEnv();
+  refreshEnv(); levelAtmosphere(s, { biome: 'meadow' });   // owner log 153: autumn-meadow IBL, warm pollen motes, sky light follows daynight.js
 
   // ---- water: the stream ----
   const waterMat = pbr('waterMat', { color: '#2b6f8f', metal: 0.1, rough: 0.04, alpha: 0.78, keepBump: true, bump: Tex.normalNoise(s, 'tNrmW', 20), bumpLevel: 0.35, env: 1.4, unique: true });
@@ -147,6 +148,10 @@ export async function buildMeadow(opts = {}) {
   [[-30, 8, 1.9], [34, 60, 2.1], [-28, 78, 1.8], [40, 6, 1.6]].forEach(([x, z, sc]) => w.placeTree(tBG, x, z, sc, 0.9));
   // rocks
   for (let i = 0; i < 26; i++) { const a = rnd() * 6.28, r = 15 + rnd() * 100; const x = Math.cos(a) * r, z = 30 + Math.sin(a) * r; if (avoid(x, z)) continue; w.rock(x, z, 0.6 + rnd() * 1.4); }
+  // ferns (owner log 153): Poly Haven CC0 "Fern 02", thin instances in 32 m chunks (graphics-pipeline.js scatterFerns), under the trees off every path
+  { const fs = []; const nF = G.preset === 'LOW' ? 45 : G.preset === 'MEDIUM' ? 70 : 90; const rnd = mulberry(153); for (let i = 0; i < nF * 8 && fs.length < nF; i++) { const a = rnd() * 6.28, r = 16 + Math.pow(rnd(), 0.9) * 70; const x = Math.cos(a) * r, z = 30 + Math.sin(a) * r;
+      if (avoid(x, z) || meadowHeight(x, z) > 14) continue; fs.push([x, meadowHeight(x, z) - 0.05, z, 0.9 + rnd() * 0.7, rnd() * 6.28]); }
+    await scatterFerns(w, fs); }
   // Echo Rock (optional double-jump lookout) with a stepping boulder
   const echo = w.rock(P.echoRock.x, P.echoRock.z, 3.2, { sy: 1.4, standable: true }); P.echoTop.y = echo.position.y + 3.2 * 1.4 * 0.9;
   w.rock(P.echoRock.x - 3.6, P.echoRock.z + 1.5, 1.3, { sy: 0.9, standable: true });
@@ -256,7 +261,7 @@ function buildWell(w) {
 function buildWaterfall(w) {
   const s = G.scene; const x = P.waterfall.x, z = P.waterfall.z;
   const cliff = w.rock(x - 9, z, 9, { sx: 0.8, sy: 1.6, sz: 1.6, lift: -4, seed: 37, // fixed shape, sunk 5 m into the bank so it never floats; same collision circle (map art pass 2026-12-05; was random, lift 1)
-    mat: pbr('cliffMat', { tex: Tex.stone(s), uv: 3, bump: Tex.normalNoise(s, 'tNrmR'), bumpLevel: 1.4, rough: 0.92, color: '#b7aebd' }) });
+    mat: pbr('cliffMat', { tex: rockPBR(s).albedo, uv: 1.4, bump: rockPBR(s).normal, bumpLevel: 1.1, rough: 0.9, color: '#c9bcc4' }) });   // same texture objects as rockMat (one GPU copy, same tiling)   // shared PBR rock set (owner log 153)
   // sheet of water falling into a pool
   // map art pass 2026-12-05: streaked white-water sheet that bows out over the lip and fades at top and base (was a flat blue noise rectangle)
   const fallMat = new B.StandardMaterial('fallMat', s); fallMat.diffuseTexture = Tex.fallStreaks(s); fallMat.diffuseTexture.hasAlpha = true; fallMat.useAlphaFromDiffuseTexture = true;

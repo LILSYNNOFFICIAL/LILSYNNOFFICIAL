@@ -1,4 +1,5 @@
 // Core game state + systems: combat, cards, pickups, enemies, NPC companions, interactables, codes, saving.
+import { VFX } from './vfx.js';   // pooled combat VFX (owner log 153)
 import { G, Tex, pbr, glowMat, spriteMat, dynamicResolution, refreshEnv } from './gfx.js';
 import { Input } from './input.js';
 import { Store, newGameState } from './save.js';
@@ -194,7 +195,7 @@ export class Game {
     // touch has no headbutt button (owner 2026-12-04: on-screen = melee, jump, dash only): the attack button headbutts in the headbutt lesson
     if (Input.device === 'touch' && this.story && this.story.lesson && this.story.lesson.id === 'headbutt') { this.cool.strike = 0; return this.headbutt(); }
     this.combo.n = this.combo.t > 0 ? this.combo.n + 1 : 1; this.combo.t = 3;
-    this.player.a.attack(w.kind === 'ranged' ? 2.2 : 1.9); this.attacking = 0.22; Audio.sfx('swing'); this._wpnShow = true;
+    this.player.a.attack(w.kind === 'ranged' ? 2.2 : 1.9); this.attacking = 0.22; Audio.sfx('swing'); this._wpnShow = true; VFX.attack(this.player, w.kind === 'ranged' ? 'ranged' : 'melee');   // owner log 153
     const wBroken = s.weapon !== 'notes' && this.gearBroken('w.' + s.weapon);   // a broken weapon keeps its reach and style but loses its stats: bare Notes damage, no level bonus
     const mult = this.dmgMul() * (wBroken ? 1 : Math.pow(1.16, (s.weapons[s.weapon] || 1) - 1)) * cardMul(s, 'strike');   // Strike is a card too: forge it
     let dmg = Math.max((wBroken ? WEAPONS.notes.dmg : w.dmg) * mult, Gear.strikeBase(this, 0) * this.dmgMul() * cardMul(s, 'strike')); let tag = '';   // a store weapon strikes at least best-Merchant x its value (gear.js)
@@ -240,7 +241,7 @@ export class Game {
   }
   headbutt() {
     if ((this.cool.headbutt || 0) > 0 || this._fearBlocks()) return; this.cool.headbutt = 0.6; this.autoFace(2);
-    const p = this.player; p.a.attack(2.6); this.attacking = 0.25; p.vel.addInPlace(V3(Math.sin(p.yaw), 0, Math.cos(p.yaw)).scale(5));
+    const p = this.player; p.a.attack(2.6); this.attacking = 0.25; p.vel.addInPlace(V3(Math.sin(p.yaw), 0, Math.cos(p.yaw)).scale(5)); VFX.attack(p, 'headbutt');   // owner log 153
     setTimeout(() => { const hit = this.meleeHit(1.3, 4 * this.dmgMul(), { kb: 9, stun: 1.0, cone: 0.4 }); if (hit) { FX.floatText('BONK!', p.pos.add(V3(0, 2.1, 0)), 'big'); Audio.sfx('bonk'); this.emit('headbutt'); } }, 120);
   }
   chargedAttack(k) {
@@ -343,8 +344,8 @@ export class Game {
       if (pm) dmg *= pm.taken * (type === 'melee' ? pm.takenPhys : pm.takenMagic);   // Bass Wall (physical) / Echo Veil (magic)
       dmg *= Rewards.takenMul(this);   // mansion gear defense (rewards.js)
       if (this.blocking) { const lv = (s.block && s.block.lv) || 1; const st = blockStats(lv);   // BLOCK (owner 2026-12-09 #2), forge.js
-        if (Math.random() * 100 < st.dodge) { FX.floatText('DODGE', p.pos.add(V3(0, 2, 0)), 'cyan'); p.inv = 0.35; Audio.sfx('swing'); this.emit('block', type); return false; }
-        const cut = blockCut(lv, type); dmg *= 1 - cut; FX.floatText(`BLOCK -${Math.round(cut * 100)}%`, p.pos.add(V3(0, 2, 0)), 'cyan'); Audio.sfx('bonk'); this.emit('block', type);
+        if (Math.random() * 100 < st.dodge) { FX.floatText('DODGE', p.pos.add(V3(0, 2, 0)), 'cyan'); p.inv = 0.35; Audio.sfx('swing'); this.emit('block', type); VFX.shield(p, G.scene.getMeshByName('blockBubble')); return false; }
+        const cut = blockCut(lv, type); dmg *= 1 - cut; FX.floatText(`BLOCK -${Math.round(cut * 100)}%`, p.pos.add(V3(0, 2, 0)), 'cyan'); Audio.sfx('bonk'); this.emit('block', type); VFX.shield(p, G.scene.getMeshByName('blockBubble'));
         s.hearts -= dmg; p.inv = 0.5; wearGear(this); Rewards.onHurt(this); UI.updateHud(); if (this.cheats.INFINITEHEARTS && s.hearts < 0.5) s.hearts = 0.5; if (s.hearts <= 0) this.faded(); return true; }
       const cd = classDef(s); if (cd) dmg *= 1 - cd;   // Echo Guardian
     }

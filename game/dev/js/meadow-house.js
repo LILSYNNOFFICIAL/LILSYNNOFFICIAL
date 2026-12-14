@@ -3,6 +3,7 @@
 // purple neon star door, warm sconces; inside a double-height great room with a stone fireplace, a loft (bed, telescope)
 // over the kitchen, and LIL SYNN's purple neon studio. Footprint 20 x 16 m (was 16 x 11). The front wall, floor height (0.37),
 // porch height (0.43), table (-3, 0) and light names stay; the studio moved upstairs (origin 5.5, 3.6, -8.0) and story.js STUDIO follows it.
+import { rockMat } from './world.js';
 import { G, Tex, pbr, glowMat } from './gfx.js';
 import { makeLantern } from './world.js';
 const B = window.BABYLON;
@@ -96,7 +97,7 @@ export function buildHouse(w, P) {
   const inWood = pbr('houseWoodIn', { tex: Tex.planks(s), uv: 1, rough: 0.7, color: '#8a6450' });
   const floorMat = pbr('floorMat', { tex: Tex.planks(s), uv: 2, rough: 0.5, color: '#7a5240', clear: 0.35 });
   const roofMat = pbr('roofMat', { tex: Tex.planks(s), uv: 3, rough: 0.9, color: '#3a2c2e' });
-  const stone = pbr('rockMat', { tex: Tex.stone(s), uv: 2, bump: Tex.normalNoise(s, 'tNrmR', 30), bumpLevel: 1.2, rough: 0.9 });
+  const stone = rockMat(s);   // shared PBR rock set (owner log 153)
   const fireStone = pbr('fireStone', { tex: Tex.stone(s), uv: 1.5, rough: 0.9, color: '#b9aaa0' });
   const glassWarm = pbr('glassWarm', { color: '#ffd9a8', rough: 0.05, alpha: 0.42, emissive: '#ffb45a', ei: 0.55, backface: false });
   const glassPurple = pbr('glassPurple', { color: '#d9a8ff', rough: 0.05, alpha: 0.42, emissive: '#b04dff', ei: 0.75, backface: false });

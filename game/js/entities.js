@@ -1,4 +1,5 @@
 // Pickups, enemies, procedural NPCs and combat FX.
+import { VFX } from './vfx.js';   // pooled combat VFX (owner log 153)
 import { G, Tex, pbr, glowMat, spriteMat, addShadowCaster, blobShadow } from './gfx.js';
 import { heartMesh, makeLantern } from './world.js';
 import { Audio } from './audio.js';
@@ -11,14 +12,8 @@ const V3 = (x, y, z) => new B.Vector3(x, y, z);
 // ---------------- FX ----------------
 export const FX = {
   list: [],
-  burst(pos, color = '#ff4fd8', n = 30, opts = {}) {
-    const s = G.scene; const ps = new B.ParticleSystem('burst', n, s);
-    ps.particleTexture = opts.tex || Tex.sparkle(s); ps.emitter = pos.clone(); ps.minEmitBox = ps.maxEmitBox = V3(0, 0, 0);
-    const c = B.Color4.FromHexString(color.length === 7 ? color + 'ff' : color); ps.color1 = c; ps.color2 = new B.Color4(1, 1, 1, 1); ps.colorDead = new B.Color4(c.r, c.g, c.b, 0);
-    ps.minSize = opts.min || 0.08; ps.maxSize = opts.max || 0.28; ps.minLifeTime = 0.3; ps.maxLifeTime = opts.life || 0.9; ps.manualEmitCount = n;
-    ps.direction1 = V3(-1, opts.up ?? 1, -1); ps.direction2 = V3(1, (opts.up ?? 1) * 2, 1); ps.minEmitPower = opts.p0 || 1.5; ps.maxEmitPower = opts.p1 || 4; ps.gravity = V3(0, opts.g ?? -4, 0);
-    ps.blendMode = B.ParticleSystem.BLENDMODE_ADD; ps.disposeOnStop = true; ps.targetStopDuration = 0.1; ps.start();
-  },
+  // owner log 153: pooled (js/vfx.js) instead of a new ParticleSystem per call (every hit, heart, jump made and disposed one)
+  burst(pos, color = '#ff4fd8', n = 30, opts = {}) { VFX.burst(pos, color, n, opts); },
   ring(pos, radius, color = '#ff4fd8', dur = 0.5, y = 0.15) {
     const s = G.scene; const r = B.MeshBuilder.CreateGround('ringfx', { width: 2, height: 2 }, s); r.position.copyFrom(pos); r.position.y += y;
     r.material = this._ringMat(color); r.isPickable = false;

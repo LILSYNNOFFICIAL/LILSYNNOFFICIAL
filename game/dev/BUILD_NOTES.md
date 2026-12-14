@@ -150,3 +150,10 @@ The owner's lag is Firefox-only (Windows, AMD Radeon iGPU; Chrome/Edge fine). `j
 - Loop maths: every term uses `ph = (t mod 16)/16` through sin/cos(2πk·ph) or `fract(4·ph)` with crossfade weights that
   are 0 at each reset, so t=16 s renders exactly t=0. Head/hand are a smooth global warp (no cut-out layer).
 - Not verified on the owner's Firefox/AMD iGPU PC or Moto G.
+
+
+## Graphics pipeline + quality tiers (2026-12-13, owner log 153)
+- `js/graphics-pipeline.js` is the one place for tier logic (`tier()`, `autoCap()`), SSAO2 (`syncSSAO`, created before the DefaultRenderingPipeline; geometry buffer, `renderListPredicate` keeps only occluders within ~38 m), IBL (`loadIBL` at boot so `freeNew` never frees it; `levelAtmosphere` picks HDRI vs the sky probe per level and follows the daynight sun), `motes()` (one ParticleSystem for the session; colour gradients, not size gradients: size gradients REPLACE the size), `WindPlugin` (MaterialPluginBase, `CUSTOM_VERTEX_UPDATE_WORLDPOS`, height weight from `positionUpdated.y`), `rockPBR`, `scatterFerns` (thin instances per 32 m chunk + LOD null).
+- `js/vfx.js`: every effect is pooled or a single reused TrailMesh (`reset()` + `start()` per use). `FX.burst` forwards to it.
+- Gotchas: `pkill -f "node gfxui"` in a sandbox shell kills the shell itself (its own command line matches); use `kill $(pgrep -f "^node gfxui.mjs")`. Texture `.clone()` and a second `new Texture(sameUrl)` share one GPU copy (Babylon URL cache), so `texMB` over-counts; `texUniqueMB` (main.js perfStats) counts GPU copies once.
+- KTX2 / Basis is in the vendored babylon.js but no transcoder is vendored; textures stay webp (decoded to RGBA8 on the GPU, so memory is width x height x 4 x 1.33 either way). The budget is kept by tiering sizes, not by compression.

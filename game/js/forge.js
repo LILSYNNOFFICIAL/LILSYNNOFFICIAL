@@ -10,6 +10,7 @@
 // Defense, +15 Melee Defense, +5 Overall Defense. While blocking: Dodge % = chance to take nothing; otherwise damage is cut by
 // 50% + (Melee or Magic Defense + Overall Defense)%, max 92%. Per forged level: +2 Dodge, +4 Magic, +5 Melee, +2 Overall.
 // You move at 45% speed and can't attack while you hold it. Hazards (riptide, tar...) and drowning are not attacks.
+import { VFX } from './vfx.js';   // shield flash (owner log 153)
 import { UI, CARDS, WEAPONS } from './ui.js';
 import { Audio } from './audio.js';
 import { FX } from './entities.js';
@@ -125,6 +126,7 @@ export function blockTick(g, held) {
     const m = new B.StandardMaterial('blockBubbleM', sc); m.diffuseColor = new B.Color3(0, 0, 0); m.specularColor = new B.Color3(0, 0, 0); m.emissiveColor = new B.Color3(0.25, 0.75, 1); m.alpha = 0.18; m.backFaceCulling = false; m.disableLighting = true;
     bubble.material = m; bubble.isPickable = false; bubble.parent = p.a.pivot; bubble.position.y = 0.95; bubble.metadata = { global: true }; }
   if (!bubble) return; if (bubble.isDisposed()) { bubble = null; return; }
+  if (on && !g._blkPrev) VFX.shield(p, bubble); g._blkPrev = on;   // shield flash on raising BLOCK (owner log 153); a blocked hit flashes too (game.js 'block' event)
   if (bubble.isEnabled() !== vis) bubble.setEnabled(vis);
   if (vis && bubble._mode !== (on ? 1 : 2)) { bubble._mode = on ? 1 : 2; if (on) bubble.material.emissiveColor.set(0.25, 0.75, 1); else bubble.material.emissiveColor.set(1, 0.85, 0.35); }
 }

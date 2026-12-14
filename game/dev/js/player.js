@@ -1,4 +1,5 @@
 // Player controller (LIL SYNN) and the third-person camera rig.
+import { VFX } from './vfx.js';   // pooled dash / jump / landing VFX (owner log 153)
 import { G, updateShadowFrustum } from './gfx.js';
 import { Input } from './input.js';
 import { Store } from './save.js';
@@ -90,7 +91,7 @@ export class Player {
     if (I.pressed.dodge && !this.frozen && !this.swimming && this.dashCd <= 0 && (this.onGround || this.airDash)) {
       this.dashT = 0.24; this.dashCd = 0.5 * (this.game.dashCdMul ? this.game.dashCdMul() : 1); this.inv = Math.max(this.inv, 0.32); if (!this.onGround) this.airDash = false;
       this.dashDir = mag > 0.1 ? move.normalize() : V3(Math.sin(this.a.yaw), 0, Math.cos(this.a.yaw)); this.dashCount++;
-      Audio.sfx('dash'); this.game.onDash && this.game.onDash(); this._dashTrail();
+      Audio.sfx('dash'); this.game.onDash && this.game.onDash(); VFX.dash(this, this.game.dashColor ? this.game.dashColor() : '#ff4fd8');   // pooled ribbon trail (owner log 153; was a new ParticleSystem per dash)
     }
     if (this.dashT > 0) { this.dashT -= dt; this.vel.copyFrom(this.dashDir.scale(13.5)); }
     else { const k = this.onGround ? 12 : 3.5; this.vel.x += (want.x - this.vel.x) * Math.min(1, k * dt); this.vel.z += (want.z - this.vel.z) * Math.min(1, k * dt); }
@@ -113,7 +114,7 @@ export class Player {
     // jump (coyote + buffer), double jump
     this.jumpBuf = I.pressed.jump && !this.frozen ? 0.13 : Math.max(0, this.jumpBuf - dt);
     if (this.jumpBuf > 0) {
-      if (this.onGround || this.coyote > 0) { this.vy = 6.6 * (this.jumpMul || 1); this.onGround = false; this.coyote = 0; this.jumps = 1; this.jumpBuf = 0; Audio.sfx('jump'); this.jumpCount++; this.a.land(0.6); }
+      if (this.onGround || this.coyote > 0) { this.vy = 6.6 * (this.jumpMul || 1); this.onGround = false; this.coyote = 0; this.jumps = 1; this.jumpBuf = 0; Audio.sfx('jump'); this.jumpCount++; this.a.land(0.6); VFX.jump(this.pos); }
       else if (this.jumps < 2) { this.vy = 6.0 * (this.jumpMul || 1); this.jumps = 2; this.jumpBuf = 0; Audio.sfx('jump'); FX.burst(this.pos.add(V3(0, 0.2, 0)), '#ff9ae6', 14, { up: -0.2, g: 0 }); this.jumpCount++; }
     }
     // Blue Elephant flight (owner 2026-12-07): hold Jump in the air to rise, let go to float down, Crouch to drop
@@ -158,7 +159,7 @@ export class Player {
       else this.pos.y = gy + 0.02;
     } else if (this.dragonAir) { this.onGround = false; }
     else if (this.pos.y <= gy + 0.02) {
-      if (!this.onGround) { const impact = -this.vy; if (impact > 4) { this.a.land(impact / 6); Audio.sfx('land'); this.game.cam.shake(Math.min(0.15, impact * 0.012)); } }
+      if (!this.onGround) { const impact = -this.vy; if (impact > 4) { this.a.land(impact / 6); Audio.sfx('land'); this.game.cam.shake(Math.min(0.15, impact * 0.012)); } if (impact > 3) VFX.land(V3(this.pos.x, gy, this.pos.z), impact); }
       // snap down slopes while grounded, but allow stepping down
       this.pos.y = gy; this.vy = 0; this.onGround = true; this.jumps = 0; this.airDash = true; this.coyote = 0.12; this.lastGroundY = gy;
     } else {

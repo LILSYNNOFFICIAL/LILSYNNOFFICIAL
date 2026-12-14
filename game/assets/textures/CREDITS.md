@@ -1,1 +1,8 @@
 Textures: CC0 (public domain) from ambientCG.com: Grass004 (grass_detail, greyscale detail), Ground054 (dirt), Planks037B (planks), Bark012 (bark), Rock030 (stone). 1K colour maps, resized and brightness-matched, webp.
+
+## Added 2026-12-13 (owner log 153, graphics overhaul) — all CC0 1.0 (public domain), no attribution required, credited anyway
+| File(s) | Source | Licence | Notes |
+|---|---|---|---|
+| `assets/env/autumn_meadow_256.env` (175 KB) | Poly Haven HDRI **"Autumn Meadow"** (Greg Zaal / Poly Haven), https://polyhaven.com/a/autumn_meadow (1k .hdr) | CC0 | Prefiltered to a 256 px RGBD cube (.env, webp faces) with Babylon 8.56.2 `EnvironmentTextureTools.CreateEnvTextureAsync` in headless Chromium. Image-based light for the meadow + natural daylight biomes. |
+| `assets/textures/pbr/rock_face_03_diff_2k.webp` (860 KB), `_diff_1k.webp` (208 KB), `_nor_2k.webp` (1.6 MB), `_nor_1k.webp` (432 KB) | Poly Haven texture **"Rock Face 03"**, https://polyhaven.com/a/rock_face_03 (2k jpg diffuse + OpenGL normal) | CC0 | Resized to 2048 / 1024, webp. Shared rock / cliff / hearth-stone set (`rockMat`, `cliffMat`). High tier: 2048 albedo + 1024 normal (ULTRA: both 2048); low tier: 1024 (LOW drops normal maps). |
+| `assets/models/env/meadow/fern_02_1024.glb` (164 KB), `fern_02_512.glb` (132 KB) | Poly Haven model **"Fern 02"**, https://polyhaven.com/a/fern_02 (1k glTF, 4 fern meshes, ~6.2k tris total) | CC0 | Alpha map merged into the colour map; `@gltf-transform/cli` 4.5.1 `optimize --compress draco --texture-compress webp --texture-size 1024 / 512` (no simplify, meshes kept separate). Thin-instanced in 32 m chunks (meadow, forest / jungle / lake biomes, Whispering Woods kit). 512 px on every tier but ULTRA (texture budget). |

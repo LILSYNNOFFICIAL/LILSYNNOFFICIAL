@@ -33,7 +33,7 @@ window.__rthMusic = fetch('tracklist.json', { cache: 'no-cache' }).then(function
 // 2026-12-08: list was missing 17 newer modules (fresno, fresnostreet, realms, meadow-*, levels-flow...), so Firefox ran a stale mix again
 // (empty garden, black Fresno). Keep every js/*.js except intro.js in this list.
 window.RTH_V = String(Date.now());
-(function () { var v = window.RTH_V, mods = ['actors','audio','auth-gate','biomes','cat','credits','cryptids','daynight','dayton','entities','fresno','fresnostreet','game','gfx','icons','input','levels-data','levels-flow','lighting','main','materials','meadow','meadow-grounds','meadow-house','meadow-property','meadow-rooms','meadow-scenery','meadow-training','online','online-ui','player','realm1','realms','save','secret','story','ui','world','yale','lightning','cave','range','quests','catquests','cards','progression','loot','forge','npcquests','hearts','gear','durability','status','status-data','rewards','rewards-data','unlocks','mobmagic','mansion','mounts','sunken','fresnoextras','skybound','shadowdrive'], im = {};
+(function () { var v = window.RTH_V, mods = ['actors','audio','auth-gate','biomes','cat','credits','cryptids','daynight','dayton','entities','fresno','fresnostreet','game','gfx','icons','input','levels-data','levels-flow','lighting','main','materials','meadow','meadow-grounds','meadow-house','meadow-property','meadow-rooms','meadow-scenery','meadow-training','online','online-ui','player','realm1','realms','save','secret','story','ui','world','yale','lightning','cave','range','quests','catquests','cards','progression','loot','forge','npcquests','hearts','gear','durability','status','status-data','rewards','rewards-data','unlocks','mobmagic','mansion','mounts','sunken','fresnoextras','skybound','shadowdrive','graphics-pipeline','vfx'], im = {};
   mods.forEach(function (m) { im['/game/js/' + m + '.js'] = '/game/js/' + m + '.js?v=' + v; });
   document.write('<link rel="stylesheet" href="css/game.css?v=' + v + '"><link rel="stylesheet" href="css/online.css?v=' + v + '">');
   document.write('<script type="importmap">' + JSON.stringify({ imports: im }) + '<\/script>'); })();
@@ -183,11 +183,15 @@ html.tbg-mode.ff .cg-card{background:rgba(10,4,22,.8)}
       <div class="mana"><i id="manaFill"></i><span id="manaTxt">0</span></div>
     </div>
   </div>
+  <!-- owner log 153 (2026-12-13): the music player is a compact pill next to the top-right icons; tap it to open the transport, it closes by itself -->
   <div class="hud-tc" id="music">
+    <button class="mpill" id="mPill" title="Music" aria-label="Music player" aria-expanded="false" aria-controls="mPanel"><svg class="ic"><use href="#i-note"/></svg><i class="meq" aria-hidden="true"><b></b><b></b><b></b></i></button>
+    <div class="mpanel" id="mPanel">
     <button class="mbtn" data-m="prev" title="Previous song" aria-label="Previous song"><svg class="ic"><use href="#i-prev"/></svg></button>
     <button class="mbtn" data-m="toggle" title="Pause / play" aria-label="Pause or play music" id="mToggle"><svg class="ic"><use href="#i-pause"/></svg></button>
     <div class="mtitle" id="mTitle">Music</div>
     <button class="mbtn" data-m="next" title="Next song" aria-label="Next song"><svg class="ic"><use href="#i-next"/></svg></button>
+    </div>
   </div>
   <div class="hud-tr" id="iconRow">
     <button class="tbtn" data-a="autorun" id="btnAuto" title="Auto-run" aria-label="Auto-run"><svg class="ic"><use href="#i-autorun"/></svg></button>
@@ -230,7 +234,8 @@ html.tbg-mode.ff .cg-card{background:rgba(10,4,22,.8)}
   <div id="lockRet" class="lockret hidden"></div>
   <div class="tctl ctx off" data-id="interact" aria-label="Interact"><svg class="ic" id="tCtxIcon"><use href="#i-hand"/></svg><em id="tCtxLabel">USE</em></div>
 </div>
-<div id="rotate" class="rotate hidden"><div class="rot-ic"><svg class="ic"><use href="#i-touch"/></svg></div><p>Turn your phone sideways for the best view.</p><button class="btn" id="rotateOk">Play in portrait</button></div>
+<!-- owner log 153: a small dismissible hint (X, remembered on this device), never a full-screen block over the controls -->
+<div id="rotate" class="rotate hidden" role="status"><span class="rot-ic"><svg class="ic"><use href="#i-touch"/></svg></span><p>Turn your phone sideways for the best view.</p><button class="rot-x" id="rotateOk" aria-label="Dismiss: keep playing in portrait">&times;</button></div>
 
 <!-- Overlays -->
 <div id="letterbox" class="letterbox"><i class="lb top"></i><i class="lb bot"></i><button class="skip" id="skipBtn">Skip ▸</button><div class="cs-sub" id="csSub"><b id="csName"></b><span id="csText"></span></div><div class="cs-nav" id="csNav"><button class="dbtn" id="csBack" aria-label="Back">&#9664; <span>BACK</span></button><button class="dbtn primary" id="csFwd" aria-label="Next"><span>NEXT</span> &#9654;</button></div></div>

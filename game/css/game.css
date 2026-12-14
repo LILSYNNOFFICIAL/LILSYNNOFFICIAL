@@ -858,3 +858,45 @@ body.dev-touch .rwic{font-size:15px}
 #flyDown { z-index: 30; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; background: rgba(40, 18, 64, .62); border: 2px solid rgba(255, 143, 200, .8); box-shadow: 0 2px 10px rgba(0, 0, 0, .35); pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; }
 #flyDown span { font-size: 18px; line-height: 1; } #flyDown small { font-size: 8px; letter-spacing: .08em; font-weight: 700; opacity: .9; }
 #flyDown.pressed { background: rgba(255, 143, 200, .55); } #flyDown.hidden { display: none; }
+
+/* ===================== owner log 153 (2026-12-13): mobile HUD declutter + safe areas ===================== */
+/* full dynamic viewport (browser bars on phones never cover the HUD); 100vh first as the fallback */
+html,body{height:100vh;height:100dvh;width:100vw;width:100dvw}
+#hud,#touch{height:100vh;height:100dvh}
+/* music player: a compact pill just left of the top-right icon row; the transport opens under it on tap and closes by itself */
+#hud .hud-tc{left:auto!important;transform:none!important;right:calc(12px + var(--sar,0px) + var(--row-w,400px))!important;top:calc(6px + var(--sat))!important;
+  max-width:none!important;padding:0!important;background:none!important;border:0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;display:block!important;z-index:6}
+body.dev-touch #hud .hud-tc{right:calc(4px + var(--sar,0px) + var(--row-w,180px))!important;top:calc(2px + var(--sat))!important}
+.mpill{position:relative;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:none;color:#fff;cursor:pointer;font-size:17px}
+.mpill:before{content:"";position:absolute;inset:4px;border-radius:50%;background:rgba(14,6,28,.55);border:1px solid rgba(255,79,216,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);transition:all var(--t) var(--ease)}
+.mpill .ic{position:relative;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+.mpill:hover:before{border-color:rgba(255,79,216,.8);box-shadow:var(--glow-pink)}
+#music.open .mpill:before{background:rgba(255,0,143,.35);border-color:var(--pink2)}
+.meq{position:absolute;right:9px;bottom:10px;display:flex;gap:1px;align-items:flex-end;height:8px;pointer-events:none}
+.meq b{display:block;width:2px;height:2px;border-radius:1px;background:#ff8fe0}
+#music.playing .meq b{animation:mEq .9s ease-in-out infinite}#music.playing .meq b:nth-child(2){animation-delay:.2s}#music.playing .meq b:nth-child(3){animation-delay:.4s}
+@keyframes mEq{50%{height:8px}}
+.mpanel{position:absolute;top:calc(100% + 2px);right:0;display:none;align-items:center;gap:2px;padding:2px 4px;white-space:nowrap;
+  background:rgba(14,6,28,.84);border:1px solid var(--line-2);border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.45);max-width:calc(100vw - 24px - var(--sal,0px) - var(--sar,0px))}
+#music.open .mpanel{display:flex;animation:ctxin .25s var(--ease-back)}
+.mpanel .mtitle{max-width:min(40vw,200px)!important}
+body.dev-touch .mpill{width:34px;height:34px;font-size:14px}
+body.dev-touch .meq{right:6px;bottom:7px}
+body.dev-touch .mpanel .mbtn{width:34px;height:34px}
+/* portrait phones: the icon row wraps to 4 per row, so the pill takes the slot under it at the right edge */
+@media (orientation:portrait){ body.dev-touch #hud .hud-tc{right:calc(6px + var(--sar,0px))!important;top:calc(80px + var(--sat))!important} }
+/* rotate hint: a small pill (X dismisses it for good on this device), never a full-screen block over the controls */
+.rotate{position:fixed;inset:auto;left:50%;top:calc(var(--sat) + 128px);transform:translateX(-50%);z-index:40;display:flex;flex-direction:row;align-items:center;gap:8px;
+  width:max-content;max-width:min(88vw,380px);padding:5px 5px 5px 12px;background:rgba(14,6,28,.86);border:1px solid rgba(255,79,216,.45);border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.45);text-align:left;pointer-events:auto}
+.rotate .rot-ic{font-size:20px;animation:rot 2.4s var(--ease) infinite;display:inline-flex}
+.rotate p{margin:0;font-size:14px;line-height:1.25;color:var(--ink-2)}
+.rotate .rot-x{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font-size:20px;line-height:1;cursor:pointer}
+/* every HUD layer keeps clear of notches / rounded corners / home bars */
+#toasts{padding-left:var(--sal,0px);padding-right:var(--sar,0px)}
+/* portrait phones: the two icon rows collided with the hearts (375 px wide) -> one column down the right edge, music pill under it */
+@media (orientation:portrait){
+  body.dev-touch .hud-tr{flex-direction:column;flex-wrap:nowrap!important;width:34px!important;max-width:34px!important;gap:0;right:calc(4px + var(--sar,0px))}
+  /* anchored to the icon column's measured box (--row-bot / --row-rt from UI._rowW), never to an estimate of its height */
+  body.dev-touch #hud .hud-tc{right:var(--row-rt,calc(4px + var(--sar,0px)))!important;top:var(--row-bot,calc(var(--sat) + 350px))!important}
+  .rotate{left:calc(var(--sal,0px) + 10px);transform:none;max-width:calc(100vw - 72px - var(--sal,0px) - var(--sar,0px))}
+}

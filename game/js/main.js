@@ -1,4 +1,5 @@
 // ROAD TO HER · Phase 1 bootstrap: engine, loading, title screen, area flow.
+import { loadIBL, installWind } from './graphics-pipeline.js';   // owner log 153: IBL (.env) + foliage wind
 import { G, createEngine, setupScene, setupShadows, setupPost, createSky, createEnvProbe, applyQuality, isMobile, glowMat, pbr, scopeAllLights, autoScopeNewLights, installLightCap, autoBenchmark, resolvePreset, PRESETS, freezeStaticMaterials } from './gfx.js';
 import { Input } from './input.js';
 import { Store, newGameState } from './save.js';
@@ -75,7 +76,7 @@ async function main() {
   G.preset = resolvePreset(); G.P = PRESETS[G.preset];
   createSky(scene); setupShadows(scene);
   const camRig = new CameraRig(scene, canvas); camRig.game = game; game.cam = camRig;
-  setupPost(scene, camRig.cam); createEnvProbe(scene);
+  setupPost(scene, camRig.cam); createEnvProbe(scene); loadIBL(scene); installWind(scene);   // IBL loads before any level so a teardown never frees it
   Audio.loadList();
   boot(0.12, 'Growing the Enchanted Meadow…');
   await new Promise(r => setTimeout(r, 30));
@@ -86,7 +87,10 @@ async function main() {
   // the whale-shaped cloud: the Pink Whale model, far above, soft and pale (foreshadowing)
   const wh = actors.WHALE; wh.pivot.scaling.setAll(2.2); wh.setPos(-60, 120, 220); wh.setYaw(Math.PI / 2);
   const cloudM = new B.StandardMaterial('whaleCloud', scene); cloudM.disableLighting = true; cloudM.emissiveColor = new B.Color3(1, 0.86, 0.94); cloudM.alpha = 0.35; cloudM.fogEnabled = false;
-  wh.meshes.forEach(m => { m.material = cloudM; }); game.whaleCloud = wh;
+  // owner log 153 (GPU rule): the whale's own GLB materials are replaced for the whole session by cloudM (here and in the Pink Whale
+  // scenes, which reuse this actor), so its 2048 px colour + metal/rough textures (~42 MB) were held on the GPU for nothing: free them.
+  const whOld = new Set(wh.meshes.map(m => m.material).filter(Boolean)); wh.meshes.forEach(m => { m.material = cloudM; }); game.whaleCloud = wh;
+  for (const m of whOld) { if (m === cloudM || scene.meshes.some(x => x.material === m)) continue; try { m.dispose(false, true); } catch (e) {} }
   actors.DRAGON.setEnabled(false); wh.setEnabled(G.P.whale);
   G.onPreset = () => { if (game.whaleCloud) game.whaleCloud.setEnabled(G.P.whale && game.s?.area !== 'realm1'); };
   // ROSIE mode: the player is Her; the story's companion slot gets LIL SYNN
@@ -121,7 +125,7 @@ async function main() {
   window.addEventListener('resize', () => engine.resize());
   Input.on('tapAt', p => { if (game.state === 'play') game.tapAt(p.x, p.y); });
   Input.on('worldClick', p => { if (game.state === 'play' && !game.paused) { const r = canvas.getBoundingClientRect(); game.clickAt(p.x - r.left, p.y - r.top, p.dbl); } });
-  game.onSettings = (k) => { if (k === 'showFps') perfShow(!!Store.settings.showFps); if (k === 'quality' || k === 'fpsTarget') { applyQuality(scene); qualityReloadPrompt(game); } if (k === 'fov') camRig.cam.fov = Store.settings.fov * Math.PI / 180; if (k === 'mouseLook' && Store.settings.mouseLook !== 'lock') Input.releaseLock(); };
+  game.onSettings = (k) => { if (k === 'showFps') perfShow(!!Store.settings.showFps); if (k === 'quality' || k === 'fpsTarget') { if (k === 'quality' && Store.settings.gfxSafe) { delete Store.settings.gfxSafe; Store.saveSettings(); } applyQuality(scene); qualityReloadPrompt(game); } if (k === 'fov') camRig.cam.fov = Store.settings.fov * Math.PI / 180; if (k === 'mouseLook' && Store.settings.mouseLook !== 'lock') Input.releaseLock(); };
   G.bootPreset = G.preset;   // the preset the world, grass, trees and character models were built for
   await authGate();   // the title waits for sign-in (or offline play after a failed connection)
   showTitle();
@@ -152,7 +156,10 @@ export function perfStats(scene = perf.scene) {
   const act = scene.getActiveMeshes(); let tris = 0;
   for (let i = 0; i < act.length; i++) { const m = act.data[i]; const src = m.sourceMesh || m; const ix = src.getTotalIndices ? src.getTotalIndices() : 0; tris += ix / 3 * (m.hasThinInstances ? m.thinInstanceCount : 1); }
   let tex = 0; for (const t of scene.textures) { if (t.isRenderTarget || !t.getSize) continue; const s = t.getSize(); if (s && s.width) tex += s.width * s.height * 4 * (t.noMipmap ? 1 : 1.33) * (t.isCube ? 6 : 1); }
-  return { tris: Math.round(tris), meshes: act.length, texMB: tex / 1048576 };
+  // texUniqueMB (owner log 153): the same file opened twice (Texture.clone, a second new Texture of one URL) shares one GPU copy
+  // through Babylon's URL cache; texMB counts each wrapper (the number HANDOFF has always recorded), texUniqueMB counts GPU copies once.
+  const seen = new Set(); let texU = 0; for (const t of scene.textures) { if (t.isRenderTarget || !t.getSize) continue; const it = t.getInternalTexture && t.getInternalTexture(); if (it) { if (seen.has(it)) continue; seen.add(it); } const s = t.getSize(); if (s && s.width) texU += s.width * s.height * 4 * (t.noMipmap ? 1 : 1.33) * (t.isCube ? 6 : 1); }
+  return { tris: Math.round(tris), meshes: act.length, texMB: tex / 1048576, texUniqueMB: texU / 1048576 };
 }
 function perfTick(now) {
   const dt = now - perf.last; perf.last = now; perf.n++; perf.acc += dt; perf.dc += perf.si ? perf.si.drawCallsCounter.current : 0; if (perf.si) { perf.anim += perf.si.animationsTimeCounter.current; perf.rend += perf.si.renderTimeCounter.current; }
@@ -177,7 +184,10 @@ function watchContext(canvas) {
     const L = log(); cover(L.length >= 3 ? 'Your graphics card reset several times. Close other tabs, then reload. Settings → Graphics → LOW helps on laptops and phones.' : 'Graphics reset. Reloading your game…'); }, false);
   canvas.addEventListener('webglcontextrestored', () => {
     const L = log(); if (L.length >= 3) { diagAdd('context', 'restored again; reload budget spent'); return; }
-    const order = ['ULTRA', 'HIGH', 'MEDIUM', 'LOW']; try { if (L.length >= 1) { const cur = (G.preset || Store.settings.quality || 'MEDIUM').toUpperCase(); const i = order.indexOf(cur); const next = order[Math.min(3, (i < 0 ? 1 : i) + 1)]; Store.settings.quality = next; Store.settings.gfxChosen = 1; Store.saveSettings(); diagAdd('context', 'graphics stepped down to ' + next); } } catch (e) {}
+    // owner log 153 (2026-12-13): from the FIRST loss on, the device goes to the safe tier (settings.gfxSafe: no SSAO, 1K textures,
+    // AUTO capped at LOW, graphics-pipeline.js) and the preset steps down one; picking a quality by hand in Settings clears gfxSafe.
+    try { Store.settings.gfxSafe = 1; Store.saveSettings(); } catch (e) {}
+    const order = ['ULTRA', 'HIGH', 'MEDIUM', 'LOW']; try { if (L.length >= 0) { const cur = (G.preset || Store.settings.quality || 'MEDIUM').toUpperCase(); const i = order.indexOf(cur); const next = order[Math.min(3, (i < 0 ? 1 : i) + 1)]; Store.settings.quality = next; Store.settings.gfxChosen = 1; Store.saveSettings(); diagAdd('context', 'graphics stepped down to ' + next); } } catch (e) {}
     diagAdd('context', 'restored; reloading the game to rebuild the scene…');
     try { L.push(Date.now()); sessionStorage.setItem('rth_ctx_log', JSON.stringify(L)); if (game.state === 'play') sessionStorage.setItem('rth_autostart', 'continue'); } catch (e) {}
     setTimeout(() => location.reload(), 600);

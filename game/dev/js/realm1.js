@@ -1,4 +1,5 @@
 // Realm 1 · Whispering Woods · Level 1 (hand-made prologue clearing) + Shadow Man's first test.
+import { levelAtmosphere } from './graphics-pipeline.js';
 import { World, makeLantern } from './world.js';
 import { applyLook } from './lighting.js';
 import { G, Tex, pbr, glowMat, spriteMat, fbm2, addShadowCaster, blobShadow, setSky, refreshEnv, grade, terrSubdiv } from './gfx.js';
@@ -38,7 +39,7 @@ export async function buildRealm1(game) {
   s.fogColor = new B.Color3(0.7, 0.82, 0.74); s.fogDensity = 0.006; G.worldFog = 0.006;
   G.sun.direction = V3(0.3, -0.8, 0.5).normalize(); G.sun.intensity = 2.7; G.sun.diffuse = new B.Color3(1, 0.97, 0.86);
   G.hemi.diffuse = new B.Color3(0.92, 1, 0.94); G.hemi.groundColor = new B.Color3(0.26, 0.34, 0.22); G.hemi.intensity = 0.7;
-  grade({ exposure: 1.0, contrast: 1.18, sat: 30, hHue: 120, sHue: 200 }); applyLook(w, { horizon: [0.86, 0.92, 0.8] }); refreshEnv();
+  grade({ exposure: 1.0, contrast: 1.18, sat: 30, hHue: 120, sHue: 200 }); applyLook(w, { horizon: [0.86, 0.92, 0.8] }); refreshEnv(); levelAtmosphere(s, { biome: 'forest' });   // owner log 153
   // dense emerald forest
   const tA = w.treeTemplate('R1A', { h: 16, crown: 5.5, trunk: 1.0, leaf: '#3f9a5a', leafKey: 'R1A' }), tB = w.treeTemplate('R1B', { h: 12, crown: 4.2, trunk: 0.8, leaf: '#58b06a', leafKey: 'R1B' });
   tA.parent = tB.parent = w.root;
