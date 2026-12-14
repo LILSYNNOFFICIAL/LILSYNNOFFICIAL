@@ -3,6 +3,7 @@
 // hidden Autumn + Logan carving (subtle easter egg on the willow trunk, facing away from every path).
 import { G, Tex, pbr, glowMat, addShadowCaster } from './gfx.js';
 import { artTex, rng } from './meadow-training.js';
+import { swimLook } from './sunken.js';
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
 
@@ -70,17 +71,7 @@ export function buildProperty(w, H) {
   // stored the TEAL fog as "normal" and the meadow stayed underwater for good. Now the normal look is re-read every frame the camera
   // is dry (so day/night, weather and the view-distance floor stay in charge), the teal look is re-applied every frame it is wet
   // (last word before render), and leaving the water puts back the last dry value in the same frame. w.fogBase is shared with cave.js.
-  const WATER0 = { a: water.albedoColor.clone(), e: water.environmentIntensity };
-  const UW_FOG = new B.Color3(0.03, 0.24, 0.31), UW_D = 0.11;
-  w.fogBase = { c: G.scene.fogColor.clone(), d: G.scene.fogDensity }; let wasUnder = false;
-  const camUnder = () => { const c = G.scene.activeCamera; if (!c || (w.cave && w.cave.active)) return false; const cp = c.position; return !!(w.swimAt(cp.x, cp.z) && cp.y < SURF && cp.y > FLOOR - 1); };
-  const setWater = (under) => { if (under) { water.environmentIntensity = 0.15; water.albedoColor.set(0.03, 0.22, 0.26); } else { water.environmentIntensity = WATER0.e; water.albedoColor.copyFrom(WATER0.a); } };
-  const uwObs = G.scene.onBeforeRenderObservable.add(() => { const sc = G.scene, under = camUnder();
-    if (under) { if (!wasUnder) setWater(true); sc.fogColor = UW_FOG.clone(); sc.fogDensity = UW_D; }
-    else { if (wasUnder) { setWater(false); sc.fogColor = w.fogBase.c.clone(); sc.fogDensity = w.fogBase.d; }
-      else if (!(w.cave && w.cave.active)) { w.fogBase.c.copyFrom(sc.fogColor); w.fogBase.d = sc.fogDensity; } }
-    wasUnder = under; });
-  w.disposers = w.disposers || []; w.disposers.push(() => { G.scene.onBeforeRenderObservable.remove(uwObs); setWater(false); });
+  swimLook(w, [water]);   // shared underwater fog + water tint (js/sunken.js since 2026-12-13; same code, now one copy for the pool and the Sunken lagoons)
   w.updaters.push((dt, t) => { pearl.position.y = FLOOR + 0.25 + Math.sin(t * 2) * 0.04; pearl.rotation.y += dt; });
   // loungers: dark wood frame (rails, legs, raised back), taupe cushion seat + angled back, rust pillow and a folded towel
   const cushion = pbr('loungerCushion', { color: '#3f342b', rough: 0.95 }); const frame = pbr('houseWoodDark'); const accent = pbr('loungerAccent', { color: '#5e1e12', rough: 0.9 });

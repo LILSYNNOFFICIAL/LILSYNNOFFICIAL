@@ -183,8 +183,11 @@ export class Player {
     if (I.pressed.jump && !this.frozen && this.pos.y > rest - 0.3 && nearEdge) { this.vy = 7.4; this.pos.y = sz.surface - 0.8; this.swimming = false; this.onGround = false; this.jumps = 1; Audio.sfx('jump'); FX.burst(this.pos.add(V3(0, 1, 0)), '#bfeaff', 14, { up: 1, g: 4 }); }
     let nx = this.pos.x + this.vel.x * dt, nz = this.pos.z + this.vel.z * dt; const m = 0.35;
     if (this.swimming) { nx = clamp(nx, sz.x0 + m, sz.x1 - m); nz = clamp(nz, sz.z0 + m, sz.z1 - m); }
-    this.pos.x = nx; this.pos.z = nz; this.pos.y = clamp(this.pos.y + this.vy * dt, sz.floor, sz.surface + 1);
-    this.onGround = this.pos.y <= sz.floor + 0.02; this.jumps = 0; this.airDash = true;
+    if (sz.cur && this.swimming) { nx = clamp(nx + sz.cur[0] * dt, sz.x0 + m, sz.x1 - m); nz = clamp(nz + sz.cur[1] * dt, sz.z0 + m, sz.z1 - m); }   /* Sunken World lake current (js/sunken.js) */
+    if (sz.open) { const np = V3(nx, this.pos.y, nz); w.collide(np, this.radius, this.pos.y); nx = np.x; nz = np.z; }   /* open water: rocks, docks, level edge still hold */
+    const fl = sz.open ? w.groundAt(nx, nz, this.pos.y) : sz.floorAt ? sz.floorAt(nx, nz) : sz.floor;   // open water / shaped lake bed (Sunken World) / the flat pool floor
+    this.pos.x = nx; this.pos.z = nz; this.pos.y = clamp(this.pos.y + this.vy * dt, fl, sz.surface + 1);
+    this.onGround = this.pos.y <= fl + 0.02; this.jumps = 0; this.airDash = true;
     // air
     const S = this.game.s; const unlimited = this.game.cheats && this.game.cheats.UNDERWATER || (Store.codes && Store.codes.unlocked.includes('UNDERWATER')) || (this.game.elephant && this.game.elephant()); // Blue Elephant: float, never drown
     const under = this.pos.y + 1.5 < sz.surface; this.airMax = 14; if (this.air == null) this.air = this.airMax;
@@ -272,7 +275,7 @@ export class CameraRig {
       if (sz && player.pos.y < sz.surface) {
         const m = 0.32; pos.x = clamp(pos.x, sz.x0 + m, sz.x1 - m); pos.z = clamp(pos.z, sz.z0 + m, sz.z1 - m);
         const headUnder = this.target.y < sz.surface - 0.15, gap = 0.32;
-        if (headUnder) pos.y = clamp(pos.y, sz.floor + 0.35, sz.surface - gap);   // diving: camera dives with him
+        if (headUnder) pos.y = clamp(pos.y, (sz.open ? world.groundAt(pos.x, pos.z, pos.y) : sz.floorAt ? sz.floorAt(pos.x, pos.z) : sz.floor) + 0.35, sz.surface - gap);   // diving: camera dives with him
         else if (pos.y < sz.surface + gap) pos.y = sz.surface + gap;              // floating: camera stays just above the surface
         // ease the vertical follow so entering / leaving the water never snaps; first frame starts from the last position
         if (!this._swimCam) { this._swimCam = true; this._swimY = this._pos.y; }

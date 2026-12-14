@@ -17,7 +17,7 @@ export class World {
   swimAt(x, z) { for (const s of this.swimZones) if (x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1) return s; return null; }
   groundAt(x, z, y = 1e9, step = 0.5) {
     if (this.cave && this.cave.under(y)) return this.cave.floorAt(x, z); // the Underground (cave.js, 2026-12-09)
-    const sz = this.swimZones.length ? this.swimAt(x, z) : null; if (sz) return sz.floor; // the basin floor replaces the terrain inside deep water
+    const sz = this.swimZones.length ? this.swimAt(x, z) : null; if (sz && !sz.open) return sz.floorAt ? sz.floorAt(x, z) : sz.floor; /* open water (sz.open): the real ground below, docks and all */ // the basin floor replaces the terrain inside deep water (floorAt: a shaped lake bed, js/sunken.js 2026-12-13)
     let g = this.heightFn(x, z);
     for (const o of this.groundOverrides) { const h = o(x, z); if (h != null && h <= y + step && h > g) g = h; }
     for (const c of this.circles) if (c.top != null) { const dx = x - c.x, dz = z - c.z; if (dx * dx + dz * dz < c.r * c.r && c.top <= y + step && c.top > g) g = c.top; }

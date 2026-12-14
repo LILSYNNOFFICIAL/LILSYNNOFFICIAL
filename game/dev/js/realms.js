@@ -12,6 +12,7 @@ import { artTex, rng, rockBlock } from './meadow-training.js';
 import { pineTemplate, buildStonePath, buildPathLanterns, buildTreeline } from './meadow-scenery.js';
 import { levelSpec, REALMS } from './levels-data.js';
 import { loadFresno, buildFresno, pickHome, faceOf } from './fresno.js'; import { buildYale, skyMobs, darkness } from './yale.js'; import { buildDayton } from './dayton.js'; import { loadFresnoStreet, buildFresnoStreet } from './fresnostreet.js'; // real poles, lights, signs, driveways (Mapillary, owner 2026-12-08) // the real Fresno map (owner 2026-12-07 5:18 PM PT)
+import { planLagoons, carveLagoons, buildLagoons, shoreProps, openWater, SUNKEN } from './sunken.js'; // Sunken World lagoons + real swimming (2026-12-13)
 import { biomeLook, biomeHeight, biomeProps, INTERIOR, NO_GRASS } from './biomes.js'; // every level its own little world (owner 2026-12-07 4:19 PM PT)
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
@@ -102,10 +103,12 @@ function kitProps(w, L, P, H, clear, r) {
   if (kit === 'sea') { // seabed: coral, kelp, ruin columns, light shafts; the realm reads as underwater, you walk on the floor
     const coralM = R.leaf.map((c, k) => pbr('lvCoral' + k, { color: c, rough: 0.7, emissive: c, ei: 0.18 })); const kelpM = pbr('lvKelp', { color: '#2f8a5a', rough: 0.8, backface: false });
     scatter(lite ? 40 : 70, 2.5, 22, (x, z) => { const y = H(x, z), k = (r() * coralM.length) | 0; const m = own(B.MeshBuilder.CreateCylinder('coral', { height: 0.8 + r() * 1.6, diameterTop: 0.5 + r() * 0.8, diameterBottom: 0.15, tessellation: 7 }, s), coralM[k], x, y + 0.5, z); m.rotation.z = (r() - 0.5) * 0.5; });
-    const kelp = []; scatter(lite ? 30 : 60, 3, 25, (x, z) => { const ht = 3 + r() * 4; const m = own(B.MeshBuilder.CreatePlane('kelp', { width: 0.6, height: ht, sideOrientation: B.Mesh.DOUBLESIDE }, s), kelpM, x, H(x, z) + ht / 2, z); m.rotation.y = r() * 3; m.metadata = { dynamic: true }; kelp.push([m, r() * 6]); m.isPickable = false; });
-    w.updaters.push((dt, t) => { const tt = performance.now() / 1000; for (const [m, ph] of kelp) m.rotation.z = Math.sin(tt * 0.8 + ph) * 0.12; });
+    // 2026-12-13 Sunken art pass (js/sunken.js): kelp now grows only in the lagoons (thin instances); the dry Storm Shore gets a wreck + lighthouse
+    if (L.biome && L.biome !== 'realm') { const kelp = []; scatter(lite ? 30 : 60, 3, 25, (x, z) => { const ht = 3 + r() * 4; const m = own(B.MeshBuilder.CreatePlane('kelp', { width: 0.6, height: ht, sideOrientation: B.Mesh.DOUBLESIDE }, s), kelpM, x, H(x, z) + ht / 2, z); m.rotation.y = r() * 3; m.metadata = { dynamic: true }; kelp.push([m, r() * 6]); m.isPickable = false; });
+      w.updaters.push((dt, t) => { const tt = performance.now() / 1000; for (const [m, ph] of kelp) m.rotation.z = Math.sin(tt * 0.8 + ph) * 0.12; }); }
+    else shoreProps(w, L, R, H, r, own, stone);
     scatter(10, 6, 16, (x, z) => { const y = H(x, z), ht = 2 + r() * 4; const c = own(B.MeshBuilder.CreateCylinder('seaColumn', { height: ht, diameter: 0.9, tessellation: 10 }, s), stone, x, y + ht / 2 - 0.3, z); c.rotation.z = (r() - 0.5) * 0.3; w.addCircle(x, z, 0.5); });
-    w.particles('bubbles', { emitter: V3(0, 0, 80), box: [60, 2, 100], cap: 200, rate: 30, c1: '#d8f6ffcc', c2: '#a8e8ff88', minSize: 0.05, maxSize: 0.16, life: [4, 8], d1: V3(-0.1, 0.8, -0.1), d2: V3(0.1, 1.6, 0.1) });
+    if (L.biome && L.biome !== 'realm') w.particles('bubbles', { emitter: V3(0, 0, 80), box: [60, 2, 100], cap: 200, rate: 30, c1: '#d8f6ffcc', c2: '#a8e8ff88', minSize: 0.05, maxSize: 0.16, life: [4, 8], d1: V3(-0.1, 0.8, -0.1), d2: V3(0.1, 1.6, 0.1) });   // realm levels: the bubbles live in the lagoons now
   }
   if (kit === 'temple') { // stepped temples, pillars, vines
     const goldM = pbr('lvGold', { color: '#d8b04a', metal: 0.8, rough: 0.35 });
@@ -159,7 +162,9 @@ export function buildCastle(w, H, C, scale = 1, distant = false) {
 // ---------------- the level world ----------------
 export async function buildLevel(game, n) {
   const L = levelSpec(n); const R = biomeLook(L); const P = makeLayout(L); const s = G.scene; const r = rng(L.seed);
-  const w = new World('level' + n); w.levelSpec = L; w.layout = P; const isFresno = L.biome === 'fresno'; const H = isFresno ? () => 0 : heightFor(L, P); w.heightFn = H; w.bounds = { x: 0, z: 90, r: 120 };
+  const w = new World('level' + n); w.levelSpec = L; w.layout = P; const isFresno = L.biome === 'fresno'; const H0 = isFresno ? () => 0 : heightFor(L, P);
+  const lagoons = L.R.kit === 'sea' && (L.biome || 'realm') === 'realm' ? planLagoons(L, P, H0, (x, z) => Math.min(...P.paths.map(p => distPoly(x, z, p)))) : [];   // Sunken World (js/sunken.js)
+  const H = carveLagoons(H0, lagoons); w.heightFn = H; w.bounds = { x: 0, z: 90, r: 120 };
   const kit = R.kit, voidKit = isVoid(L), biome = L.biome || 'realm', inside = INTERIOR.has(biome); w.look = R; w._dp = (x, z) => Math.min(...P.paths.map(p => distPoly(x, z, p)));
   const sea = kit === 'sea' && biome === 'realm';
   if (isFresno) { const data = await loadFresno(); const [x0, z0, x1, z1] = data.bounds; w.originX = (x0 + x1) / 2; w.originZ = (z0 + z1) / 2; w._fresnoData = data;
@@ -168,12 +173,13 @@ export async function buildLevel(game, n) {
     let c = R.ground.map((v, k) => v * (0.8 + nn * 0.45)); const pw = 1 - smooth(1.0, 2.4 + nn, dp); c = mix(c, R.path, pw);
     if (L.kind !== 'level') { const da = Math.hypot(x - P.arena.x, z - P.arena.z); if (da < 16) c = mix(c, R.path.map(v => v * 0.8), (1 - smooth(13, 16, da)) * 0.7); }
     if (voidKit && y < -2) c = mix(c, [0.9, 0.86, 0.96], smooth(-2, -12, y) * 0.6);
+    for (const g of lagoons) if (y < g.surface + 0.3 && x > g.x0 - 4 && x < g.x1 + 4 && z > g.z0 - 4 && z < g.z1 + 4) c = mix(c, y < g.surface - 1 ? [0.5, 0.56, 0.5] : [0.86, 0.78, 0.58], 0.75);   // lagoon sand + wet bed
     return c; }, 70);
   w.spawnPoint = P.start.clone();
   // sky, fog and light per realm (owner rule: daytime almost always; "night" only where the weather says so)
   const sk = R.sky; const night = false; // night now comes from the live cycle (js/daynight.js, 2026-12-07)
   setSky({ zenith: sk.zenith.map(v => v * (night ? 0.45 : 1)), horizon: sk.horizon.map(v => v * (night ? 0.55 : 1)), ground: R.ground, sunCol: sk.sun, stars: kit === 'cosmic' || night ? 0.9 : kit === 'shadow' ? 0.4 : 0, cloudCol: [1, 0.96, 0.98], clouds: kit === 'cosmic' || sea ? 0.1 : 0.8, bright: night ? 0.6 : 1 });
-  s.fogColor = new B.Color3(...sk.fog); const fogD = sea ? 0.02 : kit === 'cosmic' ? 0.004 : kit === 'shadow' ? 0.009 : 0.0065; s.fogDensity = fogD; G.worldFog = fogD; s.fogDensity = Math.max(fogD, 1.6 / G.P.far);
+  s.fogColor = new B.Color3(...sk.fog); const fogD = sea ? SUNKEN.fog : kit === 'cosmic' ? 0.004 : kit === 'shadow' ? 0.009 : 0.0065; s.fogDensity = fogD; G.worldFog = fogD; s.fogDensity = Math.max(fogD, 1.6 / G.P.far);
   G.sun.direction = V3(-0.4 + (L.i % 5) * 0.2, -0.75, 0.5).normalize(); G.sun.intensity = night ? 1.2 : sea ? 1.8 : 2.6; G.sun.diffuse = new B.Color3(...sk.sun);
   G.hemi.diffuse = new B.Color3(...mix([1, 1, 1], sk.horizon, 0.3)); G.hemi.groundColor = new B.Color3(...R.ground); G.hemi.intensity = sea ? 0.9 : 0.72;
   const hues = { forest: [120, 200], kingdom: [40, 260], sky: [330, 210], city: [320, 270], sea: [190, 220], temple: [160, 40], cosmic: [280, 250], shadow: [270, 260], dragon: [330, 30] }[kit];
@@ -182,6 +188,8 @@ export async function buildLevel(game, n) {
   const arenaR = L.kind !== 'level' ? 22 : 0;
   const clear = (x, z) => Math.hypot(x - P.rest.x, z - P.rest.z) < 10 || Math.hypot(x - P.pocket.x, z - P.pocket.z) < 8 || Math.hypot(x - P.hub.x, z - P.hub.z) < 9 || Math.hypot(x - P.exit.x, z - P.exit.z) < 8 || (arenaR && Math.hypot(x - P.arena.x, z - P.arena.z) < arenaR) || Math.hypot(x, z) < 7;
   if (biome === 'realm') kitProps(w, L, P, H, clear, r); else biomeProps(w, L, P, H, clear, r);
+  if (lagoons.length) buildLagoons(game, w, L, R, lagoons, rng(L.seed + 505));
+  if (L.R.id === 5 && (biome === 'lake' || biome === 'water')) openWater(game, w, L, biome);   // Sunken World lake / sea levels: swim, don't walk the bottom
   if (isFresno) { const data = w._fresnoData; const home = pickHome(data);
     const keepOut = (x, z, rad) => (z < 230 && z > -30 && (clear(x, z) || w._dp(x, z) < rad + 1.5));
     const street = await loadFresnoStreet();
@@ -270,4 +278,4 @@ export class ProcActor {
   dispose() { this.pivot.dispose(); }
 }
 
-export { levelSpec, REALMS };
+export { levelSpec, REALMS, heightFor, distPoly };   // heightFor / distPoly: tools/tests/swim.mjs plans every Sunken level's lagoons
