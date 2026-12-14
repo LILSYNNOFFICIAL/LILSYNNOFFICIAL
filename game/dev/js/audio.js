@@ -88,7 +88,7 @@ export const Audio = {
     // already playing from the coming-soon/access gate (index.html): keep going, no restart
     if (this.el._id === this.fixedId && !this.el.paused) { this.current = this.list.tracks.find(x => x.id === this.fixedId) || this.current; this.playing = true; return; }
     if (!this.current || this.current.id !== this.fixedId) this.playId(this.fixedId, true); },
-  leaveTitle() { if (this.list && this.fixedId && this.fixedId === this.list.titleTrackId) { this.fixedId = null; if (this.el) this.el.pause(); this.current = null; } },
+  leaveTitle() { this.els.forEach(e => { e.loop = false; }); if (this.list && this.fixedId && this.fixedId === this.list.titleTrackId) { this.fixedId = null; if (this.el) this.el.pause(); this.current = null; } },
   // pause menu is silent
   silence(on) { if (!this.el) return; if (on) { if (this._silenced) return; this._silenced = true; this._wasPlaying = !this.el.paused; this.el.pause(); }
     else { if (!this._silenced) return; this._silenced = false; if (this._wasPlaying) this.el.play().catch(() => {}); } },
@@ -112,6 +112,9 @@ export const Audio = {
     const t = this.list.tracks.find(x => x.id === id); if (!t) return this.locked() ? null : this.next(true);
     if (!noHistory && this.current && this.current.id !== id) { this.history.push(this.current.id); if (this.history.length > 50) this.history.shift(); }
     this.current = t;
+    // 2026-12-14 owner: songs were repeating forever. The title element arrives with loop=true from index.html / intro.js (title screen loop);
+    // it is reused for every in-game song, so 'ended' never fired and the rotation never moved on. Looping is handled by the 'ended' handler only.
+    this.els.forEach(e => { e.loop = false; });
     if (this.list && id === this.list.trainingTrackId && this.onTrainHeard) { try { this.onTrainHeard(); } catch (e) {} }   // 2026-12-12: once per save, counted when it starts
     if (this.el._id === id) { try { this.el.currentTime = 0; } catch (e) {} } // same song (loop / title): no reload
     else { const sp = this.els.find(e => e !== this.el && e._id === id);
