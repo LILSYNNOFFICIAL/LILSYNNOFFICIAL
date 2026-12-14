@@ -142,7 +142,7 @@ function setupEntities(g, L, w, P) {
   const upd = (dt) => { const p = g.player.pos; hzCd -= dt;
     if (g.player.onGround && p.y > -2 && !w.hazards.some(h => Math.hypot(p.x - h.x, p.z - h.z) < h.r + 1)) safe.copyFrom(p);
     if (hzCd <= 0 && w.hazards.some(h => Math.hypot(p.x - h.x, p.z - h.z) < h.r && p.y < w.groundAt(p.x, p.z) + 0.3)) { hzCd = 1; g.hurt(0.5, null); g.player.teleport(safe.clone()); UI.toast(`The ${R.hazard} pushes you back`); }
-    if (p.y < -6) { g.hurt(0.5, null); g.player.teleport(safe.clone()); } };
+    if (p.y < -6 && !(w.swimAt && w.swimAt(p.x, p.z) && p.y > w.groundAt(p.x, p.z, p.y) - 1)) { g.hurt(0.5, null); g.player.teleport(safe.clone()); } };   /* 2026-12-13: deep Sunken water (lagoon beds / open water below -6) is not a fall */
   w.updaters.push(upd); g._lvUpd = () => {};
   g.mmPoints = [{ pos: P.merchant, col: '#ffcf5a' }, { pos: L.kind === 'level' ? P.exit : P.arena, col: '#c04dff', r: 5 }];
   // exit portal

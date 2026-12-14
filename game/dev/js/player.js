@@ -6,7 +6,8 @@ import { Audio } from './audio.js';
 import { FX } from './entities.js';
 import { lerpAngle } from './actors.js';
 import { Status } from './status.js';
-import { FLY } from './mounts.js';   // Dev Dragon flight numbers (owner 2026-12-13, code DEVFLY)
+import { FLY } from './mounts.js';
+import { GLIDE, glideCanopy } from './skybound.js';   // Skybound gliding (2026-12-13, owner log 151)   // Dev Dragon flight numbers (owner 2026-12-13, code DEVFLY)
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -128,6 +129,15 @@ export class Player {
         this.vy += (tv - this.vy) * Math.min(1, FLY.hoverDamp * dt); if (this.pos.y - gyA >= FLY.ceiling && this.vy > 0) { this.vy = 0; this.pos.y = gyA + FLY.ceiling; }
         this.jumps = 2; this.coyote = 0; this.jumpBuf = 0; }
     }
+    // Skybound glide (js/skybound.js, owner log 151): hold Jump in the air on a Skybound level -> slow sink, faster travel; an air current lifts
+    const glideOK = !!w.glide && !flyOK && !dragon && !this.frozen && !this.onGround && !this.climbing && I.held.jump && (this.vy < 0.5 || this.gliding);
+    this.gliding = glideOK;
+    if (glideOK) { const cur = w.glide.at(this.pos.x, this.pos.z, this.pos.y);
+      if (cur && this.pos.y < cur.top) this.vy += (GLIDE.lift - this.vy) * Math.min(1, 3 * dt) + 19 * dt;   /* + gravity back: the current wins */
+      else this.vy = Math.max(this.vy, -GLIDE.sink + 19 * dt);
+      const wm = Math.hypot(want.x, want.z); if (wm > 0.1) { const k = GLIDE.speed / wm; this.vel.x += (want.x * k - this.vel.x) * Math.min(1, 2.5 * dt); this.vel.z += (want.z * k - this.vel.z) * Math.min(1, 2.5 * dt); }
+      this.glideTime = (this.glideTime || 0) + dt; }
+    if (w.glide || this._canopy) { const c = glideCanopy(this); if (!c.parent) { c.parent = this.a.pivot; c.position.set(0, 2.45, 0); } if (c.isEnabled() !== this.gliding) c.setEnabled(this.gliding); }
     // integrate
     const nx = this.pos.x + this.vel.x * dt, nz = this.pos.z + this.vel.z * dt;
     const np = V3(nx, this.pos.y, nz);
