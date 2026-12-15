@@ -1,0 +1,516 @@
+diff --git a/game/dev/js/actors.js b/game/dev/js/actors.js
+index b7de147..a2e2d55 100644
+--- a/game/dev/js/actors.js
++++ b/game/dev/js/actors.js
+@@ -127,11 +127,29 @@ export async function loadActor(name) {
+   const tier = isMobile ? null : G.preset === 'ULTRA' ? 'ultra' : G.preset === 'HIGH' ? 'high' : null;
+   let res = null;
+   if (tier && HI_MODELS.has(name)) { try { res = await B.SceneLoader.ImportMeshAsync('', 'assets/models/' + tier + '/', name + '.glb', G.scene); } catch (e) { console.warn('hi model failed, using runtime', name, e); } }
+-  if (!res) res = await B.SceneLoader.ImportMeshAsync('', 'assets/models/runtime/', name + '.glb', G.scene);
++  if (!res) res = NPC_1K.has(name) && lowTier() ? await importCapped(name, 1024) : await B.SceneLoader.ImportMeshAsync('', 'assets/models/runtime/', name + '.glb', G.scene);
+   return new Actor(name, res, spec);
+ }
++// Graphics pass 2 (2026-12-14, texture budget ~293 MB): on the LOW tier the NPC / boss models that are not the leads (the Keeper at
++// every realm gate, the Shardwright, the Purple Dragon preloaded at boot) upload their 2048 px textures at 1024 px (32 MB saved per
++// model; Shadow City L124 went 316 -> ~284 MB). LIL SYNN, the Girl, Shadow Man and the Cat are never touched (owner rule 2026-12-13).
++// Babylon reads caps.maxTextureSize when an image is uploaded, so the cap is lowered only while this model's textures load; loads are
++// queued (one capped model at a time) and preload() starts them after the leads, so no lead texture uploads inside the window.
++const NPC_1K = new Set(['THE_KEEPER', 'THE_SHARDWRIGHT', 'DRAGON']);
++const lowTier = () => !(G.preset === 'HIGH' || G.preset === 'ULTRA') || isMobile;
++let capQ = Promise.resolve();
++function importCapped(name, px) {
++  const run = async () => { const caps = G.engine.getCaps(); const prev = caps.maxTextureSize; caps.maxTextureSize = Math.min(prev, px);
++    try { const res = await B.SceneLoader.ImportMeshAsync('', 'assets/models/runtime/', name + '.glb', G.scene);
++      const tex = new Set(); for (const m of res.meshes) { const mt = m.material; if (mt && mt.getActiveTextures) mt.getActiveTextures().forEach(t => tex.add(t)); }
++      await new Promise(r => { const t = setTimeout(r, 15000); B.Texture.WhenAllReady([...tex], () => { clearTimeout(t); r(); }); });
++      return res; } finally { caps.maxTextureSize = prev; } };
++  const p = capQ.then(run, run); capQ = p.catch(() => {}); return p;
++}
+ export async function preload(names, onProgress) {
+   let done = 0; const out = {};
+-  await Promise.all(names.map(async n => { out[n] = await loadActor(n); done++; onProgress && onProgress(done / names.length, n); }));
++  const one = async n => { out[n] = await loadActor(n); done++; onProgress && onProgress(done / names.length, n); };
++  await Promise.all(names.filter(n => !NPC_1K.has(n)).map(one));   // leads first (full size), then the capped NPC / boss models (see importCapped)
++  await Promise.all(names.filter(n => NPC_1K.has(n)).map(one));
+   return out;
+ }
+diff --git a/game/dev/js/daynight.js b/game/dev/js/daynight.js
+index ad6f931..5ba06dc 100644
+--- a/game/dev/js/daynight.js
++++ b/game/dev/js/daynight.js
+@@ -31,7 +31,8 @@ const sm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
+ // weather each realm can have (README 5.3 looks); 'storm' adds lightning, 'fog' thickens the air
+ const WEATHER = { forest: ['clear', 'clear', 'cloudy', 'rain', 'fog', 'storm'], kingdom: ['clear', 'clear', 'cloudy', 'rain', 'fog'], sky: ['clear', 'clear', 'cloudy', 'rain', 'storm'], city: ['clear', 'rain', 'rain', 'storm', 'fog'],
+   sea: ['clear', 'cloudy', 'storm'], temple: ['clear', 'cloudy', 'rain', 'fog'], cosmic: ['clear', 'clear', 'cloudy'], shadow: ['clear', 'fog'], dragon: ['clear', 'clear', 'cloudy', 'rain'] };
+-const WX = { clear: { fog: 1, sun: 1, cloud: 0, rain: 0 }, cloudy: { fog: 1.25, sun: 0.75, cloud: 1, rain: 0 }, rain: { fog: 1.7, sun: 0.55, cloud: 1, rain: 1 }, storm: { fog: 2.1, sun: 0.4, cloud: 1, rain: 1.6, bolt: 1 }, fog: { fog: 3.2, sun: 0.7, cloud: 0.6, rain: 0 } };
++const WX = { clear: { fog: 1, sun: 1, cloud: 0, rain: 0 }, cloudy: { fog: 1.25, sun: 0.75, cloud: 1, rain: 0 }, rain: { fog: 1.45, sun: 0.55, cloud: 1, rain: 1 }, storm: { fog: 1.75, sun: 0.4, cloud: 1, rain: 1.6, bolt: 1 }, fog: { fog: 2.6, sun: 0.7, cloud: 0.6, rain: 0 } };
++// graphics pass 2 (2026-12-14): rain / storm / fog multipliers were 1.7 / 2.1 / 3.2 (with the LOW fog floor they turned every rainy level into a grey wall)
+ const WX_NAME = { clear: 'Clear', cloudy: 'Cloudy', rain: 'Rain', storm: 'Storm', fog: 'Fog' };
+ 
+ // memory flashbacks: good times (README 3.12 + 3.2), then the fight (README 3.2, verbatim)
+@@ -68,7 +69,7 @@ export class DayNight {
+     this.base = { zenith: v3('zenith') || [0.3, 0.5, 0.9], horizon: v3('horizon') || [0.9, 0.9, 0.9], sunCol: v3('sunCol') || [1, 1, 1], stars: f('stars') || 0, clouds: f('clouds') ?? 0.6, bright: f('bright') ?? 1,
+       sunI: G.sun.intensity, sunD: G.sun.direction.clone(), sunC: G.sun.diffuse.clone(), hemiI: G.hemi.intensity, hemiC: G.hemi.diffuse.clone(), hemiG: G.hemi.groundColor.clone(), fogC: s.fogColor.clone(), fogD: G.worldFog != null ? G.worldFog : s.fogDensity, exp: ip.exposure };
+     const L = this.spec(); const kit = L ? L.R.kit : 'forest'; this.kit = kit;
+-    const ws = L ? L.weather : ''; this.setWeather(/storm/.test(ws) ? 'storm' : /rain|drizzle/.test(ws) ? 'rain' : /mist|haze/.test(ws) ? 'fog' : /cloud/.test(ws) ? 'cloudy' : 'clear', true);
++    const ws = L ? L.weather : ''; this.setWeather(/storm/.test(ws) ? 'storm' : /after rain|wet street/.test(ws) ? 'clear' : /rain|drizzle/.test(ws) ? 'rain' : /mist|haze/.test(ws) ? 'fog' : /cloud/.test(ws) ? 'cloudy' : 'clear', true);
+     this.wxT = 360 + Math.random() * 420; this.pill.style.display = '';
+     // player-following rain (one system; the level's own fixed rain is not used any more)
+     this.rain = new B.ParticleSystem('dnRain', G.P.lite ? 900 : 2200, s); this.rain.particleTexture = Tex.disc(s);
+@@ -96,6 +97,8 @@ export class DayNight {
+     this.saveT += dt; if (this.saveT > 10) { this.saveT = 0; g.s.tod = Math.round(this.t); g.s.flashI = this.flashI; }
+     const left = this.timeLeft(); const icon = { day: '☀', dusk: '🌇', night: '☾', dawn: '🌅' }[ph]; this.pill.textContent = `${icon} ${ph === 'day' ? 'Day' : ph === 'dusk' ? 'Twilight' : ph === 'night' ? 'Night' : 'Dawn'} · ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')} · ${WX_NAME[this.wx]}`;
+   }
++  // graphics pass 2: overcast air keeps the level's own hue (half its saturation, a touch darker) instead of a neutral grey (the old 0.62/0.64/0.68 washed Shadow City out)
++  cloudFog(c) { if (this._cfSrc !== c) { const l = (c.r + c.g + c.b) / 3; this._cf = new B.Color3(l + (c.r - l) * 0.5, l + (c.g - l) * 0.5, l + (c.b - l) * 0.5).scale(0.9); this._cfSrc = c; } return this._cf; }
+   timeLeft() { const t = this.t, D = CYCLE.day; const ends = [D, D + CYCLE.dusk, D + CYCLE.dusk + CYCLE.night, TOTAL]; for (const e of ends) if (t < e) return e - t; return 0; }
+   apply(dt) {
+     const b = this.base; if (!b) return; const { n, tw } = this.mix(); const w = this.wxK; const s = G.scene, m = G.sky.mat; const V = a => new B.Vector3(a[0], a[1], a[2]);
+@@ -115,8 +118,8 @@ export class DayNight {
+     G.sun.diffuse = B.Color3.Lerp(B.Color3.Lerp(b.sunC, new B.Color3(1, 0.6, 0.4), tw), new B.Color3(0.62, 0.72, 1), n);
+     G.hemi.intensity = b.hemiI * lerp(lerp(1, 0.8, tw), 0.5, n) * lerp(1, 0.85, w.cloud) + fl * 1.5;
+     G.hemi.diffuse = B.Color3.Lerp(B.Color3.Lerp(b.hemiC, new B.Color3(1, 0.75, 0.7), tw * 0.6), new B.Color3(0.45, 0.52, 0.85), n);
+-    const fc = B.Color3.Lerp(B.Color3.Lerp(b.fogC, new B.Color3(0.95, 0.62, 0.52), tw * 0.7), new B.Color3(0.05, 0.06, 0.14), n); s.fogColor = B.Color3.Lerp(fc, new B.Color3(0.62, 0.64, 0.68).scale(1 - n * 0.8), w.cloud * 0.35 * (1 - tw));
+-    const fd = b.fogD * w.fog * lerp(1, 1.25, n); G.worldFog = fd; s.fogDensity = Math.max(fd, 1.6 / G.P.far);
++    const fc = B.Color3.Lerp(B.Color3.Lerp(b.fogC, new B.Color3(0.95, 0.62, 0.52), tw * 0.7), new B.Color3(0.05, 0.06, 0.14), n); s.fogColor = B.Color3.Lerp(fc, this.cloudFog(b.fogC).scale(1 - n * 0.8), w.cloud * 0.35 * (1 - tw));
++    const fd = b.fogD * w.fog * lerp(1, 1.25, n); G.worldFog = fd; s.fogDensity = Math.max(fd, 1.45 / G.P.far);
+     let exp = b.exp * lerp(1, 0.92, n); // set ONCE per frame below, and only when it really changes (perf, 2026-12-12: see setExposure)
+     // moonlit night for worlds that stay at night (Fresno 1002, Trailer Park 1001): readable streets, still night (2026-12-07 Hark)
+     const lift = (this.g.world && this.g.world.nightLift) || 0; if (lift && n > 0) { const k = lift * n; G.hemi.intensity += 0.85 * k; G.hemi.groundColor = B.Color3.Lerp(G.hemi.groundColor, new B.Color3(0.22, 0.24, 0.3), k); G.sun.intensity += 0.7 * k; exp *= 1 + 0.45 * k; s.fogColor = B.Color3.Lerp(s.fogColor, new B.Color3(0.1, 0.12, 0.22), k); }
+diff --git a/game/dev/js/fresno.js b/game/dev/js/fresno.js
+index a0ad7ac..00f8dfb 100644
+--- a/game/dev/js/fresno.js
++++ b/game/dev/js/fresno.js
+@@ -123,7 +123,8 @@ export function buildFresno(w, data, opts = {}) {
+   const tmpl = { box: B.MeshBuilder.CreateBox('fzBox', { size: 1 }, s), gable: gableMesh(s), pine: pineMesh(s), broad: broadMesh(s), bulb: B.MeshBuilder.CreateBox('fzBulbB', { size: 1 }, s) };
+   for (const t of Object.values(tmpl)) { t.parent = root; t.setEnabled(false); t.isPickable = false; }
+   const box = tmpl.box; box.bakeTransformIntoVertices(B.Matrix.Identity());
+-  const thin = (c, src, mat, list, colors, name) => { if (!list.length) return; const m = src.clone(name + c.k, root); m.makeGeometryUnique(); m.setEnabled(true); // own geometry: clones that share one geometry + thin instances drew each other's instance buffers (giant stretched walls/trees, 2026-12-07) m.material = mat; m.isPickable = false; m.alwaysSelectAsActiveMesh = false;
++  const thin = (c, src, mat, list, colors, name) => { if (!list.length) return; const m = src.clone(name + c.k, root); m.makeGeometryUnique(); m.setEnabled(true); // own geometry: clones that share one geometry + thin instances drew each other's instance buffers (giant stretched walls/trees, 2026-12-07)
++    m.material = mat; m.isPickable = false; m.alwaysSelectAsActiveMesh = false;
+     const buf = new Float32Array(list.length * 16); list.forEach((x, i) => x.copyToArray(buf, i * 16)); m.thinInstanceSetBuffer('matrix', buf, 16, true); if (colors) m.thinInstanceSetBuffer('color', new Float32Array(colors), 4, true); m.thinInstanceRefreshBoundingInfo(false); m.freezeWorldMatrix(); c.meshes.push(m); return m; };
+   const ribbons = (c, list, mat, name) => { if (!list.length) return; const pos = [], idx = [], col = [], nrm = []; for (const [ax, az, bx, bz, hw, y, cc] of list) { const len = Math.hypot(bx - ax, bz - az) || 1; const nx = -(bz - az) / len * hw, nz = (bx - ax) / len * hw; const o = pos.length / 3;
+       pos.push(ax + nx, y, az + nz, ax - nx, y, az - nz, bx - nx, y, bz - nz, bx + nx, y, bz + nz); for (let k = 0; k < 4; k++) { nrm.push(0, 1, 0); col.push(...(cc || [1, 1, 1]), 1); } idx.push(o, o + 2, o + 1, o, o + 3, o + 2); }
+diff --git a/game/dev/js/game.js b/game/dev/js/game.js
+index 512111b..eec1569 100644
+--- a/game/dev/js/game.js
++++ b/game/dev/js/game.js
+@@ -309,7 +309,8 @@ export class Game {
+     const p = this.player; const start = p.pos.add(V3(Math.sin(p.yaw) * 0.5, 1.45, Math.cos(p.yaw) * 0.5));
+     let dir; if (target) dir = target.pos.add(V3(0, target.h || 0.8, 0)).subtract(start).normalize();
+     else { const f = this.cam.mode === 'fp' ? this.cam.cam.getForwardRay().direction : V3(Math.sin(p.yaw), 0.05, Math.cos(p.yaw)); dir = f.normalize(); }
+-    const m = B.MeshBuilder.CreatePlane('proj', { size: kind === 'note' ? 0.95 : 0.5 }, G.scene);   // note 0.6 -> 0.95 (2026-12-11 capture review: the note at a locked target read as a faint streak) m.billboardMode = 7; m.position.copyFrom(start);
++    const m = B.MeshBuilder.CreatePlane('proj', { size: kind === 'note' ? 0.95 : 0.5 }, G.scene);   // note 0.6 -> 0.95 (2026-12-11 capture review: the note at a locked target read as a faint streak)
++    m.billboardMode = 7; m.position.copyFrom(start);
+     m.material = this._projMat || (this._projMat = {}); m.material = kind === 'note' ? (this._noteMat || (this._noteMat = spriteMat('noteM', Tex.note(G.scene), '#5ab8ff', 3.4))) : (this._starMat || (this._starMat = spriteMat('starM', Tex.sparkle(G.scene), '#ffe26a', 2.6)));
+     this.projectiles.push({ m, dir, speed: kind === 'note' ? 18 : 22, life: 1.2, dmg, target, kind, onBeat, tag });
+     Audio.sfx(kind === 'note' ? 'note' : 'swing');
+diff --git a/game/dev/js/gfx.js b/game/dev/js/gfx.js
+index 075b95b..0bca5f5 100644
+--- a/game/dev/js/gfx.js
++++ b/game/dev/js/gfx.js
+@@ -1,6 +1,6 @@
+ // Rendering: engine, quality presets, post-processing, sky, procedural textures & materials.
+ import { Store } from './save.js';
+-import { autoCap, syncSSAO, ssaoShed } from './graphics-pipeline.js';   // owner log 153: tiers, SSAO, Firefox+iGPU cap
++import { autoCap, syncSSAO, ssaoShed, autoProbe, lowPlusWanted } from './graphics-pipeline.js';   // owner log 153: tiers, SSAO, Firefox+iGPU cap
+ const B = window.BABYLON;
+ // Props built from MeshBuilder spheres never pass a segment count; Babylon's default (32) is ~2k triangles for a
+ // 7 cm eye. Default to 12 segments; callers that pass segments keep theirs.
+@@ -18,8 +18,9 @@ const isFirefox = /Firefox\//.test(navigator.userAgent);
+ // Firefox only (perf pass 2026-12-04, owner: the lag is Firefox-only): render at most 1 device pixel per CSS pixel on every
+ // preset (a 125-150 % Windows display scale otherwise renders 1.56-2.25x the pixels). Chrome/Edge keep their per-preset cap.
+ const FF_DPR = isFirefox ? 1 : 0;
++// graphics pass 2 (2026-12-14): LOW far 220 -> 245 m (with the lower fog floor the far plane would otherwise show; small props are distance-culled anyway)
+ export const PRESETS = {
+-  LOW: { scale: 1.0, minScale: 0.75, shadows: 0, bloom: false, glow: false, post: false, grass: 2500, flowers: 400, dpr: 1, fx: false, sharpen: false, msaa: 1, particles: 0.25, far: 220, glowRatio: 0, whale: false, texCap: 2048, terr: 0.45, treeSub: 1, rockSub: 1, lite: true },
++  LOW: { scale: 1.0, minScale: 0.75, shadows: 0, bloom: false, glow: false, post: false, grass: 2500, flowers: 400, dpr: 1, fx: false, sharpen: false, msaa: 1, particles: 0.25, far: 245, glowRatio: 0, whale: false, texCap: 2048, terr: 0.45, treeSub: 1, rockSub: 1, lite: true },
+   MEDIUM: { scale: 1.0, minScale: 0.75, shadows: 1024, bloom: true, glow: true, post: true, grass: 6000, flowers: 900, dpr: FF_DPR || 1.25, fx: false, sharpen: true, msaa: 1, particles: 0.6, far: 340, glowRatio: 0.25, whale: true, texCap: 2048, terr: 0.7, treeSub: 2, rockSub: 2, lite: false },
+   HIGH: { scale: 1.0, minScale: 0.75, shadows: 2048, bloom: true, glow: true, post: true, grass: 14000, flowers: 2000, dpr: FF_DPR || 1.5, fx: true, sharpen: true, msaa: isFirefox ? 1 : 4, particles: 1, far: 520, glowRatio: 0.35, whale: true, texCap: 2048, terr: 1, treeSub: 3, rockSub: 3, lite: false, treeShadows: true },
+   ULTRA: { scale: 1.0, minScale: 0.8, shadows: 2048, bloom: true, glow: true, post: true, grass: 24000, flowers: 3200, dpr: FF_DPR || 2, fx: true, sharpen: true, msaa: 4, particles: 1.3, far: 800, glowRatio: 0.45, whale: true, texCap: 4096, terr: 1, treeSub: 3, rockSub: 3, lite: false, treeShadows: true },
+@@ -70,7 +71,8 @@ function detectRenderer(engine) {
+   if (!soft) { try { const c = document.createElement('canvas'); const t = c.getContext('webgl2', { failIfMajorPerformanceCaveat: true }) || c.getContext('webgl', { failIfMajorPerformanceCaveat: true }); if (!t) soft = true; else { const lx = t.getExtension('WEBGL_lose_context'); lx && lx.loseContext(); } } catch (e) {} }
+   G.softwareGL = soft;
+ }
+-function baseScale() { const dpr = Math.min(window.devicePixelRatio || 1, G.P.dpr); return 1 / (G.P.scale * dpr); }
++// pass 2: LOW+ (auto probe proved headroom) renders up to 1.25 device pixels per CSS pixel: sharper on high-dpi phones / laptops
++function baseScale() { const dpr = Math.min(window.devicePixelRatio || 1, G.P.dpr * (lowPlusWanted() ? 1.25 : 1)); return 1 / (G.P.scale * dpr); }
+ export function applyQuality(scene) {
+   const prev = G.preset;
+   G.preset = resolvePreset(); G.P = PRESETS[G.preset];
+@@ -83,7 +85,7 @@ export function applyQuality(scene) {
+     p.grainEnabled = false; p.chromaticAberrationEnabled = G.P.fx; p.sharpenEnabled = G.P.sharpen;
+   }
+   setupShadows(scene);
+-  if (G.glow) { G.glow.isEnabled = G.P.glow; }
++  if (G.glow) { G.glow.isEnabled = G.P.glow || lowPlusWanted(); }
+   freezeStaticMaterials(scene);
+   refreshPropCull();
+   // view distance: far-clip + fog hide the cut
+@@ -96,7 +98,9 @@ export function applyQuality(scene) {
+ }
+ 
+ // fog always swallows the far clip so there is never a hard edge (exp2: ~8% visibility left at the far plane)
+-export function fogFloor(scene = G.scene) { if (!scene) return; if (G.worldFog == null) G.worldFog = scene.fogDensity; scene.fogDensity = Math.max(G.worldFog, 1.6 / G.P.far); }
++// pass 2 (2026-12-14): 1.45 / far (~12 % left at the far plane) instead of 1.6: on LOW (far 220) the floor was thicker than most levels' own fog, the grey wash
++export function fogFloor(scene = G.scene) { if (!scene) return; if (G.worldFog == null) G.worldFog = scene.fogDensity; scene.fogDensity = Math.max(G.worldFog, FOG_K / G.P.far); }
++export const FOG_K = 1.45;
+ export function setWorldFog(d) { G.worldFog = d; fogFloor(); }
+ 
+ // Frame-time governor: targets 60 fps (30 if chosen). Lowers render scale first (never below the preset floor),
+@@ -117,6 +121,8 @@ export function dynamicResolution(dt) {
+     if ((over && G._ffOver < 4) || (under && G._ffUnder < 8)) return;
+     G._ffOver = 0; G._ffUnder = 0;
+   }
++  // graphics pass 2: runtime quality probe (AUTO only; LOW -> LOW+ glow -> MEDIUM on computers, undone when over budget)
++  { const r = autoProbe(budget, () => applyQuality(G.scene)); if (r) { console.info('[rth] auto probe ' + r); return; } }
+   // owner log 153: SSAO (high tier only) is the first thing shed when over budget and the last thing restored
+   if (G.ssao && G._ft > budget * 1.1 && G._ssaoOn !== false) { ssaoShed(true); return; }
+   if (G.ssao && G._ssaoOn === false && G._ft < budget * 0.7 && !G.fxLevel && G.renderScale >= 0.999) { ssaoShed(false); return; }
+@@ -124,7 +130,7 @@ export function dynamicResolution(dt) {
+     if (G.renderScale > minS + 1e-3 && !G.lockScale) G.renderScale = isFirefox ? ffStep(G.renderScale, -1, minS) : Math.max(minS, G.renderScale * 0.92);
+     else if (G.fxLevel < 3) { G.fxLevel++; if (G.fxLevel === 1 && p) p.bloomEnabled = false; if (G.fxLevel === 2 && G.glow) G.glow.isEnabled = false; if (G.fxLevel === 3 && G.shadow) G.shadow.getShadowMap().refreshRate = 2; }
+   } else if (G._ft < budget * 0.82) {
+-    if (G.fxLevel > 0) { if (G.fxLevel === 3 && G.shadow) G.shadow.getShadowMap().refreshRate = 1; if (G.fxLevel === 2 && G.glow) G.glow.isEnabled = G.P.glow; if (G.fxLevel === 1 && p) p.bloomEnabled = G.P.bloom; G.fxLevel--; }
++    if (G.fxLevel > 0) { if (G.fxLevel === 3 && G.shadow) G.shadow.getShadowMap().refreshRate = 1; if (G.fxLevel === 2 && G.glow) G.glow.isEnabled = G.P.glow || lowPlusWanted(); if (G.fxLevel === 1 && p) p.bloomEnabled = G.P.bloom; G.fxLevel--; }
+     else if (G.renderScale < 1) G.renderScale = isFirefox ? ffStep(G.renderScale, 1, minS) : Math.min(1, G.renderScale / 0.95);
+   } else return;
+   G.engine.setHardwareScalingLevel(baseScale() / G.renderScale);
+@@ -264,7 +270,7 @@ export function setupPost(scene, camera) {
+   ip.colorCurvesEnabled = true; const cc = new B.ColorCurves(); cc.globalSaturation = 8; cc.highlightsHue = 35; cc.highlightsDensity = 12; cc.highlightsSaturation = 20;
+   cc.shadowsHue = 280; cc.shadowsDensity = 35; cc.shadowsSaturation = 40; ip.colorCurves = cc;
+   // only genuinely bright magic glows (bible 2.2): glow renders just the meshes registered through glowMat/spriteMat
+-  scene.onNewMeshAddedObservable.add(m => { setTimeout(() => { const mt = m.material; if (G.glow && mt && mt.metadata && mt.metadata.glow && !m.isDisposed()) G.glow.addIncludedOnlyMesh(m); }, 0); });
++  scene.onNewMeshAddedObservable.add(m => { setTimeout(() => { const mt = m.material; if (G.glow && mt && mt.metadata && (mt.metadata.glow || G.glow._rthLow && mt.metadata.glowLow) && !m.isDisposed()) G.glow.addIncludedOnlyMesh(m); }, 0); });
+   applyQuality(scene);
+   return G.pipeline;
+ }
+@@ -273,7 +279,9 @@ function ensurePost(scene) {
+   if (!G.P.post) {
+     syncSSAO(scene, G.postCam);   // disposes SSAO + the geometry buffer when the tier drops
+     if (G.pipeline) { G.pipeline.dispose(); G.pipeline = null; }
+-    if (G.glow) { G.glow.dispose(); G.glow = null; }
++    // graphics pass 2: "LOW+" (auto probe proved headroom): a tiny glow layer for the glow-flagged meshes only (neon, magic, lamps)
++    if (lowPlusWanted()) { if (G.glow && !G.glow._rthLow) { G.glow.dispose(); G.glow = null; } if (!G.glow) makeGlow(scene, true); }
++    else if (G.glow) { G.glow.dispose(); G.glow = null; }
+     // Firefox LOW (2026-12-08, owner: garden draws on HIGH, not on LOW, Firefox + AMD iGPU): HIGH renders into an offscreen
+     // target and applies tone mapping/curves/vignette as a post pass; LOW drew straight to the canvas with all of that
+     // compiled into every material. On his GPU only the HIGH path draws. So Firefox LOW now takes the HIGH path's
+@@ -298,10 +306,15 @@ function ensurePost(scene) {
+     p.sharpenEnabled = true; p.sharpen.edgeAmount = 0.18; p.depthOfFieldEnabled = false; p.depthOfFieldBlurLevel = B.DepthOfFieldEffectBlurLevel.Low;
+     G.pipeline = p;
+   }
+-  if (!G.glow && G.P.glow) {
+-    const glow = new B.GlowLayer('glow', scene, { mainTextureSamples: 1, blurKernelSize: 32, mainTextureRatio: isMobile ? 0.2 : 0.3 }); glow.intensity = 0.8; G.glow = glow;
+-    for (const m of scene.meshes) { const mt = m.material; if (mt && mt.metadata && mt.metadata.glow) glow.addIncludedOnlyMesh(m); }
+-  }
++  if (G.glow && G.glow._rthLow) { G.glow.dispose(); G.glow = null; }
++  if (!G.glow && G.P.glow) makeGlow(scene, false);
++}
++function makeGlow(scene, low) {
++  const glow = new B.GlowLayer('glow', scene, low ? { mainTextureSamples: 1, blurKernelSize: 16, mainTextureRatio: isMobile ? 0.12 : 0.15, mainTextureType: B.Constants.TEXTURETYPE_UNSIGNED_BYTE }
++    : { mainTextureSamples: 1, blurKernelSize: 32, mainTextureRatio: isMobile ? 0.2 : 0.3 });
++  glow.intensity = low ? 0.9 : 0.8; glow._rthLow = low; G.glow = glow;
++  for (const m of scene.meshes) { const mt = m.material; if (mt && mt.metadata && (mt.metadata.glow || low && mt.metadata.glowLow)) glow.addIncludedOnlyMesh(m); }
++  return glow;
+ }
+ // Static scenery materials are frozen (no per-frame uniform / define re-evaluation). Re-frozen after every preset change
+ // and level build, because adding/removing the shadow map changes their defines.
+diff --git a/game/dev/js/graphics-pipeline.js b/game/dev/js/graphics-pipeline.js
+index 257f28e..fb44ee4 100644
+--- a/game/dev/js/graphics-pipeline.js
++++ b/game/dev/js/graphics-pipeline.js
+@@ -92,6 +92,54 @@ export function levelAtmosphere(scene, o = {}) {
+   G.sunDay = Math.max(0.5, G.sun ? G.sun.intensity : 2.4);
+   motes(scene, o.motes || MOTES[b] || (o.inside ? MOTES.underground : MOTES.realm));
+   installDayFollow(scene);
++  tierLook(scene, o);
++}
++
++// ---------------- per-tier look (graphics pass 2, 2026-12-14, owner: "I don't want to set it low and have bad graphics") ----------------
++// LOW has no bloom / glow / SSAO, so the same grade that reads rich on HIGH read hazy and grey on the Moto G and the Firefox + AMD
++// iGPU PC. Everything here is a value written ONCE per level build (image-processing uniforms + the fog colour): zero per-frame cost,
++// no new textures, no new passes. Runs after the level's own grade() / applyLook(), so it starts from the level's values each build.
++//  - fog colour: denser colour instead of a pale wash (saturation x1.25, value x0.93 outdoors; neon kits darker so the lights pop)
++//  - contrast / saturation: LOW +0.08 / +14 (no bloom to lift highlights), MEDIUM +0.04 / +8, HIGH +0.02 / +4
++//  - LOW / MEDIUM outdoors: the level's fog density x0.85 (without SSAO / bloom depth cues the same fog read as haze)
++//  - vignette slightly stronger on LOW (frames the player on a small phone screen)
++const NEON_KITS = new Set(['city', 'shadow', 'cosmic']);
++export function tierLook(scene, o = {}) {
++  const ip = scene.imageProcessingConfiguration, cc = ip.colorCurves; if (!ip) return;
++  const lowT = tier() === 'low', med = G.preset === 'MEDIUM';
++  const dC = lowT ? (med ? 0.04 : 0.08) : 0.02, dS = lowT ? (med ? 8 : 14) : 4;
++  // the level's grade() just wrote contrast / saturation; tierLook is idempotent against a second call for the same build
++  if (ip._rthLookOut == null || Math.abs(ip.contrast - ip._rthLookOut) > 1e-4) ip._rthLookBase = ip.contrast;
++  ip.contrast = ip._rthLookBase + dC; ip._rthLookOut = ip.contrast;
++  if (cc) { if (cc._rthOut == null || cc.globalSaturation !== cc._rthOut) cc._rthBase = cc.globalSaturation; cc.globalSaturation = cc._rthBase + dS; cc._rthOut = cc.globalSaturation; }
++  ip.vignetteWeight = lowT && !med ? 2.6 : 2.2;
++  if (!o.inside) { const f = scene.fogColor; const l = (f.r + f.g + f.b) / 3; const sat = 1.25, val = NEON_KITS.has(o.kit) ? 0.82 : 0.93;
++    const c = k => Math.max(0, Math.min(1, (l + (k - l) * sat) * val)); scene.fogColor = new B.Color3(c(f.r), c(f.g), c(f.b)); }
++  if (lowT && !o.inside && G.worldFog != null && G._fogTrimFor !== scene.fogColor) { G._fogTrimFor = scene.fogColor; G.worldFog *= 0.85; scene.fogDensity = Math.max(G.worldFog, 1.45 / G.P.far); }
++  G.lookKit = o.kit || o.biome || null;
++}
++
++// ---------------- runtime quality probe (graphics pass 2) ----------------
++// AUTO only. The one-time boot benchmark keeps phones and borderline PCs on LOW; this watches real play instead. After ~20 s of
++// steady frames well inside the budget at full render scale, step 1 ("LOW+") adds a tiny glow layer for neon / magic glows only
++// (render target at 12-15 % of the screen, unsigned-byte, ~0.5 MB); after another ~25 s steady, step 2 moves AUTO up to MEDIUM
++// (computers only, never Firefox + an integrated GPU, never after a context loss: autoCap). Either step is undone the moment the
++// frame goes over budget for ~5 s, and step 2 is then never tried again on this device (settings.autoProbeFail).
++// Context-loss safety: step 1 is session-only; main.js watchContext sets gfxSafe + a hand-picked quality, which turns the probe off.
++export function lowPlusWanted() { return !!G.lowPlus && G.preset === 'LOW'; }
++export function autoProbe(budget, apply) {
++  const S = Store.settings; if (S.quality !== 'AUTO' || S.gfxSafe || G.softwareGL || G.benchmarking || document.hidden) return;
++  const P = G._probe || (G._probe = { good: 0, bad: 0, since: 0 }); P.since += 0.5;
++  const full = G.renderScale >= 0.999 && !G.fxLevel; const good = full && G._ft < budget * 0.6, bad = G._ft > budget * 1.12;
++  P.good = good ? P.good + 0.5 : 0; P.bad = bad ? P.bad + 0.5 : Math.max(0, P.bad - 0.25);
++  if (P.bad >= 5) {   // undo the last step
++    if (G.preset === 'MEDIUM' && S.autoProbeUp) { S.autoPreset = 'LOW'; S.autoProbeFail = 1; delete S.autoProbeUp; Store.saveSettings(); P.bad = 0; P.good = 0; apply(); return 'down:LOW'; }
++    if (G.lowPlus) { G.lowPlus = false; G.lowPlusFail = true; P.bad = 0; P.good = 0; apply(); return 'down:LOW-'; }
++    return;
++  }
++  if (G.preset !== 'LOW' || P.since < 8) return;
++  if (!G.lowPlus && !G.lowPlusFail && P.good >= 20) { G.lowPlus = true; P.good = 0; apply(); return 'up:LOW+'; }
++  if (G.lowPlus && P.good >= 25 && !isMobile && !S.autoProbeFail && autoCap('MEDIUM') === 'MEDIUM') { S.autoPreset = 'MEDIUM'; S.autoProbeUp = 1; Store.saveSettings(); P.good = 0; apply(); return 'up:MEDIUM'; }
+ }
+ // sky light follows the day/night cycle (daynight.js writes the sun every frame): environment intensity = base x sun ratio,
+ // written only when it moves by 0.02 (no per-frame material dirtying; same rule as daynight.js setExposure)
+@@ -137,11 +185,13 @@ export function motes(scene, o) {
+     G.motes = ps;
+     scene.onBeforeRenderObservable.add(() => { const p = G.playerPos; if (p && ps.emitter && ps.emitter.copyFrom) ps.emitter.copyFrom(p); });
+   }
+-  const c1 = B.Color4.FromHexString(o.c1), c2 = B.Color4.FromHexString(o.c2); const dim = G.P && G.P.bloom ? 0.55 : 0.8; c1.a *= dim; c2.a *= dim; c1.r *= dim; c1.g *= dim; c1.b *= dim; c2.r *= dim; c2.g *= dim; c2.b *= dim;   // additive: dimmer = subtler ps.color1 = c1; ps.color2 = c2; ps.colorDead = new B.Color4(c1.r, c1.g, c1.b, 0);
++  const c1 = B.Color4.FromHexString(o.c1), c2 = B.Color4.FromHexString(o.c2); const dim = G.P && G.P.bloom ? 0.55 : 0.8; c1.a *= dim; c2.a *= dim; c1.r *= dim; c1.g *= dim; c1.b *= dim; c2.r *= dim; c2.g *= dim; c2.b *= dim;   // additive: dimmer = subtler
++  ps.color1 = c1; ps.color2 = c2; ps.colorDead = new B.Color4(c1.r, c1.g, c1.b, 0);
+   // fade in and out over the life (no popping); colour gradients replace color1 / color2, so they are rebuilt per level
+   for (const g of [0, 0.15, 0.85, 1]) ps.removeColorGradient(g);
+   ps.addColorGradient(0, new B.Color4(c1.r, c1.g, c1.b, 0)); ps.addColorGradient(0.15, c1, c2); ps.addColorGradient(0.85, c2, c1); ps.addColorGradient(1, new B.Color4(c2.r, c2.g, c2.b, 0));
+-  const sk = G.P && G.P.bloom ? 0.7 : 1; ps.minSize = o.size[0] * sk; ps.maxSize = o.size[1] * sk;   // bloom makes them read bigger ps.emitRate = cap / 5.5 * (o.rate || 1);
++  const sk = G.P && G.P.bloom ? 0.7 : 1; ps.minSize = o.size[0] * sk; ps.maxSize = o.size[1] * sk;   // bloom makes them read bigger
++  ps.emitRate = cap / 5.5 * (o.rate || 1);
+   const d = o.drift || 0.25; ps.direction1 = V3(-d, (o.up || 0.1) * 0.3, -d); ps.direction2 = V3(d, o.up || 0.1, d); ps.gravity = V3(d * 0.15, 0, 0);
+   if (!ps.isStarted()) ps.start();
+   return ps;
+diff --git a/game/dev/js/materials.js b/game/dev/js/materials.js
+index ae93869..285d702 100644
+--- a/game/dev/js/materials.js
++++ b/game/dev/js/materials.js
+@@ -14,7 +14,10 @@ export const MATERIAL_TUNING = {
+   // v2 2026-12-05 5:40 AM PT after owner compared with concept art ("waxy and dark"): v1 made skin/cloth too glossy
+   // (waxy). Now people stay rough (cloth/skin), specular down, base colour brighter, soft self-fill, and Khronos
+   // PBR Neutral tone mapping on characters so concept colours (lemon dress, purple tie, gold) are not muddied by ACES.
+-  LIL_SYNN:        { rough: 0.9,  metal: 1.0, env: 1.1,  spec: 0.9,  albedo: 1.1,  lift: 0.12, neutral: 1 },
++  // graphics pass 2 (2026-12-14, owner: he is too dark, he must read against every background): brighter base colour, a stronger
++  // self-fill (the "lift" = his own albedo as a soft emissive, i.e. a character-only fill light at zero cost) and more sky reflection.
++  // Was albedo 1.1, lift 0.12, env 1.1. Model, textures and mesh detail untouched (owner rule 2026-12-13).
++  LIL_SYNN:        { rough: 0.9,  metal: 1.0, env: 1.35, spec: 0.9,  albedo: 1.22, lift: 0.22, sheen: 0.32, sheenColor: [0.78, 0.74, 1.0], neutral: 1 },
+   GIRL:            { rough: 1.0,  metal: 1.0, env: 1.1,  spec: 0.45, albedo: 1.1,  lift: 0.2,  sheen: 0.5, neutral: 1 },
+   SHADOW_MAN:      { rough: 0.85, metal: 1.0, env: 1.05, spec: 0.85, albedo: 1.1,  lift: 0.08, neutral: 1 },
+   CAT:             { rough: 0.95, metal: 0.6, env: 1.0,  spec: 0.6,  albedo: 1.08, lift: 0.12, neutral: 1 },
+@@ -57,7 +60,7 @@ export function tuneCharacterMaterials(name, meshes) {
+     // tools/tests/girlchest.mjs (phone render scale, 0.75-7 m).
+     if (t.noMip !== 0 && mt.albedoTexture) { const at = mt.albedoTexture; const fix = () => { try { at.updateSamplingMode(B.Texture.LINEAR_LINEAR ?? 2); } catch (e) {} };
+       if (at.isReady && at.isReady()) fix(); else B.Texture.WhenAllReady([at], fix); }
+-    if (t.sheen) { mt.sheen.isEnabled = true; mt.sheen.intensity = t.sheen; mt.sheen.color = new B.Color3(1, 0.97, 0.9); mt.sheen.roughness = 0.5; }
++    if (t.sheen) { mt.sheen.isEnabled = true; mt.sheen.intensity = t.sheen; mt.sheen.color = t.sheenColor ? new B.Color3(...t.sheenColor) : new B.Color3(1, 0.97, 0.9); mt.sheen.roughness = 0.5; }
+   }
+ }
+ 
+@@ -67,7 +70,7 @@ export function installRimLight(scene, getCamera, meshes) {
+   let rim = scene.getLightByName('charRim');
+   if (!rim) {
+     rim = new B.DirectionalLight('charRim', new B.Vector3(0, -0.3, 1), scene);
+-    rim.intensity = 1.35; rim.diffuse = new B.Color3(1.0, 0.82, 0.95); rim.specular = new B.Color3(1.0, 0.9, 1.0);
++    rim.intensity = 1.8; /* pass 2: was 1.35 (characters read darker than the world on LOW) */ rim.diffuse = new B.Color3(1.0, 0.82, 0.95); rim.specular = new B.Color3(1.0, 0.9, 1.0);
+     rim.metadata = { global: true }; rim.includedOnlyMeshes = [];
+     const d = new B.Vector3();
+     scene.onBeforeRenderObservable.add(() => {
+diff --git a/game/dev/js/meadow-property.js b/game/dev/js/meadow-property.js
+index b19056b..4d79cee 100644
+--- a/game/dev/js/meadow-property.js
++++ b/game/dev/js/meadow-property.js
+@@ -18,7 +18,8 @@ export const propClear = (x, z) => PROP_CLEAR.some(([a, b, c, d]) => x > a && x
+ export function buildProperty(w, H) {
+   const s = G.scene; const root = new B.TransformNode('property', s); root.parent = w.root;
+   const stone = pbr('patioStone', { tex: Tex.stone(s), uv: 3, rough: 0.85, color: '#d8cbbb' });
+-  const water = pbr('poolWater', { color: '#0a4a55', metal: 0.1, rough: 0.06, alpha: 0.8, env: 0.7, unique: true }); // art pass: deeper teal, see-through water.backFaceCulling = false; // seen from below while diving
++  const water = pbr('poolWater', { color: '#0a4a55', metal: 0.1, rough: 0.06, alpha: 0.8, env: 0.7, unique: true }); // art pass: deeper teal, see-through
++  water.backFaceCulling = false; // seen from below while diving
+   const koiWater = pbr('koiWater', { color: '#2f6b5a', metal: 0.1, rough: 0.04, alpha: 0.85, env: 1.2, unique: true });
+   const box = (n, wd, h, d, m, x, y, z, p = root) => { const b = B.MeshBuilder.CreateBox(n, { width: wd, height: h, depth: d }, s); b.position.set(x, y, z); b.material = m; b.parent = p; b.receiveShadows = true; return b; };
+ 
+diff --git a/game/dev/js/meadow-scenery.js b/game/dev/js/meadow-scenery.js
+index d318e90..6539e0f 100644
+--- a/game/dev/js/meadow-scenery.js
++++ b/game/dev/js/meadow-scenery.js
+@@ -199,26 +199,34 @@ export function pineTemplate(key, o = {}) {
+   return tree;
+ }
+ 
+-// leaf carpet: flat maple-leaf quads on the ground in 4 autumn colours, one mesh / one draw call
++// leaf carpet: maple-leaf quads on the ground in 4 autumn colours, one mesh / one draw call.
++// Graphics pass 2 (2026-12-14, owner: "fallen leaves look like flat red stickers"): muted, browner atlas colours with a soft darker rim
++// and an alpha-faded edge (alpha-tested at 0.35 so the edge is irregular); per-leaf vertex tint (darker / duller / a little greener
++// at random, so neighbours never match), sizes 0.12-0.5 m with most small, a slight curl (two corners lifted a few cm), and the
++// diffuse pulled down / emissive cut so they sit IN the ground colour instead of on top of it. Same triangles (2 a leaf).
+ let leafAtlas = null;
+ function leafTex(scene) {
+   if (leafAtlas && !leafAtlas._rthDead && leafAtlas.getScene() === scene) return leafAtlas;
+   const t = new B.DynamicTexture('tLeafAtlas', { width: 256, height: 256 }, scene, true); const c = t.getContext(); c.clearRect(0, 0, 256, 256);
+-  ['#c3261b', '#e0661c', '#e8a62a', '#8e1730'].forEach((col, i) => { const ox = (i % 2) * 128 + 64, oy = Math.floor(i / 2) * 128 + 64; c.save(); c.translate(ox, oy); c.rotate(i * 0.9);
+-    c.fillStyle = col; c.beginPath(); for (let k = 0; k <= 60; k++) { const a = k / 60 * Math.PI * 2; const r = 44 * (0.55 + 0.45 * Math.abs(Math.cos(a * 2.5))) * (a > 1.2 && a < 1.95 ? 0.7 : 1); c.lineTo(Math.cos(a - Math.PI / 2) * r, Math.sin(a - Math.PI / 2) * r); } c.fill();
+-    c.strokeStyle = 'rgba(60,20,10,0.5)'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(0, 40); c.lineTo(0, -38); for (const a of [-0.9, 0.9]) { c.moveTo(0, 6); c.lineTo(Math.sin(a) * 30, -20); } c.stroke(); c.restore(); });
++  ['#9c3a22', '#b0602a', '#b08a3a', '#6e2a26'].forEach((col, i) => { const ox = (i % 2) * 128 + 64, oy = Math.floor(i / 2) * 128 + 64; c.save(); c.translate(ox, oy); c.rotate(i * 0.9);
++    const shape = (sc) => { c.beginPath(); for (let k = 0; k <= 60; k++) { const a = k / 60 * Math.PI * 2; const r = sc * 44 * (0.55 + 0.45 * Math.abs(Math.cos(a * 2.5))) * (a > 1.2 && a < 1.95 ? 0.7 : 1); c.lineTo(Math.cos(a - Math.PI / 2) * r, Math.sin(a - Math.PI / 2) * r); } };
++    c.globalAlpha = 0.38; c.fillStyle = '#5a3424'; shape(1.03); c.fill();                       // soft dark rim (reads as a curled, shadowed edge)
++    c.globalAlpha = 1; const g = c.createRadialGradient(0, -6, 4, 0, 0, 46); g.addColorStop(0, col); g.addColorStop(1, col + 'b0'); c.fillStyle = g; shape(0.94); c.fill();
++    c.strokeStyle = 'rgba(50,24,14,0.3)'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(0, 40); c.lineTo(0, -36); for (const a of [-0.9, 0.9]) { c.moveTo(0, 6); c.lineTo(Math.sin(a) * 28, -18); } c.stroke(); c.restore(); });
+   t.update(true); t.hasAlpha = true; t.onDisposeObservable.addOnce(() => { t._rthDead = true; }); leafAtlas = t; return t;
+ }
+ export function buildLeafCarpet(w, H, areaFn, count) {
+-  const s = G.scene; const P = [], N = [], U = [], I = []; let k = 0;
++  const s = G.scene; const P = [], N = [], U = [], C = [], I = []; let k = 0;
+   for (let n = 0, tries = 0; n < count && tries < count * 3; tries++) { const p = areaFn(); if (!p) continue;
+-    const cell = Math.floor(Math.random() * 4), u0 = (cell % 2) * 0.5, v0 = 0.5 - Math.floor(cell / 2) * 0.5; const sz = 0.22 + Math.random() * 0.22, r = Math.random() * 6.28; const cs = Math.cos(r) * sz, sn = Math.sin(r) * sz;
+-    const y = H(p.x, p.z) + 0.03 + Math.random() * 0.02;
+-    for (const [qx, qz, uu, vv] of [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]]) { P.push(p.x + qx * cs - qz * sn, y, p.z + qx * sn + qz * cs); N.push(0, 1, 0); U.push(u0 + uu * 0.5, v0 + vv * 0.5); }
++    const cell = Math.floor(Math.random() * 4), u0 = (cell % 2) * 0.5, v0 = 0.5 - Math.floor(cell / 2) * 0.5; const sz = 0.12 + Math.pow(Math.random(), 1.8) * 0.38, r = Math.random() * 6.28; const cs = Math.cos(r) * sz, sn = Math.sin(r) * sz;
++    const y = H(p.x, p.z) + 0.03 + Math.random() * 0.02; const curl = Math.random() * 0.045, cc = Math.floor(Math.random() * 4);
++    const v = 0.78 + Math.random() * 0.24, dull = Math.random() * 0.25; const tint = [v * (1 - dull * 0.3), v * (1 - dull * 0.05), v * (1 - dull * 0.4 + dull * 0.2)];
++    [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]].forEach(([qx, qz, uu, vv], q) => { P.push(p.x + qx * cs - qz * sn, y + (q === cc || q === (cc + 2) % 4 ? curl : 0), p.z + qx * sn + qz * cs); N.push(0, 1, 0); U.push(u0 + uu * 0.5, v0 + vv * 0.5); C.push(tint[0], tint[1], tint[2], 1); });
+     I.push(k, k + 2, k + 1, k, k + 3, k + 2); k += 4; n++; }
+   if (!k) return null;
+-  const m = new B.Mesh('leafCarpet', s); const vd = new B.VertexData(); vd.positions = P; vd.normals = N; vd.uvs = U; vd.indices = I; vd.applyToMesh(m, false);
+-  const mat = new B.StandardMaterial('leafCarpetMat', s); mat.diffuseTexture = leafTex(s); mat.diffuseTexture.hasAlpha = true; mat.backFaceCulling = false; mat.specularColor = B.Color3.Black(); mat.emissiveColor = new B.Color3(0.07, 0.035, 0.025); mat.diffuseColor = new B.Color3(0.86, 0.8, 0.78); mat.zOffset = -1; // softer, less sticker-like (map art pass 2026-12-05)
++  const m = new B.Mesh('leafCarpet', s); const vd = new B.VertexData(); vd.positions = P; vd.normals = N; vd.uvs = U; vd.colors = C; vd.indices = I; vd.applyToMesh(m, false);
++  const mat = new B.StandardMaterial('leafCarpetMat', s); mat.diffuseTexture = leafTex(s); mat.diffuseTexture.hasAlpha = true; mat.alphaCutOff = 0.35; mat.backFaceCulling = false; mat.specularColor = B.Color3.Black();
++  mat.emissiveColor = new B.Color3(0.025, 0.014, 0.01); mat.diffuseColor = new B.Color3(0.84, 0.8, 0.77); mat.zOffset = -1;   // pass 2: was emissive .07/.035/.025, diffuse .86/.8/.78 (glowed on top of the grass)
+   m.material = mat; m.isPickable = false; m.receiveShadows = true; m.freezeWorldMatrix(); m.metadata = { noCull: true }; w.own(m); return m;
+ }
+ 
+diff --git a/game/dev/js/meadow.js b/game/dev/js/meadow.js
+index 13319d6..f9425d2 100644
+--- a/game/dev/js/meadow.js
++++ b/game/dev/js/meadow.js
+@@ -80,7 +80,7 @@ export async function buildMeadow(opts = {}) {
+   // lavender mist, cool violet shadows. Previous golden-hour values: haze [0.9,0.66,0.56], sun dir (-0.6,-0.38,0.7) col (1,0.74,0.5) 2.7.
+   const HAZE = [0.8, 0.62, 0.68];
+   setSky({ zenith: [0.2, 0.22, 0.5], horizon: [1.0, 0.56, 0.46], ground: [0.3, 0.24, 0.3], sunCol: [1.0, 0.62, 0.42], stars: 0.12, cloudCol: [1.0, 0.66, 0.7], clouds: 0.85, bright: 0.92 });
+-  s.fogColor = new B.Color3(...HAZE); s.fogDensity = 0.0066; G.worldFog = 0.0066; s.fogDensity = Math.max(0.0066, 1.6 / G.P.far);
++  s.fogColor = new B.Color3(...HAZE); s.fogDensity = 0.0066; G.worldFog = 0.0066; s.fogDensity = Math.max(0.0066, 1.45 / G.P.far);
+   G.sun.direction = V3(-0.78, -0.2, 0.6).normalize(); G.sun.intensity = 2.4; G.sun.diffuse = new B.Color3(1, 0.66, 0.46);
+   G.hemi.diffuse = new B.Color3(0.82, 0.78, 1); G.hemi.groundColor = new B.Color3(0.32, 0.22, 0.26); G.hemi.intensity = 0.66;
+   grade({ exposure: 1.08, contrast: 1.1, sat: 14, hHue: 26, sHue: 268 });
+@@ -178,12 +178,14 @@ export async function buildMeadow(opts = {}) {
+   w.grass(G.P.grass * 0.55, near, [1.05, 0.86, 0.52]); w.grass(G.P.grass * 0.45, grassArea, [1.1, 0.8, 0.45]);
+   w.flowers(Math.round(G.P.flowers * 0.6), () => Math.random() < 0.6 ? near() : grassArea(), ['#ff7a2a', '#ffd84d', '#b04dff', '#d4152d']);
+   // leaf carpet, cobblestone path with lanterns, falling leaves, light shafts, the door tree (autumn forest pass 2026-12-05)
+-  const bzz = streamX(0); const leafArea = () => { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * 70; const x = Math.cos(a) * r, z = 20 + Math.sin(a) * r * 1.2; if (Math.abs(z - streamX(x)) < 2.6 || propClear(x, z) || trainClear(x, z) || (Math.abs(x) < 10.5 && z < -14 && z > -35)) return null; return { x, z }; };
++  const bzz = streamX(0); const leafArea = () => { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * 70; const x = Math.cos(a) * r, z = 20 + Math.sin(a) * r * 1.2; if (Math.abs(z - streamX(x)) < 2.6 || propClear(x, z) || trainClear(x, z) || (Math.abs(x) < 10.5 && z < -14 && z > -35)) return null;
++    if (Math.random() < 0.88 && Math.min(...PATHS.map(p => distPoly(x, z, p)), distPoly(x, z, ROAD)) < 1.9) return null;   // pass 2: keep the walked paths mostly clear (a few strays only)
++    return { x, z }; };
+   buildLeafCarpet(w, meadowHeight, leafArea, G.preset === 'LOW' ? 3200 : G.preset === 'MEDIUM' ? 5500 : 8500); // was 1800/4000/7000 (map art pass 2026-12-05; one mesh, 2 tris a leaf)
+   { const edgePts = []; for (const poly of [[[0, -13.6]].concat(PATHS[0].slice(1)), ...TRAILS.slice(0, 2), PATHS[1], PATHS[3], PATHS[4]]) for (let i = 0; i < poly.length - 1; i++) edgePts.push([poly[i], poly[i + 1]]);
+-    const edgeArea = () => { const [a, b] = edgePts[Math.floor(Math.random() * edgePts.length)]; const t = Math.random(); const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1; const side = Math.random() < 0.5 ? -1 : 1; const off = 0.9 + Math.random() * 1.4;
++    const edgeArea = () => { const [a, b] = edgePts[Math.floor(Math.random() * edgePts.length)]; const t = Math.random(); const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1; const side = Math.random() < 0.5 ? -1 : 1; const off = 1.55 + Math.pow(Math.random(), 0.7) * 1.9;   // pass 2: was 0.9-2.3 m (on the 1.15 m path edge = red stickers on the stones)
+       const x = a[0] + dx * t - dz / L * off * side, z = a[1] + dz * t + dx / L * off * side; if (Math.abs(z - streamX(x)) < 2.6 || propClear(x, z) || trainClear(x, z) || (Math.abs(x) < 10.5 && z < -14 && z > -35)) return null; return { x, z }; };
+-    buildLeafCarpet(w, meadowHeight, edgeArea, G.preset === 'LOW' ? 1400 : 2400); }
++    buildLeafCarpet(w, meadowHeight, edgeArea, G.preset === 'LOW' ? 900 : 1600); }   // pass 2: was 1400 / 2400
+   const MAIN = [[0, -13.6]].concat(PATHS[0].slice(1));
+   buildStonePath(w, meadowHeight, MAIN, { width: 1.15, skip: (x, z) => Math.abs(z - bzz) < 5.6 && Math.abs(x) < 3 });
+   for (const tr of TRAILS.slice(0, 2)) buildStonePath(w, meadowHeight, tr, { width: 0.7, color: '#8f8a84' });
+diff --git a/game/dev/js/realms.js b/game/dev/js/realms.js
+index 71347bd..5e8263a 100644
+--- a/game/dev/js/realms.js
++++ b/game/dev/js/realms.js
+@@ -95,7 +95,7 @@ function kitProps(w, L, P, H, clear, r) {
+   }
+   if (kit === 'city') { // building blocks with neon windows, street lamps, neon signs
+     const winTex = artTex('lvWindows' + R.id, 256, (c, S) => { c.fillStyle = '#1a1424'; c.fillRect(0, 0, S, S); const Q = rng(31); for (let y = 8; y < S; y += 24) for (let x = 8; x < S; x += 20) { const on = Q() < 0.55; c.fillStyle = on ? ['#ffd27a', '#ff7ad9', '#7ad7ff', '#ffb0e0'][(Q() * 4) | 0] : '#2a2236'; c.fillRect(x, y, 12, 14); } });
+-    const bM = pbr('lvBuilding', { tex: winTex, rough: 0.6, emissive: '#ffffff', ei: 0.0 }); bM.emissiveTexture = winTex; bM.emissiveColor = new B.Color3(0.9, 0.9, 0.9);
++    const bM = pbr('lvBuilding', { tex: winTex, rough: 0.6, emissive: '#ffffff', ei: 0.0 }); bM.emissiveTexture = winTex; bM.emissiveColor = new B.Color3(0.9, 0.9, 0.9); bM.metadata = Object.assign(bM.metadata || {}, { glowLow: true });   // pass 2: lit windows join the LOW+ glow layer (MEDIUM+ get them from bloom)
+     const neon = ['#ff4fd8', '#29e0ff', '#ffcf5a', '#b06cff'].map((c, k) => glowMat('lvNeon' + k, c, 2));
+     scatter(lite ? 26 : 40, 7.5, 30, (x, z) => { const y = H(x, z), wd = 5 + r() * 6, dd = 5 + r() * 6, ht = 8 + r() * 22; const b = own(B.MeshBuilder.CreateBox('building', { width: wd, height: ht, depth: dd }, s), bM, x, y + ht / 2 - 0.3, z);
+       const uv = b.getVerticesData('uv'); for (let k = 0; k < uv.length; k += 2) { uv[k] *= wd / 6; uv[k + 1] *= ht / 6; } b.setVerticesData('uv', uv); w.addBox(x, z, wd / 2, dd / 2); w.cam(b);
+@@ -180,10 +180,14 @@ export async function buildLevel(game, n) {
+     for (const g of lagoons) if (y < g.surface + 0.3 && x > g.x0 - 4 && x < g.x1 + 4 && z > g.z0 - 4 && z < g.z1 + 4) c = mix(c, y < g.surface - 1 ? [0.5, 0.56, 0.5] : [0.86, 0.78, 0.58], 0.75);   // lagoon sand + wet bed
+     return c; }, 70);
+   w.spawnPoint = P.start.clone();
++  // graphics pass 2 (2026-12-14): Shadow City streets read as wet asphalt ("wet streets after rain"): lower roughness on the one terrain
++  // material, so the sky / neon probe reflects in it. Same material, same draw call, no texture; roughness is a uniform.
++  if (R.kit === 'city' && !isFresno && (L.biome || 'realm') === 'realm' && w.ground && w.ground.material) { const gm = w.ground.material; gm.roughness = 0.5; gm.metallic = 0.05; gm.environmentIntensity = 1.25; }
+   // sky, fog and light per realm (owner rule: daytime almost always; "night" only where the weather says so)
+   const sk = R.sky; const night = false; // night now comes from the live cycle (js/daynight.js, 2026-12-07)
+   setSky({ zenith: sk.zenith.map(v => v * (night ? 0.45 : 1)), horizon: sk.horizon.map(v => v * (night ? 0.55 : 1)), ground: R.ground, sunCol: sk.sun, stars: kit === 'cosmic' || night ? 0.9 : kit === 'shadow' ? 0.4 : 0, cloudCol: [1, 0.96, 0.98], clouds: kit === 'cosmic' || sea ? 0.1 : 0.8, bright: night ? 0.6 : 1 });
+-  s.fogColor = new B.Color3(...sk.fog); const fogD = (sea ? SUNKEN.fog : kit === 'cosmic' ? 0.004 : kit === 'shadow' ? 0.009 : 0.0065) * (BIOME_FOG[biome] || 1);   // biome fog density (owner log 153, biomes.js BIOME_FOG) s.fogDensity = fogD; G.worldFog = fogD; s.fogDensity = Math.max(fogD, 1.6 / G.P.far);
++  s.fogColor = new B.Color3(...sk.fog); const fogD = (sea ? SUNKEN.fog : kit === 'cosmic' ? 0.004 : kit === 'shadow' ? 0.009 : 0.0065) * (BIOME_FOG[biome] || 1);   // biome fog density (owner log 153, biomes.js BIOME_FOG)
++  s.fogDensity = fogD; G.worldFog = fogD; s.fogDensity = Math.max(fogD, 1.45 / G.P.far);   // pass 2: this line had been swallowed by the comment above (fog density never set per level)
+   G.sun.direction = V3(-0.4 + (L.i % 5) * 0.2, -0.75, 0.5).normalize(); G.sun.intensity = night ? 1.2 : sea ? 1.8 : 2.6; G.sun.diffuse = new B.Color3(...sk.sun);
+   G.hemi.diffuse = new B.Color3(...mix([1, 1, 1], sk.horizon, 0.3)); G.hemi.groundColor = new B.Color3(...R.ground); G.hemi.intensity = sea ? 0.9 : 0.72;
+   const hues = { forest: [120, 200], kingdom: [40, 260], sky: [330, 210], city: [320, 270], sea: [190, 220], temple: [160, 40], cosmic: [280, 250], shadow: [270, 260], dragon: [330, 30] }[kit];
+diff --git a/game/dev/js/vfx.js b/game/dev/js/vfx.js
+index 98132e8..6d8f4a9 100644
+--- a/game/dev/js/vfx.js
++++ b/game/dev/js/vfx.js
+@@ -52,8 +52,9 @@ export const VFX = {
+     if (!G.scene || !player || !player.a) return; this._tick(); const t = this._trail(player);
+     const c = B.Color3.FromHexString(color.slice(0, 7)); t.m.emissiveColor.copyFrom(c); t.m.alpha = 0.6;
+     if (t.fade) { const i = this._fades.indexOf(t.fade); if (i >= 0) this._fades.splice(i, 1); t.fade = null; }
+-    t.mesh.reset(); t.mesh.setEnabled(true); t.mesh.start();
+-    const f = t.fade = { t: 0, dur: 0.62, upd: k => { t.m.alpha = 0.6 * (k < 0.4 ? 1 : 1 - (k - 0.4) / 0.6); }, end: () => { t.mesh.stop(); t.mesh.setEnabled(false); t.fade = null; } }; this._fades.push(f);
++    t.mesh.reset(); t.mesh._rthGrow = true; t.mesh.setEnabled(true); t.mesh.start();
++    // pass 2: 0.36 s (was 0.62 s = the ribbon lingered ~37 frames after the 0.2 s dash); the ribbon stops growing at 55 % and fades out
++    const f = t.fade = { t: 0, dur: 0.36, upd: k => { if (k > 0.55 && t.mesh._rthGrow !== false) { t.mesh.stop(); t.mesh._rthGrow = false; } t.m.alpha = 0.6 * (k < 0.3 ? 1 : Math.pow(1 - (k - 0.3) / 0.7, 1.6)); }, end: () => { t.mesh.stop(); t.mesh.setEnabled(false); t.fade = null; } }; this._fades.push(f);
+     const p = player.pos; this.burst(V3(p.x, p.y + 0.9, p.z), color, 18, { min: 0.05, max: 0.16, life: 0.45, up: 0.2, p0: 0.4, p1: 1.4, g: 0, box: 0.25, boxY: 0.8 });
+   },
+   // ---- ATTACK: melee slash arc (TrailMesh swept around him) / ranged cast sparkle / headbutt impact ----
+diff --git a/game/dev/js/world.js b/game/dev/js/world.js
+index 84c2ea9..7a1deb8 100644
+--- a/game/dev/js/world.js
++++ b/game/dev/js/world.js
+@@ -205,6 +205,7 @@ export class World {
+     const barkM = pbr('barkMat', { tex: Tex.bark(s), uv: 1, bump: Tex.normalNoise(s, 'tNrmB', 60), bumpLevel: 1, rough: 0.95 });
+     const leafM = pbr('leafMat' + (opts.leafKey || key), lite ? { color: col, tex: Tex.leafClump(s), uv: 2, rough: 0.92, unique: true } : { color: col, tex: Tex.leafClump(s), uv: 2, rough: 0.9, sss: 0.5, sheen: 0.3, unique: true });
+     const cardM = pbr('leafCardMat' + (opts.leafKey || key), { color: col, tex: Tex.leafCard(s), rough: 0.92, backface: false, unique: true });
++    cardM.emissiveColor = B.Color3.FromHexString(col).scale(0.12); leafM.emissiveColor = B.Color3.FromHexString(col).scale(0.05);   // pass 2: light through the leaves (cheap subsurface look, no sss on LOW)
+     cardM.albedoTexture.hasAlpha = true; cardM.useAlphaFromAlbedoTexture = true; cardM.transparencyMode = B.PBRMaterial.PBRMATERIAL_ALPHATEST; cardM.alphaCutOff = 0.45;
+     const sub0 = opts.sub || Math.max(2, (G.P.treeSub || 1) + 1 - (G.P.treeSub >= 3 ? 1 : 0)); // LOW 2 · MEDIUM 3 · HIGH 3 (opts.sub: the giant landmark trees)
+     const build = (lod) => {
+@@ -231,11 +232,11 @@ export class World {
+         b.setVerticesData(B.VertexBuffer.NormalKind, nr); b.setVerticesData(B.VertexBuffer.ColorKind, cc); b.material = leafM; parts.push(b);
+       }
+       // leaf cards on the crown silhouette: double-sided quads facing out from the crown centre, normals = that direction (lit like the blob under them)
+-      const nCards = lod ? 8 : (lite ? 12 : 18); const P = [], N = [], U = [], CC = [], I = [];
++      const nCards = lod ? 14 : (lite ? 30 : 40); /* pass 2 (owner: blocky canopies): was 8 / 12 / 18; +36 tris a tree on LOW, all one instanced template */ const P = [], N = [], U = [], CC = [], I = [];
+       for (let i = 0; i < nCards; i++) { const [o, rad] = blobC[1 + (i % (blobs - 1))] || blobC[0]; const th = rnd() * Math.PI * 2, ph = (rnd() - 0.35) * 1.6;
+-        const dir = V3(Math.cos(th) * Math.cos(ph), Math.sin(ph), Math.sin(th) * Math.cos(ph)); const cpos = o.add(dir.scale(rad * 0.86));
++        const dir = V3(Math.cos(th) * Math.cos(ph), Math.sin(ph), Math.sin(th) * Math.cos(ph)); const cpos = o.add(dir.scale(rad * (0.88 + rnd() * 0.28))); /* pass 2: some cards stick out past the blob (ragged silhouette), was rad x 0.86 */
+         let d = cpos.subtract(C); d.y *= 1.25; d.normalize(); const up = Math.abs(d.y) > 0.9 ? V3(1, 0, 0) : V3(0, 1, 0); const t1 = B.Vector3.Cross(up, d).normalize(), t2 = B.Vector3.Cross(d, t1).normalize();
+-        const sz = cr * (0.55 + rnd() * 0.3); const rot = rnd() * 6.28, cs = Math.cos(rot), sn = Math.sin(rot); const base = P.length / 3; const ao = 0.75 + 0.3 * Math.max(0, d.y);
++        const sz = cr * (0.42 + rnd() * 0.36); const rot = rnd() * 6.28, cs = Math.cos(rot), sn = Math.sin(rot); const base = P.length / 3; const ao = 0.75 + 0.3 * Math.max(0, d.y);
+         for (const [qx, qy, uu, vv] of [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]]) { const ax = (qx * cs - qy * sn) * sz, ay = (qx * sn + qy * cs) * sz;
+           P.push(cpos.x + t1.x * ax + t2.x * ay, cpos.y + t1.y * ax + t2.y * ay, cpos.z + t1.z * ax + t2.z * ay); N.push(d.x, d.y, d.z); U.push(uu, vv); CC.push(Math.min(1, ao * 1.04), ao, ao * 0.96, 1); }
+         I.push(base, base + 1, base + 2, base, base + 2, base + 3); }
+diff --git a/game/dev/tools/tests/verify.mjs b/game/dev/tools/tests/verify.mjs
+index cd9e947..52798a7 100644
+--- a/game/dev/tools/tests/verify.mjs
++++ b/game/dev/tools/tests/verify.mjs
+@@ -13,7 +13,8 @@ async function boot(lessonId, saveOverride = null) {
+   const ctx = await b.newContext({ viewport: { width: VW, height: VH } }); const pg = await ctx.newPage();
+   const errs = []; pg.on('pageerror', e => errs.push('pageerror: ' + e.message)); pg.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 240)); });
+   await pg.route(/supabase\.co|vendor\/supabase|jsdelivr|unpkg|googleapis|drive\.google/, r => r.abort());
+-  await pg.addInitScript(([hash, preset, save]) => { if (!sessionStorage.getItem('_init')) { sessionStorage.setItem('_init', '1'); localStorage.setItem('rth_access', hash); localStorage.setItem('rth3_settings_v1', JSON.stringify({ quality: preset })); localStorage.setItem('rth3_save_v1', JSON.stringify(save)); sessionStorage.setItem('rth_autostart', 'continue'); } }, [HASH, PRESET, mkSave(lessonId === 'PROLOGUE' ? 'move' : lessonId, lessonId === 'portal' ? { flags: { prologue: true, bowGiven: 1 } } : lessonId === 'PROLOGUE' ? { flags: {} } : (saveOverride || {}))]);
++  if (process.env.XSETTINGS) await pg.addInitScript(x => { window.__vxSettings = x; }, JSON.parse(process.env.XSETTINGS));   // pass 2: e.g. '{"gfxSafe":1}' = start as a device that already lost its context once
++  await pg.addInitScript(([hash, preset, save]) => { if (!sessionStorage.getItem('_init')) { sessionStorage.setItem('_init', '1'); localStorage.setItem('rth_access', hash); localStorage.setItem('rth3_settings_v1', JSON.stringify(Object.assign({ quality: preset }, window.__vxSettings || {}))); localStorage.setItem('rth3_save_v1', JSON.stringify(save)); sessionStorage.setItem('rth_autostart', 'continue'); } }, [HASH, PRESET, mkSave(lessonId === 'PROLOGUE' ? 'move' : lessonId, lessonId === 'portal' ? { flags: { prologue: true, bowGiven: 1 } } : lessonId === 'PROLOGUE' ? { flags: {} } : (saveOverride || {}))]);
+   await pg.addInitScript(() => { const iv = setInterval(() => { const E = window.BABYLON && window.BABYLON.Effect; if (!E || E.__hooked) return; E.__hooked = 1; clearInterval(iv); const orig = E.prototype._processCompilationErrors; window.__fxErr = []; E.prototype._processCompilationErrors = function (...a) { try { const d = this.defines || ''; window.__fxErr.push({ name: String(this.name && (this.name.vertex || this.name.vertexElement || this.name)).slice(0, 40), lights: (d.match(/#define LIGHT\d+/g) || []).length, flags: (d.match(/#define (MORPHTARGETS|NUM_BONE_INFLUENCERS \d|BONETEXTURE|SHADOW\d+|INSTANCES|THIN_INSTANCES|REFLECTION|CLIPPLANE\d*|USE_LOCAL_REFLECTIONMAP_CUBIC|NUM_MORPH_INFLUENCERS \d+|SS_REFRACTION|DETAIL|BUMP|PREPASS)/g) || []).join(',') }); } catch (e) {} return orig.apply(this, a); }; }, 5); });
+   await pg.goto(`http://localhost:${PORT}/game/dev/index.html`, { timeout: 180000 });
+   try { await pg.waitForSelector('[data-offline]', { timeout: 60000 }); await pg.click('[data-offline]'); } catch (e) { errs.push('no offline button'); }
+@@ -374,7 +375,7 @@ if (MODE === 'start') { // the training start view as the owner sees it on boot
+ }
+ if (MODE === 'ctxloss') { // GPU reset: the scene must come back whole (owner bug 2026-12-07 4:30 PM PT)
+   const { ctx, pg, errs } = await boot('move', null); const r = { rounds: [] };
+-  for (let k = 0; k < 2; k++) {
++  for (let k = 0; k < +(process.env.CTXROUNDS || 2); k++) {   // CTXROUNDS=1 fits one 2-min shell; round 2 = XSETTINGS='{"gfxSafe":1}' PRESET=LOW CTXROUNDS=1
+     await pg.evaluate(() => { const gl = window.RTH_G.engine._gl; const ext = gl.getExtension('WEBGL_lose_context'); window.__ext = ext; ext.loseContext(); setTimeout(() => ext.restoreContext(), 400); });
+     await pg.waitForTimeout(800); const cover = await pg.evaluate(() => document.getElementById('ctxCover')?.textContent || null).catch(() => 'navigated');
+     await pg.waitForLoadState('load', { timeout: 120000 }).catch(() => {}); await pg.waitForTimeout(3000);
