@@ -127,7 +127,11 @@ export async function loadActor(name) {
   const tier = isMobile ? null : G.preset === 'ULTRA' ? 'ultra' : G.preset === 'HIGH' ? 'high' : null;
   let res = null;
   if (tier && HI_MODELS.has(name)) { try { res = await B.SceneLoader.ImportMeshAsync('', 'assets/models/' + tier + '/', name + '.glb', G.scene); } catch (e) { console.warn('hi model failed, using runtime', name, e); } }
-  if (!res) res = NPC_1K.has(name) && lowTier() ? await importCapped(name, 1024) : await B.SceneLoader.ImportMeshAsync('', 'assets/models/runtime/', name + '.glb', G.scene);
+  // 2026-12-15 (triangle budget ~150k): on the LOW tier the non-lead NPC / boss models load assets/models/lowq copies, simplified with
+  // meshoptimizer (gltf-transform simplify, UV seams locked, so textures map as before): Keeper 60k -> 39k, Whale 50k -> 22k,
+  // Shardwright 80k -> 48k, Dragon 80k -> 37k. LIL SYNN, the Girl, Shadow Man and the Cat always load their full models (owner rule).
+  const dir = LOWQ.has(name) && lowTier() ? 'assets/models/lowq/' : 'assets/models/runtime/';
+  if (!res) res = NPC_1K.has(name) && lowTier() ? await importCapped(name, 1024, dir) : await B.SceneLoader.ImportMeshAsync('', dir, name + '.glb', G.scene);
   return new Actor(name, res, spec);
 }
 // Graphics pass 2 (2026-12-14, texture budget ~293 MB): on the LOW tier the NPC / boss models that are not the leads (the Keeper at
@@ -136,11 +140,12 @@ export async function loadActor(name) {
 // Babylon reads caps.maxTextureSize when an image is uploaded, so the cap is lowered only while this model's textures load; loads are
 // queued (one capped model at a time) and preload() starts them after the leads, so no lead texture uploads inside the window.
 const NPC_1K = new Set(['THE_KEEPER', 'THE_SHARDWRIGHT', 'DRAGON']);
+const LOWQ = new Set(['THE_KEEPER', 'THE_SHARDWRIGHT', 'DRAGON', 'WHALE']);
 const lowTier = () => !(G.preset === 'HIGH' || G.preset === 'ULTRA') || isMobile;
 let capQ = Promise.resolve();
-function importCapped(name, px) {
+function importCapped(name, px, dir = 'assets/models/runtime/') {
   const run = async () => { const caps = G.engine.getCaps(); const prev = caps.maxTextureSize; caps.maxTextureSize = Math.min(prev, px);
-    try { const res = await B.SceneLoader.ImportMeshAsync('', 'assets/models/runtime/', name + '.glb', G.scene);
+    try { const res = await B.SceneLoader.ImportMeshAsync('', dir, name + '.glb', G.scene);
       const tex = new Set(); for (const m of res.meshes) { const mt = m.material; if (mt && mt.getActiveTextures) mt.getActiveTextures().forEach(t => tex.add(t)); }
       await new Promise(r => { const t = setTimeout(r, 15000); B.Texture.WhenAllReady([...tex], () => { clearTimeout(t); r(); }); });
       return res; } finally { caps.maxTextureSize = prev; } };

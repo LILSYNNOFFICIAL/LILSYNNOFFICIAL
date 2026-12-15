@@ -36,6 +36,35 @@ if (MODE === 'texlist') {
   res.tex = await pg.evaluate(() => { const sc = window.RTH_G.scene; const L = []; for (const t of sc.textures) { if (t.isRenderTarget || !t.getSize) continue; const s = t.getSize(); if (!s || !s.width) continue; L.push({ n: (t.name || '').slice(-60), w: s.width, h: s.height, cube: !!t.isCube, mb: +(s.width * s.height * 4 * (t.noMipmap ? 1 : 1.33) * (t.isCube ? 6 : 1) / 1048576).toFixed(2) }); } L.sort((a, b) => b.mb - a.mb); return { total: +L.reduce((a, b) => a + b.mb, 0).toFixed(1), n: L.length, top: L.slice(0, 40) }; });
   res.errors = errs.filter(quiet); await ctx.close();
 }
+if (MODE === 'npcshot') {   // 2026-12-15: close-up of a non-lead NPC (NPC env, default KEEPER) on its level, for LOW lowq model before/after
+  const lv = LEVELS[0], [vw, vh] = VIEWS[0]; const { ctx, pg, errs } = await boot(lv, vw, vh, false); const r = {}; const NPC = process.env.NPC || 'KEEPER';
+  try {
+    r.info = await pg.evaluate(async (NPC) => { const g = window.RTH, G = window.RTH_G, sc = G.scene, B = BABYLON; const re = new RegExp(NPC);
+      const find = () => sc.meshes.find(m => { let p = m; while (p) { if (re.test(p.name)) return m.getTotalVertices() > 0 && m.isEnabled(); p = p.parent; } return false; });
+      let km = null; for (let i = 0; i < 120 && !(km = find()); i++) await new Promise(r => setTimeout(r, 500)); if (!km) return { err: 'no ' + NPC };
+      G.engine.stopRenderLoop(); const bb = km.getBoundingInfo().boundingBox; const c = bb.centerWorld, h = bb.extendSizeWorld.y * 2;
+      const cam = new B.FreeCamera('npcShotCam', new B.Vector3(c.x + h * 0.55, c.y + h * 0.1, c.z - h * 0.75), sc); cam.minZ = 0.05; cam.setTarget(c); sc.activeCamera = cam;
+      for (let i = 0; i < 4; i++) sc.render(); return { mesh: km.name, tris: (km.sourceMesh || km).getTotalIndices() / 3, h: +h.toFixed(2) }; }, NPC);
+  } catch (e) { r.error = String(e).slice(0, 300); }
+  await pg.screenshot({ path: `${OUT}/npc_${NPC}_${lv}_${PRESET}.png`, timeout: 120000 }).catch(() => {});
+  r.errors = errs.filter(quiet).slice(0, 8); res.npc = r; console.log('NPC', JSON.stringify(r)); await ctx.close();
+}
+if (MODE === 'tris') {   // 2026-12-15: biggest active triangle contributors per level (instances and thin instances counted), for the ~150k LOW budget
+  res.levels = {};
+  for (const lv of LEVELS) {
+    const [vw, vh] = VIEWS[0]; const { ctx, pg, errs } = await boot(lv, vw, vh, false); let r = {};
+    try {
+      r = await pg.evaluate(async () => { const g = window.RTH, G = window.RTH_G, sc = G.scene; g.cam.pitch = 0.2; await new Promise(r => setTimeout(r, 1500)); G.engine.stopRenderLoop(); sc.render();
+        const agg = {}; let tot = 0;
+        for (const m of sc.getActiveMeshes().data.slice(0, sc.getActiveMeshes().length)) { const src = m.sourceMesh || m; const ti = (src.getTotalIndices ? src.getTotalIndices() : 0) / 3; const n = (src.thinInstanceCount || 0) > 0 && !m.sourceMesh ? src.thinInstanceCount : 1; const tri = ti * n; tot += tri;
+          const key = (src.name || '?').replace(/[0-9_.]+$/, '').slice(0, 40); const a = agg[key] || (agg[key] = { tris: 0, count: 0 }); a.tris += tri; a.count++; }
+        const top = Object.entries(agg).sort((a, b) => b[1].tris - a[1].tris).slice(0, 25).map(([k, v]) => ({ k, tris: Math.round(v.tris), n: v.count }));
+        const geo = sc.getActiveMeshes().data.slice(0, sc.getActiveMeshes().length).filter(m => /^geometry/.test((m.sourceMesh || m).name)).map(m => { let p = m, ch = []; while (p) { ch.push(p.name); p = p.parent; } const src = m.sourceMesh || m; return { tris: src.getTotalIndices() / 3, chain: ch.slice(0, 6).join('<'), mat: src.material && src.material.name, dist: +BABYLON.Vector3.Distance(m.getAbsolutePosition(), sc.activeCamera.position).toFixed(1) }; });
+        return { geo, name: g.world.levelSpec ? g.world.levelSpec.name : 'meadow', total: Math.round(tot), ps: window.RTH_perfStats().tris, preset: G.preset, top }; });
+    } catch (e) { r.error = String(e).slice(0, 300); }
+    r.errors = errs.filter(quiet).slice(0, 8); res.levels[lv] = r; console.log(lv, JSON.stringify(r)); await ctx.close();
+  }
+}
 if (MODE === 'perf' || MODE === 'shots') {
   res.levels = {};
   for (const lv of LEVELS) {
@@ -84,7 +113,7 @@ if (MODE === 'vfx') {   // pooled combat VFX: dash ribbon, slash, jump / land du
       out.trailOn = !!(V._dash && V._dash.mesh.isEnabled()); out.slashOn = !!(V._slash && V._slash.mesh.isEnabled());
       I._inject.dodge = true; step(3, true); out.dashTrailAfterInput = V._dash.mesh.isEnabled();
       for (let k = 0; k < 40; k++) { g.s && (g.cool.strike = 0); I._inject.attack = true; step(2); I._inject.jump = true; step(3); }
-      step(60, true); out.ps1 = sc.particleSystems.length; out.meshesGrowth = sc.meshes.length - m0; out.matsGrowth = sc.materials.length - mat0; out.trailOffLater = !V._dash.mesh.isEnabled();
+      for (let q = 0; q < 60; q++) step(1, true); /* 2026-12-15: VFX fades run on render frames, so render each of the 60 frames (one render per 60 updates left the ribbon on = test artifact) */ out.ps1 = sc.particleSystems.length; out.meshesGrowth = sc.meshes.length - m0; out.matsGrowth = sc.materials.length - mat0; out.trailOffLater = !V._dash.mesh.isEnabled();
       out.motes = !!(G.motes && G.motes.isStarted()); out.moteCap = G.motes ? G.motes.getCapacity() : 0; return out; });
     await pg.evaluate(async () => { const g = window.RTH, V = (await import(document.baseURI + 'js/vfx.js')).VFX; V.dash(g.player); V.attack(g.player, 'melee'); window.RTH_G.scene.render(); });
     await pg.screenshot({ path: `${OUT}/vfx_${PRESET}.png`, timeout: 120000 }).catch(() => {});

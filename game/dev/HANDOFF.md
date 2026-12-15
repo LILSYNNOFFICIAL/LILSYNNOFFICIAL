@@ -1,5 +1,12 @@
 # ROAD TO HER — Handoff prompt for the next AI
 
+## 2026-12-14 11:46 PM -> 2026-12-15 ~12:15 AM PT (Hark): LOW TRIANGLE BUDGET + DASH TRAIL (README 157), published
+- **Owner:** "continue". Resumed the open items from the pass 2 entry below.
+- **Triangles:** gfxui.mjs `tris` mode lists the top active triangle contributors. The leads LIL SYNN (60.6k) + Cat (40k) alone are ~100k of the ~150k LOW budget and stay full detail (owner rule). Non-lead models now have `assets/models/lowq/` copies (meshoptimizer simplify via `npx gltf-transform simplify --ratio 0.25 --error 0.004`, then `gltf-transform draco`; UV seams locked so textures map exactly as before; the old 14k `models/low` copies broke UVs, these do not). Loaded on the LOW tier and phones only (`LOWQ` in js/actors.js, same lowTier() as the 1K texture cap): Keeper 60k -> 39.4k, Whale 50k -> 21.6k, Shardwright 80k -> 47.8k, Dragon 80k -> 37.5k. L124 LOW 258.9k -> 209.9k. gfxui `npcshot` Keeper close-up before/after: same look.
+- **Dash trail ~60 frames:** test artifact. gfxui vfx stepped 60 updates then rendered once, and VFX fades advance on render frames. The harness now renders each frame; trail is off after its 0.36 s fade (PASS). No game change needed.
+- **Checks (headless SwiftShader, direction only):** verify levels 14/14 0 errors (LOW texMB 235.8-253.3, tris 101.7k-190.6k), verify ctxloss recovered, gfxui vfx PASS.
+- **Still open:** meadow LOW ~199k tris (leads 100k + ground 16k, grass ~24k, leaf carpet 8k, koi rim 5k, mountains 4.5k). Under 150k there means visibly thinner grass / ground: ask the owner. L41 190.6k, L369 178.9k. Owner hardware check of everything from pass 2.
+
 ## 2026-12-14 ~7:20-7:55 PM PT (Hark): GRAPHICS PASS 2 RESUMED + PUBLISHED (README 156)
 - **Owner 7:19 PM PT:** "continue from where you last left off - hard stop at 80% daily usage: update documents, readme, and push to main on /game". This lifts the 5:09 PM hard stop for graphics pass 2.
 - **Applied** docs/handoff/graphics-pass2-wip-2026-12-14.patch exactly as saved (14 files) + tools/tests/pass2.mjs (before/after harness). No other code changes.
