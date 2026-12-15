@@ -108,7 +108,7 @@ export const UI = {
     { const mu = $('#music'), pill = $('#mPill'); if (mu && pill) { const tap = e => { e.preventDefault(); e.stopPropagation(); Audio.sfx('ui'); this._musicOpen(!mu.classList.contains('open')); };
       pill.addEventListener('click', tap); pill.addEventListener('touchstart', tap, { passive: false }); pill.addEventListener('mousedown', e => e.stopPropagation());
       mu.addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
-      document.addEventListener('pointerdown', e => { if (mu.classList.contains('open') && !mu.contains(e.target)) this._musicOpen(false); }, true); } }
+      let open = true; try { open = localStorage.getItem('rth_music_open') !== '0'; } catch (e) {} this._musicOpen(open); } }   // owner 2026-12-14: song bar always visible (back / play / forward); pill tap hides or shows it, remembered
     Audio.onTrack = t => this.updateMusic();
     $('#skipBtn').onclick = () => game.cut && game.cut.skip();
     // owner log 153: the rotate hint is dismissible (X) and remembered on this device
@@ -343,7 +343,7 @@ export const UI = {
     if (hb._last !== html) { hb.innerHTML = html; hb._last = html; }
     this.updateTouchContext();
   },
-  _musicOpen(on) { const mu = $('#music'); if (!mu) return; clearTimeout(this._muT); mu.classList.toggle('open', !!on); const p = $('#mPill'); if (p) p.setAttribute('aria-expanded', on ? 'true' : 'false'); if (on) this._muT = setTimeout(() => this._musicOpen(false), 6000); },
+  _musicOpen(on) { const mu = $('#music'); if (!mu) return; clearTimeout(this._muT); mu.classList.toggle('open', !!on); const p = $('#mPill'); if (p) p.setAttribute('aria-expanded', on ? 'true' : 'false'); try { localStorage.setItem('rth_music_open', on ? '1' : '0'); } catch (e) {} },
   updateMusic() { const mu = $('#music'); if (mu) mu.classList.toggle('playing', !!Audio.playing); const t = Audio.current; $('#mTitle').textContent = t ? t.title : 'Music'; const lk = Audio.locked(); document.querySelectorAll('#music .mbtn[data-m=next], #music .mbtn[data-m=prev]').forEach(b => { b.disabled = lk; b.classList.toggle('locked', lk); b.title = lk ? 'Plays through once before you can skip' : ''; }); const u = $('#mToggle use'); if (u) u.setAttribute('href', Audio.playing ? '#i-pause' : '#i-play'); },
   objective(text, sub = 'OBJECTIVE') { $('#objective').innerHTML = text ? `<b>${sub}</b><div class="ot">${text}</div>` : ''; this._obj = [text, sub]; this.fitTracker(); },
   refreshPrompts() { if (this._obj) this.objective(...this._obj); if (this._prompt) this.prompt(this._prompt); if (this.game && this.game.hint) this.game.hint(); },
