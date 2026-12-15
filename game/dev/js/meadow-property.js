@@ -18,7 +18,8 @@ export const propClear = (x, z) => PROP_CLEAR.some(([a, b, c, d]) => x > a && x 
 export function buildProperty(w, H) {
   const s = G.scene; const root = new B.TransformNode('property', s); root.parent = w.root;
   const stone = pbr('patioStone', { tex: Tex.stone(s), uv: 3, rough: 0.85, color: '#d8cbbb' });
-  const water = pbr('poolWater', { color: '#0a4a55', metal: 0.1, rough: 0.06, alpha: 0.8, env: 0.7, unique: true }); // art pass: deeper teal, see-through water.backFaceCulling = false; // seen from below while diving
+  const water = pbr('poolWater', { color: '#0a4a55', metal: 0.1, rough: 0.06, alpha: 0.8, env: 0.7, unique: true }); // art pass: deeper teal, see-through
+  water.backFaceCulling = false; // seen from below while diving
   const koiWater = pbr('koiWater', { color: '#2f6b5a', metal: 0.1, rough: 0.04, alpha: 0.85, env: 1.2, unique: true });
   const box = (n, wd, h, d, m, x, y, z, p = root) => { const b = B.MeshBuilder.CreateBox(n, { width: wd, height: h, depth: d }, s); b.position.set(x, y, z); b.material = m; b.parent = p; b.receiveShadows = true; return b; };
 

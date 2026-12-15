@@ -52,8 +52,9 @@ export const VFX = {
     if (!G.scene || !player || !player.a) return; this._tick(); const t = this._trail(player);
     const c = B.Color3.FromHexString(color.slice(0, 7)); t.m.emissiveColor.copyFrom(c); t.m.alpha = 0.6;
     if (t.fade) { const i = this._fades.indexOf(t.fade); if (i >= 0) this._fades.splice(i, 1); t.fade = null; }
-    t.mesh.reset(); t.mesh.setEnabled(true); t.mesh.start();
-    const f = t.fade = { t: 0, dur: 0.62, upd: k => { t.m.alpha = 0.6 * (k < 0.4 ? 1 : 1 - (k - 0.4) / 0.6); }, end: () => { t.mesh.stop(); t.mesh.setEnabled(false); t.fade = null; } }; this._fades.push(f);
+    t.mesh.reset(); t.mesh._rthGrow = true; t.mesh.setEnabled(true); t.mesh.start();
+    // pass 2: 0.36 s (was 0.62 s = the ribbon lingered ~37 frames after the 0.2 s dash); the ribbon stops growing at 55 % and fades out
+    const f = t.fade = { t: 0, dur: 0.36, upd: k => { if (k > 0.55 && t.mesh._rthGrow !== false) { t.mesh.stop(); t.mesh._rthGrow = false; } t.m.alpha = 0.6 * (k < 0.3 ? 1 : Math.pow(1 - (k - 0.3) / 0.7, 1.6)); }, end: () => { t.mesh.stop(); t.mesh.setEnabled(false); t.fade = null; } }; this._fades.push(f);
     const p = player.pos; this.burst(V3(p.x, p.y + 0.9, p.z), color, 18, { min: 0.05, max: 0.16, life: 0.45, up: 0.2, p0: 0.4, p1: 1.4, g: 0, box: 0.25, boxY: 0.8 });
   },
   // ---- ATTACK: melee slash arc (TrailMesh swept around him) / ranged cast sparkle / headbutt impact ----

@@ -31,7 +31,8 @@ const sm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
 // weather each realm can have (README 5.3 looks); 'storm' adds lightning, 'fog' thickens the air
 const WEATHER = { forest: ['clear', 'clear', 'cloudy', 'rain', 'fog', 'storm'], kingdom: ['clear', 'clear', 'cloudy', 'rain', 'fog'], sky: ['clear', 'clear', 'cloudy', 'rain', 'storm'], city: ['clear', 'rain', 'rain', 'storm', 'fog'],
   sea: ['clear', 'cloudy', 'storm'], temple: ['clear', 'cloudy', 'rain', 'fog'], cosmic: ['clear', 'clear', 'cloudy'], shadow: ['clear', 'fog'], dragon: ['clear', 'clear', 'cloudy', 'rain'] };
-const WX = { clear: { fog: 1, sun: 1, cloud: 0, rain: 0 }, cloudy: { fog: 1.25, sun: 0.75, cloud: 1, rain: 0 }, rain: { fog: 1.7, sun: 0.55, cloud: 1, rain: 1 }, storm: { fog: 2.1, sun: 0.4, cloud: 1, rain: 1.6, bolt: 1 }, fog: { fog: 3.2, sun: 0.7, cloud: 0.6, rain: 0 } };
+const WX = { clear: { fog: 1, sun: 1, cloud: 0, rain: 0 }, cloudy: { fog: 1.25, sun: 0.75, cloud: 1, rain: 0 }, rain: { fog: 1.45, sun: 0.55, cloud: 1, rain: 1 }, storm: { fog: 1.75, sun: 0.4, cloud: 1, rain: 1.6, bolt: 1 }, fog: { fog: 2.6, sun: 0.7, cloud: 0.6, rain: 0 } };
+// graphics pass 2 (2026-12-14): rain / storm / fog multipliers were 1.7 / 2.1 / 3.2 (with the LOW fog floor they turned every rainy level into a grey wall)
 const WX_NAME = { clear: 'Clear', cloudy: 'Cloudy', rain: 'Rain', storm: 'Storm', fog: 'Fog' };
 
 // memory flashbacks: good times (README 3.12 + 3.2), then the fight (README 3.2, verbatim)
@@ -68,7 +69,7 @@ export class DayNight {
     this.base = { zenith: v3('zenith') || [0.3, 0.5, 0.9], horizon: v3('horizon') || [0.9, 0.9, 0.9], sunCol: v3('sunCol') || [1, 1, 1], stars: f('stars') || 0, clouds: f('clouds') ?? 0.6, bright: f('bright') ?? 1,
       sunI: G.sun.intensity, sunD: G.sun.direction.clone(), sunC: G.sun.diffuse.clone(), hemiI: G.hemi.intensity, hemiC: G.hemi.diffuse.clone(), hemiG: G.hemi.groundColor.clone(), fogC: s.fogColor.clone(), fogD: G.worldFog != null ? G.worldFog : s.fogDensity, exp: ip.exposure };
     const L = this.spec(); const kit = L ? L.R.kit : 'forest'; this.kit = kit;
-    const ws = L ? L.weather : ''; this.setWeather(/storm/.test(ws) ? 'storm' : /rain|drizzle/.test(ws) ? 'rain' : /mist|haze/.test(ws) ? 'fog' : /cloud/.test(ws) ? 'cloudy' : 'clear', true);
+    const ws = L ? L.weather : ''; this.setWeather(/storm/.test(ws) ? 'storm' : /after rain|wet street/.test(ws) ? 'clear' : /rain|drizzle/.test(ws) ? 'rain' : /mist|haze/.test(ws) ? 'fog' : /cloud/.test(ws) ? 'cloudy' : 'clear', true);
     this.wxT = 360 + Math.random() * 420; this.pill.style.display = '';
     // player-following rain (one system; the level's own fixed rain is not used any more)
     this.rain = new B.ParticleSystem('dnRain', G.P.lite ? 900 : 2200, s); this.rain.particleTexture = Tex.disc(s);
@@ -96,6 +97,8 @@ export class DayNight {
     this.saveT += dt; if (this.saveT > 10) { this.saveT = 0; g.s.tod = Math.round(this.t); g.s.flashI = this.flashI; }
     const left = this.timeLeft(); const icon = { day: '☀', dusk: '🌇', night: '☾', dawn: '🌅' }[ph]; this.pill.textContent = `${icon} ${ph === 'day' ? 'Day' : ph === 'dusk' ? 'Twilight' : ph === 'night' ? 'Night' : 'Dawn'} · ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')} · ${WX_NAME[this.wx]}`;
   }
+  // graphics pass 2: overcast air keeps the level's own hue (half its saturation, a touch darker) instead of a neutral grey (the old 0.62/0.64/0.68 washed Shadow City out)
+  cloudFog(c) { if (this._cfSrc !== c) { const l = (c.r + c.g + c.b) / 3; this._cf = new B.Color3(l + (c.r - l) * 0.5, l + (c.g - l) * 0.5, l + (c.b - l) * 0.5).scale(0.9); this._cfSrc = c; } return this._cf; }
   timeLeft() { const t = this.t, D = CYCLE.day; const ends = [D, D + CYCLE.dusk, D + CYCLE.dusk + CYCLE.night, TOTAL]; for (const e of ends) if (t < e) return e - t; return 0; }
   apply(dt) {
     const b = this.base; if (!b) return; const { n, tw } = this.mix(); const w = this.wxK; const s = G.scene, m = G.sky.mat; const V = a => new B.Vector3(a[0], a[1], a[2]);
@@ -115,8 +118,8 @@ export class DayNight {
     G.sun.diffuse = B.Color3.Lerp(B.Color3.Lerp(b.sunC, new B.Color3(1, 0.6, 0.4), tw), new B.Color3(0.62, 0.72, 1), n);
     G.hemi.intensity = b.hemiI * lerp(lerp(1, 0.8, tw), 0.5, n) * lerp(1, 0.85, w.cloud) + fl * 1.5;
     G.hemi.diffuse = B.Color3.Lerp(B.Color3.Lerp(b.hemiC, new B.Color3(1, 0.75, 0.7), tw * 0.6), new B.Color3(0.45, 0.52, 0.85), n);
-    const fc = B.Color3.Lerp(B.Color3.Lerp(b.fogC, new B.Color3(0.95, 0.62, 0.52), tw * 0.7), new B.Color3(0.05, 0.06, 0.14), n); s.fogColor = B.Color3.Lerp(fc, new B.Color3(0.62, 0.64, 0.68).scale(1 - n * 0.8), w.cloud * 0.35 * (1 - tw));
-    const fd = b.fogD * w.fog * lerp(1, 1.25, n); G.worldFog = fd; s.fogDensity = Math.max(fd, 1.6 / G.P.far);
+    const fc = B.Color3.Lerp(B.Color3.Lerp(b.fogC, new B.Color3(0.95, 0.62, 0.52), tw * 0.7), new B.Color3(0.05, 0.06, 0.14), n); s.fogColor = B.Color3.Lerp(fc, this.cloudFog(b.fogC).scale(1 - n * 0.8), w.cloud * 0.35 * (1 - tw));
+    const fd = b.fogD * w.fog * lerp(1, 1.25, n); G.worldFog = fd; s.fogDensity = Math.max(fd, 1.45 / G.P.far);
     let exp = b.exp * lerp(1, 0.92, n); // set ONCE per frame below, and only when it really changes (perf, 2026-12-12: see setExposure)
     // moonlit night for worlds that stay at night (Fresno 1002, Trailer Park 1001): readable streets, still night (2026-12-07 Hark)
     const lift = (this.g.world && this.g.world.nightLift) || 0; if (lift && n > 0) { const k = lift * n; G.hemi.intensity += 0.85 * k; G.hemi.groundColor = B.Color3.Lerp(G.hemi.groundColor, new B.Color3(0.22, 0.24, 0.3), k); G.sun.intensity += 0.7 * k; exp *= 1 + 0.45 * k; s.fogColor = B.Color3.Lerp(s.fogColor, new B.Color3(0.1, 0.12, 0.22), k); }

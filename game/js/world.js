@@ -205,6 +205,7 @@ export class World {
     const barkM = pbr('barkMat', { tex: Tex.bark(s), uv: 1, bump: Tex.normalNoise(s, 'tNrmB', 60), bumpLevel: 1, rough: 0.95 });
     const leafM = pbr('leafMat' + (opts.leafKey || key), lite ? { color: col, tex: Tex.leafClump(s), uv: 2, rough: 0.92, unique: true } : { color: col, tex: Tex.leafClump(s), uv: 2, rough: 0.9, sss: 0.5, sheen: 0.3, unique: true });
     const cardM = pbr('leafCardMat' + (opts.leafKey || key), { color: col, tex: Tex.leafCard(s), rough: 0.92, backface: false, unique: true });
+    cardM.emissiveColor = B.Color3.FromHexString(col).scale(0.12); leafM.emissiveColor = B.Color3.FromHexString(col).scale(0.05);   // pass 2: light through the leaves (cheap subsurface look, no sss on LOW)
     cardM.albedoTexture.hasAlpha = true; cardM.useAlphaFromAlbedoTexture = true; cardM.transparencyMode = B.PBRMaterial.PBRMATERIAL_ALPHATEST; cardM.alphaCutOff = 0.45;
     const sub0 = opts.sub || Math.max(2, (G.P.treeSub || 1) + 1 - (G.P.treeSub >= 3 ? 1 : 0)); // LOW 2 · MEDIUM 3 · HIGH 3 (opts.sub: the giant landmark trees)
     const build = (lod) => {
@@ -231,11 +232,11 @@ export class World {
         b.setVerticesData(B.VertexBuffer.NormalKind, nr); b.setVerticesData(B.VertexBuffer.ColorKind, cc); b.material = leafM; parts.push(b);
       }
       // leaf cards on the crown silhouette: double-sided quads facing out from the crown centre, normals = that direction (lit like the blob under them)
-      const nCards = lod ? 8 : (lite ? 12 : 18); const P = [], N = [], U = [], CC = [], I = [];
+      const nCards = lod ? 14 : (lite ? 30 : 40); /* pass 2 (owner: blocky canopies): was 8 / 12 / 18; +36 tris a tree on LOW, all one instanced template */ const P = [], N = [], U = [], CC = [], I = [];
       for (let i = 0; i < nCards; i++) { const [o, rad] = blobC[1 + (i % (blobs - 1))] || blobC[0]; const th = rnd() * Math.PI * 2, ph = (rnd() - 0.35) * 1.6;
-        const dir = V3(Math.cos(th) * Math.cos(ph), Math.sin(ph), Math.sin(th) * Math.cos(ph)); const cpos = o.add(dir.scale(rad * 0.86));
+        const dir = V3(Math.cos(th) * Math.cos(ph), Math.sin(ph), Math.sin(th) * Math.cos(ph)); const cpos = o.add(dir.scale(rad * (0.88 + rnd() * 0.28))); /* pass 2: some cards stick out past the blob (ragged silhouette), was rad x 0.86 */
         let d = cpos.subtract(C); d.y *= 1.25; d.normalize(); const up = Math.abs(d.y) > 0.9 ? V3(1, 0, 0) : V3(0, 1, 0); const t1 = B.Vector3.Cross(up, d).normalize(), t2 = B.Vector3.Cross(d, t1).normalize();
-        const sz = cr * (0.55 + rnd() * 0.3); const rot = rnd() * 6.28, cs = Math.cos(rot), sn = Math.sin(rot); const base = P.length / 3; const ao = 0.75 + 0.3 * Math.max(0, d.y);
+        const sz = cr * (0.42 + rnd() * 0.36); const rot = rnd() * 6.28, cs = Math.cos(rot), sn = Math.sin(rot); const base = P.length / 3; const ao = 0.75 + 0.3 * Math.max(0, d.y);
         for (const [qx, qy, uu, vv] of [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]]) { const ax = (qx * cs - qy * sn) * sz, ay = (qx * sn + qy * cs) * sz;
           P.push(cpos.x + t1.x * ax + t2.x * ay, cpos.y + t1.y * ax + t2.y * ay, cpos.z + t1.z * ax + t2.z * ay); N.push(d.x, d.y, d.z); U.push(uu, vv); CC.push(Math.min(1, ao * 1.04), ao, ao * 0.96, 1); }
         I.push(base, base + 1, base + 2, base, base + 2, base + 3); }

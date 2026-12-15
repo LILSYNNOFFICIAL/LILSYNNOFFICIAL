@@ -92,6 +92,54 @@ export function levelAtmosphere(scene, o = {}) {
   G.sunDay = Math.max(0.5, G.sun ? G.sun.intensity : 2.4);
   motes(scene, o.motes || MOTES[b] || (o.inside ? MOTES.underground : MOTES.realm));
   installDayFollow(scene);
+  tierLook(scene, o);
+}
+
+// ---------------- per-tier look (graphics pass 2, 2026-12-14, owner: "I don't want to set it low and have bad graphics") ----------------
+// LOW has no bloom / glow / SSAO, so the same grade that reads rich on HIGH read hazy and grey on the Moto G and the Firefox + AMD
+// iGPU PC. Everything here is a value written ONCE per level build (image-processing uniforms + the fog colour): zero per-frame cost,
+// no new textures, no new passes. Runs after the level's own grade() / applyLook(), so it starts from the level's values each build.
+//  - fog colour: denser colour instead of a pale wash (saturation x1.25, value x0.93 outdoors; neon kits darker so the lights pop)
+//  - contrast / saturation: LOW +0.08 / +14 (no bloom to lift highlights), MEDIUM +0.04 / +8, HIGH +0.02 / +4
+//  - LOW / MEDIUM outdoors: the level's fog density x0.85 (without SSAO / bloom depth cues the same fog read as haze)
+//  - vignette slightly stronger on LOW (frames the player on a small phone screen)
+const NEON_KITS = new Set(['city', 'shadow', 'cosmic']);
+export function tierLook(scene, o = {}) {
+  const ip = scene.imageProcessingConfiguration, cc = ip.colorCurves; if (!ip) return;
+  const lowT = tier() === 'low', med = G.preset === 'MEDIUM';
+  const dC = lowT ? (med ? 0.04 : 0.08) : 0.02, dS = lowT ? (med ? 8 : 14) : 4;
+  // the level's grade() just wrote contrast / saturation; tierLook is idempotent against a second call for the same build
+  if (ip._rthLookOut == null || Math.abs(ip.contrast - ip._rthLookOut) > 1e-4) ip._rthLookBase = ip.contrast;
+  ip.contrast = ip._rthLookBase + dC; ip._rthLookOut = ip.contrast;
+  if (cc) { if (cc._rthOut == null || cc.globalSaturation !== cc._rthOut) cc._rthBase = cc.globalSaturation; cc.globalSaturation = cc._rthBase + dS; cc._rthOut = cc.globalSaturation; }
+  ip.vignetteWeight = lowT && !med ? 2.6 : 2.2;
+  if (!o.inside) { const f = scene.fogColor; const l = (f.r + f.g + f.b) / 3; const sat = 1.25, val = NEON_KITS.has(o.kit) ? 0.82 : 0.93;
+    const c = k => Math.max(0, Math.min(1, (l + (k - l) * sat) * val)); scene.fogColor = new B.Color3(c(f.r), c(f.g), c(f.b)); }
+  if (lowT && !o.inside && G.worldFog != null && G._fogTrimFor !== scene.fogColor) { G._fogTrimFor = scene.fogColor; G.worldFog *= 0.85; scene.fogDensity = Math.max(G.worldFog, 1.45 / G.P.far); }
+  G.lookKit = o.kit || o.biome || null;
+}
+
+// ---------------- runtime quality probe (graphics pass 2) ----------------
+// AUTO only. The one-time boot benchmark keeps phones and borderline PCs on LOW; this watches real play instead. After ~20 s of
+// steady frames well inside the budget at full render scale, step 1 ("LOW+") adds a tiny glow layer for neon / magic glows only
+// (render target at 12-15 % of the screen, unsigned-byte, ~0.5 MB); after another ~25 s steady, step 2 moves AUTO up to MEDIUM
+// (computers only, never Firefox + an integrated GPU, never after a context loss: autoCap). Either step is undone the moment the
+// frame goes over budget for ~5 s, and step 2 is then never tried again on this device (settings.autoProbeFail).
+// Context-loss safety: step 1 is session-only; main.js watchContext sets gfxSafe + a hand-picked quality, which turns the probe off.
+export function lowPlusWanted() { return !!G.lowPlus && G.preset === 'LOW'; }
+export function autoProbe(budget, apply) {
+  const S = Store.settings; if (S.quality !== 'AUTO' || S.gfxSafe || G.softwareGL || G.benchmarking || document.hidden) return;
+  const P = G._probe || (G._probe = { good: 0, bad: 0, since: 0 }); P.since += 0.5;
+  const full = G.renderScale >= 0.999 && !G.fxLevel; const good = full && G._ft < budget * 0.6, bad = G._ft > budget * 1.12;
+  P.good = good ? P.good + 0.5 : 0; P.bad = bad ? P.bad + 0.5 : Math.max(0, P.bad - 0.25);
+  if (P.bad >= 5) {   // undo the last step
+    if (G.preset === 'MEDIUM' && S.autoProbeUp) { S.autoPreset = 'LOW'; S.autoProbeFail = 1; delete S.autoProbeUp; Store.saveSettings(); P.bad = 0; P.good = 0; apply(); return 'down:LOW'; }
+    if (G.lowPlus) { G.lowPlus = false; G.lowPlusFail = true; P.bad = 0; P.good = 0; apply(); return 'down:LOW-'; }
+    return;
+  }
+  if (G.preset !== 'LOW' || P.since < 8) return;
+  if (!G.lowPlus && !G.lowPlusFail && P.good >= 20) { G.lowPlus = true; P.good = 0; apply(); return 'up:LOW+'; }
+  if (G.lowPlus && P.good >= 25 && !isMobile && !S.autoProbeFail && autoCap('MEDIUM') === 'MEDIUM') { S.autoPreset = 'MEDIUM'; S.autoProbeUp = 1; Store.saveSettings(); P.good = 0; apply(); return 'up:MEDIUM'; }
 }
 // sky light follows the day/night cycle (daynight.js writes the sun every frame): environment intensity = base x sun ratio,
 // written only when it moves by 0.02 (no per-frame material dirtying; same rule as daynight.js setExposure)
@@ -137,11 +185,13 @@ export function motes(scene, o) {
     G.motes = ps;
     scene.onBeforeRenderObservable.add(() => { const p = G.playerPos; if (p && ps.emitter && ps.emitter.copyFrom) ps.emitter.copyFrom(p); });
   }
-  const c1 = B.Color4.FromHexString(o.c1), c2 = B.Color4.FromHexString(o.c2); const dim = G.P && G.P.bloom ? 0.55 : 0.8; c1.a *= dim; c2.a *= dim; c1.r *= dim; c1.g *= dim; c1.b *= dim; c2.r *= dim; c2.g *= dim; c2.b *= dim;   // additive: dimmer = subtler ps.color1 = c1; ps.color2 = c2; ps.colorDead = new B.Color4(c1.r, c1.g, c1.b, 0);
+  const c1 = B.Color4.FromHexString(o.c1), c2 = B.Color4.FromHexString(o.c2); const dim = G.P && G.P.bloom ? 0.55 : 0.8; c1.a *= dim; c2.a *= dim; c1.r *= dim; c1.g *= dim; c1.b *= dim; c2.r *= dim; c2.g *= dim; c2.b *= dim;   // additive: dimmer = subtler
+  ps.color1 = c1; ps.color2 = c2; ps.colorDead = new B.Color4(c1.r, c1.g, c1.b, 0);
   // fade in and out over the life (no popping); colour gradients replace color1 / color2, so they are rebuilt per level
   for (const g of [0, 0.15, 0.85, 1]) ps.removeColorGradient(g);
   ps.addColorGradient(0, new B.Color4(c1.r, c1.g, c1.b, 0)); ps.addColorGradient(0.15, c1, c2); ps.addColorGradient(0.85, c2, c1); ps.addColorGradient(1, new B.Color4(c2.r, c2.g, c2.b, 0));
-  const sk = G.P && G.P.bloom ? 0.7 : 1; ps.minSize = o.size[0] * sk; ps.maxSize = o.size[1] * sk;   // bloom makes them read bigger ps.emitRate = cap / 5.5 * (o.rate || 1);
+  const sk = G.P && G.P.bloom ? 0.7 : 1; ps.minSize = o.size[0] * sk; ps.maxSize = o.size[1] * sk;   // bloom makes them read bigger
+  ps.emitRate = cap / 5.5 * (o.rate || 1);
   const d = o.drift || 0.25; ps.direction1 = V3(-d, (o.up || 0.1) * 0.3, -d); ps.direction2 = V3(d, o.up || 0.1, d); ps.gravity = V3(d * 0.15, 0, 0);
   if (!ps.isStarted()) ps.start();
   return ps;

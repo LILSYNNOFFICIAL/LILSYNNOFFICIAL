@@ -199,26 +199,34 @@ export function pineTemplate(key, o = {}) {
   return tree;
 }
 
-// leaf carpet: flat maple-leaf quads on the ground in 4 autumn colours, one mesh / one draw call
+// leaf carpet: maple-leaf quads on the ground in 4 autumn colours, one mesh / one draw call.
+// Graphics pass 2 (2026-12-14, owner: "fallen leaves look like flat red stickers"): muted, browner atlas colours with a soft darker rim
+// and an alpha-faded edge (alpha-tested at 0.35 so the edge is irregular); per-leaf vertex tint (darker / duller / a little greener
+// at random, so neighbours never match), sizes 0.12-0.5 m with most small, a slight curl (two corners lifted a few cm), and the
+// diffuse pulled down / emissive cut so they sit IN the ground colour instead of on top of it. Same triangles (2 a leaf).
 let leafAtlas = null;
 function leafTex(scene) {
   if (leafAtlas && !leafAtlas._rthDead && leafAtlas.getScene() === scene) return leafAtlas;
   const t = new B.DynamicTexture('tLeafAtlas', { width: 256, height: 256 }, scene, true); const c = t.getContext(); c.clearRect(0, 0, 256, 256);
-  ['#c3261b', '#e0661c', '#e8a62a', '#8e1730'].forEach((col, i) => { const ox = (i % 2) * 128 + 64, oy = Math.floor(i / 2) * 128 + 64; c.save(); c.translate(ox, oy); c.rotate(i * 0.9);
-    c.fillStyle = col; c.beginPath(); for (let k = 0; k <= 60; k++) { const a = k / 60 * Math.PI * 2; const r = 44 * (0.55 + 0.45 * Math.abs(Math.cos(a * 2.5))) * (a > 1.2 && a < 1.95 ? 0.7 : 1); c.lineTo(Math.cos(a - Math.PI / 2) * r, Math.sin(a - Math.PI / 2) * r); } c.fill();
-    c.strokeStyle = 'rgba(60,20,10,0.5)'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(0, 40); c.lineTo(0, -38); for (const a of [-0.9, 0.9]) { c.moveTo(0, 6); c.lineTo(Math.sin(a) * 30, -20); } c.stroke(); c.restore(); });
+  ['#9c3a22', '#b0602a', '#b08a3a', '#6e2a26'].forEach((col, i) => { const ox = (i % 2) * 128 + 64, oy = Math.floor(i / 2) * 128 + 64; c.save(); c.translate(ox, oy); c.rotate(i * 0.9);
+    const shape = (sc) => { c.beginPath(); for (let k = 0; k <= 60; k++) { const a = k / 60 * Math.PI * 2; const r = sc * 44 * (0.55 + 0.45 * Math.abs(Math.cos(a * 2.5))) * (a > 1.2 && a < 1.95 ? 0.7 : 1); c.lineTo(Math.cos(a - Math.PI / 2) * r, Math.sin(a - Math.PI / 2) * r); } };
+    c.globalAlpha = 0.38; c.fillStyle = '#5a3424'; shape(1.03); c.fill();                       // soft dark rim (reads as a curled, shadowed edge)
+    c.globalAlpha = 1; const g = c.createRadialGradient(0, -6, 4, 0, 0, 46); g.addColorStop(0, col); g.addColorStop(1, col + 'b0'); c.fillStyle = g; shape(0.94); c.fill();
+    c.strokeStyle = 'rgba(50,24,14,0.3)'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(0, 40); c.lineTo(0, -36); for (const a of [-0.9, 0.9]) { c.moveTo(0, 6); c.lineTo(Math.sin(a) * 28, -18); } c.stroke(); c.restore(); });
   t.update(true); t.hasAlpha = true; t.onDisposeObservable.addOnce(() => { t._rthDead = true; }); leafAtlas = t; return t;
 }
 export function buildLeafCarpet(w, H, areaFn, count) {
-  const s = G.scene; const P = [], N = [], U = [], I = []; let k = 0;
+  const s = G.scene; const P = [], N = [], U = [], C = [], I = []; let k = 0;
   for (let n = 0, tries = 0; n < count && tries < count * 3; tries++) { const p = areaFn(); if (!p) continue;
-    const cell = Math.floor(Math.random() * 4), u0 = (cell % 2) * 0.5, v0 = 0.5 - Math.floor(cell / 2) * 0.5; const sz = 0.22 + Math.random() * 0.22, r = Math.random() * 6.28; const cs = Math.cos(r) * sz, sn = Math.sin(r) * sz;
-    const y = H(p.x, p.z) + 0.03 + Math.random() * 0.02;
-    for (const [qx, qz, uu, vv] of [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]]) { P.push(p.x + qx * cs - qz * sn, y, p.z + qx * sn + qz * cs); N.push(0, 1, 0); U.push(u0 + uu * 0.5, v0 + vv * 0.5); }
+    const cell = Math.floor(Math.random() * 4), u0 = (cell % 2) * 0.5, v0 = 0.5 - Math.floor(cell / 2) * 0.5; const sz = 0.12 + Math.pow(Math.random(), 1.8) * 0.38, r = Math.random() * 6.28; const cs = Math.cos(r) * sz, sn = Math.sin(r) * sz;
+    const y = H(p.x, p.z) + 0.03 + Math.random() * 0.02; const curl = Math.random() * 0.045, cc = Math.floor(Math.random() * 4);
+    const v = 0.78 + Math.random() * 0.24, dull = Math.random() * 0.25; const tint = [v * (1 - dull * 0.3), v * (1 - dull * 0.05), v * (1 - dull * 0.4 + dull * 0.2)];
+    [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]].forEach(([qx, qz, uu, vv], q) => { P.push(p.x + qx * cs - qz * sn, y + (q === cc || q === (cc + 2) % 4 ? curl : 0), p.z + qx * sn + qz * cs); N.push(0, 1, 0); U.push(u0 + uu * 0.5, v0 + vv * 0.5); C.push(tint[0], tint[1], tint[2], 1); });
     I.push(k, k + 2, k + 1, k, k + 3, k + 2); k += 4; n++; }
   if (!k) return null;
-  const m = new B.Mesh('leafCarpet', s); const vd = new B.VertexData(); vd.positions = P; vd.normals = N; vd.uvs = U; vd.indices = I; vd.applyToMesh(m, false);
-  const mat = new B.StandardMaterial('leafCarpetMat', s); mat.diffuseTexture = leafTex(s); mat.diffuseTexture.hasAlpha = true; mat.backFaceCulling = false; mat.specularColor = B.Color3.Black(); mat.emissiveColor = new B.Color3(0.07, 0.035, 0.025); mat.diffuseColor = new B.Color3(0.86, 0.8, 0.78); mat.zOffset = -1; // softer, less sticker-like (map art pass 2026-12-05)
+  const m = new B.Mesh('leafCarpet', s); const vd = new B.VertexData(); vd.positions = P; vd.normals = N; vd.uvs = U; vd.colors = C; vd.indices = I; vd.applyToMesh(m, false);
+  const mat = new B.StandardMaterial('leafCarpetMat', s); mat.diffuseTexture = leafTex(s); mat.diffuseTexture.hasAlpha = true; mat.alphaCutOff = 0.35; mat.backFaceCulling = false; mat.specularColor = B.Color3.Black();
+  mat.emissiveColor = new B.Color3(0.025, 0.014, 0.01); mat.diffuseColor = new B.Color3(0.84, 0.8, 0.77); mat.zOffset = -1;   // pass 2: was emissive .07/.035/.025, diffuse .86/.8/.78 (glowed on top of the grass)
   m.material = mat; m.isPickable = false; m.receiveShadows = true; m.freezeWorldMatrix(); m.metadata = { noCull: true }; w.own(m); return m;
 }
 

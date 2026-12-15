@@ -1,3 +1,5 @@
+> **UPDATE 2026-12-14 ~7:55 PM PT: APPLIED, VERIFIED (headless) AND PUBLISHED** on the owner's word (README 156, HANDOFF top). This file and the .patch are kept as history.
+
 # Graphics pass 2 — STOPPED, NOT APPLIED, NOT VERIFIED (2026-12-14)
 
 **Status:** the owner said **HARD STOP** at 2026-12-14 5:09 PM PT. Work was cancelled mid-run. Nothing from this pass is in `game/dev/js` or the live `/game/`. The diff is saved here only so it is not lost:

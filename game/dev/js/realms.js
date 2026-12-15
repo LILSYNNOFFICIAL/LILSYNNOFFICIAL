@@ -95,7 +95,7 @@ function kitProps(w, L, P, H, clear, r) {
   }
   if (kit === 'city') { // building blocks with neon windows, street lamps, neon signs
     const winTex = artTex('lvWindows' + R.id, 256, (c, S) => { c.fillStyle = '#1a1424'; c.fillRect(0, 0, S, S); const Q = rng(31); for (let y = 8; y < S; y += 24) for (let x = 8; x < S; x += 20) { const on = Q() < 0.55; c.fillStyle = on ? ['#ffd27a', '#ff7ad9', '#7ad7ff', '#ffb0e0'][(Q() * 4) | 0] : '#2a2236'; c.fillRect(x, y, 12, 14); } });
-    const bM = pbr('lvBuilding', { tex: winTex, rough: 0.6, emissive: '#ffffff', ei: 0.0 }); bM.emissiveTexture = winTex; bM.emissiveColor = new B.Color3(0.9, 0.9, 0.9);
+    const bM = pbr('lvBuilding', { tex: winTex, rough: 0.6, emissive: '#ffffff', ei: 0.0 }); bM.emissiveTexture = winTex; bM.emissiveColor = new B.Color3(0.9, 0.9, 0.9); bM.metadata = Object.assign(bM.metadata || {}, { glowLow: true });   // pass 2: lit windows join the LOW+ glow layer (MEDIUM+ get them from bloom)
     const neon = ['#ff4fd8', '#29e0ff', '#ffcf5a', '#b06cff'].map((c, k) => glowMat('lvNeon' + k, c, 2));
     scatter(lite ? 26 : 40, 7.5, 30, (x, z) => { const y = H(x, z), wd = 5 + r() * 6, dd = 5 + r() * 6, ht = 8 + r() * 22; const b = own(B.MeshBuilder.CreateBox('building', { width: wd, height: ht, depth: dd }, s), bM, x, y + ht / 2 - 0.3, z);
       const uv = b.getVerticesData('uv'); for (let k = 0; k < uv.length; k += 2) { uv[k] *= wd / 6; uv[k + 1] *= ht / 6; } b.setVerticesData('uv', uv); w.addBox(x, z, wd / 2, dd / 2); w.cam(b);
@@ -180,10 +180,14 @@ export async function buildLevel(game, n) {
     for (const g of lagoons) if (y < g.surface + 0.3 && x > g.x0 - 4 && x < g.x1 + 4 && z > g.z0 - 4 && z < g.z1 + 4) c = mix(c, y < g.surface - 1 ? [0.5, 0.56, 0.5] : [0.86, 0.78, 0.58], 0.75);   // lagoon sand + wet bed
     return c; }, 70);
   w.spawnPoint = P.start.clone();
+  // graphics pass 2 (2026-12-14): Shadow City streets read as wet asphalt ("wet streets after rain"): lower roughness on the one terrain
+  // material, so the sky / neon probe reflects in it. Same material, same draw call, no texture; roughness is a uniform.
+  if (R.kit === 'city' && !isFresno && (L.biome || 'realm') === 'realm' && w.ground && w.ground.material) { const gm = w.ground.material; gm.roughness = 0.5; gm.metallic = 0.05; gm.environmentIntensity = 1.25; }
   // sky, fog and light per realm (owner rule: daytime almost always; "night" only where the weather says so)
   const sk = R.sky; const night = false; // night now comes from the live cycle (js/daynight.js, 2026-12-07)
   setSky({ zenith: sk.zenith.map(v => v * (night ? 0.45 : 1)), horizon: sk.horizon.map(v => v * (night ? 0.55 : 1)), ground: R.ground, sunCol: sk.sun, stars: kit === 'cosmic' || night ? 0.9 : kit === 'shadow' ? 0.4 : 0, cloudCol: [1, 0.96, 0.98], clouds: kit === 'cosmic' || sea ? 0.1 : 0.8, bright: night ? 0.6 : 1 });
-  s.fogColor = new B.Color3(...sk.fog); const fogD = (sea ? SUNKEN.fog : kit === 'cosmic' ? 0.004 : kit === 'shadow' ? 0.009 : 0.0065) * (BIOME_FOG[biome] || 1);   // biome fog density (owner log 153, biomes.js BIOME_FOG) s.fogDensity = fogD; G.worldFog = fogD; s.fogDensity = Math.max(fogD, 1.6 / G.P.far);
+  s.fogColor = new B.Color3(...sk.fog); const fogD = (sea ? SUNKEN.fog : kit === 'cosmic' ? 0.004 : kit === 'shadow' ? 0.009 : 0.0065) * (BIOME_FOG[biome] || 1);   // biome fog density (owner log 153, biomes.js BIOME_FOG)
+  s.fogDensity = fogD; G.worldFog = fogD; s.fogDensity = Math.max(fogD, 1.45 / G.P.far);   // pass 2: this line had been swallowed by the comment above (fog density never set per level)
   G.sun.direction = V3(-0.4 + (L.i % 5) * 0.2, -0.75, 0.5).normalize(); G.sun.intensity = night ? 1.2 : sea ? 1.8 : 2.6; G.sun.diffuse = new B.Color3(...sk.sun);
   G.hemi.diffuse = new B.Color3(...mix([1, 1, 1], sk.horizon, 0.3)); G.hemi.groundColor = new B.Color3(...R.ground); G.hemi.intensity = sea ? 0.9 : 0.72;
   const hues = { forest: [120, 200], kingdom: [40, 260], sky: [330, 210], city: [320, 270], sea: [190, 220], temple: [160, 40], cosmic: [280, 250], shadow: [270, 260], dragon: [330, 30] }[kit];

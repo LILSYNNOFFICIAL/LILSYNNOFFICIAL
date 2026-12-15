@@ -80,7 +80,7 @@ export async function buildMeadow(opts = {}) {
   // lavender mist, cool violet shadows. Previous golden-hour values: haze [0.9,0.66,0.56], sun dir (-0.6,-0.38,0.7) col (1,0.74,0.5) 2.7.
   const HAZE = [0.8, 0.62, 0.68];
   setSky({ zenith: [0.2, 0.22, 0.5], horizon: [1.0, 0.56, 0.46], ground: [0.3, 0.24, 0.3], sunCol: [1.0, 0.62, 0.42], stars: 0.12, cloudCol: [1.0, 0.66, 0.7], clouds: 0.85, bright: 0.92 });
-  s.fogColor = new B.Color3(...HAZE); s.fogDensity = 0.0066; G.worldFog = 0.0066; s.fogDensity = Math.max(0.0066, 1.6 / G.P.far);
+  s.fogColor = new B.Color3(...HAZE); s.fogDensity = 0.0066; G.worldFog = 0.0066; s.fogDensity = Math.max(0.0066, 1.45 / G.P.far);
   G.sun.direction = V3(-0.78, -0.2, 0.6).normalize(); G.sun.intensity = 2.4; G.sun.diffuse = new B.Color3(1, 0.66, 0.46);
   G.hemi.diffuse = new B.Color3(0.82, 0.78, 1); G.hemi.groundColor = new B.Color3(0.32, 0.22, 0.26); G.hemi.intensity = 0.66;
   grade({ exposure: 1.08, contrast: 1.1, sat: 14, hHue: 26, sHue: 268 });
@@ -178,12 +178,14 @@ export async function buildMeadow(opts = {}) {
   w.grass(G.P.grass * 0.55, near, [1.05, 0.86, 0.52]); w.grass(G.P.grass * 0.45, grassArea, [1.1, 0.8, 0.45]);
   w.flowers(Math.round(G.P.flowers * 0.6), () => Math.random() < 0.6 ? near() : grassArea(), ['#ff7a2a', '#ffd84d', '#b04dff', '#d4152d']);
   // leaf carpet, cobblestone path with lanterns, falling leaves, light shafts, the door tree (autumn forest pass 2026-12-05)
-  const bzz = streamX(0); const leafArea = () => { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * 70; const x = Math.cos(a) * r, z = 20 + Math.sin(a) * r * 1.2; if (Math.abs(z - streamX(x)) < 2.6 || propClear(x, z) || trainClear(x, z) || (Math.abs(x) < 10.5 && z < -14 && z > -35)) return null; return { x, z }; };
+  const bzz = streamX(0); const leafArea = () => { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * 70; const x = Math.cos(a) * r, z = 20 + Math.sin(a) * r * 1.2; if (Math.abs(z - streamX(x)) < 2.6 || propClear(x, z) || trainClear(x, z) || (Math.abs(x) < 10.5 && z < -14 && z > -35)) return null;
+    if (Math.random() < 0.88 && Math.min(...PATHS.map(p => distPoly(x, z, p)), distPoly(x, z, ROAD)) < 1.9) return null;   // pass 2: keep the walked paths mostly clear (a few strays only)
+    return { x, z }; };
   buildLeafCarpet(w, meadowHeight, leafArea, G.preset === 'LOW' ? 3200 : G.preset === 'MEDIUM' ? 5500 : 8500); // was 1800/4000/7000 (map art pass 2026-12-05; one mesh, 2 tris a leaf)
   { const edgePts = []; for (const poly of [[[0, -13.6]].concat(PATHS[0].slice(1)), ...TRAILS.slice(0, 2), PATHS[1], PATHS[3], PATHS[4]]) for (let i = 0; i < poly.length - 1; i++) edgePts.push([poly[i], poly[i + 1]]);
-    const edgeArea = () => { const [a, b] = edgePts[Math.floor(Math.random() * edgePts.length)]; const t = Math.random(); const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1; const side = Math.random() < 0.5 ? -1 : 1; const off = 0.9 + Math.random() * 1.4;
+    const edgeArea = () => { const [a, b] = edgePts[Math.floor(Math.random() * edgePts.length)]; const t = Math.random(); const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1; const side = Math.random() < 0.5 ? -1 : 1; const off = 1.55 + Math.pow(Math.random(), 0.7) * 1.9;   // pass 2: was 0.9-2.3 m (on the 1.15 m path edge = red stickers on the stones)
       const x = a[0] + dx * t - dz / L * off * side, z = a[1] + dz * t + dx / L * off * side; if (Math.abs(z - streamX(x)) < 2.6 || propClear(x, z) || trainClear(x, z) || (Math.abs(x) < 10.5 && z < -14 && z > -35)) return null; return { x, z }; };
-    buildLeafCarpet(w, meadowHeight, edgeArea, G.preset === 'LOW' ? 1400 : 2400); }
+    buildLeafCarpet(w, meadowHeight, edgeArea, G.preset === 'LOW' ? 900 : 1600); }   // pass 2: was 1400 / 2400
   const MAIN = [[0, -13.6]].concat(PATHS[0].slice(1));
   buildStonePath(w, meadowHeight, MAIN, { width: 1.15, skip: (x, z) => Math.abs(z - bzz) < 5.6 && Math.abs(x) < 3 });
   for (const tr of TRAILS.slice(0, 2)) buildStonePath(w, meadowHeight, tr, { width: 0.7, color: '#8f8a84' });

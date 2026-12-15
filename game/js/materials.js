@@ -14,7 +14,10 @@ export const MATERIAL_TUNING = {
   // v2 2026-12-05 5:40 AM PT after owner compared with concept art ("waxy and dark"): v1 made skin/cloth too glossy
   // (waxy). Now people stay rough (cloth/skin), specular down, base colour brighter, soft self-fill, and Khronos
   // PBR Neutral tone mapping on characters so concept colours (lemon dress, purple tie, gold) are not muddied by ACES.
-  LIL_SYNN:        { rough: 0.9,  metal: 1.0, env: 1.1,  spec: 0.9,  albedo: 1.1,  lift: 0.12, neutral: 1 },
+  // graphics pass 2 (2026-12-14, owner: he is too dark, he must read against every background): brighter base colour, a stronger
+  // self-fill (the "lift" = his own albedo as a soft emissive, i.e. a character-only fill light at zero cost) and more sky reflection.
+  // Was albedo 1.1, lift 0.12, env 1.1. Model, textures and mesh detail untouched (owner rule 2026-12-13).
+  LIL_SYNN:        { rough: 0.9,  metal: 1.0, env: 1.35, spec: 0.9,  albedo: 1.22, lift: 0.22, sheen: 0.32, sheenColor: [0.78, 0.74, 1.0], neutral: 1 },
   GIRL:            { rough: 1.0,  metal: 1.0, env: 1.1,  spec: 0.45, albedo: 1.1,  lift: 0.2,  sheen: 0.5, neutral: 1 },
   SHADOW_MAN:      { rough: 0.85, metal: 1.0, env: 1.05, spec: 0.85, albedo: 1.1,  lift: 0.08, neutral: 1 },
   CAT:             { rough: 0.95, metal: 0.6, env: 1.0,  spec: 0.6,  albedo: 1.08, lift: 0.12, neutral: 1 },
@@ -57,7 +60,7 @@ export function tuneCharacterMaterials(name, meshes) {
     // tools/tests/girlchest.mjs (phone render scale, 0.75-7 m).
     if (t.noMip !== 0 && mt.albedoTexture) { const at = mt.albedoTexture; const fix = () => { try { at.updateSamplingMode(B.Texture.LINEAR_LINEAR ?? 2); } catch (e) {} };
       if (at.isReady && at.isReady()) fix(); else B.Texture.WhenAllReady([at], fix); }
-    if (t.sheen) { mt.sheen.isEnabled = true; mt.sheen.intensity = t.sheen; mt.sheen.color = new B.Color3(1, 0.97, 0.9); mt.sheen.roughness = 0.5; }
+    if (t.sheen) { mt.sheen.isEnabled = true; mt.sheen.intensity = t.sheen; mt.sheen.color = t.sheenColor ? new B.Color3(...t.sheenColor) : new B.Color3(1, 0.97, 0.9); mt.sheen.roughness = 0.5; }
   }
 }
 
@@ -67,7 +70,7 @@ export function installRimLight(scene, getCamera, meshes) {
   let rim = scene.getLightByName('charRim');
   if (!rim) {
     rim = new B.DirectionalLight('charRim', new B.Vector3(0, -0.3, 1), scene);
-    rim.intensity = 1.35; rim.diffuse = new B.Color3(1.0, 0.82, 0.95); rim.specular = new B.Color3(1.0, 0.9, 1.0);
+    rim.intensity = 1.8; /* pass 2: was 1.35 (characters read darker than the world on LOW) */ rim.diffuse = new B.Color3(1.0, 0.82, 0.95); rim.specular = new B.Color3(1.0, 0.9, 1.0);
     rim.metadata = { global: true }; rim.includedOnlyMeshes = [];
     const d = new B.Vector3();
     scene.onBeforeRenderObservable.add(() => {

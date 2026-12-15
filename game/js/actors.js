@@ -127,11 +127,29 @@ export async function loadActor(name) {
   const tier = isMobile ? null : G.preset === 'ULTRA' ? 'ultra' : G.preset === 'HIGH' ? 'high' : null;
   let res = null;
   if (tier && HI_MODELS.has(name)) { try { res = await B.SceneLoader.ImportMeshAsync('', 'assets/models/' + tier + '/', name + '.glb', G.scene); } catch (e) { console.warn('hi model failed, using runtime', name, e); } }
-  if (!res) res = await B.SceneLoader.ImportMeshAsync('', 'assets/models/runtime/', name + '.glb', G.scene);
+  if (!res) res = NPC_1K.has(name) && lowTier() ? await importCapped(name, 1024) : await B.SceneLoader.ImportMeshAsync('', 'assets/models/runtime/', name + '.glb', G.scene);
   return new Actor(name, res, spec);
+}
+// Graphics pass 2 (2026-12-14, texture budget ~293 MB): on the LOW tier the NPC / boss models that are not the leads (the Keeper at
+// every realm gate, the Shardwright, the Purple Dragon preloaded at boot) upload their 2048 px textures at 1024 px (32 MB saved per
+// model; Shadow City L124 went 316 -> ~284 MB). LIL SYNN, the Girl, Shadow Man and the Cat are never touched (owner rule 2026-12-13).
+// Babylon reads caps.maxTextureSize when an image is uploaded, so the cap is lowered only while this model's textures load; loads are
+// queued (one capped model at a time) and preload() starts them after the leads, so no lead texture uploads inside the window.
+const NPC_1K = new Set(['THE_KEEPER', 'THE_SHARDWRIGHT', 'DRAGON']);
+const lowTier = () => !(G.preset === 'HIGH' || G.preset === 'ULTRA') || isMobile;
+let capQ = Promise.resolve();
+function importCapped(name, px) {
+  const run = async () => { const caps = G.engine.getCaps(); const prev = caps.maxTextureSize; caps.maxTextureSize = Math.min(prev, px);
+    try { const res = await B.SceneLoader.ImportMeshAsync('', 'assets/models/runtime/', name + '.glb', G.scene);
+      const tex = new Set(); for (const m of res.meshes) { const mt = m.material; if (mt && mt.getActiveTextures) mt.getActiveTextures().forEach(t => tex.add(t)); }
+      await new Promise(r => { const t = setTimeout(r, 15000); B.Texture.WhenAllReady([...tex], () => { clearTimeout(t); r(); }); });
+      return res; } finally { caps.maxTextureSize = prev; } };
+  const p = capQ.then(run, run); capQ = p.catch(() => {}); return p;
 }
 export async function preload(names, onProgress) {
   let done = 0; const out = {};
-  await Promise.all(names.map(async n => { out[n] = await loadActor(n); done++; onProgress && onProgress(done / names.length, n); }));
+  const one = async n => { out[n] = await loadActor(n); done++; onProgress && onProgress(done / names.length, n); };
+  await Promise.all(names.filter(n => !NPC_1K.has(n)).map(one));   // leads first (full size), then the capped NPC / boss models (see importCapped)
+  await Promise.all(names.filter(n => NPC_1K.has(n)).map(one));
   return out;
 }

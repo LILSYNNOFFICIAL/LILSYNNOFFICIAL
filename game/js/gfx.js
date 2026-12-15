@@ -1,6 +1,6 @@
 // Rendering: engine, quality presets, post-processing, sky, procedural textures & materials.
 import { Store } from './save.js';
-import { autoCap, syncSSAO, ssaoShed } from './graphics-pipeline.js';   // owner log 153: tiers, SSAO, Firefox+iGPU cap
+import { autoCap, syncSSAO, ssaoShed, autoProbe, lowPlusWanted } from './graphics-pipeline.js';   // owner log 153: tiers, SSAO, Firefox+iGPU cap
 const B = window.BABYLON;
 // Props built from MeshBuilder spheres never pass a segment count; Babylon's default (32) is ~2k triangles for a
 // 7 cm eye. Default to 12 segments; callers that pass segments keep theirs.
@@ -18,8 +18,9 @@ const isFirefox = /Firefox\//.test(navigator.userAgent);
 // Firefox only (perf pass 2026-12-04, owner: the lag is Firefox-only): render at most 1 device pixel per CSS pixel on every
 // preset (a 125-150 % Windows display scale otherwise renders 1.56-2.25x the pixels). Chrome/Edge keep their per-preset cap.
 const FF_DPR = isFirefox ? 1 : 0;
+// graphics pass 2 (2026-12-14): LOW far 220 -> 245 m (with the lower fog floor the far plane would otherwise show; small props are distance-culled anyway)
 export const PRESETS = {
-  LOW: { scale: 1.0, minScale: 0.75, shadows: 0, bloom: false, glow: false, post: false, grass: 2500, flowers: 400, dpr: 1, fx: false, sharpen: false, msaa: 1, particles: 0.25, far: 220, glowRatio: 0, whale: false, texCap: 2048, terr: 0.45, treeSub: 1, rockSub: 1, lite: true },
+  LOW: { scale: 1.0, minScale: 0.75, shadows: 0, bloom: false, glow: false, post: false, grass: 2500, flowers: 400, dpr: 1, fx: false, sharpen: false, msaa: 1, particles: 0.25, far: 245, glowRatio: 0, whale: false, texCap: 2048, terr: 0.45, treeSub: 1, rockSub: 1, lite: true },
   MEDIUM: { scale: 1.0, minScale: 0.75, shadows: 1024, bloom: true, glow: true, post: true, grass: 6000, flowers: 900, dpr: FF_DPR || 1.25, fx: false, sharpen: true, msaa: 1, particles: 0.6, far: 340, glowRatio: 0.25, whale: true, texCap: 2048, terr: 0.7, treeSub: 2, rockSub: 2, lite: false },
   HIGH: { scale: 1.0, minScale: 0.75, shadows: 2048, bloom: true, glow: true, post: true, grass: 14000, flowers: 2000, dpr: FF_DPR || 1.5, fx: true, sharpen: true, msaa: isFirefox ? 1 : 4, particles: 1, far: 520, glowRatio: 0.35, whale: true, texCap: 2048, terr: 1, treeSub: 3, rockSub: 3, lite: false, treeShadows: true },
   ULTRA: { scale: 1.0, minScale: 0.8, shadows: 2048, bloom: true, glow: true, post: true, grass: 24000, flowers: 3200, dpr: FF_DPR || 2, fx: true, sharpen: true, msaa: 4, particles: 1.3, far: 800, glowRatio: 0.45, whale: true, texCap: 4096, terr: 1, treeSub: 3, rockSub: 3, lite: false, treeShadows: true },
@@ -70,7 +71,8 @@ function detectRenderer(engine) {
   if (!soft) { try { const c = document.createElement('canvas'); const t = c.getContext('webgl2', { failIfMajorPerformanceCaveat: true }) || c.getContext('webgl', { failIfMajorPerformanceCaveat: true }); if (!t) soft = true; else { const lx = t.getExtension('WEBGL_lose_context'); lx && lx.loseContext(); } } catch (e) {} }
   G.softwareGL = soft;
 }
-function baseScale() { const dpr = Math.min(window.devicePixelRatio || 1, G.P.dpr); return 1 / (G.P.scale * dpr); }
+// pass 2: LOW+ (auto probe proved headroom) renders up to 1.25 device pixels per CSS pixel: sharper on high-dpi phones / laptops
+function baseScale() { const dpr = Math.min(window.devicePixelRatio || 1, G.P.dpr * (lowPlusWanted() ? 1.25 : 1)); return 1 / (G.P.scale * dpr); }
 export function applyQuality(scene) {
   const prev = G.preset;
   G.preset = resolvePreset(); G.P = PRESETS[G.preset];
@@ -83,7 +85,7 @@ export function applyQuality(scene) {
     p.grainEnabled = false; p.chromaticAberrationEnabled = G.P.fx; p.sharpenEnabled = G.P.sharpen;
   }
   setupShadows(scene);
-  if (G.glow) { G.glow.isEnabled = G.P.glow; }
+  if (G.glow) { G.glow.isEnabled = G.P.glow || lowPlusWanted(); }
   freezeStaticMaterials(scene);
   refreshPropCull();
   // view distance: far-clip + fog hide the cut
@@ -96,7 +98,9 @@ export function applyQuality(scene) {
 }
 
 // fog always swallows the far clip so there is never a hard edge (exp2: ~8% visibility left at the far plane)
-export function fogFloor(scene = G.scene) { if (!scene) return; if (G.worldFog == null) G.worldFog = scene.fogDensity; scene.fogDensity = Math.max(G.worldFog, 1.6 / G.P.far); }
+// pass 2 (2026-12-14): 1.45 / far (~12 % left at the far plane) instead of 1.6: on LOW (far 220) the floor was thicker than most levels' own fog, the grey wash
+export function fogFloor(scene = G.scene) { if (!scene) return; if (G.worldFog == null) G.worldFog = scene.fogDensity; scene.fogDensity = Math.max(G.worldFog, FOG_K / G.P.far); }
+export const FOG_K = 1.45;
 export function setWorldFog(d) { G.worldFog = d; fogFloor(); }
 
 // Frame-time governor: targets 60 fps (30 if chosen). Lowers render scale first (never below the preset floor),
@@ -117,6 +121,8 @@ export function dynamicResolution(dt) {
     if ((over && G._ffOver < 4) || (under && G._ffUnder < 8)) return;
     G._ffOver = 0; G._ffUnder = 0;
   }
+  // graphics pass 2: runtime quality probe (AUTO only; LOW -> LOW+ glow -> MEDIUM on computers, undone when over budget)
+  { const r = autoProbe(budget, () => applyQuality(G.scene)); if (r) { console.info('[rth] auto probe ' + r); return; } }
   // owner log 153: SSAO (high tier only) is the first thing shed when over budget and the last thing restored
   if (G.ssao && G._ft > budget * 1.1 && G._ssaoOn !== false) { ssaoShed(true); return; }
   if (G.ssao && G._ssaoOn === false && G._ft < budget * 0.7 && !G.fxLevel && G.renderScale >= 0.999) { ssaoShed(false); return; }
@@ -124,7 +130,7 @@ export function dynamicResolution(dt) {
     if (G.renderScale > minS + 1e-3 && !G.lockScale) G.renderScale = isFirefox ? ffStep(G.renderScale, -1, minS) : Math.max(minS, G.renderScale * 0.92);
     else if (G.fxLevel < 3) { G.fxLevel++; if (G.fxLevel === 1 && p) p.bloomEnabled = false; if (G.fxLevel === 2 && G.glow) G.glow.isEnabled = false; if (G.fxLevel === 3 && G.shadow) G.shadow.getShadowMap().refreshRate = 2; }
   } else if (G._ft < budget * 0.82) {
-    if (G.fxLevel > 0) { if (G.fxLevel === 3 && G.shadow) G.shadow.getShadowMap().refreshRate = 1; if (G.fxLevel === 2 && G.glow) G.glow.isEnabled = G.P.glow; if (G.fxLevel === 1 && p) p.bloomEnabled = G.P.bloom; G.fxLevel--; }
+    if (G.fxLevel > 0) { if (G.fxLevel === 3 && G.shadow) G.shadow.getShadowMap().refreshRate = 1; if (G.fxLevel === 2 && G.glow) G.glow.isEnabled = G.P.glow || lowPlusWanted(); if (G.fxLevel === 1 && p) p.bloomEnabled = G.P.bloom; G.fxLevel--; }
     else if (G.renderScale < 1) G.renderScale = isFirefox ? ffStep(G.renderScale, 1, minS) : Math.min(1, G.renderScale / 0.95);
   } else return;
   G.engine.setHardwareScalingLevel(baseScale() / G.renderScale);
@@ -264,7 +270,7 @@ export function setupPost(scene, camera) {
   ip.colorCurvesEnabled = true; const cc = new B.ColorCurves(); cc.globalSaturation = 8; cc.highlightsHue = 35; cc.highlightsDensity = 12; cc.highlightsSaturation = 20;
   cc.shadowsHue = 280; cc.shadowsDensity = 35; cc.shadowsSaturation = 40; ip.colorCurves = cc;
   // only genuinely bright magic glows (bible 2.2): glow renders just the meshes registered through glowMat/spriteMat
-  scene.onNewMeshAddedObservable.add(m => { setTimeout(() => { const mt = m.material; if (G.glow && mt && mt.metadata && mt.metadata.glow && !m.isDisposed()) G.glow.addIncludedOnlyMesh(m); }, 0); });
+  scene.onNewMeshAddedObservable.add(m => { setTimeout(() => { const mt = m.material; if (G.glow && mt && mt.metadata && (mt.metadata.glow || G.glow._rthLow && mt.metadata.glowLow) && !m.isDisposed()) G.glow.addIncludedOnlyMesh(m); }, 0); });
   applyQuality(scene);
   return G.pipeline;
 }
@@ -273,7 +279,9 @@ function ensurePost(scene) {
   if (!G.P.post) {
     syncSSAO(scene, G.postCam);   // disposes SSAO + the geometry buffer when the tier drops
     if (G.pipeline) { G.pipeline.dispose(); G.pipeline = null; }
-    if (G.glow) { G.glow.dispose(); G.glow = null; }
+    // graphics pass 2: "LOW+" (auto probe proved headroom): a tiny glow layer for the glow-flagged meshes only (neon, magic, lamps)
+    if (lowPlusWanted()) { if (G.glow && !G.glow._rthLow) { G.glow.dispose(); G.glow = null; } if (!G.glow) makeGlow(scene, true); }
+    else if (G.glow) { G.glow.dispose(); G.glow = null; }
     // Firefox LOW (2026-12-08, owner: garden draws on HIGH, not on LOW, Firefox + AMD iGPU): HIGH renders into an offscreen
     // target and applies tone mapping/curves/vignette as a post pass; LOW drew straight to the canvas with all of that
     // compiled into every material. On his GPU only the HIGH path draws. So Firefox LOW now takes the HIGH path's
@@ -298,10 +306,15 @@ function ensurePost(scene) {
     p.sharpenEnabled = true; p.sharpen.edgeAmount = 0.18; p.depthOfFieldEnabled = false; p.depthOfFieldBlurLevel = B.DepthOfFieldEffectBlurLevel.Low;
     G.pipeline = p;
   }
-  if (!G.glow && G.P.glow) {
-    const glow = new B.GlowLayer('glow', scene, { mainTextureSamples: 1, blurKernelSize: 32, mainTextureRatio: isMobile ? 0.2 : 0.3 }); glow.intensity = 0.8; G.glow = glow;
-    for (const m of scene.meshes) { const mt = m.material; if (mt && mt.metadata && mt.metadata.glow) glow.addIncludedOnlyMesh(m); }
-  }
+  if (G.glow && G.glow._rthLow) { G.glow.dispose(); G.glow = null; }
+  if (!G.glow && G.P.glow) makeGlow(scene, false);
+}
+function makeGlow(scene, low) {
+  const glow = new B.GlowLayer('glow', scene, low ? { mainTextureSamples: 1, blurKernelSize: 16, mainTextureRatio: isMobile ? 0.12 : 0.15, mainTextureType: B.Constants.TEXTURETYPE_UNSIGNED_BYTE }
+    : { mainTextureSamples: 1, blurKernelSize: 32, mainTextureRatio: isMobile ? 0.2 : 0.3 });
+  glow.intensity = low ? 0.9 : 0.8; glow._rthLow = low; G.glow = glow;
+  for (const m of scene.meshes) { const mt = m.material; if (mt && mt.metadata && (mt.metadata.glow || low && mt.metadata.glowLow)) glow.addIncludedOnlyMesh(m); }
+  return glow;
 }
 // Static scenery materials are frozen (no per-frame uniform / define re-evaluation). Re-frozen after every preset change
 // and level build, because adding/removing the shadow map changes their defines.
