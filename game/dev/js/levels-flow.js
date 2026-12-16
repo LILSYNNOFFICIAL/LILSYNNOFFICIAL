@@ -292,6 +292,8 @@ export function openWorldMap() {
   const fresnoOpen = !!(g.cheats && g.cheats.FRESNO) || Store.codes.unlocked.includes('FRESNO') || Store.codes.unlocked.includes('ICECREAM') || !!(lv(g.s).done && lv(g.s).done[1001]); // owner 2026-12-07 6:00 PM PT: cheat FRESNO unlocks the map
   const headOpen = Store.codes.unlocked.includes('HEADLINER');   // the Hidden Concert Stage (owner log 158)
   const headBtn = headOpen ? `<button class="btn" data-secret="1003">🎤 Secret: The Hidden Concert Stage</button>` : '';
+  const encOpen = Store.codes.unlocked.includes('ENCORE') && !!(s.flags && s.flags.finished);   // ENCORE: replay the final performance (after the ending)
+  const encBtn = encOpen ? `<button class="btn" data-encore="1">🎤 Encore: the final concert</button>` : '';
   if (!whaleOpen) {
     const trips = headBtn + (trailerUnlocked(g) ? `<button class="btn" data-secret="1001">🐾 Secret: The Trailer Park</button>` : '') + (fresnoOpen ? `<button class="btn" data-secret="1002">🎄 Secret: Christmas Tree Lane, Fresno</button>` : '');
     if (!trips) { UI.toast('The Pink Whale joins you after Level 15.'); return; }
@@ -303,7 +305,7 @@ export function openWorldMap() {
   const realmTabs = REALMS.map(R => `<button class="btn ${R.id === Math.ceil(Math.max(3, S.cur) / 41) ? 'primary' : ''}" data-realm="${R.id}">${R.id}. ${R.name}</button>`).join('');
   const mh = heartStatus(s).missing.find(m => m.key === 'meadow');
   const meadowBtn = s.trainingDone ? `<button class="btn" data-meadow="1" title="Training grounds, the Underground, the range">🌸 Enchanted Meadow (Level 0)${mh ? ' 💔' : ''}</button>` : '';   // 2026-12-09 revisit (PROPOSED)
-  const secretBtn = meadowBtn + headBtn + (trailerUnlocked(g) ? `<button class="btn" data-secret="1001">🐾 Secret: The Trailer Park</button>` : '') + (fresnoOpen ? `<button class="btn" data-secret="1002">🎄 Secret: Christmas Tree Lane, Fresno</button>` : '');
+  const secretBtn = meadowBtn + headBtn + encBtn + (trailerUnlocked(g) ? `<button class="btn" data-secret="1001">🐾 Secret: The Trailer Park</button>` : '') + (fresnoOpen ? `<button class="btn" data-secret="1002">🎄 Secret: Christmas Tree Lane, Fresno</button>` : '');
   UI.openModal(`<h2>THE PINK WHALE</h2><p>Where to? Any level you have unlocked. Hearts you missed are marked.</p><div class="row" style="flex-wrap:wrap;gap:6px">${realmTabs}${secretBtn}</div><div id="wmLevels" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;max-height:48vh;overflow:auto"></div>`, () => close());
   const close = () => { UI.closeModal(); g.paused = false; Input.uiOpen = false; };
   const show = rid => { const box = document.getElementById('wmLevels'); const a = (rid - 1) * 41 + 1; let h = '';
@@ -311,6 +313,7 @@ export function openWorldMap() {
       h += `<button class="btn" ${open ? '' : 'disabled'} data-go="${n}" title="${L.name}" style="min-width:54px">${n}${L.kind === 'boss' ? ' ★' : L.kind === 'guardian' ? ' ◆' : ''}${open && miss ? ' 💔' : ''}${S.done[n] ? ' ✓' : ''}</button>`; }
     box.innerHTML = h; box.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { close(); enterLevel(+b.dataset.go, false); }); };
   document.querySelectorAll('[data-meadow]').forEach(b => b.onclick = () => { close(); enterMeadow(g); });
+  document.querySelectorAll('[data-encore]').forEach(b => b.onclick = () => { close(); g._encore = 1; enterLevel(1003, false); });
   document.querySelectorAll('[data-secret]').forEach(b => b.onclick = () => { close(); enterLevel(+b.dataset.secret || 1001, false); });
   document.querySelectorAll('[data-realm]').forEach(b => b.onclick = () => show(+b.dataset.realm)); show(Math.min(9, Math.ceil(Math.max(3, S.cur) / 41)));
 }

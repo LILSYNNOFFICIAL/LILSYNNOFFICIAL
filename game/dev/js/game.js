@@ -44,7 +44,7 @@ export const CODES = {
   FASTLANE: { mark: false, msg: 'Vehicles unlocked (Shadow City).' }, MUSICBOX: { mark: true, msg: 'All musical weapons unlocked.' }, 369: { mark: true, msg: 'Magic sword level 369 (forged in a later build).' },
   PINKSTORM: { mark: true, msg: 'Pink Storm ability unlocked.' }, GALAXY: { mark: false, msg: 'Cosmic outfit (later build).' }, CROWN: { mark: false, msg: 'Royal golden outfit (later build).' },
   STAGELIGHTS: { mark: false, msg: 'Concert outfit (later build).' }, ACOUSTIC: { mark: false, msg: 'Acoustic mode (later build).' }, TRAILERPARK: { mark: true, msg: 'Secret Trailer Park unlocked on the Pink Whale map.' }, FRESNO: { mark: true, msg: 'Secret Fresno map unlocked on the Pink Whale map.' }, DEVMOUNT: { mark: true, msg: 'DEV MOUNT: the Pink Wolf (+100% run speed, Fang Snap / Pounce Rush / Moon Howl). Tap 🐺 to ride.' }, DEVFLY: { mark: true, msg: 'DEV FLY: the Dev Dragon (+100% run speed, flies: Jump climbs, C / ▼ descends). Tap 🐉 to ride.' }, ICECREAM: { mark: true, msg: 'ICE CREAM: dropping you into Fresno with every real pole, light, sign and driveway.' }, BLACKCAT: { mark: false, msg: 'Special cat abilities.' },
-  SHADOWHUNTER: { mark: false, msg: 'Shadow Man outfit (later build).' }, ENCORE: { mark: false, msg: 'Final performance replay (after the ending).' }, SYNTIENT: { mark: false, msg: 'The SYNTIENT room (later build).' },
+  SHADOWHUNTER: { mark: false, msg: 'Shadow Man outfit (later build).' }, ENCORE: { mark: false, msg: 'Final performance replay: after the ending, the Pink Whale map has 🎤 Encore.' }, SYNTIENT: { mark: false, msg: 'The SYNTIENT room: opening the studio door.' },
   LILLEGEND: { mark: false, msg: 'Legendary outfit (later build).' }, GOLDENTICKET: { mark: false, msg: 'Bonus areas unlocked (later build).' },
 };
 
@@ -644,6 +644,7 @@ export class Game {
     let msg = c.msg; if (c.toggle) { C.toggles[code] = !C.toggles[code]; msg += C.toggles[code] ? ' ON' : ' OFF'; }
     if (c.mark) C.cheated = true; Store.saveCodes();
     if (code === 'FASTLANE' && this.s) { this.applyCodesToState(); Rewards.syncButtons(); this.save(); }   /* the Neon Ride on the 🔊 button anywhere riding is allowed (js/shadowdrive.js) */
+    if (code === 'SYNTIENT') { if (this.s && this.world && !this.cut && !this.boss) { setTimeout(() => { try { UI.closeModal(); } catch (e) {} this.paused = false; Input.uiOpen = false; import('./syntient.js').then(m => m.openSyntientRoom(this)); }, 600); } else msg = 'The SYNTIENT room opens in play (not in a fight or a cutscene). Enter the code again from the pause menu.'; }   // README 5.5 (owner log 158)
     if (code === 'FRESNO' && this.s) { this.applyCodesToState(); UI.updateHud && UI.updateHud(); this.save(); }
     // owner 2026-12-13 3:00 / 3:01 AM PT: DEVMOUNT / DEVFLY unlock + equip their mount (and ride it at once when riding is allowed here)
     if ((code === 'DEVMOUNT' || code === 'DEVFLY') && this.s) { this.applyCodesToState(); const id = code === 'DEVMOUNT' ? 'pinkwolf' : 'devdragon'; Rewards.selectMount(id); if (!Rewards.mounted() || Rewards.mountId !== id) this._devRide = id; this.save(); }
