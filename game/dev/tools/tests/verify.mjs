@@ -715,6 +715,31 @@ if (MODE === 'levelchain') { // 2026-12-09 GPU rule: walk Level 3 -> 4 -> 5 -> 4
   } catch (e) { r.error = String(e).slice(0, 400); }
   r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 8); res.levelchain = r; console.log('LEVELCHAIN', JSON.stringify(r)); await ctx.close();
 }
+if (MODE === 'chase') { // 2026-12-16 (owner log 158): Shadow City guardian (Level 144): the chase (Neon Ride vs the shade car), then the rooftop duel
+  const n = +(process.env.LEVEL || 144);
+  const save = { area: 'level', trainingDone: true, flags: { prologue: true, bowGiven: 1, portalBlack: 1, portalPurple: 1, trainSong: true }, realm1: { cleared: true, level: 2, intro: 1, level2Intro: true, level2Cleared: true }, lvl: { cur: n, max: n, done: {}, intro: { r4: 1, [n]: 1 }, travel: {}, items: {}, whale: 1 } };
+  const { ctx, pg, errs } = await boot('move', save); const r = {};
+  try {
+    await pg.waitForFunction(() => window.RTH.world && window.RTH.world.levelSpec, null, { timeout: 120000 }); await pg.evaluate(() => window.__clearUI());
+    r.a = await pg.evaluate(async () => { const g = window.RTH, sleep = ms => new Promise(r => setTimeout(r, ms)), out = {}; g.cheats.GODMODE = true; out.level = g.world.levelSpec.n; out.obj = g.world.levelSpec.obj;
+      const it = g.interactables.find(i => i.id === 'boss'); out.hasBoss = !!it; it.action(); for (let k = 0; k < 200 && !g._chase; k++) { if (g.cut) g.cut.skip(); window.__step(5); await sleep(20); }
+      out.chase = !!g._chase; const { Rewards } = await import('/game/dev/js/rewards.js'); out.driving = Rewards.mounted() && Rewards.mountId; window.__step(60); out.carMoved = +g._chase.car.root.position.length().toFixed(1);
+      // lose once: run out the clock far behind
+      g._chase.finish('lost'); await sleep(300); out.restarted = !!g._chase;
+      window.__step(30); const c = g._chase.car.root.position; g.player.teleport(new BABYLON.Vector3(c.x, 0, c.z - 5), 0); window.__step(2, true); return out; });
+    await pg.evaluate(() => new Promise(r => requestAnimationFrame(() => { window.RTH_G.scene.render(); requestAnimationFrame(() => r()); }))); await pg.screenshot({ path: `${OUT}/chase_drive.png` });
+    r.b = await pg.evaluate(async () => { const g = window.RTH, sleep = ms => new Promise(r => setTimeout(r, ms)), out = {}; let k = 0;
+      for (; k < 600 && g._chase; k++) { const c = g._chase.car.root.position; g.player.pos.set(c.x, g.world.groundAt(c.x, c.z - 4), c.z - 4); window.__step(3); if (k % 20 === 0) await sleep(5); }
+      out.caughtSteps = k; out.caught = !g._chase; for (let q = 0; q < 300 && !g.boss; q++) { if (g.cut) g.cut.skip(); window.__step(5); await sleep(15); }
+      out.boss = !!g.boss; const roof = window.RTH_G.scene.getMeshByName('roofBlock'); out.roof = !!roof; out.playerY = +g.player.pos.y.toFixed(2); out.groundBelow = +g.world.height(g.player.pos.x, g.player.pos.z).toFixed(2); out.guardY = g._guardian && +g._guardian.pivot.position.y.toFixed(2); window.__step(20, true); return out; });
+    await pg.evaluate(() => new Promise(r => requestAnimationFrame(() => { window.RTH_G.scene.render(); requestAnimationFrame(() => r()); }))); await pg.screenshot({ path: `${OUT}/chase_roof.png` });
+    r.c = await pg.evaluate(async () => { const g = window.RTH, sleep = ms => new Promise(r => setTimeout(r, ms)), out = {}; const b = g.boss;
+      for (let k = 0; k < 8 && b.state !== 'done'; k++) { b.state = 'stagger'; b.stagger = 5; b.hp = 0.5; b.onHit(5, {}); window.__step(100); await sleep(20); }
+      for (let q = 0; q < 120 && g.cut; q++) { g.cut.skip(); window.__step(5); await sleep(15); } await sleep(300);
+      out.done = !!g.s.lvl.done[g.world.levelSpec.n]; out.roofGone = !window.RTH_G.scene.getMeshByName('roofBlock'); out.playerY = +g.player.pos.y.toFixed(2); out.ground = +g.world.height(g.player.pos.x, g.player.pos.z).toFixed(2); out.exitOpen = !!g.world.exit.open; return out; });
+  } catch (e) { r.error = String(e).slice(0, 400); }
+  r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 8); res.chase = r; console.log('CHASE', JSON.stringify(r)); await ctx.close();
+}
 if (MODE === 'headliner') { // 2026-12-16 (owner log 158): 1003 The Hidden Concert Stage (code HEADLINER): stage + crowd, Perform -> set list -> show -> done
   const save = { area: 'level', trainingDone: true, flags: { prologue: true, bowGiven: 1, portalBlack: 1, portalPurple: 1, trainSong: true }, realm1: { cleared: true, level: 2, intro: 1, level2Intro: true, level2Cleared: true }, lvl: { cur: 1003, max: 40, done: {}, intro: { 1003: 1 }, travel: {}, items: {}, whale: 1 } };
   const { ctx, pg, errs } = await boot('move', save); const r = {};

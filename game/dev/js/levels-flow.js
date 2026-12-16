@@ -9,7 +9,8 @@ import { Cutscene } from './story.js';
 import { FX, Enemy, makeHooded, makeKitten } from './entities.js';
 import { ShadowBoss } from './realm1.js';
 import { buildLevel, ProcActor } from './realms.js';
-import { buildStage, concertSteps } from './concert.js';   // finale concert stage (owner log 158)
+import { buildStage, concertSteps } from './concert.js';
+import { shadowChase, buildRooftop } from './chase.js';   // Shadow City guardian chase + rooftop duel (owner log 158)   // finale concert stage (owner log 158)
 import { levelSpec, REALMS, TOTAL_LEVELS } from './levels-data.js';
 import { rollCredits } from './credits.js';
 import { placeCryptids } from './cryptids.js';
@@ -417,19 +418,24 @@ async function realmBossWon(g, L) {
 
 // ---------------- realm guardian (level 21 of each realm; README 5.3) ----------------
 async function startGuardian(g, L) {
-  const R = L.R, A = g.world.layout.arena, y = g.world.groundAt(A.x, A.z); g.removeInteract('boss');
+  const R = L.R, A = g.world.layout.arena; let y = g.world.groundAt(A.x, A.z); g.removeInteract('boss');
+  // Shadow City (realm 4): "a chase, then a rooftop duel" (js/chase.js, owner log 158 part 4). The chase first, then the duel on a roof.
+  let roof = null; if (R.id === 4) { await new Cutscene(g, [{ cam: { pos: [A.x - 5, y + 3, A.z - 10], look: [A.x, y + 1.5, A.z] }, dur: 3, line: ['', `${R.name}: ${R.guardian}. A shade driver tears off down the road.`] }]).run();
+    const ch = await shadowChase(g, L); await new Cutscene(g, [{ cam: { pos: [ch.car.root.position.x + 5, y + 3, ch.car.root.position.z - 6], look: [ch.car.root.position.x, y + 1, ch.car.root.position.z] }, dur: 3, line: ['', 'The car spins out. The driver bails and runs for the rooftops.'] }]).run();
+    ch.car.root.setEnabled(false); roof = buildRooftop(g.world, A); y = roof.top; }
   const kind = { 1: 'tree', 2: 'golem', 3: 'kite', 4: 'beast', 6: 'golem', 7: 'beast' }[R.id] || 'beast';
-  const name = R.guardian.replace(/^the /, '').replace(/\(.*\)/, '').trim().toUpperCase();
+  const name = R.id === 4 ? 'THE SHADE DRIVER' : R.guardian.replace(/^the /, '').replace(/\(.*\)/, '').trim().toUpperCase();   // Shadow City's guardian text is a description ('a chase, then a rooftop duel'); the driver's name is PROPOSED
   const gu = new ProcActor('guardian' + L.n, R.ground.length ? '#' + R.ground.map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('') : '#333', R.accent, 2.6, kind); g._guardian = gu;
   gu.setPos(A.x, y, A.z + 5); gu.setYaw(Math.PI); g.player.teleport(V3(A.x, y, A.z - 6), 0);
   await new Cutscene(g, [
-    { cam: { pos: [A.x - 5, y + 3, A.z - 10], look: [A.x, y + 2, A.z + 4], pos2: [A.x - 3, y + 2.4, A.z - 8] }, dur: 3, line: ['', `${R.name}: ${R.guardian}. Corrupted by the gloom, it guards the way.`], act: () => g.world.barrier.setEnabled(true) },
+    { cam: { pos: [A.x - 5, y + 3, A.z - 10], look: [A.x, y + 2, A.z + 4], pos2: [A.x - 3, y + 2.4, A.z - 8] }, dur: 3, line: ['', roof ? 'The rooftop. Corrupted by the gloom, it turns to face him.' : `${R.name}: ${R.guardian}. Corrupted by the gloom, it guards the way.`], act: () => { if (!roof) g.world.barrier.setEnabled(true); } },
     { cam: { pos: [A.x + 2, y + 1.8, A.z - 3], look: [A.x, y + 1.5, A.z - 6] }, line: ['LIL SYNN', 'Where is she?'] },
   ]).run();
   const atks = { 1: [['hands', 'orbs'], ['ring', 'hands', 'orbs']], 2: [['charge', 'hands'], ['ring', 'charge', 'hands']], 3: [['rain', 'fan'], ['sweep', 'rain', 'charge']], 4: [['charge', 'orbs'], ['sweep', 'charge', 'rain']], 6: [['hands', 'ring'], ['summon', 'hands', 'ring']], 7: [['rain', 'orbs'], ['sweep', 'rain', 'summon']] }[R.id] || [['orbs', 'fan'], ['ring', 'orbs']];
   const hp = 55 * L.d; const boss = new ShadowBoss(g, gu, { center: A, name, phases: atks, phaseHp: [hp, hp * 1.2], dmg: L.d > 1.8 ? 1 : 0.5, orbColor: R.accent, minion: R.mobs[0], minionHp: L.d * 0.5 });
   g.boss = boss; boss.onDefeated = async () => {
     await new Cutscene(g, [{ cam: { pos: [A.x + 4, y + 3, A.z - 4], look: [A.x, y + 1.5, A.z + 5] }, dur: 3, line: ['', 'The gloom lifts off it like smoke. What is left is gentle again, and it lets him pass.'], tick: (dt, t) => gu.pivot.scaling.setAll(Math.max(0.05, 1 - t / 3)), end: () => { gu.dispose(); g._guardian = null; } }]).run();
+    if (roof) { roof.dispose(); roof = null; const gy = g.world.groundAt(A.x, A.z - 12); g.player.teleport(V3(A.x, gy, A.z - 12), 0); }   // back down to the street
     g.s.syn += 6; g.addXP(35); lv(g.s).done[L.n] = 1; g.world.exit.setOpen(true); g.world.goal.met = true; objective(g, L); g.save(); };
   boss.begin();
 }

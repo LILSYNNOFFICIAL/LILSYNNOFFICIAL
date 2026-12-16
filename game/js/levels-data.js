@@ -41,7 +41,7 @@ export const REALMS = [
     adj: ['Drifting', 'Pastel', 'Sunrise', 'Feather', 'Cloud', 'Windy', 'Floating', 'Rainbow', 'High', 'Silver', 'Morning'],
     place: ['Isle', 'Causeway', 'Lighthouse', 'Garden', 'Falls', 'Perch', 'Archipelago', 'Windmill', 'Kite Field', 'Sky Dock', 'Cliffs', 'Terrace', 'Spire', 'Meadow', 'Aerie'],
     sky: { zenith: [0.46, 0.62, 0.96], horizon: [1, 0.86, 0.9], fog: [0.92, 0.88, 0.96], sun: [1, 0.92, 0.86] }, ground: [0.36, 0.56, 0.34], path: [0.86, 0.84, 0.8], leaf: ['#9fd6a0', '#ffd0e0', '#b8e8c0'], accent: '#ffe27a', kit: 'sky' },
-  { id: 4, name: 'Shadow City', boss: 'The Crowd', guardian: 'a chase, then a rooftop duel', mechanic: 'driving (the Neon Ride, js/shadowdrive.js, 2026-12-13; vehicle chases still to build), alleys and rooftops, town plazas',
+  { id: 4, name: 'Shadow City', boss: 'The Crowd', guardian: 'a chase, then a rooftop duel', mechanic: 'driving (the Neon Ride, js/shadowdrive.js, 2026-12-13; the guardian chase js/chase.js, 2026-12-16), alleys and rooftops, town plazas',
     look: 'Neon pink and purple on wet streets, rooftops, lanterns, a thousand windows', mobs: ['shade', 'graffiti', 'brute', 'bat'], hazard: 'tar',
     traveler: ['Marisol of the Market', 'golden coins'], reveal: "Shadow Man already knows every one of LIL SYNN's abilities.",
     intro: [['', 'A thousand neon windows, and in one of them, for a second, her face.'], ['SHADOW MAN', 'Say it to her, not to the city. When you\'re ready.']],

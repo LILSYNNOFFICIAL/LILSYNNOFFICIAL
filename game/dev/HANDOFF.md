@@ -7,6 +7,7 @@
 - **Checks (headless, direction only):** verify.mjs concert: bars 0 / 18 / 36 at 0 / half / all hearts, stage built, LIL SYNN on deck (y = stage top), song step ended, credits (Skip), finished, 0 errors. verify.mjs finale re-run.
 - **Part 2 (~2:40 AM PT):** js/realmart.js cosmicArt / kingdomArt (called from realms.js for biome 'realm' only; cosmic path uses cosmicPathMat via buildStonePath o.mat). Shots: tools/tests pass2.mjs LV=247 / 42 before/after. verify levels 247,258,42,63: 0 errors, texMB 242.6-262.5, in-view tris 113-120k. index.html mods list now includes concert, heartsong, realmart.
 - **Part 3 (~2:45 AM PT):** secret world 1003 The Hidden Concert Stage (code HEADLINER): levels-data headlinerSpec, secret.js -> concert.js headlinerFlow, whale map button (headBtn), completeSecret stays in the level for 1003. verify.mjs headliner: set list 67 songs, show ends (24 s fallback), done[1003], Perform again, 0 errors. UNRESOLVED: any reward for the show (owner).
+- **Part 4 (~2:50 AM PT):** Shadow City guardian chase + rooftop duel: js/chase.js (shadowChase, buildRooftop, CH numbers PROPOSED), levels-flow startGuardian R.id 4 branch. verify.mjs chase PASS (headless). Owner to feel-check on the Moto G: is 75 s / 6 s right, can a touch player keep up?
 - **Owner to check:** the concert on a real device with sound (does the full song play, does it feel right), the stage look on Moto G LOW; is 36 bars right?
 
 ## 2026-12-14 11:46 PM -> 2026-12-15 ~12:15 AM PT (Hark): LOW TRIANGLE BUDGET + DASH TRAIL (README 157), published
