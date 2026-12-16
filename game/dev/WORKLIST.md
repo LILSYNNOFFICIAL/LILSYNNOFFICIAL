@@ -1,6 +1,6 @@
 # ROAD TO HER — Worklist for the next AI
 
-- [x] 2026-12-16 ~8:30 AM PT (README 159, HANDOFF top): Forgotten / Shadow / Dragon realm art passes (js/realmart2.js); portrait rotate hint moved off the quest text. Next: Whispering Woods art pass.
+- [x] 2026-12-16 ~8:30 AM PT (README 159, HANDOFF top): Forgotten / Shadow / Dragon realm art passes (js/realmart2.js); portrait rotate hint moved off the quest text. Whispering Woods art pass DONE (~8:45 AM). Every realm now has one.
 - [x] 2026-12-16 ~2:35 AM PT (README 158, HANDOFF top): finale concert stage (js/concert.js) + heart song (js/heartsong.js, 36 bars PROPOSED); reunion moved into the arena.
 - [ ] 2026-12-16 (README 158, owner "build the entire rest of the game"): cosmic + kingdom art passes DONE (js/realmart.js); HEADLINER Hidden Concert Stage DONE (1003); Shadow City guardian chase + rooftop duel DONE (js/chase.js); SYNTIENT room + ENCORE DONE. Remaining list (owner input needed): outfit codes, ACOUSTIC mode, GOLDENTICKET, other secret worlds (README 5.5: Cloud Kingdom, Giant Garden, Crystal Symphony, Sweet Kingdom, Musical Dimensions, Kitten Sanctuaries, SYNTIENT room), owner-only story items.
 - [x] 2026-12-15 ~12:15 AM PT (README 157, HANDOFF top): LOW triangle pass: `assets/models/lowq/` simplified non-lead models (Keeper / Whale / Shardwright / Dragon) on LOW + phones, L124 258.9k -> 209.9k; dash-trail item closed (test artifact, harness fixed). OPEN: meadow LOW ~199k (leads alone 100k), owner to decide whether thinner grass / ground on LOW is OK.

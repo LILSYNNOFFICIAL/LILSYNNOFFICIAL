@@ -118,3 +118,30 @@ export function dragonArt(w, L, P, H, clear, r) {
   if (w.particles) w.particles('dragonPetals', { emitter: new B.Vector3(0, 6, 70), box: [90, 8, 150], cap: lite ? 50 : 120, rate: lite ? 10 : 24, c1: '#ffd890ff', c2: '#ff9ad0ff', minSize: 0.08, maxSize: 0.2, life: [4, 8] });
   return root;
 }
+
+/* ---------------- Whispering Woods: deep emerald, god rays, glowing plants, mist (README realm table) ---------------- */
+export function forestArt(w, L, P, H, clear, r) {
+  const s = G.scene, root = new B.TransformNode('forestArt', s); root.parent = w.root; const lite = G.P.lite;
+  // 1. glowing plants beside the paths: mushroom clusters (pale stem, glowing cap) and luminous fern tufts
+  const stems = [], caps = [], ferns = []; let n = 0;
+  along(P.paths, 7, (x, z, nx, nz) => { if (n >= (lite ? 28 : 46) || r() < 0.3) return; const sd = r() < 0.5 ? -1 : 1, d = 2.2 + r() * 3.5, px = x + nx * sd * d, pz = z + nz * sd * d; if (clear(px, pz)) return; const y = H(px, pz); n++;
+    if (r() < 0.55) { for (let i = 0; i < 3; i++) { const h = 0.25 + r() * 0.45, ox = (r() - 0.5) * 0.8, oz = (r() - 0.5) * 0.8;
+      const st = B.MeshBuilder.CreateCylinder('wwStem', { height: h, diameter: 0.07, tessellation: 5 }, s); st.position.set(px + ox, y + h / 2, pz + oz); stems.push(st);
+      const cp = B.MeshBuilder.CreateSphere('wwCap', { diameter: 0.22 + h * 0.4, segments: 4, slice: 0.5 }, s); cp.position.set(px + ox, y + h - 0.02, pz + oz); caps.push(cp); } }
+    else { for (let i = 0; i < 5; i++) { const f = B.MeshBuilder.CreatePlane('wwFern', { width: 0.16, height: 0.7 + r() * 0.4, sideOrientation: B.Mesh.DOUBLESIDE }, s); f.position.y = 0.3; f.rotation.set(0.5 + r() * 0.3, i * 1.26 + r() * 0.3, 0); f.bakeCurrentTransformIntoVertices(); f.position.set(px, y, pz); ferns.push(f); } } });
+  merge(stems, pbr('wwStemM', { color: '#e8f0e0', rough: 0.8 }), root, 'woodsStems'); merge(caps, glowMat('wwCapM', '#7affc8', 1.2), root, 'woodsCaps'); merge(ferns, glowMat('wwFernM', '#5adf8a', 0.7, 0.9), root, 'woodsFerns');
+  // 2. god rays: tall soft shafts slanting down through the canopy (additive, out of the glow layer)
+  const rays = []; for (let k = 0, t = 0; k < (lite ? 7 : 12) && t < 100; t++) { const x = (r() - 0.5) * 60, z = 5 + r() * 170; if (clear(x, z)) continue; const y = H(x, z);
+    const p = B.MeshBuilder.CreatePlane('wwRay', { width: 2 + r() * 2.5, height: 22, sideOrientation: B.Mesh.DOUBLESIDE }, s); p.position.set(x, y + 10, z); p.rotation.set(0, r() * 3, 0.32); rays.push(p); k++; }
+  const rm = addGlow('wwRayM', '#fff4c8', 0.6, 0.09); rm.fogEnabled = false; merge(rays, rm, root, 'woodsRays');
+  // 3. mist banks low over the forest floor
+  const mist = []; for (let k = 0; k < (lite ? 8 : 14); k++) { const x = (r() - 0.5) * 90, z = r() * 180; const d = B.MeshBuilder.CreateDisc('wwMist', { radius: 7 + r() * 8, tessellation: 18 }, s); d.rotation.x = Math.PI / 2; d.position.set(x, H(x, z) + 0.5 + r() * 0.6, z); mist.push(d); }
+  merge(mist, addGlow('wwMistM', '#c8f0dc', 0.5, 0.1), root, 'woodsMist');
+  // 4. hanging vines from the kit's trees (thin green strands)
+  const vines = []; s.meshes.filter(m => /tree|trunk/i.test(m.name) && m.parent && (m.parent === w.root || m.parent.parent === w.root) && m.getTotalVertices() > 0).slice(0, lite ? 14 : 24).forEach(m => {
+    m.computeWorldMatrix(true); m.refreshBoundingInfo(); const bb = m.getBoundingInfo().boundingBox, c = bb.centerWorld, ex = bb.extendSizeWorld; if (ex.y > 40 || ex.x > 12) return;
+    for (let i = 0; i < 3; i++) { const len = 2 + r() * 3, a = r() * 6.28; const v = B.MeshBuilder.CreatePlane('wwVine', { width: 0.12, height: len, sideOrientation: B.Mesh.DOUBLESIDE }, s); v.position.set(c.x + Math.cos(a) * ex.x * 0.6, bb.maximumWorld.y - ex.y * 0.35 - len / 2, c.z + Math.sin(a) * ex.z * 0.6); v.rotation.y = a; vines.push(v); } });
+  merge(vines, pbr('wwVineM', { color: '#2f6a3a', rough: 0.9, backface: false }), root, 'woodsVines');
+  if (w.particles) w.particles('woodsSpores', { emitter: new B.Vector3(0, 2, 70), box: [80, 4, 150], cap: lite ? 50 : 120, rate: lite ? 10 : 24, c1: '#a8ffd0ff', c2: '#fff0a0ff', minSize: 0.05, maxSize: 0.13, life: [3, 7] });
+  return root;
+}

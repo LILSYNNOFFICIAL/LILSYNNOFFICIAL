@@ -5,7 +5,8 @@
 - **js/realmart2.js** templeArt / shadowArt / dragonArt (realms.js, biome 'realm' only). Same rules as realmart.js: merged per material, glow / flat materials, no textures, no lights. noBloom() keeps clouds, big spires, portal veil and pages out of the glow layer.
 - **css/game.css:** portrait rotate hint at top 40% (was on the quest text).
 - **Checks (headless SwiftShader, direction only):** pass2 LOW shots 206 / 288 / 329 and MEDIUM 329 (shots/art2, git-ignored), 0 errors; texMB unchanged; tris +6.5k / +7k / ~+13k. Note: total LOW tris on 288 varies 229k-282k run to run because the Keeper (39k) and Shardwright (48k) NPCs drift in and out of view (pre-existing, gfxui tris).
-- **Next candidates (no owner input needed):** Whispering Woods (realm 1, kit forest) art pass; HIGH "reuse a post process" warning. Everything else open needs the owner (see 158 entry below).
+- **Part 2 ~8:45 AM PT:** Whispering Woods forestArt (realmart2.js): glowing plants, god rays, mist, vines, spores. L11 LOW +5.8k tris, +7 draws, 0 errors. Every realm now has an art pass.
+- **Next candidates (no owner input needed):** HIGH "reuse a post process" warning. Everything else open needs the owner (see 158 entry below).
 
 ## 2026-12-16 ~2:07-2:35 AM PT (Hark): CONCERT STAGE + HEART SONG (README 158, part 1 of "build the entire rest of the game"), published
 - **Owner 2:07 AM PT:** "build the entire rest of the game". Order Hark is working in: concert + heart song (canon, unbuilt) -> realm art passes (sea, cosmic, kingdom) -> HEADLINER secret concert -> Shadow City chases. Owner-only story (Dayton demon boss, bow recovery from the duck) is NOT invented.

@@ -16,7 +16,7 @@ import { planLagoons, carveLagoons, buildLagoons, shoreProps, openWater, SUNKEN 
 import { houseBeacons, fresnoEggs } from './fresnoextras.js';
 import { buildShadowDrive } from './shadowdrive.js'; // Shadow City driving: the parked Neon Ride (2026-12-13)
 import { cosmicArt, kingdomArt, cosmicPathMat } from './realmart.js'; // cosmic + kingdom art passes (owner log 158, 2026-12-16)
-import { templeArt, shadowArt, dragonArt } from './realmart2.js'; // forgotten / shadow / dragon art passes (README 159, 2026-12-16)
+import { templeArt, shadowArt, dragonArt, forestArt } from './realmart2.js'; // forgotten / shadow / dragon art passes (README 159, 2026-12-16)
 import { buildSkybound } from './skybound.js'; // Skybound gliding + air currents (2026-12-13)
 import { biomeLook, biomeHeight, biomeProps, INTERIOR, NO_GRASS, BIOME_FOG } from './biomes.js';
 import { levelAtmosphere, scatterFerns } from './graphics-pipeline.js';   // owner log 153: IBL / sky light / motes per level // every level its own little world (owner 2026-12-07 4:19 PM PT)
@@ -198,7 +198,7 @@ export async function buildLevel(game, n) {
   const arenaR = L.kind !== 'level' ? 22 : 0;
   const clear = (x, z) => Math.hypot(x - P.rest.x, z - P.rest.z) < 10 || Math.hypot(x - P.pocket.x, z - P.pocket.z) < 8 || Math.hypot(x - P.hub.x, z - P.hub.z) < 9 || Math.hypot(x - P.exit.x, z - P.exit.z) < 8 || (arenaR && Math.hypot(x - P.arena.x, z - P.arena.z) < arenaR) || Math.hypot(x, z) < 7;
   if (biome === 'realm') kitProps(w, L, P, H, clear, r); else biomeProps(w, L, P, H, clear, r);
-  if (biome === 'realm' && kit === 'cosmic') cosmicArt(w, L, P, H, clear, r); if (biome === 'realm' && kit === 'kingdom') kingdomArt(w, L, P, H, clear, r); if (biome === 'realm' && kit === 'temple') templeArt(w, L, P, H, clear, r); if (biome === 'realm' && kit === 'shadow') shadowArt(w, L, P, H, clear, r); if (biome === 'realm' && kit === 'dragon') dragonArt(w, L, P, H, clear, r);
+  if (biome === 'realm' && kit === 'cosmic') cosmicArt(w, L, P, H, clear, r); if (biome === 'realm' && kit === 'kingdom') kingdomArt(w, L, P, H, clear, r); if (biome === 'realm' && kit === 'temple') templeArt(w, L, P, H, clear, r); if (biome === 'realm' && kit === 'shadow') shadowArt(w, L, P, H, clear, r); if (biome === 'realm' && kit === 'dragon') dragonArt(w, L, P, H, clear, r); if (biome === 'realm' && kit === 'forest') forestArt(w, L, P, H, clear, r);
   // ferns on natural green biomes (owner log 153): forest / jungle / lake / the Whispering Woods realm kit, thin instances off the paths
   if (!inside && (['forest', 'jungle', 'lake'].includes(biome) || (biome === 'realm' && kit === 'forest'))) { const fs = []; const nF = G.preset === 'LOW' ? 40 : G.preset === 'MEDIUM' ? 60 : 70; const fr = rng(L.seed + 777);   // own RNG: the level's prop / mob layout stays identical
     for (let i = 0; i < nF * 10 && fs.length < nF; i++) { const x = (fr() - 0.5) * 120, z = -10 + fr() * 190; const dp = w._dp(x, z); if (dp < 3.5 || dp > 30 || clear(x, z)) continue; fs.push([x, H(x, z) - 0.05, z, 0.9 + fr() * 0.8, fr() * 6.28]); }
