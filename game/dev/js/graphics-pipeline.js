@@ -40,7 +40,7 @@ export function wantSSAO() {
 }
 export function syncSSAO(scene, cam) {
   const want = wantSSAO();
-  if (!want) { if (G.ssao) { try { G.ssao.dispose(true); } catch (e) {} G.ssao = null; try { scene.disableGeometryBufferRenderer(); } catch (e) {} } return false; }
+  if (!want) { if (G.ssao) { try { G.ssao.dispose(true); } catch (e) {} G.ssao = null; G._ssaoOn = undefined; try { scene.disableGeometryBufferRenderer(); } catch (e) {} } return false; }
   if (G.ssao) return false;
   const ss = new B.SSAO2RenderingPipeline('ssao', scene, { ssaoRatio: 0.5, blurRatio: 0.5 }, [cam], true);
   ss.radius = 1.4; ss.totalStrength = 0.7; ss.base = 0.12; ss.samples = 12; ss.maxZ = 90; ss.minZAspect = 0.4; ss.expensiveBlur = false; ss.bilateralSamples = 8;
@@ -52,7 +52,8 @@ export function syncSSAO(scene, cam) {
     const c = scene.activeCamera, bi0 = m.getBoundingInfo && m.getBoundingInfo(); if (c && bi0 && B.Vector3.DistanceSquared(bi0.boundingSphere.centerWorld, c.globalPosition) > (38 + bi0.boundingSphere.radiusWorld) ** 2) return false;   // AO fades out by ~35 m anyway
     if (m.hasThinInstances || (m.instances && m.instances.length)) return true;
     const bi = m.getBoundingInfo && m.getBoundingInfo(); return !!bi && bi.boundingSphere.radiusWorld > 1.6; }; }
-  G.ssao = ss; return true;   // caller must (re)create the default pipeline after this
+  G.ssao = ss; G._ssaoOn = true;   // created attached: ssaoShed(false) must not attach it a 2nd time (Babylon "reuse a post process not defined as reusable", 2026-12-16)
+  return true;   // caller must (re)create the default pipeline after this
 }
 // governor hook (gfx.dynamicResolution): SSAO is the first effect shed when the frame is over budget and the last restored
 export function ssaoShed(off) { if (!G.ssao) return; const on = !off; if (G._ssaoOn === on) return; G._ssaoOn = on; try { if (on) G.scene.postProcessRenderPipelineManager.attachCamerasToRenderPipeline('ssao', G.postCam); else G.scene.postProcessRenderPipelineManager.detachCamerasFromRenderPipeline('ssao', G.postCam); } catch (e) {} }
