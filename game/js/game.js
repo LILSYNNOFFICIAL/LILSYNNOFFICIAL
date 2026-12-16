@@ -23,6 +23,7 @@ import { heartSongBars, playHeartSong, stopHeartSong, barStrip, BARS } from './h
 import { Net } from './online.js';   // signed-in check for server-confirmed SYN spends (2026-12-09)
 import { Gear, applyPendingBoosts, heartBoostTick, storeSummary } from './gear.js';
 import { Rewards } from './rewards.js';
+import { CODE_LOOKS } from './wardrobe.js';   // Wardrobe outfit codes (README 160)
 import { unlock, unlocked } from './unlocks.js';   // DEV mount codes (owner 2026-12-13)   // mansion rewards: gear slots, the mount, Soul Siphon (owner 2026-12-12 5:40-5:43 AM PT)
 import { isAttackCard } from './cards.js';   // store gear + boosts in gameplay (2026-12-09 #6)
 import { wearWeapon, wearGear, isBroken, repairAt, repairRows, repairAll, repairAllCost } from './durability.js';   // gear durability + repair (README 6.9, 2026-12-09 #7)
@@ -36,16 +37,16 @@ export const CODES = {
   LILSYNN: { mark: true, msg: 'Magic sword set to level 5 (forged in a later build) + blade dash.' },
   YELLOWDRESS: { mark: false, msg: 'Play as Her.' }, SHADOWMAN: { mark: true, msg: 'Max hearts doubled.' },
   CELLO: { mark: true, msg: 'The Pink Cello is unlocked early.' }, PINK: { mark: false, msg: 'The Lost Microphone quest is active. The Cat knows where it is.' },
-  JARRED: { mark: false, msg: 'JARRED costumes added to the Wardrobe (later build).' }, JUNE23: { mark: false, msg: 'Song Selector unlocked: 🎵 in the pause menu.' },
+  JARRED: { mark: false, msg: 'Two JARRED outfits (Studio, Fresno) in the Wardrobe: 🎒 Gear & costume to wear them.' }, JUNE23: { mark: false, msg: 'Song Selector unlocked: 🎵 in the pause menu.' },
   HEADLINER: { mark: false, msg: 'Secret concert level unlocked: The Hidden Concert Stage (Pink Whale, Secret).' }, GODMODE: { mark: true, toggle: true, msg: 'God mode' }, INFINITEHEARTS: { mark: true, toggle: true, msg: 'Infinite hearts' },
   BOSSMASTER: { mark: true, msg: 'Every boss open for replay.' }, LOSTKITTENS: { mark: false, msg: 'Kitten locations revealed to the Cat.' },
   PINKMAGIC: { mark: true, toggle: true, msg: 'Unlimited mana' }, SONICBOOM: { mark: true, msg: 'Maximum Sonic Blast.' }, PURPLERAIN: { mark: false, toggle: true, msg: 'Purple rain dash trail' },
   CATDAD: { mark: false, toggle: true, msg: 'Tiny crown for the Cat' }, MEOW: { mark: false, toggle: true, msg: 'Giant Cat' }, UNDERWATER: { mark: true, msg: 'Unlimited air.' }, WINGS: { mark: true, msg: 'Flight where supported.' },
   FASTLANE: { mark: false, msg: 'Vehicles unlocked (Shadow City).' }, MUSICBOX: { mark: true, msg: 'All musical weapons unlocked.' }, 369: { mark: true, msg: 'Magic sword level 369 (forged in a later build).' },
-  PINKSTORM: { mark: true, msg: 'Pink Storm ability unlocked.' }, GALAXY: { mark: false, msg: 'Cosmic outfit (later build).' }, CROWN: { mark: false, msg: 'Royal golden outfit (later build).' },
-  STAGELIGHTS: { mark: false, msg: 'Concert outfit (later build).' }, ACOUSTIC: { mark: false, msg: 'Acoustic mode (later build).' }, TRAILERPARK: { mark: true, msg: 'Secret Trailer Park unlocked on the Pink Whale map.' }, FRESNO: { mark: true, msg: 'Secret Fresno map unlocked on the Pink Whale map.' }, DEVMOUNT: { mark: true, msg: 'DEV MOUNT: the Pink Wolf (+100% run speed, Fang Snap / Pounce Rush / Moon Howl). Tap 🐺 to ride.' }, DEVFLY: { mark: true, msg: 'DEV FLY: the Dev Dragon (+100% run speed, flies: Jump climbs, C / ▼ descends). Tap 🐉 to ride.' }, ICECREAM: { mark: true, msg: 'ICE CREAM: dropping you into Fresno with every real pole, light, sign and driveway.' }, BLACKCAT: { mark: false, msg: 'Special cat abilities.' },
-  SHADOWHUNTER: { mark: false, msg: 'Shadow Man outfit (later build).' }, ENCORE: { mark: false, msg: 'Final performance replay: after the ending, the Pink Whale map has 🎤 Encore.' }, SYNTIENT: { mark: false, msg: 'The SYNTIENT room: opening the studio door.' },
-  LILLEGEND: { mark: false, msg: 'Legendary outfit (later build).' }, GOLDENTICKET: { mark: false, msg: 'Bonus areas unlocked (later build).' },
+  PINKSTORM: { mark: true, msg: 'Pink Storm ability unlocked.' }, GALAXY: { mark: false, msg: 'Galaxy outfit in the Wardrobe: 🎒 Gear & costume to wear it.' }, CROWN: { mark: false, msg: 'Royal Gold outfit in the Wardrobe: 🎒 Gear & costume to wear it.' },
+  STAGELIGHTS: { mark: false, msg: 'Stage Lights outfit in the Wardrobe: 🎒 Gear & costume to wear it.' }, ACOUSTIC: { mark: false, toggle: true, msg: '🎸 Acoustic mode (the music plays only the acoustic versions, softer sounds):' }, TRAILERPARK: { mark: true, msg: 'Secret Trailer Park unlocked on the Pink Whale map.' }, FRESNO: { mark: true, msg: 'Secret Fresno map unlocked on the Pink Whale map.' }, DEVMOUNT: { mark: true, msg: 'DEV MOUNT: the Pink Wolf (+100% run speed, Fang Snap / Pounce Rush / Moon Howl). Tap 🐺 to ride.' }, DEVFLY: { mark: true, msg: 'DEV FLY: the Dev Dragon (+100% run speed, flies: Jump climbs, C / ▼ descends). Tap 🐉 to ride.' }, ICECREAM: { mark: true, msg: 'ICE CREAM: dropping you into Fresno with every real pole, light, sign and driveway.' }, BLACKCAT: { mark: false, msg: 'Special cat abilities.' },
+  SHADOWHUNTER: { mark: false, msg: 'Shadow Hunter outfit in the Wardrobe: 🎒 Gear & costume to wear it.' }, ENCORE: { mark: false, msg: 'Final performance replay: after the ending, the Pink Whale map has 🎤 Encore.' }, SYNTIENT: { mark: false, msg: 'The SYNTIENT room: opening the studio door.' },
+  LILLEGEND: { mark: false, msg: 'LIL Legend outfit in the Wardrobe: 🎒 Gear & costume to wear it.' }, GOLDENTICKET: { mark: false, msg: 'Bonus areas unlocked (later build).' },
 };
 
 // Lightning Bolt (attack 2, unlocked in the underground under the meadow, 2026-12-09): a card that lives in hotbar slot 2
@@ -645,6 +646,8 @@ export class Game {
     if (c.mark) C.cheated = true; Store.saveCodes();
     if (code === 'FASTLANE' && this.s) { this.applyCodesToState(); Rewards.syncButtons(); this.save(); }   /* the Neon Ride on the 🔊 button anywhere riding is allowed (js/shadowdrive.js) */
     if (code === 'SYNTIENT') { if (this.s && this.world && !this.cut && !this.boss) { setTimeout(() => { try { UI.closeModal(); } catch (e) {} this.paused = false; Input.uiOpen = false; import('./syntient.js').then(m => m.openSyntientRoom(this)); }, 600); } else msg = 'The SYNTIENT room opens in play (not in a fight or a cutscene). Enter the code again from the pause menu.'; }   // README 5.5 (owner log 158)
+    if (code === 'ACOUSTIC') Audio.setAcoustic(!!C.toggles.ACOUSTIC);
+    if (CODE_LOOKS[code] && this.s) { this.applyCodesToState(); Rewards.syncButtons(); this.save(); }   /* Wardrobe outfits (README 160) */
     if (code === 'FRESNO' && this.s) { this.applyCodesToState(); UI.updateHud && UI.updateHud(); this.save(); }
     // owner 2026-12-13 3:00 / 3:01 AM PT: DEVMOUNT / DEVFLY unlock + equip their mount (and ride it at once when riding is allowed here)
     if ((code === 'DEVMOUNT' || code === 'DEVFLY') && this.s) { this.applyCodesToState(); const id = code === 'DEVMOUNT' ? 'pinkwolf' : 'devdragon'; Rewards.selectMount(id); if (!Rewards.mounted() || Rewards.mountId !== id) this._devRide = id; this.save(); }
@@ -676,6 +679,9 @@ export class Game {
     // DEV mounts (owner 2026-12-13): unlocked in the save once the code was entered on this device (ROSIE / master unlock gives both too)
     for (const [code, id] of [['DEVMOUNT', 'pinkwolf'], ['DEVFLY', 'devdragon'], ['FASTLANE', 'neonride']]) if (C.unlocked.includes(code) && !unlocked(s, 'mount', id)) { unlock(this, 'mount', id); if (!(s.rewards && s.rewards.mount)) { s.rewards = s.rewards || { eq: {}, costume: null }; s.rewards.mount = id; } }
     if (C.unlocked.includes('MUSICBOX')) for (const k of ['blade', 'wand', 'hammer']) s.weapons[k] = s.weapons[k] || 1;
+    Audio.setAcoustic && Audio.setAcoustic(!!(C.toggles && C.toggles.ACOUSTIC));   // ACOUSTIC mode (README 160)
+    // Wardrobe outfit codes (README 160, js/wardrobe.js): GALAXY, CROWN, STAGELIGHTS, SHADOWHUNTER, LILLEGEND, JARRED
+    for (const [code, ids] of Object.entries(CODE_LOOKS)) if (C.unlocked.includes(code)) for (const id of ids) if (!unlocked(s, 'costume', id)) unlock(this, 'costume', id);
   }
   // ---------------- tiny event bus for lessons ----------------
   emit(ev, a) { const hs = this.lessonHooks[ev]; if (hs) hs.slice().forEach(h => h(a)); }

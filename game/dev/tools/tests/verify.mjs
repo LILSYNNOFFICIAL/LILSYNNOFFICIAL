@@ -732,6 +732,26 @@ if (MODE === 'extras') { // 2026-12-16 (owner log 158 part 5): code SYNTIENT (th
   } catch (e) { r.error = String(e).slice(0, 400); }
   r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 8); res.extras = r; console.log('EXTRAS', JSON.stringify(r)); await ctx.close();
 }
+if (MODE === 'wardrobe') { // 2026-12-16 (README 160): outfit codes -> Wardrobe looks on LIL SYNN (sheen + small pieces, model untouched), ACOUSTIC mode
+  const save = { area: 'level', trainingDone: true, flags: { prologue: true, bowGiven: 1, portalBlack: 1, portalPurple: 1, trainSong: true }, realm1: { cleared: true, level: 2, intro: 1, level2Intro: true, level2Cleared: true }, lvl: { cur: 20, max: 369, done: {}, intro: { 20: 1 }, travel: {}, items: {}, whale: 1 } };
+  const { ctx, pg, errs } = await boot('move', save); const r = { looks: {} };
+  try {
+    await pg.waitForFunction(() => window.RTH.world && window.RTH.world.levelSpec, null, { timeout: 120000 }); await pg.evaluate(() => window.__clearUI());
+    r.a = await pg.evaluate(async () => { const g = window.RTH, out = {}; const a = g.player.a; out.verts0 = a.meshes.reduce((n, m) => n + m.getTotalVertices(), 0);
+      for (const c of ['GALAXY', 'CROWN', 'STAGELIGHTS', 'SHADOWHUNTER', 'LILLEGEND', 'JARRED']) g.enterCode(c);
+      out.unlocked = (g.s.unlocks && g.s.unlocks.costume || []).slice(); const mt = a.meshes.find(m => m.material && m.material.sheen).material; out.sheen0 = mt.sheen.isEnabled; return out; });
+    for (const id of ['galaxy', 'royalgold', 'stagelights', 'shadowhunter', 'lillegend', 'studio', 'fresno']) {
+      r.looks[id] = await pg.evaluate(async id => { const g = window.RTH; const { Rewards } = await import('/game/dev/js/rewards.js'); const rw = Rewards.st(); rw.costume = id; Rewards.syncLook();
+        const cam = window.RTH_G.scene.activeCamera; const p = g.player.pos; const yaw = Math.atan2(cam.position.x - p.x, cam.position.z - p.z); g.player.a.setYaw(yaw); window.__step(20, true);
+        const a = g.player.a; const mt = a.meshes.find(m => m.material && m.material.sheen).material; return { worn: !!(Rewards.look && Rewards.look.id === id), sheen: mt.sheen.isEnabled, kids: Rewards.look ? Rewards.look.root.getChildMeshes().length + Rewards.look.hn.getChildMeshes().length : 0, verts: a.meshes.reduce((n, m) => n + m.getTotalVertices(), 0) }; }, id);
+      await pg.evaluate(() => new Promise(r => requestAnimationFrame(() => { window.RTH_G.scene.render(); requestAnimationFrame(() => r()); }))); await pg.screenshot({ path: `${OUT}/look_${id}.png` });
+    }
+    r.b = await pg.evaluate(async () => { const g = window.RTH; const { Rewards } = await import('/game/dev/js/rewards.js'); Rewards.st().costume = null; Rewards.syncLook(); const out = {};
+      const mt = g.player.a.meshes.find(m => m.material && m.material.sheen).material; out.sheenAfter = mt.sheen.isEnabled; out.lookGone = !Rewards.look;
+      const { Audio } = await import('/game/dev/js/audio.js'); out.ac0 = !!Audio.acoustic; out.acMsg = g.enterCode('ACOUSTIC'); out.ac1 = !!Audio.acoustic; out.pool = Audio.list ? Audio.pool().map(t => t.title) : null; g.enterCode('ACOUSTIC'); out.ac2 = !!Audio.acoustic; return out; });
+  } catch (e) { r.error = String(e).slice(0, 400); }
+  r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 8); res.wardrobe = r; console.log('WARDROBE', JSON.stringify(r)); await ctx.close();
+}
 if (MODE === 'chase') { // 2026-12-16 (owner log 158): Shadow City guardian (Level 144): the chase (Neon Ride vs the shade car), then the rooftop duel
   const n = +(process.env.LEVEL || 144);
   const save = { area: 'level', trainingDone: true, flags: { prologue: true, bowGiven: 1, portalBlack: 1, portalPurple: 1, trainSong: true }, realm1: { cleared: true, level: 2, intro: 1, level2Intro: true, level2Cleared: true }, lvl: { cur: n, max: n, done: {}, intro: { r4: 1, [n]: 1 }, travel: {}, items: {}, whale: 1 } };

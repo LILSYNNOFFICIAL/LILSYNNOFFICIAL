@@ -74,7 +74,11 @@ export const Audio = {
   },
   // random rotation: every track except the ones reserved for training, the last level and the credits
   reserved() { const L = this.list; return new Set([L.endingTrackId, L.trainingTrackId, L.titleTrackId, L.finaleTrackId].filter(Boolean)); },
-  pool() { const r = this.reserved(); return this.list.tracks.filter(t => !r.has(t.id)); },
+  // ACOUSTIC mode (code ACOUSTIC, a toggle; README 160, Hark's design on the owner's word): the random rotation plays only the
+  // ACOUSTIC folder (Black Glass, Don't Say It, Heavy, Home, Rescue You acoustic versions) and the synth SFX soften (no square / saw)
+  pool() { const r = this.reserved(); const all = this.list.tracks.filter(t => !r.has(t.id)); if (!this.acoustic) return all; const ac = all.filter(t => /acoustic/i.test(t.folder || '') || /acoustic/i.test(t.title || '')); return ac.length >= 2 ? ac : all; },
+  setAcoustic(on) { on = !!on; if (this.acoustic === on) return; this.acoustic = on; this.bag = [];
+    const c = this.current; if (this.el && this.playing && c && !this.fixedId && !this.creditsOn && !this.locked() && on && !this.pool().some(t => t.id === c.id)) this.next(true); },
   // a level that owns its song (training, last level): plays it once (back/next locked until it ends), then the random rotation takes over
   setFixed(id) { if (!id || this.fixedId === id) return; this.fixedId = id; this.endingMode = false; if (this.el) this.playId(id, true); },
   clearFixed() { if (!this.fixedId) return; this.fixedId = null; if (this.el) this.next(); },
@@ -154,7 +158,7 @@ export const Audio = {
     const g = c.createGain(); g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(v, now + a); g.gain.exponentialRampToValueAtTime(0.0001, now + t);
     let src;
     if (noise) { const buf = c.createBuffer(1, c.sampleRate * t, c.sampleRate); const d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; src = c.createBufferSource(); src.buffer = buf; }
-    else { src = c.createOscillator(); src.type = type; src.frequency.setValueAtTime(f, now); if (f2) src.frequency.exponentialRampToValueAtTime(f2, now + t); }
+    else { src = c.createOscillator(); src.type = this.acoustic && (type === 'square' || type === 'sawtooth') ? 'triangle' : type; src.frequency.setValueAtTime(f, now); if (f2) src.frequency.exponentialRampToValueAtTime(f2, now + t); }
     let node = src;
     if (filt) { const bq = c.createBiquadFilter(); bq.type = filt; bq.frequency.value = f; bq.Q.value = q; node.connect(bq); node = bq; }
     node.connect(g); g.connect(this.sfxGain); src.start(now); src.stop(now + t + 0.05);

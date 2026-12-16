@@ -34,6 +34,9 @@ export const GEAR = {
 // ---- costume layer: cosmetic only, worn OVER the stat gear (no stats). One cheap glow piece built in code ----
 export const COSTUMES = {
   encorehalo: { name: 'Encore Halo', ic: '😇', color: '#ffd36a', desc: 'A gold ring of light over his head (looks only)' },
+  // the Wardrobe (2026-12-16, README 160; js/wardrobe.js builds them): unlocked by codes or bought in the SYN store (stats.costume)
+  galaxy: { name: 'Galaxy', ic: '🌌', look: true }, royalgold: { name: 'Royal Gold', ic: '👑', look: true }, stagelights: { name: 'Stage Lights', ic: '🎤', look: true },
+  shadowhunter: { name: 'Shadow Hunter', ic: '🗡️', look: true }, lillegend: { name: 'LIL Legend', ic: '✨', look: true }, studio: { name: 'JARRED · Studio', ic: '🎧', look: true }, fresno: { name: 'JARRED · Fresno', ic: '🧢', look: true },
 };
 
 // ---- the ONE mount (locked until unlock kind 'mount' id 'wooferglider'): a low-poly hover speaker board built in code ----

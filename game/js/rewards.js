@@ -7,6 +7,7 @@
 //  - Mount (one): summon / dismiss button, faster travel, no attacking while riding, knocked off by any hit, off in cutscenes /
 //    menus / indoors (g.indoors or world.indoorAt(pos), the hook the mansion sets). Low-poly hover speaker board built in code.
 // Every name and number: js/rewards-data.js (PROPOSED).
+import { wearLook } from './wardrobe.js';   // Wardrobe outfit looks (README 160)
 import { SIPHON, SLOTS, GEAR, GEAR_CAPS, COSTUMES, MOUNTS } from './rewards-data.js';
 import { markUnlocked, unlocked } from './unlocks.js';
 import { mobMagicFx } from './mobmagic.js';
@@ -121,7 +122,10 @@ export const Rewards = {
   // ---------- costume layer (cosmetic, over the stat gear) ----------
   syncLook() {
     const g = this.g, r = this.st(); if (!g || !g.player || !g.player.a || !G.scene) return; const want = r && r.costume && COSTUMES[r.costume] && unlocked(g.s, 'costume', r.costume) ? r.costume : null;
-    if (!want) { if (this.halo) this.halo.setEnabled(false); return; }
+    // Wardrobe looks (js/wardrobe.js): one worn at a time; swapping disposes the old one and restores his material exactly
+    const lookId = want && COSTUMES[want].look ? want : null; if (this.look && (this.look.id !== lookId || this.look.root.isDisposed() || this.look.root.parent !== g.player.a.body)) { try { this.look.dispose(); } catch (e) {} this.look = null; }
+    if (lookId && !this.look) this.look = wearLook(g.player.a, lookId);
+    if (!want || lookId) { if (this.halo) this.halo.setEnabled(false); return; }
     if (!this.halo || this.halo.isDisposed()) { const h = B.MeshBuilder.CreateTorus('halo', { diameter: 0.42, thickness: 0.035, tessellation: 20 }, G.scene); h.material = glowMat('haloM', COSTUMES[want].color, 1.6); h.parent = g.player.a.pivot; h.position.y = 2.05; h.isPickable = false; this.halo = h; }
     this.halo.setEnabled(true);
   },
@@ -139,7 +143,7 @@ export const Rewards = {
     WolfAtk.tick(dt); this.syncFlyBtn();
     if (g._devRide && g.state === 'play' && !g.cut && !g.paused && !(UIref && UIref.modalOpen && UIref.modalOpen())) { const id = g._devRide; g._devRide = null; if (!this.mounted() || this.mountId !== id) { if (this.mounted()) this.dismount(''); this.summon(); } }   // DEVMOUNT / DEVFLY ride at once
     if (g.s) this._hearts = g.s.hearts;
-    if (this.halo && this.halo.isEnabled()) this.halo.rotation.y += dt * 1.5;
+    if (this.halo && this.halo.isEnabled()) this.halo.rotation.y += dt * 1.5; if (this.look) this.look.tick(dt, G.time || 0);
     if ((this._t -= dt) <= 0) { this._t = 0.1; this.targetBar(g); }
   },
   // locked target: thin HP bar, and a thinner MP bar under it when the target has MP

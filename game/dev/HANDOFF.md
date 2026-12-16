@@ -1,5 +1,12 @@
 # ROAD TO HER — Handoff prompt for the next AI
 
+## 2026-12-16 ~1:05-1:20 PM PT (Hark): WARDROBE OUTFITS + ACOUSTIC MODE (README 160), published
+- **Owner 1:02 PM PT:** "you can make those yup" (outfit codes + ACOUSTIC), then "sign into my stripe and supabase - a lot of the store has been built".
+- **js/wardrobe.js** LOOKS + wearLook(actor,id): sheen on his own material (restored on dispose) + small pieces on the head bone / body. No mesh swap, LIL SYNN detail untouched. rewards-data.js COSTUMES gained galaxy / royalgold / stagelights / shadowhunter / lillegend / studio / fresno (look:true); rewards.js syncLook wears/removes. game.js CODE_LOOKS unlock in applyCodesToState + on code entry. index.html mods has 'wardrobe'.
+- **Store:** online-ui.js storeLooks(): any owned shop_items row whose stats.costume names a look unlocks it. Supabase shop_items (game 'classic') has NO outfit rows yet; PROPOSED rows (kind 'outfit', ids rth_look_<id>, art reusing assets/store bh_* with hue) wait for owner OK on prices. Stripe TEST: 16 SYN packs only; outfits in SYN need no Stripe change. Both dashboards signed in (Hark browser), nothing changed.
+- **ACOUSTIC (toggle):** audio.js pool() = ACOUSTIC folder only (falls back to all if <2), setAcoustic() skips a non-acoustic current song; square/saw SFX play as triangle. Hark's design; owner to confirm meaning.
+- **Checks:** verify.mjs wardrobe (new mode): 7 looks worn, verts unchanged, sheen restored, ACOUSTIC on/off, 0 errors. Headless direction only; owner to look on Moto G / AMD.
+
 ## 2026-12-16 ~7:50-8:30 AM PT (Hark): ART PASSES FORGOTTEN / SHADOW / DRAGON + ROTATE HINT (README 159), published
 - **Owner 7:50 AM PT:** "keep building the game - hard stop at 80% daily". Daily usage was 37% at start.
 - **js/realmart2.js** templeArt / shadowArt / dragonArt (realms.js, biome 'realm' only). Same rules as realmart.js: merged per material, glow / flat materials, no textures, no lights. noBloom() keeps clouds, big spires, portal veil and pages out of the glow layer.

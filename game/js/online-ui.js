@@ -8,6 +8,7 @@ import { useBoost, itemStats } from './gear.js';   // store boosts in gameplay (
 import { UI, WEAPONS } from './ui.js';
 import { Audio } from './audio.js';
 import { Store } from './save.js';
+import { unlock, unlocked } from './unlocks.js';   // store outfits -> Wardrobe (README 160)
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -304,7 +305,7 @@ function confirmItem(it) {
   $('[data-ok]', sh).onclick = async e => {
     const b = e.currentTarget; b.disabled = true; b.innerHTML = '<i class="rx-spin"></i>Buying\u2026';
     const r = await buyItem(it.id);
-    if (r && r.ok) { sfx('levelup'); success(it); renderStore(); }
+    if (r && r.ok) { sfx('levelup'); storeLooks(); success(it); renderStore(); }
     else { b.disabled = false; b.textContent = 'Try again'; toast(errText(r && r.error), 'err'); }
   };
 }
@@ -571,6 +572,10 @@ function hookGame(g) {
   };
 }
 
+// 2026-12-16 (README 160): a store item with stats.costume = <Wardrobe look id> unlocks that look in the game once owned (bought, or MASTER)
+function storeLooks() { const g = game(); if (!g || !g.s || !Array.isArray(Net.catalog)) return; let n = 0;
+  for (const it of Net.catalog) { const c = it && it.stats && it.stats.costume; if (!c || !owned(it.id) || unlocked(g.s, 'costume', c)) continue; unlock(g, 'costume', c); n++; }
+  if (n) { try { g.save(); } catch (e) {} } }
 function boot() {
   buildDom(); initNet();
   Net.on(w => {
@@ -578,6 +583,7 @@ function boot() {
     if (w === 'recovery') { if (Net.gateUp) return; openAccount({ view: 'recovery' }); return; }
     if (w === 'restored') { const c = $('#btnContinue'); if (c) { c.disabled = false; const sp = c.querySelector('span'); (sp || c).textContent = 'Continue'; } toast('Your cloud progress is ready. Press Continue.', 'ok'); }
     if (w === 'auth' || w === 'signedin') { if (open === acctEl && A.view === 'signin' && Net.user) { if (A.back) { closeAcct(true); } else { A.view = 'account'; renderAcct(); } } if (open === storeEl) renderStore(); }
+    if (w === 'wallet' || w === 'catalog') storeLooks();
     if ((w === 'wallet' || w === 'balance' || w === 'catalog') && open === storeEl) { if (!S.sheet) { const y = $('[data-rx=body]', storeEl).scrollTop; renderStore(); $('[data-rx=body]', storeEl).scrollTop = y; } else countUp($('[data-rx=bal]', storeEl), Net.syn); }
     paintSync();
   });
