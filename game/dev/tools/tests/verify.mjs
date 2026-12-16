@@ -715,6 +715,24 @@ if (MODE === 'levelchain') { // 2026-12-09 GPU rule: walk Level 3 -> 4 -> 5 -> 4
   } catch (e) { r.error = String(e).slice(0, 400); }
   r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 8); res.levelchain = r; console.log('LEVELCHAIN', JSON.stringify(r)); await ctx.close();
 }
+if (MODE === 'headliner') { // 2026-12-16 (owner log 158): 1003 The Hidden Concert Stage (code HEADLINER): stage + crowd, Perform -> set list -> show -> done
+  const save = { area: 'level', trainingDone: true, flags: { prologue: true, bowGiven: 1, portalBlack: 1, portalPurple: 1, trainSong: true }, realm1: { cleared: true, level: 2, intro: 1, level2Intro: true, level2Cleared: true }, lvl: { cur: 1003, max: 40, done: {}, intro: { 1003: 1 }, travel: {}, items: {}, whale: 1 } };
+  const { ctx, pg, errs } = await boot('move', save); const r = {};
+  try {
+    await pg.waitForFunction(() => window.RTH.world && window.RTH.world.levelSpec, null, { timeout: 120000 }); await pg.evaluate(() => window.__clearUI());
+    r.a = await pg.evaluate(async () => { const g = window.RTH, sc = window.RTH_G.scene, out = {}; out.code = g.enterCode('HEADLINER'); out.level = g.world.levelSpec.n; out.name = g.world.levelSpec.name; out.stage = !!sc.getMeshByName('stageDeck'); out.crowd = !!sc.getMeshByName('crowdStick'); out.goal = g.world.goal.text; out.perform = !!g.interactables.find(i => i.id === 'perform'); out.enemies = g.enemies.filter(e => e.alive).length;
+      const st = g._stage.root.position; g.player.teleport(new BABYLON.Vector3(st.x, 0, st.z - 9), 0); window.__step(30); return out; });
+    await pg.evaluate(() => new Promise(r => requestAnimationFrame(() => { window.RTH_G.scene.render(); requestAnimationFrame(() => r()); }))); await pg.screenshot({ path: `${OUT}/headliner_venue.png` });
+    r.b = await pg.evaluate(async () => { const g = window.RTH, sleep = ms => new Promise(r => setTimeout(r, ms)), out = {}; g.interactables.find(i => i.id === 'perform').action(); await sleep(400);
+      const btns = document.querySelectorAll('[data-hsong]'); out.setList = btns.length; if (btns[0]) btns[0].click(); await sleep(300);
+      let k = 0; for (; k < 400 && !(g.cut && g.cut.cur && g.cut.cur.dur === 9999 && g.cut.t > 3); k++) { if (g.cut && g.cut.cur && g.cut.cur.line && g.cut.t > 0.5) g.cut.advance(); window.__step(10); await sleep(15); }
+      out.inSong = !!(g.cut && g.cut.cur && g.cut.cur.dur === 9999); window.__step(2, true); return out; });
+    await pg.evaluate(() => new Promise(r => requestAnimationFrame(() => { window.RTH_G.scene.render(); requestAnimationFrame(() => r()); }))); await pg.screenshot({ path: `${OUT}/headliner_show.png` });
+    r.c = await pg.evaluate(async () => { const g = window.RTH, sleep = ms => new Promise(r => setTimeout(r, ms)), out = {}; let k = 0;
+      for (; k < 3000 && g.cut; k++) { window.__step(6); if (k % 50 === 0) await sleep(5); } out.cutOver = !g.cut; await sleep(200); out.done = !!(g.s.lvl.done && g.s.lvl.done[1003]); out.toast = (document.querySelector('#toasts') || {}).textContent; out.performAgain = !!g.interactables.find(i => i.id === 'perform'); out.playerOnDeck = +(g.player.pos.y - g._stage.top).toFixed(2); return out; });
+  } catch (e) { r.error = String(e).slice(0, 400); }
+  r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 8); res.headliner = r; console.log('HEADLINER', JSON.stringify(r)); await ctx.close();
+}
 if (MODE === 'concert') { // 2026-12-16 (owner log 158): the finale concert stage + the heart song (README row 38). Plays the finale with the cutscenes
   // ADVANCED (not skipped) from the Dragon's defeat: the stage is built, LIL SYNN stands on its deck, the song step holds (music is
   // blocked here, so the 24 s fallback ends it), then the credits. Screenshots: concert_stage.png (lights up), concert_wide.png.

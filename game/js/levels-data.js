@@ -137,7 +137,7 @@ function title(R, i) { // unique "Adjective Place" per level inside a realm
 // gives (find the lost kitten, ring the bells in the Cat's order). Hark's reading of "the cat's side quests": PROPOSED.
 export function catQuestLevels() { const out = []; for (let n = 3; n <= 369; n++) { const L = levelSpec(n); if (L.obj === 'rescue' || L.obj === 'rhythm') out.push(n); } return out; }
 // secret levels (not needed to beat the game): 1001 The Trailer Park, 1002 Christmas Tree Lane, Fresno
-export const SECRET_LEVELS = [1001, 1002];
+export const SECRET_LEVELS = [1001, 1002, 1003];   // 1003 The Hidden Concert Stage (code HEADLINER, README 5.5 / owner log 158)
 function secretSpec(n) { const trailer = n === 1001; const base = REALMS[3];
   const R = Object.assign({}, base, { id: 'S' + n, name: trailer ? 'The Trailer Park' : 'Christmas Tree Lane, Fresno', kit: 'city', accent: trailer ? '#ffb46a' : '#ff4a4a',
     sky: { zenith: [0.18, 0.22, 0.4], horizon: [0.6, 0.5, 0.56], fog: [0.36, 0.32, 0.4], sun: [1, 0.86, 0.7] }, ground: trailer ? [0.42, 0.36, 0.28] : [0.24, 0.36, 0.18], path: trailer ? [0.36, 0.34, 0.32] : [0.28, 0.28, 0.3],
@@ -145,9 +145,18 @@ function secretSpec(n) { const trailer = n === 1001; const base = REALMS[3];
   return { n, realm: 4, R, i: 5, name: R.name, zone: 'Secret world', weather: 'night', kind: 'level', obj: trailer ? 'trailer' : 'home', objText: trailer ? 'Find her' : 'Go home and sleep', d: 1.1,
     mobs: trailer ? ['nightcrawler', 'nightcrawler', 'shade'] : ['nightcrawler', 'nightcrawler', 'gnome'], camps: 4, perCamp: 3, hearts: 6, traveler: false, keeper: false, shardwright: false, whale: false,
     realmIntro: false, realmEnd: false, lesson: '', seed: n * 7919 + 13, night: true, biome: trailer ? 'trailer' : 'fresno', cryptid: 'nightcrawler', secret: true }; }
-// full spec of level n (1..369; 1001/1002 secret)
+// 1003 The Hidden Concert Stage (README 5.5 "Hidden Concert Stages (the secret concert level opens with the code HEADLINER)").
+// A night venue in Shadow City colours, no camps and no hearts: walk up, take the stage, pick a song, play the show (concert.js).
+function headlinerSpec() { const base = REALMS[3];
+  const R = Object.assign({}, base, { id: 'S1003', name: 'The Hidden Concert Stage', kit: 'city', accent: '#ff4fd8',
+    sky: { zenith: [0.05, 0.03, 0.12], horizon: [0.42, 0.18, 0.5], fog: [0.16, 0.08, 0.22], sun: [0.9, 0.7, 1] }, ground: [0.16, 0.13, 0.2], path: [0.5, 0.44, 0.6], leaf: ['#5a2a7a', '#7a3a9a', '#3a1a5a'], lessons: [''] });
+  return { n: 1003, realm: 4, R, i: 5, name: R.name, zone: 'Secret world', weather: 'night', kind: 'level', obj: 'headliner', objText: 'Take the stage', d: 1,
+    mobs: ['shade'], camps: 0, perCamp: 0, hearts: 0, traveler: false, keeper: false, shardwright: false, whale: false,
+    realmIntro: false, realmEnd: false, lesson: '', seed: 1003 * 7919 + 13, night: true, biome: 'realm', secret: true }; }
+// full spec of level n (1..369; 1001-1003 secret)
 export function levelSpec(n) {
   if (n === 1001 || n === 1002) return secretSpec(n);
+  if (n === 1003) return headlinerSpec();
   n = Math.max(1, Math.min(369, n | 0)); const r = Math.floor((n - 1) / 41); const R = REALMS[r]; const i = (n - 1) % 41 + 1; // 1..41 inside the realm
   const zone = R.zones[Math.min(3, Math.floor((i - 1) / 10.5))];
   const kind = i === 41 ? 'boss' : i === 21 ? 'guardian' : 'level';

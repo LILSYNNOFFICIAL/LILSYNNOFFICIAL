@@ -245,7 +245,7 @@ async function enterMeadow(g) {
 }
 
 // ---------------- secret levels (Trailer Park 1001 -> Fresno 1002 -> wake on the Pink Whale) ----------------
-async function completeSecret(g, L) { const S = lv(g.s); S.done[L.n] = 1; g.save(); if (L.n === 1001) return enterLevel(1002, false); S.cur = Math.max(3, S.max || 3); g.save(); openWorldMap(); }
+async function completeSecret(g, L) { const S = lv(g.s); S.done[L.n] = 1; g.save(); if (L.n === 1003) return; if (L.n === 1001) return enterLevel(1002, false); S.cur = Math.max(3, S.max || 3); g.save(); openWorldMap(); }
 async function wakeOnWhale(g) { const W = await actor(g, 'WHALE', 'WHALE'); const p = g.player.pos; const y = g.world.groundAt(p.x, p.z);
   W.setEnabled(true); W.setPos(p.x - 6, y + 8, p.z + 14); W.setYaw(Math.PI / 2);
   await new Cutscene(g, [{ cam: { pos: [p.x + 6, y + 14, p.z - 4], look: [p.x - 6, y + 9, p.z + 14], pos2: [p.x + 2, y + 12, p.z + 2] }, dur: 4.2, line: ['', 'He wakes up on the Pink Whale.'] }]).run(); W.setEnabled(false); }
@@ -289,8 +289,10 @@ export function openWorldMap() {
   // secret-trips box with just those destinations.
   const whaleOpen = whaleUnlocked(g);
   const fresnoOpen = !!(g.cheats && g.cheats.FRESNO) || Store.codes.unlocked.includes('FRESNO') || Store.codes.unlocked.includes('ICECREAM') || !!(lv(g.s).done && lv(g.s).done[1001]); // owner 2026-12-07 6:00 PM PT: cheat FRESNO unlocks the map
+  const headOpen = Store.codes.unlocked.includes('HEADLINER');   // the Hidden Concert Stage (owner log 158)
+  const headBtn = headOpen ? `<button class="btn" data-secret="1003">🎤 Secret: The Hidden Concert Stage</button>` : '';
   if (!whaleOpen) {
-    const trips = (trailerUnlocked(g) ? `<button class="btn" data-secret="1001">🐾 Secret: The Trailer Park</button>` : '') + (fresnoOpen ? `<button class="btn" data-secret="1002">🎄 Secret: Christmas Tree Lane, Fresno</button>` : '');
+    const trips = headBtn + (trailerUnlocked(g) ? `<button class="btn" data-secret="1001">🐾 Secret: The Trailer Park</button>` : '') + (fresnoOpen ? `<button class="btn" data-secret="1002">🎄 Secret: Christmas Tree Lane, Fresno</button>` : '');
     if (!trips) { UI.toast('The Pink Whale joins you after Level 15.'); return; }
     g.paused = true; Input.uiOpen = true; const close0 = () => { UI.closeModal(); g.paused = false; Input.uiOpen = false; };
     UI.openModal(`<h2>SECRET TRIP</h2><p>The Pink Whale joins you after Level 15. A code opened this trip for you:</p><div class="row" id="wmSecretOnly" style="flex-wrap:wrap;gap:6px">${trips}</div>`, () => close0());
@@ -300,7 +302,7 @@ export function openWorldMap() {
   const realmTabs = REALMS.map(R => `<button class="btn ${R.id === Math.ceil(Math.max(3, S.cur) / 41) ? 'primary' : ''}" data-realm="${R.id}">${R.id}. ${R.name}</button>`).join('');
   const mh = heartStatus(s).missing.find(m => m.key === 'meadow');
   const meadowBtn = s.trainingDone ? `<button class="btn" data-meadow="1" title="Training grounds, the Underground, the range">🌸 Enchanted Meadow (Level 0)${mh ? ' 💔' : ''}</button>` : '';   // 2026-12-09 revisit (PROPOSED)
-  const secretBtn = meadowBtn + (trailerUnlocked(g) ? `<button class="btn" data-secret="1001">🐾 Secret: The Trailer Park</button>` : '') + (fresnoOpen ? `<button class="btn" data-secret="1002">🎄 Secret: Christmas Tree Lane, Fresno</button>` : '');
+  const secretBtn = meadowBtn + headBtn + (trailerUnlocked(g) ? `<button class="btn" data-secret="1001">🐾 Secret: The Trailer Park</button>` : '') + (fresnoOpen ? `<button class="btn" data-secret="1002">🎄 Secret: Christmas Tree Lane, Fresno</button>` : '');
   UI.openModal(`<h2>THE PINK WHALE</h2><p>Where to? Any level you have unlocked. Hearts you missed are marked.</p><div class="row" style="flex-wrap:wrap;gap:6px">${realmTabs}${secretBtn}</div><div id="wmLevels" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;max-height:48vh;overflow:auto"></div>`, () => close());
   const close = () => { UI.closeModal(); g.paused = false; Input.uiOpen = false; };
   const show = rid => { const box = document.getElementById('wmLevels'); const a = (rid - 1) * 41 + 1; let h = '';

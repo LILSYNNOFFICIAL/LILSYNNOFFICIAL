@@ -6,6 +6,7 @@
 // through once (Audio 'heard'), or a fallback time when the music cannot play (offline, blocked autoplay, muted stream error).
 import { G, glowMat, pbr } from './gfx.js';
 import { Audio } from './audio.js';
+import { UI } from './ui.js';
 
 const B = window.BABYLON; const V3 = (x, y, z) => new B.Vector3(x, y, z);
 export const STAGE_H = 0.6;   // stage deck height (m); a ground override makes it walkable
@@ -57,8 +58,8 @@ export function buildStage(w, x, y, z, opt = {}) {
 }
 
 /** True once the finale song has played through (or could not play). */
-function songDone(st, t) {
-  const L = Audio.list || {}; const id = L.endingTrackId;
+function songDone(st, t, trackId) {
+  const L = Audio.list || {}; const id = trackId || L.endingTrackId;
   if (id && Audio.heard && Audio.heard.has(id)) return true;
   const el = Audio.el; const playing = !!(el && !el.paused && Audio.current && Audio.current.id === id && el.currentTime > 0);
   if (playing) st._seen = true;
@@ -72,12 +73,45 @@ export function concertSteps(g, P) {
   const { stage, x, z, y } = P; const top = stage.top; let T = 0;
   const tick = dt => { T += dt; stage.update(dt, T); };
   const songStep = { cam: { pos: [x - 2.2, top + 2.0, z - 9.5], look: [x, top + 1.5, z] }, camDur: 2.5, dur: 9999,
-    line: null, act: (skipping) => { if (!skipping) { Audio.playEnding(); } },
-    tick: (dt, t) => { tick(dt); if (songDone(songStep, t)) songStep.dur = 0.01; } };
+    line: null, act: (skipping) => { if (skipping) return; if (P.trackId) Audio.playId(P.trackId, true); else Audio.playEnding(); },
+    tick: (dt, t) => { tick(dt); if (songDone(songStep, t, P.trackId)) songStep.dur = 0.01; } };
   return [
     { cam: { pos: [x, top + 7, z - 18], look: [x, top + 2, z] }, dur: 3.2, line: ['', 'The adventure becomes a concert.'], act: () => { stage.root.setEnabled(true); stage.rise(0.05); }, tick },
     { cam: { pos: [x, top + 3.5, z - 12], look: [x, top + 1.6, z] }, dur: 3.2, line: ['', 'A stage. The lights rise.'], tick: (dt, t) => { tick(dt); stage.rise(Math.min(1, t / 2.5)); } },
     songStep,
     { cam: { pos: [x + 2.5, y + 1.7, z - 7.5], look: [x, top + 1.5, z] }, dur: 4, line: ['', 'She listens. Far back, Shadow Man watches, his purpose understood.'], tick },
   ];
+}
+
+// ---------------- 1003 The Hidden Concert Stage (code HEADLINER; README 5.5, owner log 158) ----------------
+// A night venue: the stage at the hub, a crowd of glowing light sticks in front, and a Perform prompt on the deck. Perform opens the
+// set list (every song in the music list); the chosen song plays through on the stage (Skip ends it), then LIL SYNN is back on the
+// deck and can play another. The first full show marks the level done (secret worlds are not needed to beat the game). No new
+// story, items or dialogue are invented here: rewards for it are UNRESOLVED (owner).
+export function headlinerFlow(g, L, w, P, api) {
+  const s = g.s, G0 = w.goal, hub = P.hub, sx = hub.x, sz = hub.z + 4; const sy = Math.max(...[[-4.5, -2.8], [4.5, -2.8], [-4.5, 2.8], [4.5, 2.8], [0, 0]].map(([dx, dz]) => w.height(sx + dx, sz + dz)));
+  const stage = buildStage(w, sx, sy, sz); g._stage = stage; stage.rise(0.6);
+  // crowd: light sticks on thin instances (one draw call), swaying
+  const stick = B.MeshBuilder.CreateBox('crowdStick', { width: 0.05, height: 0.42, depth: 0.05 }, G.scene); stick.material = glowMat('crowdStickM', '#ffd8ff', 1.6); stick.parent = w.root; stick.isPickable = false;
+  const N = G.P.lite ? 90 : 160, base = []; for (let k = 0; k < N; k++) { const a = Math.random() * Math.PI, d = 6 + Math.random() * 12; const x = sx + Math.cos(a) * d * 1.3, z = sz - 3.5 - Math.sin(a) * d; base.push([x, w.height(x, z) + 1.6 + Math.random() * 0.5, z, Math.random() * 6]); }
+  const buf = new Float32Array(N * 16); const M = new B.Matrix(); const q = new B.Quaternion(); const one = new B.Vector3(1, 1, 1); const pos = new B.Vector3();
+  const pose = t => { base.forEach(([x, y, z, ph], k) => { B.Quaternion.RotationYawPitchRollToRef(0, 0, Math.sin(t * 2.4 + ph) * 0.5, q); pos.set(x, y + Math.max(0, Math.sin(t * 4.8 + ph)) * 0.12, z); B.Matrix.ComposeToRef(one, q, pos, M); M.copyToArray(buf, k * 16); }); stick.thinInstanceSetBuffer('matrix', buf, 16, false); };
+  pose(0); let T = 0; w.updaters.push(dt => { T += dt; pose(T); if (!g.cut) stage.update(dt, T); });
+  G0.text = 'Take the stage: climb up and Perform.'; G0.progress = () => (s.lvl && s.lvl.done && s.lvl.done[1003]) ? 'Show played. Play another, or take the Pink Whale.' : ''; api.objective(); g.setMarker(new B.Vector3(sx, stage.top, sz - 0.6));
+  const perform = async () => {
+    const list = ((Audio.list && Audio.list.tracks) || []).filter(t => t && t.id);
+    const pick = await new Promise(res => { if (!list.length) return res(null); g.paused = true;
+      UI.openModal(`<h2>🎤 SET LIST</h2><p style="color:#bba7e8">Pick the song for this show. It plays all the way through (Skip ends the show early).</p>${list.map(t => `<div class="item"><div class="nm"><b>${t.title}</b><small>${t.folder || ''}</small></div><button class="btn sm" data-hsong="${t.id}">Play</button></div>`).join('')}<div class="row"><span></span><button class="btn sm" id="hsCancel">Back</button></div>`, () => { g.paused = false; res(null); });
+      document.querySelectorAll('[data-hsong]').forEach(b => b.onclick = () => { UI.closeModal(); g.paused = false; res(b.dataset.hsong); });
+      document.getElementById('hsCancel').onclick = () => { UI.closeModal(); g.paused = false; res(null); }; });
+    if (!pick && list.length) return;
+    g.player.teleport(new B.Vector3(sx, stage.top + 0.05, sz - 0.4), Math.PI); stage.rise(0.05);
+    const steps = concertSteps(g, { stage, x: sx, z: sz, y: sy, player: g.player, trackId: pick || undefined }).filter((st, i) => i === 1 || i === 2);
+    steps[0].line = ['', 'The lights rise. The crowd goes quiet.'];
+    await new (await import('./story.js')).Cutscene(g, steps).run(); stage.rise(0.6);
+    if (Audio._unfix) { try { Audio._unfix(); } catch (e) {} }
+    const S = s.lvl || (s.lvl = { done: {} }); S.done = S.done || {}; const first = !S.done[1003]; S.done[1003] = 1; g.save(); api.objective();
+    UI.toast(first ? '🎤 Headliner: show played. The crowd wants an encore.' : '🎤 Another show played.');
+  };
+  g.addInteract('perform', new B.Vector3(sx, stage.top, sz - 0.4), 'Perform', () => { perform(); });
 }

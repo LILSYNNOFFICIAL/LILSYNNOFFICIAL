@@ -37,7 +37,7 @@ export const CODES = {
   YELLOWDRESS: { mark: false, msg: 'Play as Her.' }, SHADOWMAN: { mark: true, msg: 'Max hearts doubled.' },
   CELLO: { mark: true, msg: 'The Pink Cello is unlocked early.' }, PINK: { mark: false, msg: 'The Lost Microphone quest is active. The Cat knows where it is.' },
   JARRED: { mark: false, msg: 'JARRED costumes added to the Wardrobe (later build).' }, JUNE23: { mark: false, msg: 'Song Selector unlocked: 🎵 in the pause menu.' },
-  HEADLINER: { mark: false, msg: 'Secret concert level unlocked (later build).' }, GODMODE: { mark: true, toggle: true, msg: 'God mode' }, INFINITEHEARTS: { mark: true, toggle: true, msg: 'Infinite hearts' },
+  HEADLINER: { mark: false, msg: 'Secret concert level unlocked: The Hidden Concert Stage (Pink Whale, Secret).' }, GODMODE: { mark: true, toggle: true, msg: 'God mode' }, INFINITEHEARTS: { mark: true, toggle: true, msg: 'Infinite hearts' },
   BOSSMASTER: { mark: true, msg: 'Every boss open for replay.' }, LOSTKITTENS: { mark: false, msg: 'Kitten locations revealed to the Cat.' },
   PINKMAGIC: { mark: true, toggle: true, msg: 'Unlimited mana' }, SONICBOOM: { mark: true, msg: 'Maximum Sonic Blast.' }, PURPLERAIN: { mark: false, toggle: true, msg: 'Purple rain dash trail' },
   CATDAD: { mark: false, toggle: true, msg: 'Tiny crown for the Cat' }, MEOW: { mark: false, toggle: true, msg: 'Giant Cat' }, UNDERWATER: { mark: true, msg: 'Unlimited air.' }, WINGS: { mark: true, msg: 'Flight where supported.' },

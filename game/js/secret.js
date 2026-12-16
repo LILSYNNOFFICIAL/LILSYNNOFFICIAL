@@ -15,6 +15,7 @@ import { Cutscene } from './story.js';
 import { yaleScene } from './yale.js'; import { daytonScene, daytonGate } from './dayton.js';
 import { levelSpec, catQuestLevels } from './levels-data.js';
 import { catMiniDone } from './catquests.js';
+import { headlinerFlow } from './concert.js';
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -69,6 +70,7 @@ export function trailerProps(w, L, P, H, clear, r, root) { const s = G.scene, li
 
 // ---------------- the secret levels' flow (called from levels-flow setupGoal) ----------------
 export function secretGoal(g, L, w, P, api) { const s = g.s, G0 = w.goal; g.removeInteract('exit'); w.exit.ring.setEnabled(false); w.exit.disc.setEnabled(false); G0.met = false;
+  if (L.n === 1003) return headlinerFlow(g, L, w, P, api);   // the Hidden Concert Stage (code HEADLINER, js/concert.js)
   if (L.n === 1001) return trailerFlow(g, L, w, P, api); return fresnoFlow(g, L, w, P, api); }
 function trailerFlow(g, L, w, P, api) { const s = g.s, G0 = w.goal, oh = w.oldHouse; let stage = 0; const girl = g.actors.GIRL;
   G0.text = 'Find her. A light is on in the old house at the end of the park.'; G0.progress = () => ''; api.objective(); g.setMarker(oh.center);
