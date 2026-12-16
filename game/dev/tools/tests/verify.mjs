@@ -715,6 +715,51 @@ if (MODE === 'levelchain') { // 2026-12-09 GPU rule: walk Level 3 -> 4 -> 5 -> 4
   } catch (e) { r.error = String(e).slice(0, 400); }
   r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 8); res.levelchain = r; console.log('LEVELCHAIN', JSON.stringify(r)); await ctx.close();
 }
+if (MODE === 'concert') { // 2026-12-16 (owner log 158): the finale concert stage + the heart song (README row 38). Plays the finale with the cutscenes
+  // ADVANCED (not skipped) from the Dragon's defeat: the stage is built, LIL SYNN stands on its deck, the song step holds (music is
+  // blocked here, so the 24 s fallback ends it), then the credits. Screenshots: concert_stage.png (lights up), concert_wide.png.
+  const save = { area: 'level', trainingDone: true, flags: { prologue: true, bowGiven: 1, portalBlack: 1, portalPurple: 1, trainSong: true }, realm1: { cleared: true, level: 2, intro: 1, level2Intro: true, level2Cleared: true }, lvl: { cur: 369, max: 369, done: {}, intro: { r9: 1, 369: 1 }, travel: {}, items: {}, whale: 1 } };
+    const { ctx, pg, errs } = await boot('move', save); const r = {};
+  try {
+    await pg.waitForFunction(() => window.RTH.world && window.RTH.world.levelSpec, null, { timeout: 120000 }); await pg.evaluate(() => window.__clearUI());
+    r.hs = await pg.evaluate(async () => { const g = window.RTH; const HS = await import('/game/dev/js/heartsong.js'); const H = await import('/game/dev/js/hearts.js'); const out = {};
+      const s0 = { collected: {} }; out.bars0 = HS.heartSongBars(s0).bars; const ids = H.heartAreas().flatMap(a => a.ids); out.need = ids.length;
+      const half = { collected: {} }; ids.slice(0, Math.floor(ids.length / 2)).forEach(id => half.collected[id] = 1); out.barsHalf = HS.heartSongBars(half).bars;
+      const all = { collected: {} }; ids.forEach(id => all.collected[id] = 1); out.barsAll = HS.heartSongBars(all).bars; out.BARS = HS.BARS;
+      g.pause(); await new Promise(r => setTimeout(r, 200)); document.getElementById('pHSong').click(); await new Promise(r => setTimeout(r, 300));
+      out.modal = (document.querySelector('.hsong-count') || {}).textContent; out.strip = document.querySelectorAll('.hsong-bars i').length; return out; });
+    await pg.screenshot({ path: `${OUT}/heartsong_modal.png` });
+    await pg.evaluate(() => { document.getElementById('hsBack').click(); window.RTH.resume(); });
+    r.a = await pg.evaluate(async () => { const g = window.RTH, s = g.s, sleep = ms => new Promise(r => setTimeout(r, ms)); const H = await import('/game/dev/js/hearts.js'); const out = { order: [] }; g.cheats.GODMODE = true;
+      g.toTitle = () => { window.__toTitle = (window.__toTitle || 0) + 1; };
+      const skipCuts = async () => { for (let k = 0; k < 80; k++) { if (g.cut) g.cut.skip(); window.__step(2); await sleep(25); } };
+      for (const a of H.heartAreas()) for (const id of a.ids) s.collected[id] = 1;
+      const it = () => g.interactables.find(i => i.id === 'boss'); it().action(); await sleep(400); await skipCuts();
+      let b = g.boss; for (let k = 0; k < 10 && b.state !== 'done'; k++) { b.state = 'stagger'; b.stagger = 5; b.hp = 0.5; b.onHit(5, {}); window.__step(100); await sleep(20); }
+      await sleep(500); await skipCuts(); await sleep(800); await skipCuts();
+      b = g.boss; out.order.push(b && b.name);
+      for (let k = 0; k < 8 && b.state !== 'done'; k++) { b.state = 'stagger'; b.stagger = 5; b.hp = 0.5; b.onHit(5, {}); window.__step(100); await sleep(20); }
+      // from here ADVANCE (tap) through the cutscenes until the stage is up and the lights have risen
+      const sc = window.RTH_G.scene; let t = 0;
+      for (; t < 400 && !(sc.getMeshByName('stageDeck') && g.cut && g.cut.cur && g.cut.cur.dur === 9999 && g.cut.t > 3); t++) { if (g.cut && g.cut.cur && g.cut.cur.line && g.cut.t > 0.5) g.cut.advance(); window.__step(10); await sleep(15); }
+      out.stage = !!sc.getMeshByName('stageDeck'); out.inSong = !!(g.cut && g.cut.cur && g.cut.cur.dur === 9999);
+      const w = g.world, p = g.player.pos; out.playerY = +p.y.toFixed(2); out.groundY = +w.groundAt(p.x, p.z, p.y + 1).toFixed(2); out.terrainY = +w.height(p.x, p.z).toFixed(2); const st = g._stage; out.stageTop = st && +st.top.toFixed(2); out.stageXZ = st && [+st.root.position.x.toFixed(1), +st.root.position.z.toFixed(1)]; out.pXZ = [+p.x.toFixed(1), +p.z.toFixed(1)]; out.actorXZ = [+g.player.a.pivot.position.x.toFixed(1), +g.player.a.pivot.position.y.toFixed(2), +g.player.a.pivot.position.z.toFixed(1)]; out.ov = w.groundOverrides.length; window.__step(2, true); sc.activeCamera.computeWorldMatrix(true); const cp = sc.activeCamera.globalPosition; out.cam = [cp.x, cp.y, cp.z].map(v => +v.toFixed(1)); out.near = sc.meshes.filter(m => m.isEnabled() && m.isVisible && m.getBoundingInfo && m.getBoundingInfo().boundingSphere && BABYLON.Vector3.Distance(m.getBoundingInfo().boundingSphere.centerWorld, cp) < m.getBoundingInfo().boundingSphere.radiusWorld + 1.5).map(m => m.name).slice(0, 12); out.girl = g.actors.GIRL.pivot.isEnabled(); out.girlXZ = [+g.actors.GIRL.pivot.position.x.toFixed(1), +g.actors.GIRL.pivot.position.z.toFixed(1)];
+      window.__step(20, true); return out; });
+    await pg.evaluate(() => new Promise(r => requestAnimationFrame(() => { window.RTH_G.scene.render(); requestAnimationFrame(() => r()); }))); await pg.screenshot({ path: `${OUT}/concert_stage.png` });
+    await pg.evaluate(() => { const g = window.RTH, B = BABYLON, st = g._stage, c = window.RTH_G.scene.activeCamera, p = st.root.position; c.position.set(p.x + 25, p.y + 22, p.z - 30); c.setTarget(new B.Vector3(p.x, p.y + 1, p.z)); window.RTH_G.scene.render(); });
+    await pg.evaluate(() => new Promise(r => requestAnimationFrame(() => { const g = window.RTH, B = BABYLON, st = g._stage, c = window.RTH_G.scene.activeCamera, p = st.root.position; c.position.set(p.x + 25, p.y + 22, p.z - 30); c.setTarget(new B.Vector3(p.x, p.y + 1, p.z)); window.RTH_G.scene.render(); requestAnimationFrame(() => r()); }))); await pg.screenshot({ path: `${OUT}/concert_wide.png` });
+    await pg.evaluate(() => { const st = window.RTH._stage; st.root.setEnabled(false); window.__step(1, true); }); await pg.evaluate(() => new Promise(r => requestAnimationFrame(() => { window.RTH_G.scene.render(); requestAnimationFrame(() => r()); }))); await pg.screenshot({ path: `${OUT}/concert_nostage.png` });
+    await pg.evaluate(() => { const sc = window.RTH_G.scene; sc.meshes.filter(m => m.name === 't').forEach(m => m.setEnabled(false)); window.__step(1, true); }); await pg.evaluate(() => new Promise(r => requestAnimationFrame(() => { window.RTH_G.scene.render(); requestAnimationFrame(() => r()); }))); await pg.screenshot({ path: `${OUT}/concert_not.png` });
+    await pg.evaluate(() => { const sc = window.RTH_G.scene; sc.meshes.filter(m => m.name === 't').forEach(m => m.setEnabled(true)); window.RTH._stage.root.setEnabled(true); window.__step(1, true); });
+    r.b = await pg.evaluate(async () => { const g = window.RTH, sleep = ms => new Promise(r => setTimeout(r, ms)); const out = {}; let k = 0;
+      for (; k < 3000 && g.cut && g.cut.cur && g.cut.cur.dur !== 0.01 && g.cut.cur.dur === 9999; k++) { window.__step(6); if (k % 50 === 0) await sleep(5); }
+      out.songStepTicks = k; out.songEnded = !(g.cut && g.cut.cur && g.cut.cur.dur === 9999);
+      for (let q = 0; q < 200 && !document.getElementById('credits'); q++) { if (g.cut && g.cut.cur && g.cut.cur.line && g.cut.t > 0.5) g.cut.advance(); window.__step(10); await sleep(15); if (q === 3) window.RTH_G.scene.render(); }
+      out.credits = !!document.getElementById('credits'); out.finished = !!g.s.flags.finished; const cr = document.getElementById('crClose'); out.creditsButton = cr && cr.textContent; return out; });
+    await pg.evaluate(() => new Promise(r => requestAnimationFrame(() => { window.RTH_G.scene.render(); requestAnimationFrame(() => r()); }))); await pg.screenshot({ path: `${OUT}/concert_end.png` });
+  } catch (e) { r.error = String(e).slice(0, 400); }
+  r.errors = errs.filter(e => !/supabase|ERR_FAILED|net::|Failed to load resource|drive-audio/i.test(e)).slice(0, 8); res.concert = r; console.log('CONCERT', JSON.stringify(r)); await ctx.close();
+}
 if (MODE === 'finale') { // 2026-12-09 owner canon: The Mirror (himself) FIRST, then the Purple Dragon, reunion, concert, credits (fromEnding), title
   const save = { area: 'level', trainingDone: true, flags: { prologue: true, bowGiven: 1, portalBlack: 1, portalPurple: 1, trainSong: true }, realm1: { cleared: true, level: 2, intro: 1, level2Intro: true, level2Cleared: true }, lvl: { cur: 369, max: 369, done: {}, intro: { r9: 1, 369: 1 }, travel: {}, items: {}, whale: 1 } };
   const { ctx, pg, errs } = await boot('move', save); const r = {};

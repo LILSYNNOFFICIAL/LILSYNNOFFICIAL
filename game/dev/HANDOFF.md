@@ -1,5 +1,12 @@
 # ROAD TO HER — Handoff prompt for the next AI
 
+## 2026-12-16 ~2:07-2:35 AM PT (Hark): CONCERT STAGE + HEART SONG (README 158, part 1 of "build the entire rest of the game"), published
+- **Owner 2:07 AM PT:** "build the entire rest of the game". Order Hark is working in: concert + heart song (canon, unbuilt) -> realm art passes (sea, cosmic, kingdom) -> HEADLINER secret concert -> Shadow City chases. Owner-only story (Dayton demon boss, bow recovery from the duck) is NOT invented.
+- **Concert:** js/concert.js buildStage() / concertSteps(); levels-flow.js reunion() now runs in the arena (w.layout.arena) and then the concert cutscene. Song step holds until Audio.heard has the ending track (or rotation moved on), 24 s fallback with no music, 420 s cap. Skip still skips.
+- **Heart song:** js/heartsong.js (BARS 36, PROPOSED). game.js onPickup toast per new bar; pause menu "Heart Song" modal (own <audio>, music bar untouched; volume = master x music).
+- **Checks (headless, direction only):** verify.mjs concert: bars 0 / 18 / 36 at 0 / half / all hearts, stage built, LIL SYNN on deck (y = stage top), song step ended, credits (Skip), finished, 0 errors. verify.mjs finale re-run.
+- **Owner to check:** the concert on a real device with sound (does the full song play, does it feel right), the stage look on Moto G LOW; is 36 bars right?
+
 ## 2026-12-14 11:46 PM -> 2026-12-15 ~12:15 AM PT (Hark): LOW TRIANGLE BUDGET + DASH TRAIL (README 157), published
 - **Owner:** "continue". Resumed the open items from the pass 2 entry below.
 - **Triangles:** gfxui.mjs `tris` mode lists the top active triangle contributors. The leads LIL SYNN (60.6k) + Cat (40k) alone are ~100k of the ~150k LOW budget and stay full detail (owner rule). Non-lead models now have `assets/models/lowq/` copies (meshoptimizer simplify via `npx gltf-transform simplify --ratio 0.25 --error 0.004`, then `gltf-transform draco`; UV seams locked so textures map exactly as before; the old 14k `models/low` copies broke UVs, these do not). Loaded on the LOW tier and phones only (`LOWQ` in js/actors.js, same lowTier() as the 1K texture cap): Keeper 60k -> 39.4k, Whale 50k -> 21.6k, Shardwright 80k -> 47.8k, Dragon 80k -> 37.5k. L124 LOW 258.9k -> 209.9k. gfxui `npcshot` Keeper close-up before/after: same look.

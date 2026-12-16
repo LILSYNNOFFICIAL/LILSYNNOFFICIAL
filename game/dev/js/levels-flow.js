@@ -9,6 +9,7 @@ import { Cutscene } from './story.js';
 import { FX, Enemy, makeHooded, makeKitten } from './entities.js';
 import { ShadowBoss } from './realm1.js';
 import { buildLevel, ProcActor } from './realms.js';
+import { buildStage, concertSteps } from './concert.js';   // finale concert stage (owner log 158)
 import { levelSpec, REALMS, TOTAL_LEVELS } from './levels-data.js';
 import { rollCredits } from './credits.js';
 import { placeCryptids } from './cryptids.js';
@@ -498,7 +499,10 @@ async function afterDragon(g, L, D) {
   await reunion(g, L);
 }
 async function reunion(g, L) {
-  const s = g.s, w = g.world; const C = w.castle; const kp = C.keepFront; const y = w.groundAt(kp.x, kp.z);
+  const s = g.s, w = g.world; const C = w.castle; const A = w.layout.arena;
+  // 2026-12-16: the reunion + concert play in the fight arena. castle.keepFront lies past the level's edge (treeline), where the
+  // actors were clamped to the boundary; the arena is open ground the player already stands on.
+  const kp = V3(A.x, 0, A.z + 4); const y = w.groundAt(kp.x, kp.z);
   if (g._mirror) g._mirror.setEnabled(false);
   const girl = g.actors.GIRL, sm = g.actors.SHADOW_MAN; girl.setEnabled(true); girl.setPos(kp.x, y, kp.z + 1.5); girl.setYaw(Math.PI); g.player.teleport(V3(kp.x, y, kp.z - 2), 0); sm.setEnabled(true); sm.setPos(kp.x + 6, y, kp.z - 1); sm.setYaw(-Math.PI / 2);
   await new Cutscene(g, [
@@ -511,8 +515,16 @@ async function reunion(g, L) {
     { cam: { pos: [kp.x + 7, y + 2, kp.z - 4], look: [kp.x + 6, y + 1.6, kp.z - 1] }, dur: 3.2, line: ['', "Shadow Man's shadows fall away. Underneath there is no monster, only a soft light shaped like a man."] },
     { cam: { pos: [kp.x + 5, y + 2, kp.z - 2.5], look: [kp.x + 6, y + 1.6, kp.z - 1] }, line: ['SHADOW MAN', 'I was never your enemy, LIL SYNN. I was the patient part of you. The part that never gave up on you. Every lesson was yours. Kindness for her. Patience for you.'] },
     { cam: { pos: [kp.x - 1.2, y + 1.7, kp.z - 1], look: [kp.x, y + 1.5, kp.z + 1.5] }, line: ['HER', "I forgive you. Let's go home."], dof: 2 },
-    { cam: { pos: [kp.x, y + 6, kp.z - 14], look: [kp.x, y + 2, kp.z] }, dur: 4, line: ['', 'The adventure becomes a concert: a stage, the lights rise, and "Rescue You (Acoustic)" plays.'] },
-    { cam: { pos: [kp.x, y + 3, kp.z - 8], look: [kp.x, y + 1.6, kp.z] }, dur: 5, line: ['', 'Be kind. Be patient. And when you hurt someone, be brave enough to make it right.'] },
+  ]).run();
+  // 2026-12-16 (owner log 158): the concert is a real stage now (js/concert.js), not one narration line. The stage stands in front of
+  // the keep, LIL SYNN sings at the mic facing the courtyard, the Girl is in front of the stage, Shadow Man watches from far back.
+  // The stage stands at the back of the arena, facing the way he came in. The song step holds until "Rescue You (Acoustic)" has played through once (or ~24 s when the music cannot play), then the credits.
+  const sz = A.z, sy = Math.max(...[[-4.5, -2.8], [4.5, -2.8], [-4.5, 2.8], [4.5, 2.8], [0, 0]].map(([dx, dz]) => w.height(kp.x + dx, sz + dz))), stage = buildStage(w, kp.x, sy, sz); g._stage = stage;   // freed with the level (snapNew / freeNew track every new mesh)
+  g.player.teleport(V3(kp.x, stage.top + 0.05, sz - 0.4), Math.PI); girl.setPos(kp.x - 0.8, w.groundAt(kp.x - 0.8, sz - 7), sz - 7); girl.setYaw(0);
+  sm.setPos(kp.x + 9, w.groundAt(kp.x + 9, sz - 14), sz - 14); sm.setYaw(-0.5);
+  await new Cutscene(g, [
+    ...concertSteps(g, { stage, x: kp.x, z: sz, y, player: g.player }),
+    { cam: { pos: [kp.x, y + 3, kp.z - 12], look: [kp.x, stage.top + 1.4, sz] }, dur: 5, line: ['', 'Be kind. Be patient. And when you hurt someone, be brave enough to make it right.'], tick: dt => stage.update(dt, (stage._t = (stage._t || 0) + dt)) },
   ]).run();
   lv(s).done[369] = 1; s.flags.finished = 1; s.checkpoint = null; g.save();
   // 2026-12-09: the end credits run as the ending (credits.js fromEnding: Skip, not Close), then back to the title screen

@@ -1,5 +1,7 @@
 # ROAD TO HER — Worklist for the next AI
 
+- [x] 2026-12-16 ~2:35 AM PT (README 158, HANDOFF top): finale concert stage (js/concert.js) + heart song (js/heartsong.js, 36 bars PROPOSED); reunion moved into the arena.
+- [ ] 2026-12-16 (README 158, owner "build the entire rest of the game"): next parts in order: realm art passes sea / cosmic / kingdom; HEADLINER secret concert level; Shadow City vehicle chases.
 - [x] 2026-12-15 ~12:15 AM PT (README 157, HANDOFF top): LOW triangle pass: `assets/models/lowq/` simplified non-lead models (Keeper / Whale / Shardwright / Dragon) on LOW + phones, L124 258.9k -> 209.9k; dash-trail item closed (test artifact, harness fixed). OPEN: meadow LOW ~199k (leads alone 100k), owner to decide whether thinner grass / ground on LOW is OK.
 - [x] 2026-12-14 ~7:55 PM PT (README 156, HANDOFF top): **graphics pass 2 resumed on the owner's word and published**: L124 LOW texMB 316.0 -> 252.2, LOW fog / grade fixed (less grey), AUTO probe LOW+; verify start / levels / ctxloss, gfxui hud / gate / perf PASS headless. OPEN: triangles > 150k on every preset, dash trail ~60 frames, owner Moto G + AMD Firefox look, pre-existing HIGH "reuse a post process" warning.
 - [x] 2026-12-14 (README 154-156, HANDOFF top): music repeat fix (1d70fc8) + always-visible music bar (0412f63) published. **Graphics pass 2 STOPPED by owner (HARD STOP 5:09 PM PT), not applied**: diff + notes in docs/handoff/GRAPHICS_PASS2_WIP_2026-12-14.md. ~~Wait for the owner~~ resumed 7:19 PM PT, see the line above.

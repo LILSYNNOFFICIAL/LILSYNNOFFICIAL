@@ -19,6 +19,7 @@ import { openForge, blockTick, blockCut, blockStats } from './forge.js';
 import { npcQuestLines } from './npcquests.js';
 import { icon as _icon } from './icons.js';
 import { heartStatus } from './hearts.js';
+import { heartSongBars, playHeartSong, stopHeartSong, barStrip, BARS } from './heartsong.js';   // the heart song (owner log 38 / 158)
 import { Net } from './online.js';   // signed-in check for server-confirmed SYN spends (2026-12-09)
 import { Gear, applyPendingBoosts, heartBoostTick, storeSummary } from './gear.js';
 import { Rewards } from './rewards.js';
@@ -382,7 +383,7 @@ export class Game {
   onPickup(it) {
     const s = this.s;
     if (it.kind === 'broken') { s.brokenBank += it.value * (s.heartBoost ? s.heartBoost.x : 1);   // Double Hearts boost doubles the bank, not the finale count
-       s.brokenTotal += it.value; if (it.id) s.collected[it.id] = 1; Audio.sfx('heart'); FX.burst(it.mesh.position, '#ff2d7a', 18); FX.floatText('+💔', it.mesh.position, ''); this.emit('broken', it); }
+       s.brokenTotal += it.value; const hb0 = it.id && !s.collected[it.id] ? heartSongBars(s).bars : -1; if (it.id) s.collected[it.id] = 1; if (hb0 >= 0) { const hb1 = heartSongBars(s).bars; if (hb1 > hb0) UI.toast(hb1 >= BARS ? '♪ Heart song complete: all of Rescue You (Acoustic) is rebuilt' : `♪ Heart song: ${hb1} / ${BARS} bars of Rescue You (Acoustic) rebuilt`); } Audio.sfx('heart'); FX.burst(it.mesh.position, '#ff2d7a', 18); FX.floatText('+💔', it.mesh.position, ''); this.emit('broken', it); }
     if (it.kind === 'pink') { Status.cleanse(this.player, 1); s.mana = Math.min(s.maxMana, s.mana + 20); Audio.sfx('mana'); FX.notes(this.player.pos.add(V3(0, 1.6, 0)), 5); FX.floatText('+20 ♪', this.player.pos.add(V3(0, 2.2, 0)), 'big'); this.emit('mana'); }
     if (it.kind === 'health') { this.heal(s.maxHearts); this.emit('health'); }
     if (it.kind === 'potion') { s.potions++; Audio.sfx('pickup'); UI.toast('+1 Heart Potion'); }
@@ -595,13 +596,13 @@ export class Game {
     const I = (n) => `<svg class="ic"><use href="#i-${n}"/></svg>`;
     const mi = (id, ic, l, cls = '') => `<button class="mitem ${cls}" id="${id}">${I(ic)}<span>${l}</span></button>`;
     const songs = Store.codes.unlocked.includes('JUNE23') ? mi('pSongs', 'note', 'Songs') : '';
-    UI.openModal(`${UI.head('Paused', 'pause', this.s ? `Level ${this.s.level} · ${this.s.syn} SYN` : '')}<div class="pause-grid"><nav class="menu pmenu">${mi('pRes', 'play', 'Resume', 'primary')}${mi('pJ', 'book', 'Journal')}${mi('pC', 'cards', 'Cards &amp; Gear')}${mi('pForge', 'anvil', 'The Forge')}${mi('pCodes', 'sparkle', 'Codes')}${this.catPlay ? mi('pCatLeave', 'back', 'Leave the Cat quest') : ''}
+    UI.openModal(`${UI.head('Paused', 'pause', this.s ? `Level ${this.s.level} · ${this.s.syn} SYN` : '')}<div class="pause-grid"><nav class="menu pmenu">${mi('pRes', 'play', 'Resume', 'primary')}${mi('pJ', 'book', 'Journal')}${mi('pC', 'cards', 'Cards &amp; Gear')}${mi('pForge', 'anvil', 'The Forge')}${mi('pHSong', 'note', 'Heart Song')}${mi('pCodes', 'sparkle', 'Codes')}${this.catPlay ? mi('pCatLeave', 'back', 'Leave the Cat quest') : ''}
       ${mi('pSet', 'gear', 'Settings')}${mi('pHud', 'grid', 'Arrange controls')}${songs}${mi('pSave', 'save', 'Save')}${mi('pRestart', 'replay', 'Restart from checkpoint')}${mi('pMain', 'home', 'Main menu', 'quiet')}</nav></div>
       `, () => this.resume(), 'narrow');
     const q = s => document.querySelector(s);
     q('#pRes').onclick = () => this.resume();
     q('#pCodes').onclick = () => UI.openCodes(v => { const r = this.enterCode(v); if (this.s) { this.applyCodesToState(); UI.updateHud(); } return r; }, () => { this.paused = false; this.pause(); }, true); // owner 2026-12-09 1:56 AM PT: every code works in the pause menu too (true = pause-menu label only, no code is filtered)
-    if (this.catPlay) q('#pCatLeave').onclick = () => { this.resume(); this.catPlay.leave(false); }; q('#pJ').onclick = () => this.openJournal(); q('#pForge').onclick = () => { UI.closeModal(); this.paused = false; this.openForge(); }; q('#pC').onclick = () => this.openCards();
+    if (this.catPlay) q('#pCatLeave').onclick = () => { this.resume(); this.catPlay.leave(false); }; q('#pJ').onclick = () => this.openJournal(); q('#pForge').onclick = () => { UI.closeModal(); this.paused = false; this.openForge(); }; q('#pC').onclick = () => this.openCards(); q('#pHSong').onclick = () => this.openHeartSong();
     q('#pSet').onclick = () => UI.openSettings(() => { this.paused = false; this.pause(); }); q('#pHud').onclick = () => { this.paused = false; UI.openHudEditor(); };
     q('#pSave').onclick = () => { this.save(); UI.toast('Saved'); };
     q('#pRestart').onclick = () => { this.resume(); this.faded(); }; q('#pMain').onclick = () => { this.save(); location.reload(); };
@@ -611,6 +612,17 @@ export class Game {
   openJournal() { this.paused = true; UI.openJournal(); this.emit('journal'); }
   openCards() { this.paused = true; UI.openCards(); this.emit('cards'); }
   openForge(tab) { this.paused = true; openForge(this, tab); }   // the workbench (owner 2026-12-09 #3)
+  // the heart song (owner canon README row 38, built 2026-12-16 row 158): pieces of Rescue You (Acoustic) rebuilt by broken hearts
+  openHeartSong() {
+    const hs = heartSongBars(this.s); const full = hs.bars >= BARS;
+    UI.openModal(`${UI.head('Heart Song', 'note', 'Rescue You (Acoustic)')}<p style="color:#bba7e8">Every broken heart you pick up rebuilds a few bars of the song. At the concert, the full song is the one you rebuilt.</p>
+      ${barStrip(hs.bars)}<p class="hsong-count"><b>${hs.bars} / ${BARS}</b> bars rebuilt · ${hs.have} / ${hs.need} broken hearts</p>
+      <div class="row"><button class="btn sm" id="hsBack">Back</button><button class="btn sm primary" id="hsPlay" ${hs.bars ? '' : 'disabled'}>${hs.bars ? (full ? 'Play the whole song' : 'Listen to what you rebuilt') : 'Pick up broken hearts first'}</button></div>`, () => { stopHeartSong(); this.resume(); }, 'narrow');
+    const pb = document.getElementById('hsPlay');
+    pb.onclick = () => { if (pb.dataset.on) { stopHeartSong(); pb.dataset.on = ''; pb.textContent = 'Listen again'; return; }
+      playHeartSong(hs.bars, (st, secs) => { if (st === 'loading') pb.textContent = 'Loading…'; if (st === 'playing') { pb.dataset.on = '1'; pb.textContent = `Stop (${Math.round(secs)} s)`; } if (st === 'done') { pb.dataset.on = ''; pb.textContent = 'Listen again'; } if (st === 'error') { pb.dataset.on = ''; pb.textContent = 'The song could not load'; } }); };
+    document.getElementById('hsBack').onclick = () => { stopHeartSong(); this.paused = false; this.pause(); };
+  }
   openSongs() {
     const list = Audio.list.tracks.filter(t => t.id !== Audio.list.endingTrackId);
     UI.openModal(`<h2>🎵 SONG SELECTOR</h2><p style="color:#bba7e8">The chosen song plays on repeat. Tap Random songs to go back to random play.</p>${list.map(t => `<div class="item"><div class="nm"><b>${t.title}</b><small>${t.folder}</small></div><button class="btn sm" data-song="${t.id}">Play</button></div>`).join('')}<div class="row"><span></span><button class="btn sm" id="sgRandom">Random songs</button><button class="btn sm primary" id="sgBack">Back</button></div>`, () => { this.paused = false; this.pause(); });
