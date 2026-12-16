@@ -1,6 +1,6 @@
 # ROAD TO HER — Worklist for the next AI
 
-- [ ] 2026-12-16 ~1:20 PM PT (README 160, HANDOFF top): Wardrobe outfits + ACOUSTIC mode PUBLISHED. Open: owner OK on outfit store rows + SYN prices (Supabase insert), owner confirm ACOUSTIC meaning and look names, on-device look.
+- [ ] 2026-12-16 ~1:20 PM PT (README 160, HANDOFF top): Wardrobe outfits + ACOUSTIC mode PUBLISHED. Store rows INSERTED 1:40 PM PT (3000-7500 SYN). Open: owner confirm ACOUSTIC meaning and look names, on-device look.
 - [x] 2026-12-16 ~8:30 AM PT (README 159, HANDOFF top): Forgotten / Shadow / Dragon realm art passes (js/realmart2.js); portrait rotate hint moved off the quest text. Whispering Woods art pass DONE (~8:45 AM). Every realm now has one. HIGH "reuse a post process" warning fixed (~9:00 AM).
 - [x] 2026-12-16 ~2:35 AM PT (README 158, HANDOFF top): finale concert stage (js/concert.js) + heart song (js/heartsong.js, 36 bars PROPOSED); reunion moved into the arena.
 - [ ] 2026-12-16 (README 158, owner "build the entire rest of the game"): cosmic + kingdom art passes DONE (js/realmart.js); HEADLINER Hidden Concert Stage DONE (1003); Shadow City guardian chase + rooftop duel DONE (js/chase.js); SYNTIENT room + ENCORE DONE. Remaining list (owner input needed): outfit codes, ACOUSTIC mode, GOLDENTICKET, other secret worlds (README 5.5: Cloud Kingdom, Giant Garden, Crystal Symphony, Sweet Kingdom, Musical Dimensions, Kitten Sanctuaries, SYNTIENT room), owner-only story items.
