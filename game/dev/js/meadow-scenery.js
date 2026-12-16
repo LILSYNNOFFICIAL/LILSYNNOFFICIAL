@@ -237,7 +237,7 @@ export function buildStonePath(w, H, poly, o = {}) {
   pts.push(poly[poly.length - 1]);
   const runs = []; let cur = [];
   for (const p of pts) { if (o.skip && o.skip(p[0], p[1])) { if (cur.length > 1) runs.push(cur); cur = []; } else cur.push(p); } if (cur.length > 1) runs.push(cur);
-  const mat = pbr('cobbleMat', { tex: Tex.stone(s), uv: 1, color: o.color || '#9a958f', rough: 0.85, bump: Tex.normalNoise(s, 'tNrmC', 45), bumpLevel: 1.0 });
+  const mat = o.mat || pbr('cobbleMat', { tex: Tex.stone(s), uv: 1, color: o.color || '#9a958f', rough: 0.85, bump: Tex.normalNoise(s, 'tNrmC', 45), bumpLevel: 1.0 });
   const meshes = [];
   for (const run of runs) { const L = [], R = []; let along = 0;
     for (let i = 0; i < run.length; i++) { const p = run[i], q = run[Math.min(i + 1, run.length - 1)], r0 = run[Math.max(i - 1, 0)]; let dx = q[0] - r0[0], dz = q[1] - r0[1]; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;

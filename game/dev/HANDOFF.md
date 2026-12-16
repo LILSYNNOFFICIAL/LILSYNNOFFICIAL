@@ -5,6 +5,7 @@
 - **Concert:** js/concert.js buildStage() / concertSteps(); levels-flow.js reunion() now runs in the arena (w.layout.arena) and then the concert cutscene. Song step holds until Audio.heard has the ending track (or rotation moved on), 24 s fallback with no music, 420 s cap. Skip still skips.
 - **Heart song:** js/heartsong.js (BARS 36, PROPOSED). game.js onPickup toast per new bar; pause menu "Heart Song" modal (own <audio>, music bar untouched; volume = master x music).
 - **Checks (headless, direction only):** verify.mjs concert: bars 0 / 18 / 36 at 0 / half / all hearts, stage built, LIL SYNN on deck (y = stage top), song step ended, credits (Skip), finished, 0 errors. verify.mjs finale re-run.
+- **Part 2 (~2:40 AM PT):** js/realmart.js cosmicArt / kingdomArt (called from realms.js for biome 'realm' only; cosmic path uses cosmicPathMat via buildStonePath o.mat). Shots: tools/tests pass2.mjs LV=247 / 42 before/after. verify levels 247,258,42,63: 0 errors, texMB 242.6-262.5, in-view tris 113-120k. index.html mods list now includes concert, heartsong, realmart.
 - **Owner to check:** the concert on a real device with sound (does the full song play, does it feel right), the stage look on Moto G LOW; is 36 bars right?
 
 ## 2026-12-14 11:46 PM -> 2026-12-15 ~12:15 AM PT (Hark): LOW TRIANGLE BUDGET + DASH TRAIL (README 157), published
