@@ -898,7 +898,8 @@ body.dev-touch .mpanel .mbtn{width:34px;height:34px}
   body.dev-touch .hud-tr{flex-direction:column;flex-wrap:nowrap!important;width:34px!important;max-width:34px!important;gap:0;right:calc(4px + var(--sar,0px))}
   /* anchored to the icon column's measured box (--row-bot / --row-rt from UI._rowW), never to an estimate of its height */
   body.dev-touch #hud .hud-tc{right:var(--row-rt,calc(4px + var(--sar,0px)))!important;top:var(--row-bot,calc(var(--sat) + 350px))!important}
-  .rotate{left:calc(var(--sal,0px) + 10px);transform:none;max-width:calc(100vw - 72px - var(--sal,0px) - var(--sar,0px))}
+  /* 2026-12-16: at top 128 px it sat on the quest text (objective) -> middle of the play view, clear of the HUD and the thumb controls */
+  .rotate{left:calc(var(--sal,0px) + 10px);top:40%;transform:none;max-width:calc(100vw - 72px - var(--sal,0px) - var(--sar,0px))}
 }
 /* heart song (2026-12-16, owner log 158): 36 pieces of Rescue You (Acoustic) */
 .hsong-bars{display:grid;grid-template-columns:repeat(18,1fr);gap:3px;margin:10px 0 6px}
