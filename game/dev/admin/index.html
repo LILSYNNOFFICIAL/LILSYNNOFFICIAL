@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>ROAD TO HER · Admin</title>
+<link rel="preconnect" href="https://hmhyfzwxvghagmkqlquh.supabase.co">
+<style>
+:root{--bg:#0e0820;--card:#1a1030;--line:#3a2766;--ink:#efe6ff;--dim:#a995d6;--pink:#ff6fbf;--gold:#ffd27a;--bad:#ff6b6b;--ok:#6be3a0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+header h1{font-size:17px;margin:0;color:var(--pink);letter-spacing:.04em}header .who{margin-left:auto;color:var(--dim);font-size:13px}
+nav{display:flex;gap:6px;flex-wrap:wrap;padding:10px 18px;border-bottom:1px solid var(--line)}
+nav button,.btn{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:7px 12px;font:inherit;cursor:pointer}
+nav button.on,.btn.primary{background:var(--pink);border-color:var(--pink);color:#1a0820;font-weight:600}.btn.bad{border-color:var(--bad);color:var(--bad)}.btn:disabled{opacity:.5}
+main{padding:18px;max-width:1150px;margin:0 auto}section{display:none}section.on{display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}.stat b{display:block;font-size:22px;color:var(--gold)}.stat span{color:var(--dim);font-size:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}.card h3{margin:0 0 8px;font-size:15px}
+input,textarea,select{background:#120a26;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:inherit}textarea{width:100%;min-height:90px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--dim);font-weight:500}
+tr.click{cursor:pointer}tr.click:hover{background:#22153f}.tag{border-radius:6px;padding:1px 6px;font-size:11px;background:#2b1b52}.tag.bad{background:#4a1530;color:#ffb3c9}.tag.ok{background:#123d2a;color:#9ff0c4}
+#msg{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#2b1b52;border:1px solid var(--line);padding:9px 14px;border-radius:10px;display:none;z-index:9}
+#login{max-width:360px;margin:12vh auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}#login input{width:100%;margin:6px 0}
+.dim{color:var(--dim)}.mono{font-family:ui-monospace,Menlo,monospace;font-size:12px}a{color:var(--pink)}
+</style>
+</head>
+<body>
+<div id="login" hidden>
+  <h2 style="margin-top:0;color:var(--pink)">ROAD TO HER admin</h2>
+  <p class="dim">Sign in with the admin game account.</p>
+  <input id="em" type="email" autocomplete="username" placeholder="Email">
+  <input id="pw" type="password" autocomplete="current-password" placeholder="Password">
+  <div class="row"><button class="btn primary" id="go">Sign in</button></div>
+  <p id="lerr" style="color:var(--bad)"></p>
+</div>
+<div id="app" hidden>
+  <header><h1>ROAD TO HER · ADMIN</h1><span class="who" id="who"></span><button class="btn" id="out">Sign out</button></header>
+  <nav id="tabs">
+    <button data-t="ov" class="on">Overview</button><button data-t="pl">Players</button><button data-t="or">Orders</button>
+    <button data-t="ms">Messages</button><button data-t="fl">Flags</button><button data-t="st">Settings</button><button data-t="au">Audit log</button>
+  </nav>
+  <main>
+    <section id="ov" class="on"><div class="grid" id="stats"></div><p class="dim" id="ovNote"></p></section>
+    <section id="pl">
+      <div class="row"><input id="q" placeholder="Search email or user id" style="flex:1;min-width:220px"><button class="btn primary" id="qGo">Search</button></div>
+      <table id="plT"></table><div id="prof"></div>
+    </section>
+    <section id="or">
+      <div class="row"><select id="oF"><option value="all">All orders</option><option value="live">Live</option><option value="test">Test</option><option value="orphan">Orphan (no player)</option><option value="credited">Credited</option></select><button class="btn" id="oGo">Refresh</button>
+      <a href="https://dashboard.stripe.com/workbench/webhooks" target="_blank" rel="noopener">Stripe webhooks (failed deliveries)</a></div>
+      <table id="orT"></table>
+    </section>
+    <section id="ms">
+      <div class="card"><h3>Message every player</h3><p class="dim">Shows in the game's Pause → Mail and as a toast.</p>
+        <input id="mT" placeholder="Title" style="width:100%"><div style="height:8px"></div><textarea id="mB" placeholder="Message"></textarea>
+        <div class="row"><button class="btn primary" id="mGo">Send to everyone</button></div></div>
+    </section>
+    <section id="fl"><p class="dim">Possible cheating: large SYN with no purchase, over 200,000 SYN from play in 24 h, or over 600 SYN changes in an hour. Click a row to open the player.</p><table id="flT"></table></section>
+    <section id="st">
+      <div class="card"><h3>Maintenance mode</h3><p class="dim">Players see a "Back soon" screen. Admins still get in.</p>
+        <label class="row"><input type="checkbox" id="mtOn"> On</label><input id="mtMsg" placeholder="Message players see" style="width:100%">
+        <div class="row"><button class="btn primary" id="mtGo">Save</button></div></div>
+      <div class="card"><h3>Message of the day</h3><p class="dim">Shown once as a toast when it changes. Empty = none.</p>
+        <input id="motd" placeholder="e.g. Double SYN weekend!" style="width:100%"><div class="row"><button class="btn primary" id="motdGo">Save</button></div></div>
+    </section>
+    <section id="au"><table id="auT"></table></section>
+  </main>
+</div>
+<div id="msg"></div>
+<script src="../vendor/supabase/supabase.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

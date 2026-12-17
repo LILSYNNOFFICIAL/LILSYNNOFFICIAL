@@ -10,6 +10,7 @@ SRC=game/dev; DST=game
 [ -f "$SRC/index.html" ] && [ -d "$DST/shop" ] || { echo "run inside the LILSYNNOFFICIAL repo"; exit 1; }
 for p in index.html tracklist.json js css assets vendor; do rm -rf "$DST/$p"; done
 cp -R "$SRC/index.html" "$SRC/tracklist.json" "$SRC/js" "$SRC/css" "$SRC/assets" "$SRC/vendor" "$DST/"
+rm -rf "$DST/admin"; cp -R "$SRC/admin" "$DST/admin"   # admin panel (README "Admin panel"): /game/dev/admin -> /game/admin
 rm -rf "$DST/assets/models/low" "$DST/assets/models/next" "$DST/assets/models/originals"   # never loaded by the game (every preset uses runtime/); originals = owner 1M-tri source GLBs, dev only
 # absolute /game/dev/ paths (base href, import map, module loader) -> /game/
 sed -i 's#/game/dev/#/game/#g' "$DST/index.html"

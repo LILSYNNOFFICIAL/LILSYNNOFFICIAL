@@ -21,6 +21,7 @@ import { installNpcQuests } from './npcquests.js';   // NPC quests (owner 2026-1
 import { installDayNight } from './daynight.js';   // day/night + weather + twilight flashbacks (owner 2026-12-07 2:14 PM PT)
 import { authGate } from './auth-gate.js';   // sign-in gate: shown first unless a session is saved (owner 2026-12-04)
 import './online-ui.js';   // premium STORE + account overlays (title, pause, Merchant, O key, HUD); styles in css/online.css (wired 2026-12-04)
+import './liveops.js';      // admin panel live ops: heartbeat, mailbox, banned + maintenance screens, message of the day (README Admin panel, 2026-12-17)
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
 const $ = s => document.querySelector(s);
