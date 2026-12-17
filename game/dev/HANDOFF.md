@@ -1,5 +1,12 @@
 # ROAD TO HER — Handoff prompt for the next AI
 
+## 2026-12-16 ~7:21-7:45 PM PT (Hark, scheduled run): STORE SQL RUN + ALL ITEMS TO OWNER + ADMIN PANEL (README 161-162), published
+- **README 161 finished:** supabase/migrations/20261216200000_mounts_buffs.sql RUN in the Supabase SQL editor (every active classic item has a new buff: accessory 142, boost 24, clothing 173, mount 43, outfit 49, sunglasses 52, weapon 43). Store dragon 8.4k -> 6.5k tris (mounts.js segment trim, leg() pawSeg param); mounts161.mjs PASS headless.
+- **README 162 (b):** contact@lilsynn.com (f2737e3a-...) owns all 526 active classic items (inventory insert, qty 1, not equipped).
+- **README 162 (c) admin panel BUILT:** game/dev/admin (index.html + admin.js) -> /game/admin via publish.sh. Server: game/dev/supabase/migrations/20261217040000_admin_panel.sql RUN (SQL test as the admin JWT: rth_is_admin true, admin_stats ok, 4 players, heartbeat ok). Game: js/liveops.js (in main.js + index.html mods). Headless: admin login screen renders, Mail modal opens, verify start 0 page errors (network failures are the sandbox).
+- **README 162 (a) Stripe go-live: NOT DONE yet.** The stripe-lilsynn browser sign-in is waiting on the owner's authenticator code. Steps in docs/SHOP_GO_LIVE_2026-12-16.md (restricted live key -> STRIPE_SECRET_KEY, live webhook -> STRIPE_WEBHOOK_SECRET, RTH_ALLOW_LIVE=1, CFG.stripeMode 'live', publish, owner makes one small real purchase).
+- **Open:** Stripe live; admin panel owner look on a real device (sign in at lilsynn.com/game/admin); per-mount store art; MFA for admin (PROPOSED); owner-only story questions unchanged (Dayton demon boss, bow-from-duck scene, GOLDENTICKET, show rewards).
+
 ## 2026-12-16 ~6:20-6:45 PM PT (Hark): STORE MOUNTS WITH SPECIES + NEW BUFFS ON EVERY SHOP ITEM (README 161), published
 - **Owner 6:17 PM PT:** better mounts, some attack, a few dragons, fewer wolves, more types, +run speed / +defense / +magic defense / buffs on mounts and all shop gear. Dragons stay on the ground (breath + short glide). Yes to one store update.
 - **js/mountdex.js** (pure data): 40 g5 mounts -> species/element/name (8 dragons, 4 wolves, 4 stags, 4 unicorns, 4 rocs, 4 boards, 3 bears/lions/tigers/panthers) + 3 launch mounts; mountStats (def/mdef/signature buff/attack/glide) and bonusStats (1-2 buffs per item by family x tier). tools/gen-mounts-sql.mjs writes **supabase/migrations/20261216200000_mounts_buffs.sql** from it (NOT RUN; Hark runs it in the dashboard).

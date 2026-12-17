@@ -1,7 +1,7 @@
 # Shop go-live + all items + admin panel (owner 2026-12-16 6:19 PM PT)
 
 Owner: "make shop go live - contact@lilsynn.com gets all items - also, build the admin panel - there should be documentation on this" (admin spec = README "Admin panel").
-Status: SURVEYED ONLY (read-only), nothing changed. Stopped at the 80% daily hard stop. Resume after reset.
+Status 2026-12-16 ~7:45 PM PT: all items to contact@lilsynn.com DONE (526 rows); admin panel BUILT (README 162). Stripe go-live NOT yet done: waiting on the Stripe sign-in authenticator code.
 
 ## Findings (read-only, 2026-12-16 ~6:25 PM PT)
 - Stripe "LIL SYNN GAME" acct_1UiIsFH7LHuLomXt: fully activated, no open tasks, Payments + Payouts active, daily automatic payouts to bank. LIVE: 0 products (not needed: syn-checkout uses inline price_data from its TIERS table), NO live secret key, NO live webhook. TEST webhook we_1UiLCxH7LHuLomXt7i37LyEY -> .../functions/v1/stripe-webhook (checkout.session.completed).

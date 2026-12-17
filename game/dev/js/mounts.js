@@ -27,13 +27,13 @@ export function cyl(name, mat, parent, pos, h, dt, db, tess = 10) { const m = B.
 export const inst = (src, name, parent, pos, rot, scl) => { const i = src.createInstance(name); i.parent = parent; i.position.copyFrom(pos); if (rot) i.rotation.copyFrom(rot); if (scl) i.scaling.copyFrom(scl); return i; };
 
 // a leg: hip node + thigh + shin + paw; the first leg owns the meshes, the others are instances of them
-export function leg(prefix, parent, hip, mats, dims, src) {
+export function leg(prefix, parent, hip, mats, dims, src, pawSeg = 8) {
   const node = new B.TransformNode(prefix + 'Hip', G.scene); node.parent = parent; node.position.copyFrom(hip);
   const [h1, h2, d1, d2, paw] = dims; const parts = [[V3(0, -h1 / 2, 0)], [V3(0, -h1 - h2 / 2, 0.03)], [V3(0, -h1 - h2 - paw[1] * 0.3, 0.06)]];
   if (!src) {
     const a = cyl(prefix + 'Thigh', mats.fur, node, parts[0][0], h1, d1, d1 * 0.75, 9);
     const b = cyl(prefix + 'Shin', mats.dark, node, parts[1][0], h2, d1 * 0.7, d2, 8);
-    const c = sphere(prefix + 'Paw', mats.dark, node, parts[2][0], V3(paw[0], paw[1], paw[2]), 8);
+    const c = sphere(prefix + 'Paw', mats.dark, node, parts[2][0], V3(paw[0], paw[1], paw[2]), pawSeg);
     return { node, src: [a, b, c] };
   }
   src.forEach((s, k) => inst(s, prefix + 'Leg' + k, node, parts[k][0])); return { node, src };
@@ -103,10 +103,10 @@ export function buildDragon(parent, tint = null) {   // tint (README 161, store 
     horn: tint ? glowC('dragonSpineG', T.glow, 1.1) : pbr('dragonHorn', { color: '#f4ead8', rough: 0.5 }), eye: glowC('dragonEye', T.glow, 1.8), mem, throat: glowC('dragonThroat', T.glow, 1.4) };
   const body = new B.TransformNode('dragonBody', s); body.parent = root;
   sphere('dragonTorso', mats.fur, body, V3(0, 1.25, -0.1), V3(0.95, 0.9, 2.3), 10);
-  sphere('dragonBellyM', mats.light, body, V3(0, 1.0, 0.05), V3(0.72, 0.5, 1.9), 8);
+  sphere('dragonBellyM', mats.light, body, V3(0, 1.0, 0.05), V3(0.72, 0.5, 1.9), 6);
   sphere('dragonChest', mats.fur, body, V3(0, 1.38, 0.85), V3(0.95, 0.95, 0.95), 8);
   // neck: 4 shrinking spheres curving up and forward, head on top
-  const nk = sphere('dragonNeck', mats.fur, body, V3(0, 1.75, 1.3), V3(0.6, 0.62, 0.62), 7);
+  const nk = sphere('dragonNeck', mats.fur, body, V3(0, 1.75, 1.3), V3(0.6, 0.62, 0.62), 6);
   const nkPts = [[0, 2.1, 1.6, 0.54], [0, 2.45, 1.85, 0.48], [0, 2.75, 2.1, 0.44]]; for (const [x, y, z, k] of nkPts) inst(nk, 'dragonNeckI', body, V3(x, y, z), null, V3(k, k, k));
   const head = new B.TransformNode('dragonHead', s); head.parent = body; head.position.set(0, 3.0, 2.38);
   sphere('dragonSkull', mats.fur, head, V3(0, 0, 0), V3(0.58, 0.48, 0.66));
@@ -114,16 +114,16 @@ export function buildDragon(parent, tint = null) {   // tint (README 161, store 
   const jaw = B.MeshBuilder.CreateBox('dragonJaw', { width: 0.32, height: 0.08, depth: 0.55 }, s); jaw.material = mats.light; jaw.parent = head; jaw.position.set(0, -0.22, 0.4);
   const horn = cyl('dragonHornL', mats.horn, head, V3(-0.18, 0.28, -0.22), 0.55, 0, 0.13, 6); horn.rotation.set(-1.0, 0, 0.25);
   inst(horn, 'dragonHornR', head, V3(0.18, 0.28, -0.22), V3(-1.0, 0, -0.25)); inst(horn, 'dragonHornS', head, V3(-0.12, 0.08, 0.6), V3(-0.5, 0, 0.1), V3(0.4, 0.4, 0.4)); inst(horn, 'dragonHornS2', head, V3(0.12, 0.08, 0.6), V3(-0.5, 0, -0.1), V3(0.4, 0.4, 0.4));
-  const eye = sphere('dragonEyeL', mats.eye, head, V3(-0.2, 0.08, 0.22), V3(0.09, 0.07, 0.06), 8); inst(eye, 'dragonEyeR', head, V3(0.2, 0.08, 0.22));
+  const eye = sphere('dragonEyeL', mats.eye, head, V3(-0.2, 0.08, 0.22), V3(0.09, 0.07, 0.06), 5); inst(eye, 'dragonEyeR', head, V3(0.2, 0.08, 0.22));
   // spines down the neck, back and tail (one cone, instances)
   const spine = cyl('dragonSpine', mats.horn, body, V3(0, 2.0, 1.4), 0.32, 0, 0.16, 5); spine.rotation.x = -0.5;
   const spinePts = [[2.35, 1.72], [2.68, 1.97], [3.25, 2.25], [1.95, 0.4], [1.92, -0.1], [1.85, -0.6], [1.7, -1.1]]; for (const [y, z] of spinePts) inst(spine, 'dragonSpineI', body, V3(0, y, z), V3(-0.5, 0, 0));
   // tail: shrinking spheres down and back + a spade
-  const tl = sphere('dragonTail', mats.fur, body, V3(0, 1.15, -1.5), V3(0.55, 0.5, 0.75), 7); const tail = [tl];
+  const tl = sphere('dragonTail', mats.fur, body, V3(0, 1.15, -1.5), V3(0.55, 0.5, 0.75), 6); const tail = [tl];
   const tPts = [[1.0, -2.05, 0.46], [0.85, -2.55, 0.38], [0.7, -3.0, 0.3], [0.58, -3.4, 0.23], [0.5, -3.75, 0.17]]; for (const [y, z, k] of tPts) tail.push(inst(tl, 'dragonTailI', body, V3(0, y, z), null, V3(k / 0.55, k / 0.5, k / 0.6)));
   const spade = cyl('dragonSpade', mats.horn, body, V3(0, 0.5, -4.05), 0.5, 0, 0.36, 4); spade.rotation.x = -Math.PI / 2 - 0.2; spade.scaling.set(1, 1, 0.25);
   // legs: thick, clawed
-  const dims = [0.62, 0.52, 0.34, 0.22, [0.3, 0.16, 0.42]]; const L0 = leg('dragonFL', body, V3(-0.5, 1.25, 0.75), mats, dims, null);
+  const dims = [0.62, 0.52, 0.34, 0.22, [0.3, 0.16, 0.42]]; const L0 = leg('dragonFL', body, V3(-0.5, 1.25, 0.75), mats, dims, null, 6);   // README 161 tris trim: paws / eyes / tail / neck / belly / throat segments (8.4k -> ~6.4k)
   const legs = [L0.node, leg('dragonFR', body, V3(0.5, 1.25, 0.75), mats, dims, L0.src).node, leg('dragonBL', body, V3(-0.55, 1.22, -0.85), mats, dims, L0.src).node, leg('dragonBR', body, V3(0.55, 1.22, -0.85), mats, dims, L0.src).node];
   // wings: arm bone + membrane, the right wing an instance mirrored
   const wings = [];
@@ -131,7 +131,7 @@ export function buildDragon(parent, tint = null) {   // tint (README 161, store 
   const wm = wingMesh('dragonWingM', mats.mem); wm.parent = wings[1]; const bone = cyl('dragonWingBone', mats.dark, wings[1], V3(1.55, 0.18, 0.55), 3.2, 0.06, 0.14, 6); bone.rotation.z = Math.PI / 2 + 0.06; bone.rotation.y = -0.2;
   inst(wm, 'dragonWingML', wings[0], V3(0, 0, 0), null, V3(-1, 1, 1)); inst(bone, 'dragonWingBoneL', wings[0], V3(-1.55, 0.18, 0.55), V3(0, 0.2, -(Math.PI / 2 + 0.06)));
   // README 161: a glowing throat that brightens while breathing (scaled up in anim)
-  const throat = sphere('dragonThroatG', mats.throat, head, V3(0, -0.24, 0.12), V3(0.28, 0.14, 0.34), 8); throat.visibility = 0.9;
+  const throat = sphere('dragonThroatG', mats.throat, head, V3(0, -0.24, 0.12), V3(0.28, 0.14, 0.34), 6); throat.visibility = 0.9;
   noPick(root); root.setEnabled(false);
   let ph = 0, fl = 0;
   const anim = (dt, speed, t, extra = {}) => {
