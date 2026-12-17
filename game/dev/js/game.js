@@ -93,7 +93,7 @@ export class Game {
   addXP(n) { const s = this.s; if (n > 0) n = Math.round(n * Gear.xpMul(this)); s.xp += n; while (s.xp >= this.xpNeeded()) { s.xp -= this.xpNeeded(); s.level++; s.syn += 1; UI.toast(`✦ LEVEL UP · Lv ${s.level} · +1 SYN · +3% damage`); Audio.sfx('levelup'); FX.burst(this.player.pos.add(V3(0, 1, 0)), '#ffcf5a', 50); this._lvUp = true; } if (this._lvUp) { this._lvUp = false; onLevelUp(this); } UI.updateHud(); }
   speedMul() { const sm = this.player && this.player.statMods; return (sm ? sm.speed : 1) * Gear.speedMul(this) * (this.blocking ? 0.45 : 1) * (this.speedBuff > 0 ? 1.5 : 1) * (this.elephant() ? 1.4 : 1) * (this.catPlay ? 1.3 : 1) * Rewards.speedMul(this); }   // + mansion gear speed and the mount (rewards.js)
   // the Blue Elephant shield (605 E Yale, Fresno; owner 2026-12-07 5:33 PM PT): equipped when s.gear.shield === 'blueElephant'
-  mountFly() { return Rewards.flyMount(); }   /* Dev Dragon (DEVFLY): player.js flies while this is true */
+  mountFly() { return Rewards.flyMount(); }   mountGlide() { return Rewards.glideMount(); }   /* store dragons: short glide (README 161) */   /* Dev Dragon (DEVFLY): player.js flies while this is true */
   elephant() { const g = this.s && this.s.gear; return !!(g && g.shield === 'blueElephant'); }
   dmgMul() { return Math.pow(1.03, this.s.level - 1) * Rewards.dmgMul(this); }   // + mansion gear damage (rewards.js)
   blockChance() { const sm = this.player && this.player.statMods; return (sm ? sm.blockMul : 1) * Math.min(Gear.blockCap(this) / 100, (this.gearBroken('g.hoodie') ? 0 : (this.s.hoodie - 1) * 0.055) + Gear.blockPct(this) / 100); }   // Neon Hoodie + store gear block_pct (cap 50%, or the outfit's block_cap_pct)
@@ -119,7 +119,7 @@ export class Game {
     this.combo.t -= dt; this.attacking = Math.max(0, this.attacking - dt); this.calm = Math.max(0, this.calm - dt); this.speedBuff = Math.max(0, this.speedBuff - dt);
     if (this.cheats.PINKMAGIC) this.s.mana = this.s.maxMana;
     progressionTick(this, dt); if (this.shieldT > 0) this.shieldT -= dt;
-    heartBoostTick(this, dt); if (this._pbS !== this.s) { this._pbS = this.s; applyPendingBoosts(this); } if ((this._ghT = (this._ghT || 0) - dt) <= 0) { this._ghT = 1; Gear.syncHearts(this); }   // store boosts + gear hearts (gear.js)   // mana regen (DECISIONS 6) + Harmony Shield / Sound Barrier
+    heartBoostTick(this, dt); Gear.regenTick(this, dt); if (this._pbS !== this.s) { this._pbS = this.s; applyPendingBoosts(this); } if ((this._ghT = (this._ghT || 0) - dt) <= 0) { this._ghT = 1; Gear.syncHearts(this); }   // store boosts + gear hearts (gear.js)   // mana regen (DECISIONS 6) + Harmony Shield / Sound Barrier
     blockTick(this, I.held.block);
     this.handleActions(dt);
     this.player.update(dt, this.cam);
@@ -238,6 +238,7 @@ export class Game {
       if (e.onHit) Status.onHit(e); }
     if (e.dmgScale && e.dmgScale !== 1 && !opts.wish) dmg *= e.dmgScale;   // Purple Dragon: hits read at 80,000,000-HP scale (owner 2026-12-09)
     if (e.onHit) { const r = e.onHit(dmg, opts); if (r === 'block') { FX.floatText('BLOCK', pos, 'cyan'); Audio.sfx('bonk'); return; } FX.burst(pos, '#ffd6f5', 10, { min: 0.05, max: 0.12 }); FX.floatText(Math.round(dmg).toLocaleString() + (opts.onBeat ? ' ♪' : ''), pos, opts.onBeat ? 'gold' : ''); Audio.sfx('hit'); return; }
+    if (!opts.reflect) Gear.lifesteal(this, dmg, opts);   // store lifesteal_pct (README 161)
     const killed = e.hit(dmg, p.pos, this, { kb: opts.kb ?? 6, stun: opts.stun }); FX.burst(pos, '#ffd6f5', 12, { min: 0.05, max: 0.14 });
     FX.floatText(Math.round(dmg) + (opts.onBeat ? ' ♪ ON BEAT' : ''), pos, opts.onBeat ? 'gold' : ''); Audio.sfx(killed ? 'hitBig' : 'hit');
   }
@@ -345,7 +346,8 @@ export class Game {
       if (this.shieldT > 0 || (pm && pm.block) || Status.onHit(p)) { FX.floatText('BLOCK', p.pos.add(V3(0, 2, 0)), 'cyan'); p.inv = 0.3; Audio.sfx('bonk'); return false; }   // Harmony / Kind Heart (status core) + store shield_s
       if (pm && pm.reflectMagic && type === 'magic' && from) { FX.floatText('FEEDBACK', p.pos.add(V3(0, 2, 0)), 'cyan'); p.inv = 0.3; let tg = null, bd = 6; for (const t of this.allTargets()) { const d = B.Vector3.Distance(flat(t.pos), flat(from)); if (d < bd) { bd = d; tg = t; } } if (tg) this.damage(tg, 20 * this.dmgMul(), { reflect: true, kb: 6 }); return false; }
       if (pm) dmg *= pm.taken * (type === 'melee' ? pm.takenPhys : pm.takenMagic);   // Bass Wall (physical) / Echo Veil (magic)
-      dmg *= Rewards.takenMul(this);   // mansion gear defense (rewards.js)
+      dmg *= Rewards.takenMul(this);   // mansion gear defense (rewards.js) · store defense_pct (melee) / magic_def_pct (magic) + elixir guard (gear.js, README 161)
+      dmg *= Gear.takenMul(this, type);
       if (this.blocking) { const lv = (s.block && s.block.lv) || 1; const st = blockStats(lv);   // BLOCK (owner 2026-12-09 #2), forge.js
         if (Math.random() * 100 < st.dodge) { FX.floatText('DODGE', p.pos.add(V3(0, 2, 0)), 'cyan'); p.inv = 0.35; Audio.sfx('swing'); this.emit('block', type); VFX.shield(p, G.scene.getMeshByName('blockBubble')); return false; }
         const cut = blockCut(lv, type); dmg *= 1 - cut; FX.floatText(`BLOCK -${Math.round(cut * 100)}%`, p.pos.add(V3(0, 2, 0)), 'cyan'); Audio.sfx('bonk'); this.emit('block', type); VFX.shield(p, G.scene.getMeshByName('blockBubble'));
@@ -358,7 +360,7 @@ export class Game {
     if (type !== 'env' && Math.random() * 100 < Gear.dodgePct(this)) { FX.floatText('DODGE', p.pos.add(V3(0, 2, 0)), 'cyan'); p.inv = 0.35; Audio.sfx('swing'); return false; }   // store gear dodge_pct
     if (Math.random() < this.blockChance()) { FX.floatText('BLOCK', p.pos.add(V3(0, 2, 0)), 'cyan'); p.inv = 0.4; return false; }
     s.hearts -= dmg; p.inv = 0.9; wearGear(this); Rewards.onHurt(this);   // knocked off the mount Audio.sfx('hurt'); this.cam.shake(0.18); Input.rumble(1, 0.8, 220);
-    if (from) { const d = flat(p.pos.subtract(from)); if (d.length() > 0.01) p.vel.addInPlace(d.normalize().scale(6)); }
+    if (from) { const d = flat(p.pos.subtract(from)); if (d.length() > 0.01) p.vel.addInPlace(d.normalize().scale(6 * Gear.kbMul(this))); }   // store knockback_resist (README 161)
     FX.burst(p.pos.add(V3(0, 1.2, 0)), '#ff2d55', 16);
     if (this.cheats.INFINITEHEARTS && s.hearts < 0.5) s.hearts = 0.5;
     UI.updateHud(); if (s.hearts <= 0) this.faded(); return true;

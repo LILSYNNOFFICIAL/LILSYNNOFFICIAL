@@ -10,6 +10,7 @@ import { Store } from './save.js';
 import { UI, WEAPONS } from './ui.js';
 import { FX } from './entities.js';
 import { Audio } from './audio.js';
+import { DEX, mountStats, bonusStats } from './mountdex.js';   // store mounts species + extra buffs on every item (README 161)
 
 // stat key -> [cap, what it does]. Caps are PROPOSED (keeps "not pay to win, but can be": store gear helps, never breaks a fight).
 export const STATS = {
@@ -17,6 +18,10 @@ export const STATS = {
   crit_pct: [40, 'chance of a x1.5 critical hit'], block_pct: [50, 'chance to block a hit (with the Neon Hoodie)'], dodge_pct: [25, 'chance to dodge a hit completely'],
   move_speed_pct: [40, 'running speed'], card_cooldown_pct: [-40, 'attack card cooldowns'], mana_regen_pct: [100, 'mana regeneration'], xp_pct: [50, 'XP from everything'],
   syn_from_hearts_pct: [50, 'SYN from Merchant heart trades'], pickup_radius_pct: [100, 'pickup reach'], max_hearts: [5, 'max hearts while equipped'],
+  // README 161 (2026-12-16, owner: "+defense +magic defense and different buffs ... for all items in shop"). Caps PROPOSED.
+  defense_pct: [40, 'less damage from hits (melee)'], magic_def_pct: [40, 'less damage from spells, projectiles and boss magic'],
+  hp_regen: [1, 'hearts mended per minute'], lifesteal_pct: [8, 'of damage dealt mends hearts (20 damage = 1 heart, max 0.05 heart a hit)'],
+  knockback_resist: [60, 'less knockback when hit'],
   dash_cooldown_pct: [-50, 'dash cooldown'], stamina_pct: [60, 'dash cooldown (half the value; PROPOSED: there is no stamina meter yet)'], block_cap_pct: [75, 'raises the block-chance cap'],
 };
 // what PROPOSED reading each unclear catalogue stat or effect got (listed in README 8.4 / HANDOFF)
@@ -26,7 +31,9 @@ export const PROPOSED_EFFECTS = {
   'chain lightning': 'Thunder Mic: every strike that lands also hits up to 2 more foes within 4 m for 30%',
   'lifesteal hearts': 'Heartsteal Blade: every strike that lands mends 0.05 heart (a heart every 20 hits)',
   burn: 'Supernova Bow (Her): every strike that lands burns for +20% a second later',
-  speed_mult: 'mounts: running speed x the value while no foe is within 12 m and no boss fight is on (no mount model yet)',
+  speed_mult: 'mounts: equip it, then the mount button summons its model (README 161); riding = x the value; equipped but not ridden = x the value while no foe is within 12 m and no boss fight is on',
+  defense_pct: 'melee hits (type melee) cut by the value; magic_def_pct cuts type magic (orbs, rings, projectiles, boss spells); env (hazards) never',
+  hp_regen: 'hearts per minute while below max', lifesteal_pct: 'heal = damage x value% / 20 hearts, at most 0.05 heart a hit', guard_s: 'elixir boosts: +25% defense for that many seconds',
   heart_mult: 'Double Hearts: for 10 minutes each broken heart adds 2 to the Merchant/Forge bank (the finale count is unchanged)',
   revive: 'Revive Token: when you fade, get up where you fell with full hearts (one token used)',
   keys: 'Skeleton Key: opens a level\u2019s exit portal when the goal is done and only extra required quests are left (one key used)',
@@ -56,8 +63,13 @@ function genStats(id) {   // mirrors 20261205160000_catalog_500.sql
   const st = { who, [key]: key === 'speed_mult' ? Math.round((1.2 + per * t) * 100) / 100 : per * t };
   if (kind === 'outfit') Object.assign(st, { max_hearts: Math.min(3, t), block_cap_pct: 65 }); if (kind === 'boost') st.heal_hearts = t; return st;
 }
-export function itemStats(id) { const row = (Net.catalog || []).find(r => r.id === id); return (row && row.stats) || KNOWN[id] || genStats(id) || {}; }
-export function itemName(id) { const row = (Net.catalog || []).find(r => r.id === id); return (row && row.name) || id; }
+// README 161: the extra buffs (mountdex.js) are filled in for any key the catalogue row does not carry yet (offline, or before the
+// 20261216200000_mounts_buffs.sql update runs), so offline play matches the store; a key the row has always wins.
+const _xs = new Map();
+export function itemStats(id) { const row = (Net.catalog || []).find(r => r.id === id); const base = (row && row.stats) || KNOWN[id] || genStats(id) || {};
+  let c = _xs.get(id); if (c && c.b === base) return c.v; const extra = DEX[id] ? mountStats(id) : bonusStats(id); const v = Object.assign({}, extra, base);
+  if (DEX[id] && base.speed_mult) v.speed_mult = base.speed_mult; _xs.set(id, { b: base, v }); return v; }
+export function itemName(id) { const row = (Net.catalog || []).find(r => r.id === id); return (row && row.stats && row.stats.species && row.name) || (DEX[id] && DEX[id].name) || (row && row.name) || id; }
 
 // ---------------- equipped store gear -> one stat block (cached; recomputed when the wallet changes or every 2 s) ----------------
 let cache = null, cacheKey = '', cacheT = 0;
@@ -87,13 +99,20 @@ export const Gear = {
   blockPct(g) { return storeStats(g).block_pct; }, blockCap(g) { return Math.max(50, storeStats(g).block_cap_pct || 0); },
   dodgePct(g) { return storeStats(g).dodge_pct; },
   speedMul(g) { const st = storeStats(g); let m = 1 + st.move_speed_pct / 100;
-    if (st.mount > 1 && !g.bossFight && !g.blocking && !(g.enemies || []).some(e => e.alive && g.player && Math.hypot(e.pos.x - g.player.pos.x, e.pos.z - g.player.pos.z) < 12)) m *= st.mount; return m; },
+    if (st.mount > 1 && !g._riding && !g.bossFight && !g.blocking && !(g.enemies || []).some(e => e.alive && g.player && Math.hypot(e.pos.x - g.player.pos.x, e.pos.z - g.player.pos.z) < 12)) m *= st.mount; return m; },
   cdMul(g) { return Math.max(0.6, 1 + storeStats(g).card_cooldown_pct / 100); },
   manaMul(g) { return 1 + storeStats(g).mana_regen_pct / 100; },
   xpMul(g) { return 1 + storeStats(g).xp_pct / 100; },
   pickupR(g) { return 1.2 * (1 + storeStats(g).pickup_radius_pct / 100); },
   dashCdMul(g) { const st = storeStats(g); return Math.max(0.5, 1 + st.dash_cooldown_pct / 100 - st.stamina_pct / 200); },
   tradeBonus(g, syn) { const pct = storeStats(g).syn_from_hearts_pct; if (!pct) return 0; const s = g.s; const v = syn * pct / 100 + (s.synFrac || 0); const b = Math.floor(v); s.synFrac = v - b; return b; },
+  // README 161: defense. type 'melee' -> defense_pct; 'magic' (anything thrown from a position: orbs, rings, projectiles, boss spells) -> magic_def_pct;
+  // 'env' (hazards, drowning) -> none. guard_s (elixir boosts) adds a flat 25% for its seconds. Multiplies after the mansion gear.
+  takenMul(g, type) { if (type === 'env') return 1; const st = storeStats(g); const pct = type === 'melee' ? st.defense_pct : st.magic_def_pct; return (1 - pct / 100) * ((g.guardT || 0) > 0 ? 0.75 : 1); },
+  kbMul(g) { return 1 - storeStats(g).knockback_resist / 100; },
+  regenTick(g, dt) { if (g.guardT > 0) g.guardT = Math.max(0, g.guardT - dt); const s = g.s; if (!s || g.state !== 'play' || s.hearts <= 0 || s.hearts >= s.maxHearts) return; const r = storeStats(g).hp_regen; if (r > 0) s.hearts = Math.min(s.maxHearts, s.hearts + r / 60 * dt); },
+  lifesteal(g, dmg, opts = {}) { if (opts.reflect || opts.fx || opts.byCat) return 0; const pct = storeStats(g).lifesteal_pct; const s = g.s; if (!pct || !s || s.hearts <= 0) return 0;
+    const h = Math.min(0.05, Math.max(0, dmg) * pct / 100 / 20); s.hearts = Math.min(s.maxHearts, s.hearts + h); return h; },
   // strike damage with a store weapon: the best Merchant weapon x the item's value, when that beats his own weapon
   strikeBase(g, own) { const st = storeStats(g); return st.weaponMult ? Math.max(own, MERCHANT_BEST() * st.weaponMult) : own; },
   // effects on a strike that landed (store weapons)
@@ -117,6 +136,7 @@ export function useBoost(g, id) {
   if (st.heart_mult) { s.heartBoost = { x: +st.heart_mult, left: (+st.minutes || 10) * 60 }; did = true; }
   if (st.revive) { s.revives = (s.revives || 0) + (+st.revive); did = true; }
   if (st.keys) { s.keys = (s.keys || 0) + (+st.keys); did = true; }
+  if (st.guard_s && g.state === 'play') { g.guardT = Math.max(g.guardT || 0, +st.guard_s); did = true; }   // README 161: +25% defense for guard_s seconds
   if (!did) return false;
   try { UI.updateHud(); } catch (e) {} Audio.sfx('heart'); return name;
 }

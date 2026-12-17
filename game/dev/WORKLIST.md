@@ -1,5 +1,7 @@
 # ROAD TO HER — Worklist for the next AI
 
+- [ ] README 161 open: trim store dragon tris (8.4k -> ~6k); run supabase/migrations/20261216200000_mounts_buffs.sql; owner feel-check mount attacks / glide / defense caps; per-mount store art.
+
 - [ ] 2026-12-16 ~1:20 PM PT (README 160, HANDOFF top): Wardrobe outfits + ACOUSTIC mode PUBLISHED. Store rows INSERTED 1:40 PM PT (3000-7500 SYN). Open: owner confirm ACOUSTIC meaning and look names, on-device look.
 - [x] 2026-12-16 ~8:30 AM PT (README 159, HANDOFF top): Forgotten / Shadow / Dragon realm art passes (js/realmart2.js); portrait rotate hint moved off the quest text. Whispering Woods art pass DONE (~8:45 AM). Every realm now has one. HIGH "reuse a post process" warning fixed (~9:00 AM).
 - [x] 2026-12-16 ~2:35 AM PT (README 158, HANDOFF top): finale concert stage (js/concert.js) + heart song (js/heartsong.js, 36 bars PROPOSED); reunion moved into the arena.

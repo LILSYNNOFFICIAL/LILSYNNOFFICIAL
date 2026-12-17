@@ -13,6 +13,14 @@ import { markUnlocked, unlocked } from './unlocks.js';
 import { mobMagicFx } from './mobmagic.js';
 import { buildWolf, buildDragon, buildCar, WolfAtk, WOLF_ATK, FLY } from './mounts.js';   // DEV mounts (DEVMOUNT / DEVFLY, owner 2026-12-13)
 import { G, glowMat, pbr } from './gfx.js';
+import { buildStoreMount } from './mountmodels.js';   // store mounts (README 161)
+import { DEX, SPECIES, ELEMENTS } from './mountdex.js';
+import { equippedStoreIds, itemStats } from './gear.js';
+// README 161: a store mount (mountdex DEX id) rides as MOUNTS['s_' + id], registered on first use; equipping one in the store makes it the mount the button summons
+export function storeMountKey(id) { const d = DEX[id]; if (!d) return null; const k = 's_' + id; if (!MOUNTS[k]) { const S = SPECIES[d.species]; const st = itemStats(id); const E = ELEMENTS[d.element] || {};
+  MOUNTS[k] = { name: d.name, ic: S.ic, speed: +st.speed_mult || d.speed, color: E.body, glow: E.glow, model: 'store', store: id, species: d.species, element: d.element, sturdy: true, attacks: !!S.attack, atk: S.attack, glide: !!S.glide,
+    desc: `${S.name} · x${+st.speed_mult || d.speed} speed${S.attack === 'breath' ? ' · element breath + glide' : S.attack ? ' · bite / pounce / roar' : ''}` }; } return k; }
+const equippedStoreMount = () => { try { return equippedStoreIds().find(id => DEX[id]) || null; } catch (e) { return null; } };
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
 
@@ -77,9 +85,11 @@ export const Rewards = {
   // ---------- mount ----------
   mounted() { return !!(this.mountMesh && this.mountId && this.mountMesh.isEnabled()); },
   indoors(g = this.g) { const w = g.world; return !!(g.indoors || (w && w.indoorAt && g.player && w.indoorAt(g.player.pos)) || (w && w.cave && w.cave.under && g.player && w.cave.under(g.player.pos.y))); },
-  ownedMount(s = this.g && this.g.s) { const l = (s && s.unlocks && s.unlocks.mount) || []; const sel = s && s.rewards && s.rewards.mount; if (sel && MOUNTS[sel] && l.includes(sel)) return sel; return l.find(id => MOUNTS[id]) || null; },
+  ownedMount(s = this.g && this.g.s) { const l = (s && s.unlocks && s.unlocks.mount) || []; const sel = s && s.rewards && s.rewards.mount; const sm = equippedStoreMount(); const sk = sm && storeMountKey(sm);
+    if (sel && sk && sel === sk) return sk; if (sel && MOUNTS[sel] && l.includes(sel)) return sel; if (sk) return sk; return l.find(id => MOUNTS[id]) || null; },   /* README 161: an equipped store mount counts as owned */
+  glideMount() { return this.mounted() && !!MOUNTS[this.mountId].glide; },
   // pick which owned mount the 🔊 button summons (DEVMOUNT / DEVFLY select theirs); swaps at once if he is riding another
-  selectMount(id) { const s = this.g && this.g.s; if (!s || !MOUNTS[id] || !unlocked(s, 'mount', id)) return false; this.st().mount = id; if (this.mounted() && this.mountId !== id) { this.dismount(''); this.summon(); } this.syncButtons(); return true; },
+  selectMount(id) { const s = this.g && this.g.s; if (!s || !MOUNTS[id] || (!unlocked(s, 'mount', id) && !(MOUNTS[id].store && equippedStoreMount() === MOUNTS[id].store))) return false; this.st().mount = id; if (this.mounted() && this.mountId !== id) { this.dismount(''); this.summon(); } this.syncButtons(); return true; },
   flyMount() { return this.mounted() && !!MOUNTS[this.mountId].fly; },
   toggleMount() { this.mounted() ? this.dismount('') : this.summon(); },
   summon(g = this.g, force = null) {   /* force: ride this mount without owning it (the Neon Ride parked on a Shadow City level) */
@@ -88,12 +98,12 @@ export const Rewards = {
     if (this.indoors(g)) { UIref && UIref.toast('No riding indoors'); return false; }
     if (g.bossFight) { UIref && UIref.toast('No riding in a boss fight'); return false; }
     if (!this.mountMesh || this.mountMesh.isDisposed() || this.mountId !== id) this.buildMount(id);
-    this.mountMesh.setEnabled(true); this.mountId = id; this._hearts = g.s.hearts; g.rideY = this.mdl ? this.mdl.rideY : 0; this.flying = false; if (g.cam && MOUNTS[id].model && g.cam.zoom != null) { this._zoom0 = g.cam.zoom; g.cam.zoom = Math.max(g.cam.zoom, MOUNTS[id].model === 'dragon' ? 10 : 8); }   /* pull the camera back over the big mounts */
+    this.mountMesh.setEnabled(true); this.mountId = id; g._riding = true; this._hearts = g.s.hearts; g.rideY = this.mdl ? this.mdl.rideY : 0; this.flying = false; if (g.cam && MOUNTS[id].model && g.cam.zoom != null) { this._zoom0 = g.cam.zoom; g.cam.zoom = Math.max(g.cam.zoom, MOUNTS[id].model === 'dragon' || MOUNTS[id].species === 'dragon' ? 10 : 8); }   /* pull the camera back over the big mounts */
     FXref && FXref.ring(g.player.pos, 1.6, MOUNTS[id].glow, 0.4); AudioRef && AudioRef.sfx('portal'); UIref && UIref.toast(`${MOUNTS[id].ic} ${MOUNTS[id].name}: +${Math.round((MOUNTS[id].speed - 1) * 100)}% speed`);
     this.syncButtons(); g.emit('mount', true); return true;
   },
   dismount(why, g = this.g) {
-    if (!this.mounted()) return false; this.mountMesh.setEnabled(false); if (why && UIref) UIref.toast(why); if (g) g.rideY = 0; if (g && g.cam && this._zoom0 != null) { g.cam.zoom = this._zoom0; this._zoom0 = null; }
+    if (!this.mounted()) return false; this.mountMesh.setEnabled(false); if (why && UIref) UIref.toast(why); if (g) { g.rideY = 0; g._riding = false; } if (g && g.cam && this._zoom0 != null) { g.cam.zoom = this._zoom0; this._zoom0 = null; }
     if (g && g.player && (this.flying || g.player.dragonAir)) this.safeLand(g); this.flying = false; this.syncFlyBtn();
     g && g.player && FXref && FXref.ring(g.player.pos, 1.2, '#ffffff', 0.3); this.syncButtons(); g && g.emit('mount', false); return true;
   },
@@ -108,10 +118,14 @@ export const Rewards = {
     if (!this._bt || performance.now() - this._bt > 900) { this._bt = performance.now(); UIref && UIref.toast('🔊 Riding: no attacks · tap 🔊 to get off'); } return true; },
   // riding the wolf: the first attack card on the hotbar = Pounce Rush, any other attack card = Moon Howl (basic attack = Fang Snap)
   cardAtk(g, card) { const hb = (g.s.hotbar || []).filter(c => c && isAttackCardRef && isAttackCardRef(c)); return hb[0] === card ? 'pounce' : 'howl'; },
-  mountAttack(g, kind) { const r = WolfAtk.use(g, kind, { FX: FXref, Audio: AudioRef, UI: UIref }); if (r === 0 && WolfAtk.cd[kind] > 0 && kind !== 'bite' && UIref) UIref.toast(`${WOLF_ATK[kind].ic} ${WOLF_ATK[kind].name}: ${WolfAtk.cd[kind].toFixed(1)} s`, 700);
-    if (r && FXref && kind !== 'bite') FXref.floatText(WOLF_ATK[kind].name, g.player.pos.add(V3(0, 2.6, 0)), 'gold'); return r; },
+  // README 161: store dragons breathe (basic attack and first card), roar on other cards; store beasts bite / pounce / roar like the Pink Wolf
+  mountAttack(g, kind) { const M = MOUNTS[this.mountId] || {}; if (M.atk === 'breath' && kind !== 'howl') kind = 'breath';
+    const E = M.element ? Object.assign({ name: M.element }, ELEMENTS[M.element]) : null;
+    const r = WolfAtk.use(g, kind, { FX: FXref, Audio: AudioRef, UI: UIref, element: E }); if (r === 0 && WolfAtk.cd[kind] > 0 && kind !== 'bite' && UIref) UIref.toast(`${WOLF_ATK[kind].ic} ${WOLF_ATK[kind].name}: ${WolfAtk.cd[kind].toFixed(1)} s`, 700);
+    if (r && FXref && kind !== 'bite' && kind !== 'breath') FXref.floatText(kind === 'howl' && M.store ? (M.species === 'dragon' ? 'Dragon Roar' : 'Roar') : WOLF_ATK[kind].name, g.player.pos.add(V3(0, 2.6, 0)), 'gold'); return r; },
   buildMount(id) {
     const m = MOUNTS[id], s = G.scene, pivot = this.g.player.a.pivot; if (this.mountMesh) this.mountMesh.dispose(); this.mdl = null; this.cones = null;
+    if (m.model === 'store') { this.mdl = buildStoreMount(pivot, m.store); if (this.mdl) { this.mountMesh = this.mdl.root; return; } }
     if (m.model === 'wolf' || m.model === 'dragon' || m.model === 'car') { this.mdl = (m.model === 'wolf' ? buildWolf : m.model === 'car' ? buildCar : buildDragon)(pivot); this.mountMesh = this.mdl.root; return; }
     const root = new B.TransformNode('mount_' + id, s); root.parent = pivot; root.position.set(0, 0.06, 0);
     const deck = B.MeshBuilder.CreateBox('mDeck', { width: 0.75, height: 0.1, depth: 1.7 }, s); deck.material = pbr('mountDeck', { color: m.color, rough: 0.4, metal: 0.5 }); deck.parent = root;
@@ -137,10 +151,12 @@ export const Rewards = {
       if (g.cut) this.dismount(''); else if (this.indoors(g)) this.dismount('Off the board: no riding indoors'); else if (g.bossFight) this.dismount('');
       else if (g.s && this._hearts != null && g.s.hearts < this._hearts - 1e-6 && !MOUNTS[this.mountId].sturdy) this.dismount('💥 Knocked off the ' + MOUNTS[this.mountId].name + '!');
       if (this.mounted() && this.mdl) { const p = g.player; this.flying = !!p.dragonAir; const sp = Math.min(1, Math.hypot(p.vel.x, p.vel.z) / 15.2);
-        this.mdl.anim(dt, sp, G.time || 0, { flying: this.flying, climb: this.flying && p.vy > 1, dive: this.flying && p.vy < -1, bite: WolfAtk.fx.bite, howl: WolfAtk.fx.howl, pounce: WolfAtk.fx.pounce }); }
+        this.mdl.anim(dt, sp, G.time || 0, { flying: this.flying || !!p.mGliding, climb: this.flying && p.vy > 1, dive: this.flying && p.vy < -1, bite: WolfAtk.fx.bite, howl: WolfAtk.fx.howl, pounce: WolfAtk.fx.pounce, breath: WolfAtk.fx.breath }); }
       else if (this.mounted()) { const t = (G.time || 0); this.mountMesh.position.y = 0.06 + Math.sin(t * 6) * 0.025; if (this.cones) for (const c of this.cones) c.scaling.x = c.scaling.z = 1 + Math.sin(t * 18) * 0.06; }
     }
     WolfAtk.tick(dt); this.syncFlyBtn();
+    if ((this._smT = (this._smT || 0) - dt) <= 0) { this._smT = 0.5; const sm = equippedStoreMount(); if (sm !== this._sm) { this._sm = sm; const r = this.st(); if (sm) { const k = storeMountKey(sm); if (r && r.mount !== k) { r.mount = k; if (this.mounted()) { this.dismount(''); this.summon(); } } }
+        else if (r && r.mount && MOUNTS[r.mount] && MOUNTS[r.mount].store) { r.mount = null; if (this.mounted() && MOUNTS[this.mountId].store) this.dismount(''); } this.syncButtons(); } }   // README 161: follow the store's equipped mount
     if (g._devRide && g.state === 'play' && !g.cut && !g.paused && !(UIref && UIref.modalOpen && UIref.modalOpen())) { const id = g._devRide; g._devRide = null; if (!this.mounted() || this.mountId !== id) { if (this.mounted()) this.dismount(''); this.summon(); } }   // DEVMOUNT / DEVFLY ride at once
     if (g.s) this._hearts = g.s.hearts;
     if (this.halo && this.halo.isEnabled()) this.halo.rotation.y += dt * 1.5; if (this.look) this.look.tick(dt, G.time || 0);

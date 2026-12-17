@@ -8,7 +8,7 @@ import { FX } from './entities.js';
 import { lerpAngle } from './actors.js';
 import { Status } from './status.js';
 import { FLY } from './mounts.js';
-import { GLIDE, glideCanopy } from './skybound.js';   // Skybound gliding (2026-12-13, owner log 151)   // Dev Dragon flight numbers (owner 2026-12-13, code DEVFLY)
+import { GLIDE, glideCanopy } from './skybound.js'; import { MGLIDE } from './mountmodels.js';   // Skybound gliding (2026-12-13, owner log 151)   // Dev Dragon flight numbers (owner 2026-12-13, code DEVFLY)
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -138,6 +138,10 @@ export class Player {
       else this.vy = Math.max(this.vy, -GLIDE.sink + 19 * dt);
       const wm = Math.hypot(want.x, want.z); if (wm > 0.1) { const k = GLIDE.speed / wm; this.vel.x += (want.x * k - this.vel.x) * Math.min(1, 2.5 * dt); this.vel.z += (want.z * k - this.vel.z) * Math.min(1, 2.5 * dt); }
       this.glideTime = (this.glideTime || 0) + dt; }
+    // store dragons (README 161, owner: ground dragons with a short glide, not flight): hold Jump while falling -> sink MGLIDE.sink m/s for up to MGLIDE.time s per jump
+    const mg = !glideOK && !dragon && !flyOK && this.game.mountGlide && this.game.mountGlide() && !this.frozen && !this.onGround;
+    if (!mg || this.onGround) { if (this.onGround) this.mGlideT = 0; this.mGliding = false; }
+    if (mg && I.held.jump && this.vy < 0 && (this.mGlideT || 0) < MGLIDE.time) { this.vy = Math.max(this.vy, -MGLIDE.sink + 19 * dt); this.mGlideT = (this.mGlideT || 0) + dt; this.mGliding = true; } else if (mg) this.mGliding = false;
     if (w.glide || this._canopy) { const c = glideCanopy(this); if (!c.parent) { c.parent = this.a.pivot; c.position.set(0, 2.45, 0); } if (c.isEnabled() !== this.gliding) c.setEnabled(this.gliding); }
     // integrate
     const nx = this.pos.x + this.vel.x * dt, nz = this.pos.z + this.vel.z * dt;

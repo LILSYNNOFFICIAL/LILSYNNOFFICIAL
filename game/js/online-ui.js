@@ -4,7 +4,8 @@
 import { Net, CFG, PACKS, TERMS, initNet, signIn, signUp, magicLink, resetPassword, setNewPassword, google, signOut,
   refreshWallet, loadCatalog, buyItem, equipItem, useItem, unequipAll, startCheckout, awaitPurchase, syncNow, errText, saveSummary } from './online.js';
 import { Input } from './input.js';
-import { useBoost, itemStats } from './gear.js';   // store boosts in gameplay (2026-12-09)
+import { useBoost, itemStats } from './gear.js';
+import { SPECIES, DEX } from './mountdex.js';   // store mount species (README 161)   // store boosts in gameplay (2026-12-09)
 import { UI, WEAPONS } from './ui.js';
 import { Audio } from './audio.js';
 import { Store } from './save.js';
@@ -61,7 +62,20 @@ const STAT = {
   effect: v => ['bolt', `Unique: ${v}`], speed_mult: v => ['arrow', `${v}\u00d7 running speed`], heal: () => ['heart', 'Full heal'], shield_s: v => ['shield', `${v}-second shield`],
   heart_mult: v => ['heart', `Broken hearts count \u00d7${v}`], minutes: v => ['spark', `Lasts ${v} minutes`], revive: () => ['heart', 'Get back up where you fell, once'], keys: () => ['key', 'Opens one locked gate or chest'],
 };
-const statRows = st => Object.entries(st || {}).filter(([k]) => STAT[k]).map(([k, v]) => STAT[k](v));
+// README 161: species + new buffs; rows in a fixed order (Postgres jsonb sorts keys, so the row order is not the catalogue's)
+const cap1 = t => String(t || '').replace(/^./, c => c.toUpperCase());
+Object.assign(STAT, {
+  species: (v, st) => ['spark', `${cap1(st.element)} ${(SPECIES[v] || { name: v }).name.toLowerCase()}${st.attack === 'breath' ? ' · element breath + glide' : st.attack ? ' · bites, pounces, roars' : ' · no attacks, pure speed'}`],
+  defense_pct: v => ['shield', `+${v}% defense`], magic_def_pct: v => ['shield', `+${v}% magic defense`], hp_regen: v => ['heart', `Mends ${v} heart${v === 1 ? '' : 's'} a minute`],
+  lifesteal_pct: v => ['heart', `${v}% lifesteal`], knockback_resist: v => ['shield', `${v}% less knockback`], guard_s: v => ['shield', `+25% defense for ${v} s after use`],
+  dodge_pct: v => ['arrow', `+${v}% dodge`], damage_pct: v => ['bolt', `+${v}% damage`], magic_pct: v => ['bolt', `+${v}% magic damage`], mana_regen_pct: v => ['spark', `+${v}% mana regen`],
+  xp_pct: v => ['spark', `+${v}% XP`], stamina_pct: v => ['arrow', `+${v}% stamina`], heal_hearts: v => ['heart', `Mends ${v} heart${v > 1 ? 's' : ''}`],
+});
+const STAT_ORDER = ['species', 'speed_mult', 'damage_vs_best_merchant', 'defense_pct', 'magic_def_pct', 'damage_pct', 'set_damage_pct', 'magic_pct', 'crit_pct', 'lifesteal_pct', 'hp_regen', 'knockback_resist', 'dodge_pct', 'block_pct', 'max_hearts'];
+const sOrd = k => { const i = STAT_ORDER.indexOf(k); return i < 0 ? 99 : i; };
+const statRows = st => Object.entries(st || {}).filter(([k]) => STAT[k]).sort((a, b) => sOrd(a[0]) - sOrd(b[0])).map(([k, v]) => STAT[k](v, st));
+// the catalogue row's stats + the README 161 buffs gear.js fills in before the SQL update runs (same values)
+const fullStats = it => { try { return itemStats(it.id); } catch (e) { return it.stats || {}; } };
 const slotOf = it => (it.stats && it.stats.slot) || it.kind;
 
 // "Compared with your current gear" (README §8.4: "+48% damage vs your Bass Hammer")
@@ -163,12 +177,17 @@ function badgeRow(it) {
   if (it.is_new) b.push('<span class="rx-badge new">NEW</span>');
   return b.length ? `<div class="rx-badges">${b.join('')}</div>` : '';
 }
+// README 161: card name / buff line (a store mount shows its species name even before the SQL rename runs)
+const nameOf = it => (DEX[it.id] && !(it.stats && it.stats.species) ? DEX[it.id].name : it.name);
+const buffLine = it => { const st = fullStats(it); const p = []; if (st.defense_pct) p.push(`+${st.defense_pct}% def`); if (st.magic_def_pct) p.push(`+${st.magic_def_pct}% mdef`);
+  const x = statRows(Object.fromEntries(Object.entries(st).filter(([k]) => ['hp_regen', 'lifesteal_pct', 'knockback_resist', 'guard_s'].includes(k)))); if (x[0]) p.push(x[0][1]);
+  return p.length ? `<em class="rx-buffs" style="display:block;font-size:.72em;opacity:.85;font-style:normal">${esc(p.join(' \u00b7 '))}</em>` : ''; };
 function card(it, i = 0) {
   const [t, tl] = tier(it.price_syn); const o = owned(it.id);
   const state = o ? (it.consumable ? `<span class="rx-own">Owned \u00d7${o.qty}</span>` : `<span class="rx-own">${ic('check')}${o.equipped ? 'Equipped' : 'Owned'}</span>`) : '';
   return `<button class="rx-card t-${t}" data-item="${it.id}" style="--i:${i}" aria-label="${esc(it.name)}, ${fmt(it.price_syn)} SYN">
     <div class="rx-stage"><i class="rx-glow"></i><i class="rx-floor"></i><img class="rx-art" src="${artOf(it)}" alt="" loading="lazy" draggable="false">${badgeRow(it)}<span class="rx-tier">${tl}</span></div>
-    <div class="rx-info"><small>${KIND[it.kind] || it.kind}</small><b>${esc(it.name)}</b>
+    <div class="rx-info"><small>${DEX[it.id] ? `${SPECIES[DEX[it.id].species].ic} ${cap1(DEX[it.id].element)} ${SPECIES[DEX[it.id].species].name}` : KIND[it.kind] || it.kind}</small><b>${esc(nameOf(it))}</b>${buffLine(it)}
       <div class="rx-price">${state || `${coin()}<span>${fmt(it.price_syn)}</span>${it.sale && it.was_price ? `<s>${fmt(it.was_price)}</s>` : ''}`}</div></div>
   </button>`;
 }
@@ -183,7 +202,7 @@ function packCard(p, i = 0) {
 function section(title, sub, inner, cls = '') { return inner ? `<section class="rx-sec ${cls}"><header><h3>${title}</h3>${sub ? `<small>${sub}</small>` : ''}</header>${inner}</section>` : ''; }
 function hero(it) {
   if (!it) return '';
-  const rows = statRows(it.stats).slice(0, 3);
+  const rows = statRows(fullStats(it)).slice(0, 4);
   return `<div class="rx-hero t-${tier(it.price_syn)[0]}" data-item="${it.id}">
     <div class="rx-hero-art"><i class="rx-halo"></i><i class="rx-rays"></i><img src="${artOf(it)}" alt="" draggable="false"></div>
     <div class="rx-hero-txt"><span class="rx-kicker">${ic('spark')} What\u2019s hot</span><h2>${esc(it.name)}</h2><p>${esc(it.description || '')}</p>
@@ -252,7 +271,7 @@ function closeSheet(silent) {
 function openDetail(id) {
   const it = Net.catalog.find(i => i.id === id); if (!it) return;
   const [t, tl] = tier(it.price_syn); const o = owned(id); const st = it.stats || {};
-  const rows = statRows(st); const cmp = compare(it);
+  const rows = statRows(fullStats(it)); const cmp = compare(it);
   const canEquip = o && !it.consumable && !['item', 'boost'].includes(it.kind);
   const action = !Net.user ? `<button class="rx-btn primary xl" data-act="signin">${ic('user')}Sign in to buy</button>`
     : o && !it.consumable ? (canEquip ? `<button class="rx-btn ${o.equipped ? 'ghost' : 'primary'} xl" data-act="equip">${o.equipped ? 'Unequip' : 'Equip'}</button>` : '')
@@ -263,7 +282,7 @@ function openDetail(id) {
       <div class="rx-dstage"><i class="rx-halo"></i><i class="rx-rays"></i><i class="rx-motes"></i><img src="${artOf(it)}" alt="${esc(it.name)}" draggable="false"><i class="rx-dfloor"></i></div>
       <div class="rx-dtxt">
         <div class="rx-dkind"><span class="rx-tier inline">${tl}</span>${KIND[it.kind] || it.kind}${badgeRow(it)}</div>
-        <h2>${esc(it.name)}</h2><p class="rx-desc">${esc(it.description || '')}</p>
+        <h2>${esc(nameOf(it))}</h2><p class="rx-desc">${esc(it.description || '')}</p>
         ${rows.length ? `<ul class="rx-stats">${rows.map(([i, tx]) => `<li>${ic(i)}${esc(tx)}</li>`).join('')}</ul>` : ''}
         ${cmp.length ? `<div class="rx-cmp"><small>Compared with your gear</small>${cmp.map(([k, tx]) => `<div class="rx-cmp-l ${k}">${k === 'up' ? '\u25b2' : '\u25cf'} ${esc(tx)}</div>`).join('')}</div>` : ''}
         ${st.earnable ? `<p class="rx-earn">${ic('shield')}${esc(st.earnable)} with the same stats.</p>` : it.kind === 'mount' ? `<p class="rx-earn">${ic('shield')}Also earnable in play.</p>` : ''}
