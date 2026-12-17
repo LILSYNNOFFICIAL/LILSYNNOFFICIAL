@@ -1,5 +1,14 @@
 # ROAD TO HER — Handoff prompt for the next AI
 
+> **Build status in one page: [STATUS.md](STATUS.md)** (DONE / REMAINS / WAITING ON THE OWNER; machine copy status.json feeds the owner's Hark Home panel). Update both whenever status changes.
+
+## 2026-12-17 ~2:15 PM PT (Hark): DOCS ONLY, DONE vs REMAINS (README 164)
+- Owner 2:05 PM PT: "update all read mes and documentation for what has been done and what REMAINS", plus yes to a Home panel of finished realms vs what still waits.
+- New STATUS.md + status.json. README: STATUS.md is read first, new "Current status" section, row 163 moved from the levels table into the owner log, stale "Stripe test mode only" lines fixed. WORKLIST / BUILD_NOTES / docs/REMAINING_2026-12-05.md / docs/DESIGN_DECISIONS_2026-12-16.md point to STATUS.md. No code changed.
+- **DONE:** all 9 realms (369 levels, guardians L21, bosses L41, art pass each), finale + concert + heart song, Pink Whale, secret worlds 1001 / 1002 / 1003, SYNTIENT, ENCORE, GOLDENTICKET, HEADLINER rewards, wardrobe + ACOUSTIC, mounts + buffs, shop LIVE, admin panel.
+- **REMAINS (Hark designs / builds, owner said "make it up"):** Dayton demon boss, bow-from-duck scene, README 5.5 worlds (Cloud Kingdom, Giant Garden, Crystal Symphony, Sweet Kingdom, Musical Dimensions, Kitten Sanctuaries), small story text, admin two-step login + error log + code management, mount store art, LOW grass thinning, small camera / lighting fixes.
+- **WAITING ON THE OWNER:** device checks (Moto G, AMD Firefox, High GPU); one real purchase when he can.
+
 ## 2026-12-16 ~9:30 PM PT (Hark, scheduled run): README 163 part 1
 - HEADLINER show rewards + GOLDENTICKET built; decisions in docs/DESIGN_DECISIONS_2026-12-16.md (Hark design, owner may change). Next: Dayton demon boss, bow-from-duck, 5.5 worlds, admin MFA/error log, mount store art.
 

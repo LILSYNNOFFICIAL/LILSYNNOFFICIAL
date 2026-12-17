@@ -18,3 +18,6 @@ All marked **Hark design, owner may change**. Nothing here overrides anything th
 
 ## Still to build (next runs, in order)
 Dayton demon boss, bow-from-duck scene, README 5.5 worlds (Cloud Kingdom, Giant Garden, Crystal Symphony, Sweet Kingdom, Musical Dimensions, Kitten Sanctuaries), admin two-step login, error log viewer, store art per mount, LOW grass thinning.
+
+## Status
+Current DONE / REMAINS list: [../STATUS.md](../STATUS.md) (2026-12-17).

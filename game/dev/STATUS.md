@@ -1,0 +1,68 @@
+# ROAD TO HER: STATUS (what is DONE, what REMAINS)
+
+Updated 2026-12-17 PT (Hark). This is the one-page answer. Details live in HANDOFF.md (top entries), WORKLIST.md (top) and the README owner log. Machine copy for the Home panel: `status.json` (same folder). **Every run that changes status updates both files.**
+
+Live: https://lilsynn.com/game/ (release) · dev: https://lilsynn.com/game/dev/ · admin: https://lilsynn.com/game/admin
+
+All results below are from headless tests in Hark's sandbox: direction only, not the owner's phone or PC.
+
+## Realms (all 9 finished)
+
+| # | Realm | Levels | Guardian (L21) | Boss (L41) | Extra |
+|---|---|---|---|---|---|
+| 1 | Whispering Woods | 1-41 | the ancient corrupted tree spirit | Fear | Art pass (glow plants, god rays, mist) README 159 |
+| 2 | Lost Kingdom | 42-82 | the Gate Golem | Pride | Art pass (kerbs, gate arches, braziers) README 158 |
+| 3 | Skybound Isles | 83-123 | the Thunder Kite | Impatience | Gliding (js/skybound.js) README 151 |
+| 4 | Shadow City | 124-164 | chase, then rooftop duel (js/chase.js) | The Crowd | Neon Ride driving + guardian chase README 152/158 |
+| 5 | Sunken World | 165-205 | the underwater guardian (ally) | Anger | Art pass + real swimming (js/sunken.js) README 147 |
+| 6 | Forgotten Realm | 206-246 | optional temple guardian | Shame | Art pass (temples, runes) README 159 |
+| 7 | Cosmic Frontier | 247-287 | the Constellation Beast | The Void | Art pass (crystal walkways, moons) README 158 |
+| 8 | Shadow Dimension | 288-328 | Shadow Man's trial | The Record | Art pass (inverted, floating islands) README 159 |
+| 9 | Dragon's Realm | 329-369 | the Purple Dragon (first sighting) | The Mirror, then the Purple Dragon | Art pass + finale concert stage + heart song README 158/159 |
+
+## DONE
+
+- Prologue (studio, necklace, duck takes the bow, portal) and Level 0 training: house, 9 secret rooms, pool swim/dive, crawl, vine climb, combat ring, agility course, Synn Manor
+- All 369 levels in 9 realms: guardian at Level 21 and boss at Level 41 of each realm; Keeper, Shardwright and travelers placed
+- Level 369 finale: The Mirror, then the Purple Dragon; reunion in the arena; concert stage with Rescue You (Acoustic); heart song (36 bars); credits
+- Pink Whale hub, world map and fast travel (after Level 15)
+- Art pass on every realm (all 9)
+- Swimming (Sunken), gliding (Skybound), Neon Ride driving + guardian chase and rooftop duel (Shadow City)
+- Secret worlds: Trailer Park (1001), Christmas Tree Lane Fresno (1002, house beacons, Dayton trap door, 24 Easter eggs), Hidden Concert Stage (1003, code HEADLINER) with show rewards
+- Codes: SYNTIENT room, ENCORE replay, GOLDENTICKET (opens every secret world, doubles the first show), ROSIE, YELLOW DRESS (Play as Her), TRAILERPARK, FRESNO, outfit codes
+- Wardrobe outfits (7 looks from codes + 7 store rows) and ACOUSTIC mode
+- Day/night cycle, weather, twilight memory flashbacks, 14 biomes, cryptids
+- The Cat as Sparx (fetch, Psi Bolt, steal, heal), status effects, forge, durability and repair, classes at Lv 10, NPC quests, mob loot
+- Mounts: 40 store mounts (8 dragons with breath + glide, wolves, beasts, rocs, boards) + DEVMOUNT / DEVFLY; new buffs on all 526 shop items
+- Shop LIVE in Stripe; contact@lilsynn.com owns all 526 items; admin panel at /game/admin with live ops (mail, bans, maintenance, MOTD)
+- Graphics: quality tiers, lighting pass, graphics pass 2, LOW triangle pass, GPU-loss recovery; mobile HUD and controls; always-on music bar, no song repeats
+
+## REMAINS: Hark builds or designs these (no owner input needed)
+
+Owner 2026-12-16 9:04 PM PT: "make it up". Hark checks the README and linked docs first; where nothing is written, Hark designs it and marks it **Hark design, owner may change** (log: docs/DESIGN_DECISIONS_2026-12-16.md). Order = the daily build task's order.
+
+- [ ] Dayton demon boss (under the Dayton house trap door) (Hark designs (owner said make it up))
+- [ ] Bow-from-duck scene (how the yellow bow comes back for the reunion) (Hark designs (owner said make it up))
+- [ ] Secret worlds from README 5.5: Cloud Kingdom, Giant Garden, Crystal Symphony, Sweet Kingdom, Musical Dimensions, Magical Kitten Sanctuaries (Hark designs (owner said make it up))
+- [ ] Small story text still open: Trailer Park song + Hidden Spell name, the aliens' lines, famous-landmark names, home memories, Her-mode lesson text (Hark designs (owner said make it up))
+- [ ] Admin panel two-step login, error log viewer, access-code management (Hark builds)
+- [ ] Store art for each mount (they all still show the tinted Pink Wolf image) (Hark builds)
+- [ ] Thinner LOW grass/ground on phones (meadow LOW ~199k triangles vs ~150k aim), leads keep full detail (Hark builds)
+- [ ] Smaller fixes: Studio Vault and prologue porch camera, attic dark on LOW, mirrored CHRISTMAS TREE LANE sign, flaky Pool Grotto click test, Cat rig (Hark builds)
+
+## WAITING ON THE OWNER
+
+Nothing is blocked on an owner design or story answer any more. These are things only he can do:
+
+- [ ] Play it on your Moto G and AMD PC in Firefox (and High on a strong GPU) and say what looks or feels wrong (Only you can do this)
+- [ ] One real purchase to prove SYN lands (skipped for now; you said no money for a test) (Only you can do this)
+- [ ] Optional: say yes / change any Hark design (outfit looks, ACOUSTIC, GOLDENTICKET, show rewards, numbers in docs/DESIGN_DECISIONS_2026-12-16.md) (Not blocking)
+- [ ] Assets only you have: a second menu image with his head turned, your gold signature for the credits, an ElevenLabs voice clone if you want voiced lines (Not blocking)
+
+## Built as Hark designs (owner may change)
+
+Outfit looks and prices, ACOUSTIC = acoustic-only music + softer SFX, GOLDENTICKET = every secret world open + first show doubled, HEADLINER rewards (30 SYN + 80 XP + Headliner Pass, then 3 SYN x 20), and the kept PROPOSED numbers (mounts, Cat, guest SYN cap 500, Dragon HP 80,000,000, heart song 36 bars, chase). See docs/DESIGN_DECISIONS_2026-12-16.md.
+
+## Older lists
+
+ docs/REMAINING_2026-12-05.md and HANDOFF "OWNER WANTS, NOT DONE" (2026-12-05) are history; where they disagree with this file, this file wins.

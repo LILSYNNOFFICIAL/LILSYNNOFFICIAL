@@ -1,3 +1,5 @@
+> Build status (DONE / REMAINS) lives in [STATUS.md](STATUS.md) (2026-12-17). This file is engineering notes only.
+
 # Road to Her - build notes (dev copy /game/dev/, formerly /game4/)
 
 > 2026-12-05: `/game/` is the release, `/game/dev/` the dev copy (formerly `/game4/`); `game3/` and `game4/` were removed from the repo (last commit containing them `0b6c74e`). Owner's 1M-tri source GLBs (formerly `game3/assets/models/`) are in `game/dev/assets/models/originals/` (dev only, never published). Notes below that mention /game3, /game4 or "do not replace /game/" are history.

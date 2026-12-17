@@ -1,0 +1,156 @@
+{
+ "updated": "2026-12-17 PT",
+ "latest_commit_note": "see git log on main",
+ "realms": [
+  {
+   "n": 1,
+   "name": "Whispering Woods",
+   "levels": "1-41",
+   "boss": "Fear",
+   "guardian": "the ancient corrupted tree spirit",
+   "status": "Finished (built and headless-tested; your device check pending)",
+   "extra": "Art pass (glow plants, god rays, mist) README 159"
+  },
+  {
+   "n": 2,
+   "name": "Lost Kingdom",
+   "levels": "42-82",
+   "boss": "Pride",
+   "guardian": "the Gate Golem",
+   "status": "Finished (built and headless-tested; your device check pending)",
+   "extra": "Art pass (kerbs, gate arches, braziers) README 158"
+  },
+  {
+   "n": 3,
+   "name": "Skybound Isles",
+   "levels": "83-123",
+   "boss": "Impatience",
+   "guardian": "the Thunder Kite",
+   "status": "Finished (built and headless-tested; your device check pending)",
+   "extra": "Gliding (js/skybound.js) README 151"
+  },
+  {
+   "n": 4,
+   "name": "Shadow City",
+   "levels": "124-164",
+   "boss": "The Crowd",
+   "guardian": "chase, then rooftop duel (js/chase.js)",
+   "status": "Finished (built and headless-tested; your device check pending)",
+   "extra": "Neon Ride driving + guardian chase README 152/158"
+  },
+  {
+   "n": 5,
+   "name": "Sunken World",
+   "levels": "165-205",
+   "boss": "Anger",
+   "guardian": "the underwater guardian (ally)",
+   "status": "Finished (built and headless-tested; your device check pending)",
+   "extra": "Art pass + real swimming (js/sunken.js) README 147"
+  },
+  {
+   "n": 6,
+   "name": "Forgotten Realm",
+   "levels": "206-246",
+   "boss": "Shame",
+   "guardian": "optional temple guardian",
+   "status": "Finished (built and headless-tested; your device check pending)",
+   "extra": "Art pass (temples, runes) README 159"
+  },
+  {
+   "n": 7,
+   "name": "Cosmic Frontier",
+   "levels": "247-287",
+   "boss": "The Void",
+   "guardian": "the Constellation Beast",
+   "status": "Finished (built and headless-tested; your device check pending)",
+   "extra": "Art pass (crystal walkways, moons) README 158"
+  },
+  {
+   "n": 8,
+   "name": "Shadow Dimension",
+   "levels": "288-328",
+   "boss": "The Record",
+   "guardian": "Shadow Man's trial",
+   "status": "Finished (built and headless-tested; your device check pending)",
+   "extra": "Art pass (inverted, floating islands) README 159"
+  },
+  {
+   "n": 9,
+   "name": "Dragon's Realm",
+   "levels": "329-369",
+   "boss": "The Mirror, then the Purple Dragon",
+   "guardian": "the Purple Dragon (first sighting)",
+   "status": "Finished (built and headless-tested; your device check pending)",
+   "extra": "Art pass + finale concert stage + heart song README 158/159"
+  }
+ ],
+ "done": [
+  "Prologue (studio, necklace, duck takes the bow, portal) and Level 0 training: house, 9 secret rooms, pool swim/dive, crawl, vine climb, combat ring, agility course, Synn Manor",
+  "All 369 levels in 9 realms: guardian at Level 21 and boss at Level 41 of each realm; Keeper, Shardwright and travelers placed",
+  "Level 369 finale: The Mirror, then the Purple Dragon; reunion in the arena; concert stage with Rescue You (Acoustic); heart song (36 bars); credits",
+  "Pink Whale hub, world map and fast travel (after Level 15)",
+  "Art pass on every realm (all 9)",
+  "Swimming (Sunken), gliding (Skybound), Neon Ride driving + guardian chase and rooftop duel (Shadow City)",
+  "Secret worlds: Trailer Park (1001), Christmas Tree Lane Fresno (1002, house beacons, Dayton trap door, 24 Easter eggs), Hidden Concert Stage (1003, code HEADLINER) with show rewards",
+  "Codes: SYNTIENT room, ENCORE replay, GOLDENTICKET (opens every secret world, doubles the first show), ROSIE, YELLOW DRESS (Play as Her), TRAILERPARK, FRESNO, outfit codes",
+  "Wardrobe outfits (7 looks from codes + 7 store rows) and ACOUSTIC mode",
+  "Day/night cycle, weather, twilight memory flashbacks, 14 biomes, cryptids",
+  "The Cat as Sparx (fetch, Psi Bolt, steal, heal), status effects, forge, durability and repair, classes at Lv 10, NPC quests, mob loot",
+  "Mounts: 40 store mounts (8 dragons with breath + glide, wolves, beasts, rocs, boards) + DEVMOUNT / DEVFLY; new buffs on all 526 shop items",
+  "Shop LIVE in Stripe; contact@lilsynn.com owns all 526 items; admin panel at /game/admin with live ops (mail, bans, maintenance, MOTD)",
+  "Graphics: quality tiers, lighting pass, graphics pass 2, LOW triangle pass, GPU-loss recovery; mobile HUD and controls; always-on music bar, no song repeats"
+ ],
+ "remaining_hark": [
+  {
+   "item": "Dayton demon boss (under the Dayton house trap door)",
+   "who": "Hark designs (owner said make it up)"
+  },
+  {
+   "item": "Bow-from-duck scene (how the yellow bow comes back for the reunion)",
+   "who": "Hark designs (owner said make it up)"
+  },
+  {
+   "item": "Secret worlds from README 5.5: Cloud Kingdom, Giant Garden, Crystal Symphony, Sweet Kingdom, Musical Dimensions, Magical Kitten Sanctuaries",
+   "who": "Hark designs (owner said make it up)"
+  },
+  {
+   "item": "Small story text still open: Trailer Park song + Hidden Spell name, the aliens' lines, famous-landmark names, home memories, Her-mode lesson text",
+   "who": "Hark designs (owner said make it up)"
+  },
+  {
+   "item": "Admin panel two-step login, error log viewer, access-code management",
+   "who": "Hark builds"
+  },
+  {
+   "item": "Store art for each mount (they all still show the tinted Pink Wolf image)",
+   "who": "Hark builds"
+  },
+  {
+   "item": "Thinner LOW grass/ground on phones (meadow LOW ~199k triangles vs ~150k aim), leads keep full detail",
+   "who": "Hark builds"
+  },
+  {
+   "item": "Smaller fixes: Studio Vault and prologue porch camera, attic dark on LOW, mirrored CHRISTMAS TREE LANE sign, flaky Pool Grotto click test, Cat rig",
+   "who": "Hark builds"
+  }
+ ],
+ "waiting_on_owner": [
+  {
+   "item": "Play it on your Moto G and AMD PC in Firefox (and High on a strong GPU) and say what looks or feels wrong",
+   "note": "Only you can do this"
+  },
+  {
+   "item": "One real purchase to prove SYN lands (skipped for now; you said no money for a test)",
+   "note": "Only you can do this"
+  },
+  {
+   "item": "Optional: say yes / change any Hark design (outfit looks, ACOUSTIC, GOLDENTICKET, show rewards, numbers in docs/DESIGN_DECISIONS_2026-12-16.md)",
+   "note": "Not blocking"
+  },
+  {
+   "item": "Assets only you have: a second menu image with his head turned, your gold signature for the credits, an ElevenLabs voice clone if you want voiced lines",
+   "note": "Not blocking"
+  }
+ ],
+ "source": "game/dev/STATUS.md (human) and game/dev/status.json (this file). Keep both in sync with HANDOFF/WORKLIST tops."
+}

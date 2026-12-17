@@ -1,3 +1,5 @@
+> **HISTORY (2026-12-05).** Superseded by [../STATUS.md](../STATUS.md) (2026-12-17). Where they disagree, STATUS.md wins.
+
 # EVERYTHING THAT REMAINS — LIL SYNN: ROAD TO HER
 
 Written 2026-12-05 10:50 AM PT by Hark, on the owner's request ("document everything that remains", "be detailed").

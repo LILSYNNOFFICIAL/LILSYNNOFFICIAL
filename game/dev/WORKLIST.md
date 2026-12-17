@@ -1,5 +1,11 @@
 # ROAD TO HER — Worklist for the next AI
 
+> **One-page DONE / REMAINS: [STATUS.md](STATUS.md)** (+ status.json for the owner's Home panel). Its REMAINS list is the live to-do; older unchecked lines below are history unless STATUS.md lists them.
+
+- [x] README 164 (2026-12-17 ~2:15 PM PT): docs updated for DONE vs REMAINS; STATUS.md + status.json added.
+- [ ] NEXT (Hark, owner "make it up"): Dayton demon boss -> bow-from-duck -> README 5.5 worlds -> admin two-step login / error log -> mount store art -> LOW grass thinning. Mark each "Hark design, owner may change".
+- [ ] OWNER ONLY: device checks (Moto G, AMD Firefox, High GPU); one real purchase when he can.
+
 - [ ] README 163 (2026-12-16 9:30 PM PT): show rewards + GOLDENTICKET DONE; remaining: Dayton demon boss, bow-from-duck, 5.5 worlds, admin MFA + error log, mount store art, LOW grass thin. See docs/DESIGN_DECISIONS_2026-12-16.md.
 - [ ] README 162 (2026-12-16 ~7:45 PM PT, HANDOFF top): all items to owner DONE; admin panel BUILT + SQL run; Stripe go-live WAITING on the Stripe sign-in code (docs/SHOP_GO_LIVE_2026-12-16.md). Next: admin MFA (PROPOSED), gate code management, error log viewer.
 - [ ] README 161: SQL RUN, dragon trimmed to 6.5k DONE. Open: owner feel-check mount attacks / glide / defense caps; per-mount store art.
