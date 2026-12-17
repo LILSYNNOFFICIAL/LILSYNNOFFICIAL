@@ -1,5 +1,6 @@
 # ROAD TO HER — Worklist for the next AI
 
+- [ ] README 163 (2026-12-16 9:30 PM PT): show rewards + GOLDENTICKET DONE; remaining: Dayton demon boss, bow-from-duck, 5.5 worlds, admin MFA + error log, mount store art, LOW grass thin. See docs/DESIGN_DECISIONS_2026-12-16.md.
 - [ ] README 162 (2026-12-16 ~7:45 PM PT, HANDOFF top): all items to owner DONE; admin panel BUILT + SQL run; Stripe go-live WAITING on the Stripe sign-in code (docs/SHOP_GO_LIVE_2026-12-16.md). Next: admin MFA (PROPOSED), gate code management, error log viewer.
 - [ ] README 161: SQL RUN, dragon trimmed to 6.5k DONE. Open: owner feel-check mount attacks / glide / defense caps; per-mount store art.
 

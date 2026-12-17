@@ -1,5 +1,8 @@
 # ROAD TO HER — Handoff prompt for the next AI
 
+## 2026-12-16 ~9:30 PM PT (Hark, scheduled run): README 163 part 1
+- HEADLINER show rewards + GOLDENTICKET built; decisions in docs/DESIGN_DECISIONS_2026-12-16.md (Hark design, owner may change). Next: Dayton demon boss, bow-from-duck, 5.5 worlds, admin MFA/error log, mount store art.
+
 ## 2026-12-16 8:48 PM PT — Shop is LIVE in Stripe
 - Stripe LIVE restricted key "ROAD TO HER checkout (Supabase)" (rk_live_...SszB, Checkout Sessions: Write only) and LIVE webhook (checkout.session.completed, Snapshot payload) -> supabase stripe-webhook created. Values only in Hark vault + Supabase secrets.
 - Supabase secrets: STRIPE_SECRET_KEY = live restricted key, STRIPE_WEBHOOK_SECRET = live signing secret, RTH_ALLOW_LIVE = 1. TEST checkouts no longer work. Test webhook left in place.

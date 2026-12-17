@@ -10,6 +10,7 @@
 import { G, Tex, pbr, glowMat, scopeAllLights } from './gfx.js';
 import { FX } from './entities.js';
 import { UI } from './ui.js';
+import { Store } from './save.js';
 import { Audio } from './audio.js';
 import { Cutscene } from './story.js';
 import { yaleScene } from './yale.js'; import { daytonScene, daytonGate } from './dayton.js';
@@ -22,7 +23,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 export const SPELL = 'hiddenspell';
 // 2026-12-09: "all of the cat's side quests" now also means the three play-as-Cat side quests (catquests.js), PROPOSED reading
 export function catQuestsDone(s) { const done = (s.lvl && s.lvl.done) || {}; return catMiniDone(s) && catQuestLevels().every(n => done[n]); }
-export function trailerUnlocked(g) { return !!(g.cheats && g.cheats.TRAILERPARK) || !!(g.s.flags && g.s.flags.trailerOpen) || catQuestsDone(g.s); }
+export function trailerUnlocked(g) { return !!(g.cheats && g.cheats.TRAILERPARK) || Store.codes.unlocked.includes('GOLDENTICKET') || !!(g.s.flags && g.s.flags.trailerOpen) || catQuestsDone(g.s); }
 
 const box = (name, w, h, d, mat, x, y, z, parent, ry = 0) => { const m = B.MeshBuilder.CreateBox(name, { width: w, height: h, depth: d }, G.scene); m.position.set(x, y, z); m.rotation.y = ry; m.material = mat; m.parent = parent; m.receiveShadows = true; return m; };
 function thinBox(name, mat, mats, parent, size = 1) { const m = B.MeshBuilder.CreateBox(name, { size }, G.scene); m.material = mat; m.parent = parent; m.isPickable = false; const buf = new Float32Array(Math.max(1, mats.length) * 16); mats.forEach((x, i) => x.copyToArray(buf, i * 16)); m.thinInstanceSetBuffer('matrix', buf, 16, true); return m; }

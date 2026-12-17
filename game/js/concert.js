@@ -111,7 +111,11 @@ export function headlinerFlow(g, L, w, P, api) {
     await new (await import('./story.js')).Cutscene(g, steps).run(); stage.rise(0.6);
     if (Audio._unfix) { try { Audio._unfix(); } catch (e) {} }
     const S = s.lvl || (s.lvl = { done: {} }); S.done = S.done || {}; const first = !S.done[1003]; S.done[1003] = 1; g.save(); api.objective();
-    UI.toast(first ? '🎤 Headliner: show played. The crowd wants an encore.' : '🎤 Another show played.');
+    // show rewards (Hark design, owner may change): first show 30 SYN + 80 XP + the Headliner Pass (double with GOLDENTICKET); later shows 3 SYN each, the first 20 after that
+    const gold = (await import('./save.js')).Store.codes.unlocked.includes('GOLDENTICKET') ? 2 : 1; s.flags = s.flags || {}; s.flags.shows = (s.flags.shows || 0) + 1;
+    if (first) { s.syn += 30 * gold; g.addXP(80 * gold); s.loot = s.loot || {}; s.loot['🎤 Headliner Pass'] = 1; UI.toast(`🎤 Headliner: first show! +${30 * gold} SYN · 🎤 Headliner Pass. The crowd wants an encore.`, 3600); }
+    else if (s.flags.shows <= 21) { s.syn += 3; UI.toast('🎤 Another show played: +3 SYN'); } else UI.toast('🎤 Another show played.');
+    UI.updateHud(); g.save();
   };
   g.addInteract('perform', new B.Vector3(sx, stage.top, sz - 0.4), 'Perform', () => { perform(); });
   // ENCORE (code, after the ending): the final performance replays on this stage, Rescue You (Acoustic)

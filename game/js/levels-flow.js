@@ -289,8 +289,8 @@ export function openWorldMap() {
   // the real whale (Level 15, or ROSIE / master / level select). Before that, FRESNO / ICE CREAM / TRAILERPARK only open a small
   // secret-trips box with just those destinations.
   const whaleOpen = whaleUnlocked(g);
-  const fresnoOpen = !!(g.cheats && g.cheats.FRESNO) || Store.codes.unlocked.includes('FRESNO') || Store.codes.unlocked.includes('ICECREAM') || !!(lv(g.s).done && lv(g.s).done[1001]); // owner 2026-12-07 6:00 PM PT: cheat FRESNO unlocks the map
-  const headOpen = Store.codes.unlocked.includes('HEADLINER');   // the Hidden Concert Stage (owner log 158)
+  const fresnoOpen = !!(g.cheats && g.cheats.FRESNO) || Store.codes.unlocked.includes('GOLDENTICKET') || Store.codes.unlocked.includes('FRESNO') || Store.codes.unlocked.includes('ICECREAM') || !!(lv(g.s).done && lv(g.s).done[1001]); // owner 2026-12-07 6:00 PM PT: cheat FRESNO unlocks the map
+  const headOpen = Store.codes.unlocked.includes('HEADLINER') || Store.codes.unlocked.includes('GOLDENTICKET');   // the Hidden Concert Stage (owner log 158)
   const headBtn = headOpen ? `<button class="btn" data-secret="1003">🎤 Secret: The Hidden Concert Stage</button>` : '';
   const encOpen = Store.codes.unlocked.includes('ENCORE') && !!(s.flags && s.flags.finished);   // ENCORE: replay the final performance (after the ending)
   const encBtn = encOpen ? `<button class="btn" data-encore="1">🎤 Encore: the final concert</button>` : '';
