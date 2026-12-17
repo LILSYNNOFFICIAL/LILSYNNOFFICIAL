@@ -1,5 +1,11 @@
 # ROAD TO HER — Handoff prompt for the next AI
 
+## 2026-12-16 8:48 PM PT — Shop is LIVE in Stripe
+- Stripe LIVE restricted key "ROAD TO HER checkout (Supabase)" (rk_live_...SszB, Checkout Sessions: Write only) and LIVE webhook (checkout.session.completed, Snapshot payload) -> supabase stripe-webhook created. Values only in Hark vault + Supabase secrets.
+- Supabase secrets: STRIPE_SECRET_KEY = live restricted key, STRIPE_WEBHOOK_SECRET = live signing secret, RTH_ALLOW_LIVE = 1. TEST checkouts no longer work. Test webhook left in place.
+- Client CFG.stripeMode -> 'live' (label only).
+- NEXT: owner makes one small real purchase ($5 pack) to confirm SYN lands.
+
 ## 2026-12-16 ~7:21-7:45 PM PT (Hark, scheduled run): STORE SQL RUN + ALL ITEMS TO OWNER + ADMIN PANEL (README 161-162), published
 - **README 161 finished:** supabase/migrations/20261216200000_mounts_buffs.sql RUN in the Supabase SQL editor (every active classic item has a new buff: accessory 142, boost 24, clothing 173, mount 43, outfit 49, sunglasses 52, weapon 43). Store dragon 8.4k -> 6.5k tris (mounts.js segment trim, leg() pawSeg param); mounts161.mjs PASS headless.
 - **README 162 (b):** contact@lilsynn.com (f2737e3a-...) owns all 526 active classic items (inventory insert, qty 1, not equipped).

@@ -14,7 +14,7 @@ export const CFG = {
   saveGame: 'roadtoher',        // saves.game
   catalogGame: 'classic',       // shop_items.game: the shared LIL SYNN catalogue (same rows as /game/shop)
   checkoutFn: 'syn-checkout',
-  stripeMode: 'test',           // 'test' until LIL SYNN approves live mode (BUILD_NOTES §7.6)
+  stripeMode: 'live',           // LIVE since 2026-12-16 (owner approved go-live; server key + webhook live, RTH_ALLOW_LIVE=1)
   testMode: false,              // SECURITY 2026-12-09: show the Stripe test card (4242) / TEST MODE tag to players ONLY when set true here on purpose
   google: false,                // Google sign-in needs a Google OAuth client (BUILD_NOTES §7.6)
   termsUrl: '/terms.html#game-store',
