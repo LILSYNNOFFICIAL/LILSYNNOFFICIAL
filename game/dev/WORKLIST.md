@@ -3,6 +3,7 @@
 > **One-page DONE / REMAINS: [STATUS.md](STATUS.md)** (+ status.json for the owner's Home panel). Its REMAINS list is the live to-do; older unchecked lines below are history unless STATUS.md lists them.
 
 - [x] README 165: Dayton demon boss: wake it under 637 E Dayton, 520 HP, phase 2 at half (imps, faster), 150 SYN + 120 XP once (README 165, Hark design)
+- [x] README 166: Bow-from-duck scene: the duck waddles up with the bow, he kneels, it drops it in his hand, then the reunion (README 166, Hark design)
 - [x] README 164 (2026-12-17 ~2:15 PM PT): docs updated for DONE vs REMAINS; STATUS.md + status.json added.
 - [ ] NEXT (Hark, owner "make it up"): Dayton demon boss -> bow-from-duck -> README 5.5 worlds -> admin two-step login / error log -> mount store art -> LOW grass thinning. Mark each "Hark design, owner may change".
 - [ ] OWNER ONLY: device checks (Moto G, AMD Firefox, High GPU); one real purchase when he can.

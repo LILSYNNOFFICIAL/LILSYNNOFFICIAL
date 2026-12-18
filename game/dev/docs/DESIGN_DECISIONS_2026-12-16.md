@@ -18,6 +18,7 @@ All marked **Hark design, owner may change**. Nothing here overrides anything th
 
 ## Built 2026-12-17 (Hark design, owner may change)
 - Dayton demon boss: 520 HP, phase 2 at half with 3 imps and +35% speed, reward 150 SYN + 120 XP once; ending line: it was only ever hungry for someone to come down and not run.
+- Bow-from-duck: the duck follows her through the portal and brings the bow to him at the reunion once he stops chasing and kneels (fits DECISIONS 4: recovered in the final realm just before the reunion).
 
 ## Still to build (next runs, in order)
 Dayton demon boss, bow-from-duck scene, README 5.5 worlds (Cloud Kingdom, Giant Garden, Crystal Symphony, Sweet Kingdom, Musical Dimensions, Kitten Sanctuaries), admin two-step login, error log viewer, store art per mount, LOW grass thinning.

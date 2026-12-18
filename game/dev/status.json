@@ -99,13 +99,10 @@
   "Mounts: 40 store mounts (8 dragons with breath + glide, wolves, beasts, rocs, boards) + DEVMOUNT / DEVFLY; new buffs on all 526 shop items",
   "Shop LIVE in Stripe; contact@lilsynn.com owns all 526 items; admin panel at /game/admin with live ops (mail, bans, maintenance, MOTD)",
   "Graphics: quality tiers, lighting pass, graphics pass 2, LOW triangle pass, GPU-loss recovery; mobile HUD and controls; always-on music bar, no song repeats",
-  "Dayton demon boss: wake it under 637 E Dayton, 520 HP, phase 2 at half (imps, faster), 150 SYN + 120 XP once (README 165, Hark design)"
+  "Dayton demon boss: wake it under 637 E Dayton, 520 HP, phase 2 at half (imps, faster), 150 SYN + 120 XP once (README 165, Hark design)",
+  "Bow-from-duck scene: the duck waddles up with the bow, he kneels, it drops it in his hand, then the reunion (README 166, Hark design)"
  ],
  "remaining_hark": [
-  {
-   "item": "Bow-from-duck scene (how the yellow bow comes back for the reunion)",
-   "who": "Hark designs (owner said make it up)"
-  },
   {
    "item": "Secret worlds from README 5.5: Cloud Kingdom, Giant Garden, Crystal Symphony, Sweet Kingdom, Musical Dimensions, Magical Kitten Sanctuaries",
    "who": "Hark designs (owner said make it up)"

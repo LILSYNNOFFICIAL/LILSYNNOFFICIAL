@@ -6,7 +6,7 @@ import { Input } from './input.js';
 import { Audio } from './audio.js';
 import { UI } from './ui.js';
 import { Cutscene } from './story.js';
-import { FX, Enemy, makeHooded, makeKitten } from './entities.js';
+import { FX, Enemy, makeHooded, makeKitten, makeDuck } from './entities.js';
 import { ShadowBoss } from './realm1.js';
 import { buildLevel, ProcActor } from './realms.js';
 import { buildStage, concertSteps } from './concert.js';
@@ -520,9 +520,15 @@ async function reunion(g, L) {
     { cam: { pos: [kp.x + 3, y + 2.2, kp.z - 5], look: [kp.x, y + 1.6, kp.z + 1.5] }, dur: 3, line: ['', 'The cage cracks like ice in the sun.'], act: () => C.cage.setEnabled(false) },
     { cam: { pos: [kp.x - 1.2, y + 1.7, kp.z - 1], look: [kp.x, y + 1.5, kp.z + 1.5] }, line: ['HER', 'You came. All this way.'], dof: 2 },
     { cam: { pos: [kp.x + 1.2, y + 1.7, kp.z + 0.8], look: [kp.x, y + 1.5, kp.z - 2] }, line: ['LIL SYNN', "I'm sorry. For what I said, and for how long it took me to learn how to say this. I'm sorry."], dof: 2 },
-    // UNRESOLVED (owner): how LIL SYNN gets the yellow bow back from the duck is not decided (DECISIONS 4 / README D2: "recovers
-    // it from the duck in the final realm"); no recovery scene is built. The line below is kept as it was; do not invent a scene.
-    { cam: { pos: [kp.x + 2, y + 1.6, kp.z - 0.5], look: [kp.x, y + 1.2, kp.z] }, dur: 3, line: ['', 'He holds out the yellow bow she lost chasing the duck.'] },
+    // README 166 (Hark design, owner may change; DECISIONS 4 "recovers it from the duck in the final realm, just before the reunion"):
+    // the duck followed her through the portal and waddles up with the bow in its beak; he does not chase it, he kneels, and it drops the bow at his hand.
+    { cam: { pos: [kp.x + 4.5, y + 1.5, kp.z - 4], look: [kp.x + 3, y + 0.5, kp.z + 1] }, dur: 3, line: ['', 'Something small waddles out from behind the keep. The duck. The yellow bow is in its beak.'],
+      act: () => { try { const d = makeDuck(); d.position.set(kp.x + 5, w.groundAt(kp.x + 5, kp.z + 4), kp.z + 4); d.scaling.setAll(1.5); const bw = B.MeshBuilder.CreateTorus('yb2', { diameter: 0.1, thickness: 0.035 }, G.scene); bw.scaling.set(2, 1, 1); bw.material = pbr('bowMat2', { color: '#ffd23f', rough: 0.45, sheen: 1, emissive: '#ffb000', ei: 0.6 }); bw.parent = d; bw.position.set(0, 0.42, 0.4); d._bow = bw; g._finDuck = d; } catch (e) {} },
+      tick: dt => { const d = g._finDuck; if (!d) return; const tx = kp.x + 0.6, tz = kp.z - 1.4, dx = tx - d.position.x, dz = tz - d.position.z, L = Math.hypot(dx, dz); if (L > 0.4) { d.position.x += dx / L * dt * 1.6; d.position.z += dz / L * dt * 1.6; d.position.y = w.groundAt(d.position.x, d.position.z); d.rotation.y = Math.atan2(dx, dz); } } },
+    { cam: { pos: [kp.x - 1.4, y + 1.1, kp.z - 3.4], look: [kp.x + 0.6, y + 0.5, kp.z - 1.4] }, line: ['LIL SYNN', "Hey. It's okay. I'm not going to chase you."], dof: 2 },
+    { cam: { pos: [kp.x + 2, y + 1.0, kp.z - 0.5], look: [kp.x + 0.5, y + 0.55, kp.z - 1.4] }, dur: 3.4, line: ['', 'He kneels in the grass and holds out an open hand. The duck stops. It tilts its head, then sets the bow down in his palm.'],
+      act: () => { const d = g._finDuck; if (d && d._bow) d._bow.setEnabled(false); try { Audio.sfx('heart'); FX.burst(V3(kp.x + 0.5, y + 0.6, kp.z - 1.2), '#ffd23f', 24); } catch (e) {} } },
+    { cam: { pos: [kp.x + 2, y + 1.6, kp.z - 0.5], look: [kp.x, y + 1.2, kp.z] }, dur: 3, line: ['', 'He holds out the yellow bow she lost chasing the duck.'], act: () => { const d = g._finDuck; if (d) { d.dispose(false, true); g._finDuck = null; } } },
     { cam: { pos: [kp.x + 7, y + 2, kp.z - 4], look: [kp.x + 6, y + 1.6, kp.z - 1] }, dur: 3.2, line: ['', "Shadow Man's shadows fall away. Underneath there is no monster, only a soft light shaped like a man."] },
     { cam: { pos: [kp.x + 5, y + 2, kp.z - 2.5], look: [kp.x + 6, y + 1.6, kp.z - 1] }, line: ['SHADOW MAN', 'I was never your enemy, LIL SYNN. I was the patient part of you. The part that never gave up on you. Every lesson was yours. Kindness for her. Patience for you.'] },
     { cam: { pos: [kp.x - 1.2, y + 1.7, kp.z - 1], look: [kp.x, y + 1.5, kp.z + 1.5] }, line: ['HER', "I forgive you. Let's go home."], dof: 2 },
