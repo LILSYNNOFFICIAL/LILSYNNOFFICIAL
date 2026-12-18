@@ -16,6 +16,9 @@ All marked **Hark design, owner may change**. Nothing here overrides anything th
 - PROPOSED numbers elsewhere (gear.js STATS, durability, glide, heart song 36 bars, chase numbers): keep.
 - LOW grass/ground thinning on phones: allowed only if LIL SYNN and the Cat keep full detail (not done yet).
 
+## Built 2026-12-17 (Hark design, owner may change)
+- Dayton demon boss: 520 HP, phase 2 at half with 3 imps and +35% speed, reward 150 SYN + 120 XP once; ending line: it was only ever hungry for someone to come down and not run.
+
 ## Still to build (next runs, in order)
 Dayton demon boss, bow-from-duck scene, README 5.5 worlds (Cloud Kingdom, Giant Garden, Crystal Symphony, Sweet Kingdom, Musical Dimensions, Kitten Sanctuaries), admin two-step login, error log viewer, store art per mount, LOW grass thinning.
 

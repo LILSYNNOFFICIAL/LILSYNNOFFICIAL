@@ -2,6 +2,9 @@
 
 > **Build status in one page: [STATUS.md](STATUS.md)** (DONE / REMAINS / WAITING ON THE OWNER; machine copy status.json feeds the owner's Hark Home panel). Update both whenever status changes.
 
+## 2026-12-17 (Hark scheduled run): README 165
+- Dayton demon boss built (js/fresnoextras.js, EN daytondemon): 'Wake the demon' in the crawlspace, 520 HP, at half HP it roars and 3 imps join and it speeds up x1.35, win = 150 SYN + 120 XP once (flag daytonDemon), vents go quiet; leaving by the ladder resets it. fresnox.mjs demon check headless OK (direction only). Hark design, owner may change.
+
 ## 2026-12-17 ~2:15 PM PT (Hark): DOCS ONLY, DONE vs REMAINS (README 164)
 - Owner 2:05 PM PT: "update all read mes and documentation for what has been done and what REMAINS", plus yes to a Home panel of finished realms vs what still waits.
 - New STATUS.md + status.json. README: STATUS.md is read first, new "Current status" section, row 163 moved from the levels table into the owner log, stale "Stripe test mode only" lines fixed. WORKLIST / BUILD_NOTES / docs/REMAINING_2026-12-05.md / docs/DESIGN_DECISIONS_2026-12-16.md point to STATUS.md. No code changed.

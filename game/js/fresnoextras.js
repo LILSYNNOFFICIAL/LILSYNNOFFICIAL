@@ -3,11 +3,11 @@
 //     house), seen from the street at night. One beam mesh + one pin mesh, two thin instances each (2 draws), no textures, no lights.
 // (b) the trap door behind 637 E Dayton (the "gate around back" / "something big is breathing under the house"): it used to only
 //     print a toast. Now a real hatch by the purple vent opens (after Dad's coffee) and drops him into UNDER THE HOUSE, a crawlspace
-//     with the sleeping demon (the demon boss is still to be written by the owner); a ladder takes him back up.
+//     with the sleeping demon (wake it for the demon fight, README 165); a ladder takes him back up.
 // (c) Easter eggs: 24 small finds spread over the whole map (seeded, one per map cell, on a residential street's curb). One gold-record
 //     mesh as thin instances (1 draw). Each gives a little SYN + a line; finding all 24 gives a bonus. Saved in s.flags.fzEggs.
 import { G, pbr, glowMat } from './gfx.js';
-import { FX } from './entities.js';
+import { FX, Enemy } from './entities.js';
 import { Audio } from './audio.js';
 import { UI } from './ui.js';
 import { ProcActor } from './realms.js';
@@ -17,7 +17,7 @@ function rng(seed) { let s = seed >>> 0 || 1; return () => (s = (s * 16807) % 21
 function segDist(px, pz, ax, az, bx, bz) { const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1; let t = ((px - ax) * dx + (pz - az) * dz) / l2; t = Math.max(0, Math.min(1, t)); return Math.hypot(px - ax - dx * t, pz - az - dz * t); }
 
 export const FZX = { // PROPOSED (owner to rename / retune)
-  beamH: 60, beamD: 2.2, eggCount: 24, eggSyn: 2, eggAllBonus: 25, crawlSyn: 5,
+  beamH: 60, beamD: 2.2, eggCount: 24, eggSyn: 2, eggAllBonus: 25, crawlSyn: 5, demonSyn: 150, demonXp: 120,
   eggs: ['A gold record nailed to a fence post. Someone up here is a fan.', 'A LIL SYNN sticker on a stop sign. Tiny. Pink. Perfect.', 'A chalk heart on the curb with two initials scuffed out.',
     'A cassette in the gutter labelled "demos, do not lose".', 'A lost-cat flyer. The cat in the photo looks a lot like your cat.', 'A guitar pick wedged in the sidewalk crack.',
     'A note in a bottle: "If you find this, call your mom."', 'Somebody spray-painted "SYNN WAS HERE" very, very small.', 'A mixtape with only one song on it, forty times.',
@@ -63,7 +63,21 @@ export function crawlspace(g, w) {
   // the sleeping demon (the boss is the owner's to write): a big purple beast curled at the far end, breathing slowly
   let demon = null; try { demon = new ProcActor('underDemon', '#2a103a', '#b04dff', 2.2, 'beast'); demon.pivot.parent = n; demon.setPos(3.6, 0, 2.2); demon.setYaw(-2.4); } catch (e) {}
   w.updaters.push(dt => { if (!demon || !w._crawl || !w._crawl.inside) return; demon.update(dt); const k = 1 + Math.sin(performance.now() / 900) * 0.05; demon.body.scaling.set(k, 1 / k, k); });
+  if (demon && g.s.flags && g.s.flags.daytonDemon) demon.pivot.setEnabled(false);
   const C = { o, n, demon, inside: false, spawn: o.add(V3(-4.6, 0, -3.2)), ladder: o.add(V3(-5.3, 0, -3.6)) };
+  // the demon fight (README 165, Hark design, owner may change): wake it, 520 HP, phase 2 at half (roars, 3 gloomling imps, faster), 150 SYN + 120 XP once
+  const wakeP = o.add(V3(3.6 - 2.4, 0, 2.2 - 1.2));
+  const wake = () => { if (C.fight || C.won || !demon) return; const S = g.s; S.flags = S.flags || {}; g.removeInteract('crawlWake'); demon.pivot.setEnabled(false); Audio.sfx('portal');
+    const e = new Enemy('daytondemon', o.add(V3(3.6, 0, 2.2)), { aggro: 40, leash: 40, hpMul: 1, dmgMul: 1.4 }); e.state = 'chase'; g.enemies.push(e); C.fight = { e, phase2: false, imps: [] }; e.body.parent = e.root; g.showEnemyBar && g.showEnemyBar(e);
+    UI.say('THE DEMON', "You came down here. Nobody comes down here.", null); UI.toast('👹 The Dayton demon wakes. Keep moving: it hits hard.', 4200); };
+  C.wake = wake; C.wakeP = wakeP;
+  w.updaters.push(dt => { const F = C.fight; if (!F) return; const e = F.e;
+    if (e.alive && !F.phase2 && e.hp < e.maxHp * 0.5) { F.phase2 = true; e.d.speed *= 1.35; e.cool = 1.5; FX.burst(e.pos.add(V3(0, 2, 0)), '#b04dff', 60); Audio.sfx('portal'); UI.toast('👹 It roars: the vents flare and imps pour out.', 3600);
+      for (let k = 0; k < 3; k++) { const a = k * 2.1, im = new Enemy('gloomling', e.pos.add(V3(Math.cos(a) * 3, 0, Math.sin(a) * 3)), { aggro: 30, leash: 40, hpMul: 1 }); im.state = 'chase'; g.enemies.push(im); F.imps.push(im); } }
+    if (!e.alive) { C.fight = null; C.won = true; const S = g.s; S.flags = S.flags || {}; for (const im of F.imps) if (im.alive) im.die(g);
+      if (!S.flags.daytonDemon) { S.flags.daytonDemon = 1; S.syn += FZX.demonSyn; g.addXP && g.addXP(FZX.demonXp); try { FX.floatText('+' + FZX.demonSyn + ' SYN', C.spawn.add(V3(0, 1.6, 0)), 'gold'); } catch (e2) {} }
+      g.save && g.save(); g.emit && g.emit('daytonDemon'); UI.say('THE DEMON', "...It was only ever hungry for someone to come down and not run. Go home, kid.", null); UI.toast('👹 Demon defeated: the vents go quiet.', 4200); } });
+  C.interact = () => { if (!C.won && !C.fight && !(g.s.flags && g.s.flags.daytonDemon)) g.addInteract('crawlWake', wakeP, 'Wake the demon', wake, { verb: 'Wake', r: 3.2 }); };
   g.addInteract('crawlUp', C.ladder, 'Climb back up', () => leaveCrawl(g), { verb: 'Climb', r: 1.8 });
   w.disposers = w.disposers || []; w.disposers.push(() => { try { demon && demon.dispose(); } catch (e) {} });
   w._crawl = C; return C;
@@ -75,11 +89,11 @@ function quietSpot(d) { if (!d) return null; const [x0, z0] = d.bounds; const ne
     if (near.some(b => Math.hypot(b[0] - x, b[1] - z) < 28 + Math.max(b[2], b[3]))) continue; if (segs.some(q => segDist(x, z, ...q) < 26)) continue; return V3(x, 0, z); }
   return null; }
 export function enterCrawl(g) { const w = g.world; const C = crawlspace(g, w); const s = g.s; s.flags = s.flags || {};
-  C.inside = true; g.player.teleport(C.spawn.clone(), Math.PI * 0.25); if (g.cam && g.cam.recenter) g.cam.recenter(Math.PI * 0.25);   /* no fade: an instant drop, nothing left on screen */
-  Audio.sfx('portal'); UI.toast('(Under the house. Something huge is asleep in the dark. It breathes. Not yet.)', 4200);
+  C.inside = true; if (C.interact) C.interact(); g.player.teleport(C.spawn.clone(), Math.PI * 0.25); if (g.cam && g.cam.recenter) g.cam.recenter(Math.PI * 0.25);   /* no fade: an instant drop, nothing left on screen */
+  Audio.sfx('portal'); UI.toast('(Under the house. Something huge is asleep in the dark. It breathes. Walk up to it if you dare.)', 4200);
   if (!s.flags.underDayton) { s.flags.underDayton = 1; s.syn += FZX.crawlSyn; try { FX.floatText('+' + FZX.crawlSyn + ' SYN', C.spawn.add(V3(0, 1.6, 0)), 'gold'); } catch (e) {} g.save && g.save(); }
   g.emit && g.emit('underDayton'); }
-export function leaveCrawl(g) { const w = g.world, C = w._crawl, D = w.dayton; if (!C) return; C.inside = false; const p = D ? D.trapSpot || D.gateSpot : null;
+export function leaveCrawl(g) { const w = g.world, C = w._crawl, D = w.dayton; if (!C) return; C.inside = false; if (C.fight) { const F = C.fight; C.fight = null; for (const x of [F.e, ...F.imps]) if (x.alive) { x.alive = false; try { x.root.dispose(); } catch (e) {} g.enemies = g.enemies.filter(q => q !== x); } if (C.demon) C.demon.pivot.setEnabled(true); } const p = D ? D.trapSpot || D.gateSpot : null;
   if (p) { g.player.teleport(V3(p.x, 0, p.z), 0); if (g.cam && g.cam.recenter) g.cam.recenter(0); } Audio.sfx('jump'); }
 
 // ---------- (c) Easter eggs over the whole map ----------

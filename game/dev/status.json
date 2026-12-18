@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-17 PT",
+ "updated": "2026-12-18 PT",
  "latest_commit_note": "see git log on main",
  "realms": [
   {
@@ -98,13 +98,10 @@
   "The Cat as Sparx (fetch, Psi Bolt, steal, heal), status effects, forge, durability and repair, classes at Lv 10, NPC quests, mob loot",
   "Mounts: 40 store mounts (8 dragons with breath + glide, wolves, beasts, rocs, boards) + DEVMOUNT / DEVFLY; new buffs on all 526 shop items",
   "Shop LIVE in Stripe; contact@lilsynn.com owns all 526 items; admin panel at /game/admin with live ops (mail, bans, maintenance, MOTD)",
-  "Graphics: quality tiers, lighting pass, graphics pass 2, LOW triangle pass, GPU-loss recovery; mobile HUD and controls; always-on music bar, no song repeats"
+  "Graphics: quality tiers, lighting pass, graphics pass 2, LOW triangle pass, GPU-loss recovery; mobile HUD and controls; always-on music bar, no song repeats",
+  "Dayton demon boss: wake it under 637 E Dayton, 520 HP, phase 2 at half (imps, faster), 150 SYN + 120 XP once (README 165, Hark design)"
  ],
  "remaining_hark": [
-  {
-   "item": "Dayton demon boss (under the Dayton house trap door)",
-   "who": "Hark designs (owner said make it up)"
-  },
   {
    "item": "Bow-from-duck scene (how the yellow bow comes back for the reunion)",
    "who": "Hark designs (owner said make it up)"

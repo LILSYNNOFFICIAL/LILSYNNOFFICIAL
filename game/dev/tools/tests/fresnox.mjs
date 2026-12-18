@@ -75,6 +75,13 @@ console.log('T2', JSON.stringify(t2), 'T3', JSON.stringify(t3));
 ck('trapdoor_opens_to_under_the_house', t2.crawl && t2.inside && t2.inRoom && t2.syn === 5 && t2.flag && t2.trapOpen, t2);
 ck('crawlspace_walls_hold', t3.inRoom && Math.abs(t3.y) < 0.3, t3);
 ck('ladder_back_up_and_gate_works_once_rewarded', t4.near === 'crawlUp' && t4.back < 1.5 && t4.gateTakesHimDown && t4.synSecondVisit === 0, t4);
+// demon fight (README 165)
+const d1 = await pg.evaluate(() => { const g = window.RTH, w = g.world, C = w._crawl, S = g.s; g.interactables.find(i => i.id === 'daytonGate').action(); window.__step(10); const hasWake = !!g.interactables.find(i => i.id === 'crawlWake');
+  g.interactables.find(i => i.id === 'crawlWake').action(); window.__step(30); const F = C.fight; if (!F) return { hasWake, noFight: true }; const e = F.e, hp0 = e.maxHp; const alive0 = e.alive;
+  e.hit(hp0 * 0.55, g.player.pos, g, {}); window.__step(10); const ph2 = F.phase2, imps = F.imps.length; const syn0 = S.syn; e.hit(hp0, g.player.pos, g, {}); window.__step(20);
+  return { hasWake, alive0, hp0, ph2, imps, won: !!C.won, flag: !!S.flags.daytonDemon, syn: S.syn - syn0, wakeGone: !g.interactables.find(i => i.id === 'crawlWake') }; });
+console.log('D1', JSON.stringify(d1));
+ck('demon_fight_wake_phase2_win_reward', d1.hasWake && d1.alive0 && d1.ph2 && d1.imps === 3 && d1.won && d1.flag && d1.syn >= 150, d1);
 // eggs
 const e1 = await pg.evaluate(() => { const g = window.RTH, w = g.world, E = w.fzEggs, d = w._fresnoData; if (!E) return { none: true }; const [x0, z0, x1, z1] = d.bounds; const xs = E.eggs.map(e => e.x), zs = E.eggs.map(e => e.z);
   let minD = 1e9; for (let i = 0; i < E.eggs.length; i++) for (let j = i + 1; j < E.eggs.length; j++) minD = Math.min(minD, Math.hypot(E.eggs[i].x - E.eggs[j].x, E.eggs[i].z - E.eggs[j].z));

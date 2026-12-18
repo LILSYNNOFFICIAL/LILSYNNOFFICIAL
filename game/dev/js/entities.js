@@ -208,6 +208,8 @@ const EN = {
   // sky mobs over Fresno, only met while flying with the Blue Elephant (605 E Yale, 2026-12-07)
   ufo: { hp: 70, speed: 5.2, dmg: 1, r: 0.9, xp: 6, color: '#b8c0d0', eye: '#6affd8', size: 1.6, sy: 0.32, fly: true, metal: true, glow: '#6affd8' },
   skycrawler: { hp: 55, speed: 4.6, dmg: 1, r: 0.55, xp: 5, color: '#f2f2f6', eye: '#1a1a22', size: 0.6, sy: 1.6, fly: true, glow: '#ffffff' },
+  // the Dayton demon (under 637 E Dayton, README 149 / 165): Hark design, owner may change
+  daytondemon: { hp: 520, speed: 3.1, dmg: 1, r: 1.7, xp: 60, color: '#2a103a', eye: '#ffb04d', size: 3.4, sy: 0.9, spikes: true, glow: '#b04dff' },
   chupacabra: { hp: 50, speed: 4.4, dmg: 1, r: 0.6, xp: 4, color: '#4a4a3a', eye: '#ff3a2a', size: 0.75, sy: 0.85, spikes: true },
 };
 export const ENEMY_KINDS = Object.keys(EN);
