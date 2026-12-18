@@ -36,6 +36,7 @@ All results below are from headless tests in Hark's sandbox: direction only, not
 - Mounts: 40 store mounts (8 dragons with breath + glide, wolves, beasts, rocs, boards) + DEVMOUNT / DEVFLY; new buffs on all 526 shop items
 - Shop LIVE in Stripe; contact@lilsynn.com owns all 526 items; admin panel at /game/admin with live ops (mail, bans, maintenance, MOTD)
 - Graphics: quality tiers, lighting pass, graphics pass 2, LOW triangle pass, GPU-loss recovery; mobile HUD and controls; always-on music bar, no song repeats
+- Admin panel extras: two-step login (authenticator app), Errors tab, Access codes tab (README 168, Hark design)
 - Six README 5.5 secret worlds: Cloud Kingdom, Giant Garden, Crystal Symphony, Sweet Kingdom, Musical Dimensions, Magical Kitten Sanctuary (codes, GOLDENTICKET, Pink Whale map buttons; 6 treasures each) (README 167, Hark design)
 - Bow-from-duck scene: the duck waddles up with the bow, he kneels, it drops it in his hand, then the reunion (README 166, Hark design)
 - Dayton demon boss: wake it under 637 E Dayton, 520 HP, phase 2 at half (imps, faster), 150 SYN + 120 XP once (README 165, Hark design)
@@ -45,7 +46,6 @@ All results below are from headless tests in Hark's sandbox: direction only, not
 Owner 2026-12-16 9:04 PM PT: "make it up". Hark checks the README and linked docs first; where nothing is written, Hark designs it and marks it **Hark design, owner may change** (log: docs/DESIGN_DECISIONS_2026-12-16.md). Order = the daily build task's order.
 
 - [ ] Small story text still open: Trailer Park song + Hidden Spell name, the aliens' lines, famous-landmark names, home memories, Her-mode lesson text (Hark designs (owner said make it up))
-- [ ] Admin panel two-step login, error log viewer, access-code management (Hark builds)
 - [ ] Store art for each mount (they all still show the tinted Pink Wolf image) (Hark builds)
 - [ ] Thinner LOW grass/ground on phones (meadow LOW ~199k triangles vs ~150k aim), leads keep full detail (Hark builds)
 - [ ] Smaller fixes: Studio Vault and prologue porch camera, attic dark on LOW, mirrored CHRISTMAS TREE LANE sign, flaky Pool Grotto click test, Cat rig (Hark builds)

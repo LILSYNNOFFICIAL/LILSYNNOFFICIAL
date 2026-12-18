@@ -14,7 +14,7 @@
   function say(t, bad) { const m = $('#msg'); m.textContent = t; m.style.color = bad ? 'var(--bad)' : 'var(--ink)'; m.style.display = 'block'; clearTimeout(say.t); say.t = setTimeout(() => m.style.display = 'none', 3500); }
   async function rpc(name, args) {
     const { data, error } = await sb.rpc(name, args || {});
-    if (error) { say(error.message === 'not_admin' ? 'This account is not an admin.' : error.message, true); throw error; }
+    if (error) { if (error.message === 'mfa_required') { mfaGate(); throw error; } say(error.message === 'not_admin' ? 'This account is not an admin.' : error.message, true); throw error; }
     if (data && data.ok === false) { say('Refused: ' + data.error, true); throw new Error(data.error); }
     return data;
   }
@@ -22,11 +22,30 @@
   async function show() {
     const { data: { session } } = await sb.auth.getSession();
     if (!session) { $('#login').hidden = false; $('#app').hidden = true; return; }
+    // two-step login (README 168): an enrolled authenticator app must be verified before the panel opens
+    try { const { data: al } = await sb.auth.mfa.getAuthenticatorAssuranceLevel(); if (al && al.nextLevel === 'aal2' && al.currentLevel !== 'aal2') return mfaGate(); } catch (e) {}
     const { data: isAdmin } = await sb.rpc('rth_is_admin');
     if (!isAdmin) { $('#login').hidden = false; $('#app').hidden = true; $('#lerr').textContent = 'Signed in as ' + session.user.email + ', which is not an admin account.'; return; }
     $('#login').hidden = true; $('#app').hidden = false; $('#who').textContent = session.user.email;
     overview();
   }
+  async function mfaGate() {
+    $('#login').hidden = true; $('#app').hidden = true; $('#mfaGate').style.display = 'flex'; $('#mfaCode').value = ''; $('#mfaCode').focus();
+    const go = async () => { $('#mfaErr').textContent = ''; try {
+      const { data: f } = await sb.auth.mfa.listFactors(); const fac = (f.totp || []).find(x => x.status === 'verified'); if (!fac) { $('#mfaErr').textContent = 'No authenticator is set up for this account.'; return; }
+      const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: fac.id, code: $('#mfaCode').value.trim() }); if (error) { $('#mfaErr').textContent = 'That code did not work. Try the next one.'; return; }
+      $('#mfaGate').style.display = 'none'; show(); } catch (e) { $('#mfaErr').textContent = e.message; } };
+    $('#mfaGo').onclick = go; $('#mfaCode').onkeydown = e => { if (e.key === 'Enter') go(); }; }
+  async function mfaCard(req) {
+    const st = $('#mfaState'), box = $('#mfaBox'); const { data: f } = await sb.auth.mfa.listFactors(); const fac = (f.totp || []).find(x => x.status === 'verified');
+    if (fac) { st.textContent = 'Authenticator app is set up. Signing in asks for its 6-digit code.';
+      box.innerHTML = `<label class="row"><input type="checkbox" id="mfaReq" ${req ? 'checked' : ''}> Require two-step for every admin action (turns off any session without it)</label><div class="row"><button class="btn" id="mfaOff">Remove authenticator</button></div>`;
+      $('#mfaReq').onchange = async e => { if (e.target.checked && !confirm('Turn this on only after you have signed in once with the code. Continue?')) { e.target.checked = false; return; } await rpc('admin_set_setting', { p_key: 'require_mfa', p_value: { on: e.target.checked } }); say('Saved'); };
+      $('#mfaOff').onclick = async () => { if (!confirm('Remove the authenticator? Turn "Require" off first or you may lock yourself out.')) return; const { error } = await sb.auth.mfa.unenroll({ factorId: fac.id }); say(error ? error.message : 'Removed', !!error); mfaCard(false); };
+    } else { st.textContent = 'Not set up. Add an authenticator app (Google Authenticator, 1Password, Authy) for a second step at sign-in.'; box.innerHTML = '<div class="row"><button class="btn primary" id="mfaOn">Set up</button></div>';
+      $('#mfaOn').onclick = async () => { const { data, error } = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Admin ' + new Date().toISOString().slice(0, 10) }); if (error) return say(error.message, true);
+        box.innerHTML = `<p class="dim">Scan this with your authenticator app, then type the 6-digit code.</p><img src="${data.totp.qr_code}" alt="QR" style="width:180px;background:#fff;padding:6px;border-radius:8px"><p class="mono dim">Or enter this key: ${esc(data.totp.secret)}</p><div class="row"><input id="mfaV" inputmode="numeric" maxlength="6" placeholder="123456"><button class="btn primary" id="mfaVgo">Confirm</button></div>`;
+        $('#mfaVgo').onclick = async () => { const { error: e2 } = await sb.auth.mfa.challengeAndVerify({ factorId: data.id, code: $('#mfaV').value.trim() }); if (e2) return say('That code did not work.', true); say('Two-step is on for sign-in'); mfaCard(false); }; }; } }
   $('#go').onclick = async () => {
     $('#lerr').textContent = '';
     const { error } = await sb.auth.signInWithPassword({ email: $('#em').value.trim(), password: $('#pw').value });
@@ -36,7 +55,7 @@
   $('#out').onclick = async () => { await sb.auth.signOut(); location.reload(); };
   $$('#tabs button').forEach(b => b.onclick = () => {
     $$('#tabs button').forEach(x => x.classList.toggle('on', x === b)); $$('main section').forEach(s => s.classList.toggle('on', s.id === b.dataset.t));
-    ({ ov: overview, pl: () => players(''), or: orders, fl: flags, st: settings, au: audit })[b.dataset.t]?.();
+    ({ ov: overview, pl: () => players(''), or: orders, fl: flags, st: settings, au: audit, er: errors, ac: access })[b.dataset.t]?.();
   });
 
   async function overview() {
@@ -114,7 +133,7 @@
   }
 
   async function settings() {
-    const s = await rpc('admin_settings'); const m = s.maintenance || {};
+    const s = await rpc('admin_settings'); const m = s.maintenance || {}; mfaCard(!!(s.require_mfa && s.require_mfa.on)).catch(() => {});
     $('#mtOn').checked = !!m.on; $('#mtMsg').value = m.message || ''; $('#motd').value = (s.motd && s.motd.text) || '';
   }
   $('#mtGo').onclick = async () => { if ($('#mtOn').checked && !confirm('Turn maintenance ON? Players will be locked out until you turn it off.')) return; await rpc('admin_set_setting', { p_key: 'maintenance', p_value: { on: $('#mtOn').checked, message: $('#mtMsg').value } }); say('Saved'); };
@@ -124,6 +143,24 @@
     const rows = await rpc('admin_audit_log', { p_limit: 200 });
     $('#auT').innerHTML = `<tr><th>When</th><th>Action</th><th>Player</th><th>Detail</th></tr>` + rows.map(a => `<tr><td>${when(a.created_at)}</td><td>${esc(a.action)}</td><td>${esc(a.target_email || '')}</td><td class="mono">${esc(a.detail ? JSON.stringify(a.detail) : '')}</td></tr>`).join('');
     if (!rows.length) $('#auT').innerHTML += '<tr><td colspan="4" class="dim">No admin actions yet.</td></tr>';
+  }
+
+  async function errors() {
+    const r = await rpc('admin_error_log', { p_limit: 150 }); $('#erTot').textContent = `${num(r.total_24h)} reports in the last 24 hours`;
+    $('#erT').innerHTML = `<tr><th>Last seen</th><th>Times</th><th>Players</th><th>Where</th><th>Message</th></tr>` + r.groups.map(e => `<tr><td>${when(e.last_seen)}</td><td>${num(e.n)}</td><td>${num(e.players)}</td><td>${esc(e.area || '')}<br><span class="dim">${esc(e.build || '')}</span></td><td><b>${esc(e.kind)}</b> ${esc(e.message)}<div class="mono dim">${esc((e.stack || '').split('\n').slice(0, 3).join(' | '))}</div></td></tr>`).join('');
+    if (!r.groups.length) $('#erT').innerHTML += '<tr><td colspan="5" class="dim">No errors reported. Nice.</td></tr>';
+    $('#erClear').onclick = async () => { if (!confirm('Delete every error report?')) return; await rpc('admin_error_clear'); say('Cleared'); errors(); };
+  }
+  const BUILT_IN = [['GOLD MICROPHONE', '1192218645422bdd03d9c620d95b6b1d4cd777690e37f6d176ffe28d8cd7cc0f'], ['SYNITH', '46da4234ee1b89af742b2654137ade8237addc2b1a9a97f373f3a409ceab200c']];
+  const sha = t => crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)).then(b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''));
+  async function access() {
+    const cur = (await rpc('admin_settings')).access_codes || {}; let add = cur.add || [], rev = cur.revoke || [];
+    const save = async () => { await rpc('admin_set_setting', { p_key: 'access_codes', p_value: { add, revoke: rev } }); say('Saved'); access(); };
+    $('#acT').innerHTML = `<tr><th>Code</th><th>Status</th><th></th></tr>` + BUILT_IN.map(([n, h]) => `<tr><td>${n} <span class="dim">(built in)</span></td><td>${rev.includes(h) ? 'Off' : 'On'}</td><td><button class="btn" data-bh="${h}">${rev.includes(h) ? 'Turn on' : 'Turn off'}</button></td></tr>`).join('')
+      + add.map(h => `<tr><td class="mono">${h.slice(0, 10)}… <span class="dim">(added)</span></td><td>On</td><td><button class="btn" data-del="${h}">Delete</button></td></tr>`).join('');
+    $$('[data-bh]').forEach(b => b.onclick = () => { const h = b.dataset.bh; rev = rev.includes(h) ? rev.filter(x => x !== h) : [...rev, h]; if (!confirm('Change this built-in code? Players who already entered it keep their access on that device.')) return; save(); });
+    $$('[data-del]').forEach(b => b.onclick = () => { add = add.filter(x => x !== b.dataset.del); save(); });
+    $('#acAdd').onclick = async () => { const v = $('#acNew').value.trim().replace(/\s+/g, ' ').toUpperCase(); if (v.length < 4) return say('Use at least 4 characters', true); const h = await sha(v); if (!add.includes(h)) add = [...add, h]; rev = rev.filter(x => x !== h); $('#acNew').value = ''; save(); };
   }
 
   show();

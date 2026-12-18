@@ -102,4 +102,9 @@ function boot() {
   clearInterval(timer); timer = setInterval(() => { if (!document.hidden) beat(); }, 60000);
   window.RTHLive = { Live, beat, openMail };
 }
+// error reporter for the admin panel's Errors tab (README 168): window errors + unhandled rejections, deduped, max 8 per session
+(function () { const seen = new Set(); let n = 0;
+  const send = (kind, msg, stack) => { try { msg = String(msg || '').slice(0, 300); if (!msg || /ResizeObserver|Script error|AbortError|NetworkError|Failed to fetch|Load failed/i.test(msg) || seen.has(kind + msg) || n >= 8 || !Net.sb) return; seen.add(kind + msg); n++;
+    const g = game(), s = g && g.s; Net.sb.rpc('rth_log_error', { p_kind: kind, p_message: msg, p_stack: String(stack || ''), p_area: s ? String(s.area || '') + ' L' + (s.level | 0) : 'title', p_build: String(window.RTH_V || ''), p_ua: navigator.userAgent }).then(() => {}, () => {}); } catch (e) {} };
+  addEventListener('error', e => send('error', e.message, e.error && e.error.stack)); addEventListener('unhandledrejection', e => send('promise', e.reason && (e.reason.message || e.reason), e.reason && e.reason.stack)); })();
 boot();

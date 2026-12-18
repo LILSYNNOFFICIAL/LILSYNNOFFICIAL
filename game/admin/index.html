@@ -40,7 +40,7 @@ tr.click{cursor:pointer}tr.click:hover{background:#22153f}.tag{border-radius:6px
   <header><h1>ROAD TO HER · ADMIN</h1><span class="who" id="who"></span><button class="btn" id="out">Sign out</button></header>
   <nav id="tabs">
     <button data-t="ov" class="on">Overview</button><button data-t="pl">Players</button><button data-t="or">Orders</button>
-    <button data-t="ms">Messages</button><button data-t="fl">Flags</button><button data-t="st">Settings</button><button data-t="au">Audit log</button>
+    <button data-t="ms">Messages</button><button data-t="fl">Flags</button><button data-t="st">Settings</button><button data-t="au">Audit log</button><button data-t="er">Errors</button><button data-t="ac">Access codes</button>
   </nav>
   <main>
     <section id="ov" class="on"><div class="grid" id="stats"></div><p class="dim" id="ovNote"></p></section>
@@ -63,12 +63,17 @@ tr.click{cursor:pointer}tr.click:hover{background:#22153f}.tag{border-radius:6px
       <div class="card"><h3>Maintenance mode</h3><p class="dim">Players see a "Back soon" screen. Admins still get in.</p>
         <label class="row"><input type="checkbox" id="mtOn"> On</label><input id="mtMsg" placeholder="Message players see" style="width:100%">
         <div class="row"><button class="btn primary" id="mtGo">Save</button></div></div>
+      <div class="card"><h3>Two-step login</h3><p class="dim" id="mfaState">Checking…</p><div id="mfaBox"></div></div>
       <div class="card"><h3>Message of the day</h3><p class="dim">Shown once as a toast when it changes. Empty = none.</p>
         <input id="motd" placeholder="e.g. Double SYN weekend!" style="width:100%"><div class="row"><button class="btn primary" id="motdGo">Save</button></div></div>
     </section>
     <section id="au"><table id="auT"></table></section>
+    <section id="er"><p class="dim">Errors the game reported in the last 7 days, grouped. Newest first. <button class="btn" id="erClear">Clear all</button></p><div id="erTot" class="dim"></div><table id="erT"></table></section>
+    <section id="ac"><div class="card"><h3>Access codes</h3><p class="dim">The code players type on the Coming Soon screen. Only a fingerprint (SHA-256) is stored, never the code. Case and spacing are ignored. Built-in codes (GOLD MICROPHONE, SYNITH) can be switched off here too.</p>
+      <div class="row"><input id="acNew" placeholder="New code, e.g. FRIENDS DAY"><button class="btn primary" id="acAdd">Add</button></div><table id="acT"></table></div></section>
   </main>
 </div>
+<div id="mfaGate" style="display:none;position:fixed;inset:0;background:#07020f;z-index:50;align-items:center;justify-content:center"><div class="card" style="width:min(380px,92vw)"><h3>Two-step login</h3><p class="dim" id="mfaMsg">Enter the 6-digit code from your authenticator app.</p><input id="mfaCode" inputmode="numeric" maxlength="6" placeholder="123456" style="width:100%"><div class="row"><button class="btn primary" id="mfaGo">Verify</button></div><div id="mfaErr" style="color:#ff7a9a"></div></div></div>
 <div id="msg"></div>
 <script src="../vendor/supabase/supabase.js"></script>
 <script src="admin.js"></script>

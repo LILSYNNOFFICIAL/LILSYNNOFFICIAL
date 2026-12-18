@@ -115,6 +115,7 @@ html.tbg-mode.ff .cg-card{background:rgba(10,4,22,.8)}
   function startGate() {
   if (!ACCESS_HASHES.length) { pass(); return; }
   try { if (ACCESS_HASHES.indexOf(localStorage.getItem('rth_access')) >= 0) { pass(); return; } } catch (e) {}
+  try { var rem = localStorage.getItem('rth_access'); if (rem) fetch('https://hmhyfzwxvghagmkqlquh.supabase.co/rest/v1/rpc/rth_access_codes', { method: 'POST', headers: { apikey: 'sb_publishable_QUNafxqIsSYO6WwcHbKWAw_WV0R2HGv', 'Content-Type': 'application/json' }, body: '{}' }).then(function (r) { return r.ok ? r.json() : {}; }).then(function (c) { if (c && c.add && c.add.indexOf(rem) >= 0 && (c.revoke || []).indexOf(rem) < 0) pass(); }).catch(function () {}); } catch (e) {}   // a remembered admin-panel code (README 168)
   // title-screen song while the gate is up: same <audio> element the game adopts later (no second download)
   var mb = document.getElementById('cgMusic'), mOn = false, mEl = null;
   function setM(on) { mOn = on; mb.classList.toggle('on', on); mb.setAttribute('aria-pressed', on); mb.querySelector('span').textContent = on ? 'Music on' : 'Play the music'; }
@@ -128,8 +129,12 @@ html.tbg-mode.ff .cg-card{background:rgba(10,4,22,.8)}
   document.getElementById('accessForm').addEventListener('submit', function (e) {
     e.preventDefault(); var v = inp.value.trim().replace(/\s+/g, ' ').toUpperCase();
     sha(v).then(function (h) {
-      if (ACCESS_HASHES.indexOf(h) >= 0) { try { localStorage.setItem('rth_access', h); } catch (e) {} if (mEl) mEl.loop = false; pass(); }
-      else { err.textContent = 'Access denied. That code isn\u2019t valid.'; inp.value = ''; inp.focus(); }
+      var good = function () { try { localStorage.setItem('rth_access', h); } catch (e) {} if (mEl) mEl.loop = false; pass(); };
+      var bad = function () { err.textContent = 'Access denied. That code isn\u2019t valid.'; inp.value = ''; inp.focus(); };
+      // admin panel codes (README 168): extra hashes added / built-in hashes revoked from /game/admin (rth_access_codes, public, hashes only)
+      fetch('https://hmhyfzwxvghagmkqlquh.supabase.co/rest/v1/rpc/rth_access_codes', { method: 'POST', headers: { apikey: 'sb_publishable_QUNafxqIsSYO6WwcHbKWAw_WV0R2HGv', 'Content-Type': 'application/json' }, body: '{}' }).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }).then(function (c) {
+        var add = (c && c.add) || [], rev = (c && c.revoke) || [];
+        if (rev.indexOf(h) < 0 && (ACCESS_HASHES.indexOf(h) >= 0 || add.indexOf(h) >= 0)) good(); else bad(); });
     });
   });
   }
