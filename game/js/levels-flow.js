@@ -16,6 +16,7 @@ import { rollCredits } from './credits.js';
 import { placeCryptids } from './cryptids.js';
 import { secretGoal, trailerUnlocked } from './secret.js';
 import { Store } from './save.js';
+import { DREAMS } from './dreamworlds.js';
 import { setupLevelQuests, levelQuestsDone, renderLevelTracker } from './quests.js';
 import { installCatBoard } from './catquests.js';
 import { gateCheck, gateMessage, trackRespawn, recLevel } from './progression.js';   // owner 2026-12-09 #7: the +2 level rule, grinding
@@ -292,20 +293,21 @@ export function openWorldMap() {
   const fresnoOpen = !!(g.cheats && g.cheats.FRESNO) || Store.codes.unlocked.includes('GOLDENTICKET') || Store.codes.unlocked.includes('FRESNO') || Store.codes.unlocked.includes('ICECREAM') || !!(lv(g.s).done && lv(g.s).done[1001]); // owner 2026-12-07 6:00 PM PT: cheat FRESNO unlocks the map
   const headOpen = Store.codes.unlocked.includes('HEADLINER') || Store.codes.unlocked.includes('GOLDENTICKET');   // the Hidden Concert Stage (owner log 158)
   const headBtn = headOpen ? `<button class="btn" data-secret="1003">🎤 Secret: The Hidden Concert Stage</button>` : '';
+  const dreamBtns = ['CLOUDKINGDOM', 'GIANTGARDEN', 'CRYSTALSYMPHONY', 'SWEETKINGDOM', 'MUSICALDIMENSIONS', 'KITTENSANCTUARY'].filter(k => Store.codes.unlocked.includes(k) || Store.codes.unlocked.includes('GOLDENTICKET')).map(k => { const T = DREAMS[k]; return `<button class="btn" data-dream="${k}">${T.icon} Secret: ${T.name}${g.s.flags && g.s.flags['dw_' + T.id] ? ' ✓' : ''}</button>`; }).join('');   // README 167
   const encOpen = Store.codes.unlocked.includes('ENCORE') && !!(s.flags && s.flags.finished);   // ENCORE: replay the final performance (after the ending)
   const encBtn = encOpen ? `<button class="btn" data-encore="1">🎤 Encore: the final concert</button>` : '';
   if (!whaleOpen) {
-    const trips = headBtn + (trailerUnlocked(g) ? `<button class="btn" data-secret="1001">🐾 Secret: The Trailer Park</button>` : '') + (fresnoOpen ? `<button class="btn" data-secret="1002">🎄 Secret: Christmas Tree Lane, Fresno</button>` : '');
+    const trips = headBtn + dreamBtns + (trailerUnlocked(g) ? `<button class="btn" data-secret="1001">🐾 Secret: The Trailer Park</button>` : '') + (fresnoOpen ? `<button class="btn" data-secret="1002">🎄 Secret: Christmas Tree Lane, Fresno</button>` : '');
     if (!trips) { UI.toast('The Pink Whale joins you after Level 15.'); return; }
     g.paused = true; Input.uiOpen = true; const close0 = () => { UI.closeModal(); g.paused = false; Input.uiOpen = false; };
     UI.openModal(`<h2>SECRET TRIP</h2><p>The Pink Whale joins you after Level 15. A code opened this trip for you:</p><div class="row" id="wmSecretOnly" style="flex-wrap:wrap;gap:6px">${trips}</div>`, () => close0());
-    document.querySelectorAll('[data-secret]').forEach(b => b.onclick = () => { close0(); enterLevel(+b.dataset.secret || 1001, false); }); return;
+    document.querySelectorAll('[data-secret]').forEach(b => b.onclick = () => { close0(); enterLevel(+b.dataset.secret || 1001, false); }); document.querySelectorAll('[data-dream]').forEach(b => b.onclick = () => { close0(); import('./dreamworlds.js').then(m => m.openDreamWorld(g, b.dataset.dream)); }); return;
   }
   g.paused = true; Input.uiOpen = true;
   const realmTabs = REALMS.map(R => `<button class="btn ${R.id === Math.ceil(Math.max(3, S.cur) / 41) ? 'primary' : ''}" data-realm="${R.id}">${R.id}. ${R.name}</button>`).join('');
   const mh = heartStatus(s).missing.find(m => m.key === 'meadow');
   const meadowBtn = s.trainingDone ? `<button class="btn" data-meadow="1" title="Training grounds, the Underground, the range">🌸 Enchanted Meadow (Level 0)${mh ? ' 💔' : ''}</button>` : '';   // 2026-12-09 revisit (PROPOSED)
-  const secretBtn = meadowBtn + headBtn + encBtn + (trailerUnlocked(g) ? `<button class="btn" data-secret="1001">🐾 Secret: The Trailer Park</button>` : '') + (fresnoOpen ? `<button class="btn" data-secret="1002">🎄 Secret: Christmas Tree Lane, Fresno</button>` : '');
+  const secretBtn = meadowBtn + headBtn + dreamBtns + encBtn + (trailerUnlocked(g) ? `<button class="btn" data-secret="1001">🐾 Secret: The Trailer Park</button>` : '') + (fresnoOpen ? `<button class="btn" data-secret="1002">🎄 Secret: Christmas Tree Lane, Fresno</button>` : '');
   UI.openModal(`<h2>THE PINK WHALE</h2><p>Where to? Any level you have unlocked. Hearts you missed are marked.</p><div class="row" style="flex-wrap:wrap;gap:6px">${realmTabs}${secretBtn}</div><div id="wmLevels" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;max-height:48vh;overflow:auto"></div>`, () => close());
   const close = () => { UI.closeModal(); g.paused = false; Input.uiOpen = false; };
   const show = rid => { const box = document.getElementById('wmLevels'); const a = (rid - 1) * 41 + 1; let h = '';
@@ -315,6 +317,7 @@ export function openWorldMap() {
   document.querySelectorAll('[data-meadow]').forEach(b => b.onclick = () => { close(); enterMeadow(g); });
   document.querySelectorAll('[data-encore]').forEach(b => b.onclick = () => { close(); g._encore = 1; enterLevel(1003, false); });
   document.querySelectorAll('[data-secret]').forEach(b => b.onclick = () => { close(); enterLevel(+b.dataset.secret || 1001, false); });
+  document.querySelectorAll('[data-dream]').forEach(b => b.onclick = () => { close(); import('./dreamworlds.js').then(m => m.openDreamWorld(g, b.dataset.dream)); });
   document.querySelectorAll('[data-realm]').forEach(b => b.onclick = () => show(+b.dataset.realm)); show(Math.min(9, Math.ceil(Math.max(3, S.cur) / 41)));
 }
 

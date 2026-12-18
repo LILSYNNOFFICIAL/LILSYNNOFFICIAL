@@ -8,6 +8,9 @@
 ## 2026-12-17 (Hark scheduled run): README 166
 - Bow-from-duck scene built (js/levels-flow.js, Level 369 reunion): the duck that followed her through the portal waddles up with the yellow bow, LIL SYNN kneels instead of chasing, the duck drops the bow in his hand, then 'He holds out the yellow bow'. verify.mjs finale headless OK (direction only). Hark design, owner may change.
 
+## 2026-12-17 (Hark scheduled run): README 167
+- Six secret worlds built (js/dreamworlds.js): CLOUDKINGDOM, GIANTGARDEN, CRYSTALSYMPHONY, SWEETKINGDOM, MUSICALDIMENSIONS, KITTENSANCTUARY codes (all open with GOLDENTICKET, buttons on the Pink Whale map / secret-trip box). Each is a themed 26 m island built high above the current world (like SYNTIENT, no level load, ~100 small meshes, no textures): find 6 treasures, get 40 SYN + 100 XP + a lore line once, Leave puts him back. fresnox.mjs six_dream_worlds check headless OK (direction only). Hark design, owner may change.
+
 ## 2026-12-17 ~2:15 PM PT (Hark): DOCS ONLY, DONE vs REMAINS (README 164)
 - Owner 2:05 PM PT: "update all read mes and documentation for what has been done and what REMAINS", plus yes to a Home panel of finished realms vs what still waits.
 - New STATUS.md + status.json. README: STATUS.md is read first, new "Current status" section, row 163 moved from the levels table into the owner log, stale "Stripe test mode only" lines fixed. WORKLIST / BUILD_NOTES / docs/REMAINING_2026-12-05.md / docs/DESIGN_DECISIONS_2026-12-16.md point to STATUS.md. No code changed.

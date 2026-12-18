@@ -33,6 +33,9 @@ const V3 = (x, y, z) => new B.Vector3(x, y, z);
 const flat = v => V3(v.x, 0, v.z);
 
 export const CODES = {
+  // README 5.5 secret worlds (README 167, Hark design): each code opens its island in play; GOLDENTICKET opens all (js/dreamworlds.js)
+  CLOUDKINGDOM: { mark: false, msg: '☁️ Cloud Kingdom opens in play (not in a fight or a cutscene).' }, GIANTGARDEN: { mark: false, msg: '🌻 Giant Garden opens in play.' }, CRYSTALSYMPHONY: { mark: false, msg: '💎 Crystal Symphony opens in play.' },
+  SWEETKINGDOM: { mark: false, msg: '🍭 Sweet Kingdom opens in play.' }, MUSICALDIMENSIONS: { mark: false, msg: '🎼 Musical Dimensions opens in play.' }, KITTENSANCTUARY: { mark: false, msg: '🐱 Magical Kitten Sanctuary opens in play.' },
   // ROSIE and MESS RETIRED by owner 2026-12-05 4:53 PM PT ("until I know what I want it to do"); YELLOW DRESS is the Play as Her code.
   LILSYNN: { mark: true, msg: 'Magic sword set to level 5 (forged in a later build) + blade dash.' },
   YELLOWDRESS: { mark: false, msg: 'Play as Her.' }, SHADOWMAN: { mark: true, msg: 'Max hearts doubled.' },
@@ -46,7 +49,7 @@ export const CODES = {
   PINKSTORM: { mark: true, msg: 'Pink Storm ability unlocked.' }, GALAXY: { mark: false, msg: 'Galaxy outfit in the Wardrobe: 🎒 Gear & costume to wear it.' }, CROWN: { mark: false, msg: 'Royal Gold outfit in the Wardrobe: 🎒 Gear & costume to wear it.' },
   STAGELIGHTS: { mark: false, msg: 'Stage Lights outfit in the Wardrobe: 🎒 Gear & costume to wear it.' }, ACOUSTIC: { mark: false, toggle: true, msg: '🎸 Acoustic mode (the music plays only the acoustic versions, softer sounds):' }, TRAILERPARK: { mark: true, msg: 'Secret Trailer Park unlocked on the Pink Whale map.' }, FRESNO: { mark: true, msg: 'Secret Fresno map unlocked on the Pink Whale map.' }, DEVMOUNT: { mark: true, msg: 'DEV MOUNT: the Pink Wolf (+100% run speed, Fang Snap / Pounce Rush / Moon Howl). Tap 🐺 to ride.' }, DEVFLY: { mark: true, msg: 'DEV FLY: the Dev Dragon (+100% run speed, flies: Jump climbs, C / ▼ descends). Tap 🐉 to ride.' }, ICECREAM: { mark: true, msg: 'ICE CREAM: dropping you into Fresno with every real pole, light, sign and driveway.' }, BLACKCAT: { mark: false, msg: 'Special cat abilities.' },
   SHADOWHUNTER: { mark: false, msg: 'Shadow Hunter outfit in the Wardrobe: 🎒 Gear & costume to wear it.' }, ENCORE: { mark: false, msg: 'Final performance replay: after the ending, the Pink Whale map has 🎤 Encore.' }, SYNTIENT: { mark: false, msg: 'The SYNTIENT room: opening the studio door.' },
-  LILLEGEND: { mark: false, msg: 'LIL Legend outfit in the Wardrobe: 🎒 Gear & costume to wear it.' }, GOLDENTICKET: { mark: false, msg: '🎟 Golden Ticket: every secret world is open on the Pink Whale map (Trailer Park, Fresno, Hidden Concert Stage), and your first Headliner show pays double.' },
+  LILLEGEND: { mark: false, msg: 'LIL Legend outfit in the Wardrobe: 🎒 Gear & costume to wear it.' }, GOLDENTICKET: { mark: false, msg: '🎟 Golden Ticket: every secret world is open on the Pink Whale map (Trailer Park, Fresno, Hidden Concert Stage, Cloud Kingdom, Giant Garden, Crystal Symphony, Sweet Kingdom, Musical Dimensions, Kitten Sanctuary), and your first Headliner show pays double.' },
 };
 
 // Lightning Bolt (attack 2, unlocked in the underground under the meadow, 2026-12-09): a card that lives in hotbar slot 2
@@ -648,6 +651,7 @@ export class Game {
     if (c.mark) C.cheated = true; Store.saveCodes();
     if (code === 'FASTLANE' && this.s) { this.applyCodesToState(); Rewards.syncButtons(); this.save(); }   /* the Neon Ride on the 🔊 button anywhere riding is allowed (js/shadowdrive.js) */
     if (code === 'SYNTIENT') { if (this.s && this.world && !this.cut && !this.boss) { setTimeout(() => { try { UI.closeModal(); } catch (e) {} this.paused = false; Input.uiOpen = false; import('./syntient.js').then(m => m.openSyntientRoom(this)); }, 600); } else msg = 'The SYNTIENT room opens in play (not in a fight or a cutscene). Enter the code again from the pause menu.'; }   // README 5.5 (owner log 158)
+    if (/^(CLOUDKINGDOM|GIANTGARDEN|CRYSTALSYMPHONY|SWEETKINGDOM|MUSICALDIMENSIONS|KITTENSANCTUARY)$/.test(code)) { if (this.s && this.world && !this.cut && !this.boss) { setTimeout(() => { try { UI.closeModal(); } catch (e) {} this.paused = false; Input.uiOpen = false; import('./dreamworlds.js').then(m => m.openDreamWorld(this, code)); }, 600); } else msg = 'Secret worlds open in play (not in a fight or a cutscene). Enter the code again from the pause menu.'; }
     if (code === 'ACOUSTIC') Audio.setAcoustic(!!C.toggles.ACOUSTIC);
     if (CODE_LOOKS[code] && this.s) { this.applyCodesToState(); Rewards.syncButtons(); this.save(); }   /* Wardrobe outfits (README 160) */
     if (code === 'FRESNO' && this.s) { this.applyCodesToState(); UI.updateHud && UI.updateHud(); this.save(); }

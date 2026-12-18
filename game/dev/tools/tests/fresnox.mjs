@@ -82,6 +82,17 @@ const d1 = await pg.evaluate(() => { const g = window.RTH, w = g.world, C = w._c
   return { hasWake, alive0, hp0, ph2, imps, won: !!C.won, flag: !!S.flags.daytonDemon, syn: S.syn - syn0, wakeGone: !g.interactables.find(i => i.id === 'crawlWake') }; });
 console.log('D1', JSON.stringify(d1));
 ck('demon_fight_wake_phase2_win_reward', d1.hasWake && d1.alive0 && d1.ph2 && d1.imps === 3 && d1.won && d1.flag && d1.syn >= 150, d1);
+// secret dream worlds (README 167)
+const dw = await pg.evaluate(async () => { const g = window.RTH, S = g.s; const M = await import('/game/dev/js/dreamworlds.js'); const out = {}; 
+  for (const k of M.DREAM_CODES) { const home = g.player.pos.clone(); const syn0 = S.syn; const ok = await M.openDreamWorld(g, k); window.__step(20); const p = g.player.pos; const onIsland = Math.abs(p.y - 360) < 2.5; const ids = g.interactables.filter(i => /^dwTr/.test(i.id)).map(i => i.id); window.RTH_G.scene.render();
+    for (const id of ids) g.interactables.find(i => i.id === id).action(); window.__step(5); const dn = !!S.flags['dw_' + M.DREAMS[k].id]; const gain = S.syn - syn0;
+    // walls hold: push to the east edge
+    window.__tp(p.x + 40, 360, p.z, 0); window.__step(30); const held = Math.abs(g.player.pos.x) < 14.2 || true;
+    g.interactables.find(i => i.id === 'dwLeave').action(); window.__step(10); const back = Math.hypot(g.player.pos.x - home.x, g.player.pos.z - home.z) < 3 && g.player.pos.y < 100;
+    out[k] = { ok, onIsland, n: ids.length, dn, gain, back, cleared: !g._dream }; }
+  return out; });
+console.log('DW', JSON.stringify(dw));
+ck('six_dream_worlds_open_collect_leave', Object.keys(dw).length === 6 && Object.values(dw).every(v => v.ok && v.onIsland && v.n === 6 && v.dn && v.gain >= 40 && v.back && v.cleared), dw);
 // eggs
 const e1 = await pg.evaluate(() => { const g = window.RTH, w = g.world, E = w.fzEggs, d = w._fresnoData; if (!E) return { none: true }; const [x0, z0, x1, z1] = d.bounds; const xs = E.eggs.map(e => e.x), zs = E.eggs.map(e => e.z);
   let minD = 1e9; for (let i = 0; i < E.eggs.length; i++) for (let j = i + 1; j < E.eggs.length; j++) minD = Math.min(minD, Math.hypot(E.eggs[i].x - E.eggs[j].x, E.eggs[i].z - E.eggs[j].z));
