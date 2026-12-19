@@ -2,6 +2,9 @@
 
 > **Build status in one page: [STATUS.md](STATUS.md)** (DONE / REMAINS / WAITING ON THE OWNER; machine copy status.json feeds the owner's Hark Home panel). Update both whenever status changes.
 
+## 2026-12-18 ~11:05 PM PT (Hark): README 181 codes + Cat HP
+- 9d83641: js/extras1218.js (extrasTick from game.update after catAssist; applyCode from enterCode; levelExtras from levels-flow). Test story180.mjs codes. Next: NG+ Secret Opening + The Wish, Her mode + kit, Cat missions (sunglasses) / tokens / shop, whale interior, then combat/world/menus.
+
 ## 2026-12-18 ~10:40 PM PT (Hark): README 180 owner decisions + story group part 1
 - a0ef73b: decisions table docs/DESIGN_DECISIONS_2026-12-16.md "2026-12-18 night"; lore digest docs/LORE_LILSYNN_COM_2026-12-18.md; js/storyplus.js (attic letters + hold paper + Never Known + last letter, bow tie, endings, realm/musical memories, feathers). Test tools/tests/story180.mjs <label> finale|memories|attic. Doc helper tools/docmark.py. Next: NG+ Secret Opening + The Wish, Her mode, Cat, codes, whale interior, then combat/world/menus.
 

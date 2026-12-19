@@ -51,6 +51,7 @@ All results below are from headless tests in Hark's sandbox: direction only, not
 - Keeper / Shardwright hint at the portal on the second talk (README 177, Hark design)
 - GPU-reset recovery re-checked: both rounds come back to play (the old round-2 stall was the test's time limit) (README 178)
 - README 180 (a0ef73b): castle + HER + doc fixes, attic letters + Never Known + the Cat's last letter, reunion bow tie, full credits cast, endings (Standard / True / Completionist / Shadow Man lore), 18 realm memories + 9 musical + 9 feathers in the Journal
+- README 181 (9d83641): every dead code acts in play, the Magic Sword (Lv 1-369, Logan forges it), Cat HP / 12-min knock-out / revive / levels
 
 ## REMAINS: Hark builds or designs these (no owner input needed)
 
@@ -70,7 +71,7 @@ From the full audit of 2026-12-18 (README "Remaining items 12/18/26", detail wit
 - [ ] Combat: the magic sword Lv 1-369 (codes LIL SYNN / 369), the Magic Book (MISSING)
 - [ ] Combat: more musical weapons + MUSIC BOX, 4th class attacks, Second Wind source (PARTIAL)
 - [ ] Progress: stars per level, achievements, daily challenge, melody / key doors (MISSING)
-- [ ] Codes that only show a message: BOSS MASTER, LOST KITTENS, BLACK CAT, CAT DAD, PINK STORM, WINGS; SHADOW MAN / CELLO / MUSIC BOX apply only after reload (MISSING/PARTIAL)
+- [x] Codes that only show a message: BOSS MASTER, LOST KITTENS, BLACK CAT, CAT DAD, PINK STORM, WINGS; SHADOW MAN / CELLO / MUSIC BOX apply only after reload (VERIFIED 9d83641)
 - [ ] World: creature riding (Woods, Skybound), Cosmic gravity zones (MISSING/PARTIAL)
 - [ ] Menus: full main menu (Load, Character select, Achievements, Gallery, Store...), 3 save slots, SMART VIEW, colour-blind shapes (MISSING/PARTIAL)
 - [ ] Store: legendary sets, premium forge-card rows (MISSING)

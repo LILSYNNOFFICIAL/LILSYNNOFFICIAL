@@ -2,6 +2,7 @@
 
 > **One-page DONE / REMAINS: [STATUS.md](STATUS.md)** (+ status.json for the owner's Home panel). Its REMAINS list is the live to-do; older unchecked lines below are history unless STATUS.md lists them.
 
+- [x] README 181: codes act in play, Magic Sword, Cat HP/KO/levels (9d83641)
 - [x] README 180: castle/HER/doc fixes, attic letters, bow tie, credits cast, endings, realm memories (a0ef73b)
 - [x] README 179: full audit 2026-12-18 -> README "Remaining items 12/18/26", docs/AUDIT_2026-12-18.md
 - [ ] NEXT (from the audit, STATUS.md REMAINS order): story gaps first (attic letters, reunion bow tie, credits cast, doc contradictions), then the Cat, the magic sword, Her mode, NG+ / endings, codes, menus
