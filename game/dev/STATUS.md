@@ -56,6 +56,7 @@ All results below are from headless tests in Hark's sandbox: direction only, not
 - README 183 (791e307): the Cat's sunglasses mission (he wears them), Sunken guardian tells of Shadow Man's fragments, Second Wind from the Pink Whale fountain
 - README 184 (e771ae0): stars per level (hearts, the Cat stayed up, par time)
 - README 185 (30ede1f): 21 achievements (toast once, Journal list)
+- README 187 (85423a7): Lost Kittens quest log with personalities + reward for all
 
 ## REMAINS: Hark builds or designs these (no owner input needed)
 

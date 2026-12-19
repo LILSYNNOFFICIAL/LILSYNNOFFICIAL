@@ -2,7 +2,8 @@
 
 > **Build status in one page: [STATUS.md](STATUS.md)** (DONE / REMAINS / WAITING ON THE OWNER; machine copy status.json feeds the owner's Hark Home panel). Update both whenever status changes.
 
-## 2026-12-18 ~11:45 PM PT (Hark): STOP STEPS after README 180-185 (usage)
+## 2026-12-18 ~11:55 PM PT (Hark): STOP STEPS after README 180-187 (usage 70%+)
+- Also built after the stop list: README 187 85423a7 Lost Kittens quest log (so drop "Lost Kittens quest log" from NEXT).
 - Built this run (all pushed, published, headless direction only): README 180 a0ef73b (castle / HER / doc fixes, lore digest docs/LORE_LILSYNN_COM_2026-12-18.md, attic letters + Never Known + the Cat's last letter, reunion bow tie, credits cast, endings, realm/musical memories + feathers), 181 9d83641 (codes act in play, the Magic Sword, Cat HP / 12-min KO / levels), 182 c33991e (The Wish on the NG+ path), 183 791e307 (Cat sunglasses mission, Sunken guardian fragments, Second Wind source), 184 e771ae0 (stars per level), 185 30ede1f (achievements).
 - Modules: js/storyplus.js, js/extras1218.js (both in index.html mods). Test: tools/tests/story180.mjs <label> finale|memories|attic|codes|wish|stars|ach (ONLY3=1 for the attic last letter; LV=9/27 for memories). Doc helper: tools/docmark.py spec.json.
 - GOTCHA: never import extras1218.js statically from ui.js (circular: its top-level touches WEAPONS/CARDS) -> the game stops loading. ui.js reads window.__rthACH.
