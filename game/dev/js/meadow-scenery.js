@@ -2,7 +2,7 @@
 // - named flowers: morning glories, passion flowers, peonies, jasmine and rose varieties (one atlas, one mesh, one draw call)
 // - a distant mountain ring on the horizon (backdrop drawn at the far plane like the sky, so it shows on every preset)
 // - the dirt road that arrives at the house and the trails to the pool, the koi pond and the hills
-import { G, fbm2, Tex, pbr, glowMat, addSceneryCaster } from './gfx.js';
+import { G, fbm2, Tex, pbr, glowMat, addSceneryCaster, thinLow } from './gfx.js';
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
 
@@ -216,6 +216,7 @@ function leafTex(scene) {
   t.update(true); t.hasAlpha = true; t.onDisposeObservable.addOnce(() => { t._rthDead = true; }); leafAtlas = t; return t;
 }
 export function buildLeafCarpet(w, H, areaFn, count) {
+  count = Math.round(count * thinLow(0.55));   // README 172: thinner on phones at LOW
   const s = G.scene; const P = [], N = [], U = [], C = [], I = []; let k = 0;
   for (let n = 0, tries = 0; n < count && tries < count * 3; tries++) { const p = areaFn(); if (!p) continue;
     const cell = Math.floor(Math.random() * 4), u0 = (cell % 2) * 0.5, v0 = 0.5 - Math.floor(cell / 2) * 0.5; const sz = 0.12 + Math.pow(Math.random(), 1.8) * 0.38, r = Math.random() * 6.28; const cs = Math.cos(r) * sz, sn = Math.sin(r) * sz;

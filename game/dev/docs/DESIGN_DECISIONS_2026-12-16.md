@@ -14,7 +14,7 @@ All marked **Hark design, owner may change**. Nothing here overrides anything th
 - Guest SYN merge cap: keep 500. SYN play-earn cap: keep 1,000,000 / 24 h.
 - Dragon HP: keep 80,000,000 (a late-game wall by design; 780 was a typo-scale test value).
 - PROPOSED numbers elsewhere (gear.js STATS, durability, glide, heart song 36 bars, chase numbers): keep.
-- LOW grass/ground thinning on phones: allowed only if LIL SYNN and the Cat keep full detail (not done yet).
+- LOW grass/ground thinning on phones: allowed only if LIL SYNN and the Cat keep full detail. DONE 2026-12-18 (README 172): phone + LOW only, grass x0.6, flowers x0.6, leaf carpet x0.55, terrain subdivisions x0.75; leads untouched.
 
 ## Built 2026-12-17 (Hark design, owner may change)
 - Dayton demon boss: 520 HP, phase 2 at half with 3 imps and +35% speed, reward 150 SYN + 120 XP once; ending line: it was only ever hungry for someone to come down and not run.

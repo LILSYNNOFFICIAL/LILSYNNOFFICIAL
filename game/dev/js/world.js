@@ -1,7 +1,7 @@
 // Shared world utilities: terrain, colliders, props, particles.
 import { rockPBR } from './graphics-pipeline.js';   // owner log 153: shared PBR rock set (2K high tier / 1K low)
 export function rockMat(s) { const k = rockPBR(s); return pbr('rockMat', { tex: k.albedo, uv: 1.4, bump: k.normal, bumpLevel: 0.9, rough: 0.86, color: '#e6ddd2' }); }
-import { G, Tex, pbr, glowMat, spriteMat, grassMaterial, fbm2, addShadowCaster, addSceneryCaster } from './gfx.js';
+import { G, Tex, pbr, glowMat, spriteMat, grassMaterial, fbm2, addShadowCaster, addSceneryCaster, thinLow } from './gfx.js';
 import { Store } from './save.js';
 import { bakeTerrainLight } from './lighting.js';
 const B = window.BABYLON;
@@ -148,6 +148,7 @@ export class World {
     t.onDisposeObservable.addOnce(() => { t._rthDead = true; }); this._dt = t; return t; }
 
   grass(count, areaFn, tint = [1, 1, 1]) {
+    count = Math.round(count * thinLow(0.6));   // README 172: thinner on phones at LOW
     const s = G.scene; if (!count) return;
     const blade = B.MeshBuilder.CreatePlane('blade', { width: 0.7, height: 0.55 }, s);
     blade.bakeTransformIntoVertices(B.Matrix.Translation(0, 0.27, 0));
@@ -169,6 +170,7 @@ export class World {
   // Flower field: every flower of every colour baked into ONE static mesh with a 2x2 colour atlas (perf pass 2026-12-04:
   // was one thin-instanced mesh + material per colour = 4 draw calls; now 1). Same planes, sizes, placement rules and look.
   flowers(count, areaFn, colors) {
+    count = Math.round(count * thinLow(0.6));   // README 172
     const s = G.scene; if (!count) return;
     const cols = colors.slice(0, 4); const tex = Tex.flowerAtlas(s, 'tFlowerAtlas' + this.name + cols.join(''), cols);
     const p1 = B.MeshBuilder.CreatePlane('fl', { size: 0.42 }, s); p1.bakeTransformIntoVertices(B.Matrix.Translation(0, 0.2, 0));

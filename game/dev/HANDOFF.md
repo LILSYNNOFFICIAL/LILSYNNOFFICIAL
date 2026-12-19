@@ -2,6 +2,9 @@
 
 > **Build status in one page: [STATUS.md](STATUS.md)** (DONE / REMAINS / WAITING ON THE OWNER; machine copy status.json feeds the owner's Hark Home panel). Update both whenever status changes.
 
+## 2026-12-18 (Hark): README 172 thinner LOW ground on phones
+- gfx.js phoneLow/thinLow (isMobile or window.__rthPhone, preset LOW): grass, flowers, leaf carpet, terrain subdivisions thinner. Meadow phone LOW 216k tris (leads 100.6k). Further cuts would have to come from trees (tree_LV 34.8k on L21) or the unidentified bl_merged 15.7k in the meadow; leads are off limits. Next: small fixes.
+
 ## 2026-12-18 (Hark): README 171 small story text (Hark design)
 - Story text done: secret.js HOTEL_SONG / SPELL_NAME, cryptids.js ALIEN_LINES, levels-data.js LANDMARKS + landmarkOf (spec field landmark), memories-data.js (new module, in index.html mods) read by meadow-rooms.js (rframe_<room> interacts) and ui.js (Journal Memories), quests.js HER_QUESTS (applied at load when Store.rosie; speaker THE KEEPER). Test tools/tests/story170.mjs. Next: LOW grass thinning.
 

@@ -25,8 +25,13 @@ export const PRESETS = {
   HIGH: { scale: 1.0, minScale: 0.75, shadows: 2048, bloom: true, glow: true, post: true, grass: 14000, flowers: 2000, dpr: FF_DPR || 1.5, fx: true, sharpen: true, msaa: isFirefox ? 1 : 4, particles: 1, far: 520, glowRatio: 0.35, whale: true, texCap: 2048, terr: 1, treeSub: 3, rockSub: 3, lite: false, treeShadows: true },
   ULTRA: { scale: 1.0, minScale: 0.8, shadows: 2048, bloom: true, glow: true, post: true, grass: 24000, flowers: 3200, dpr: FF_DPR || 2, fx: true, sharpen: true, msaa: 4, particles: 1.3, far: 800, glowRatio: 0.45, whale: true, texCap: 4096, terr: 1, treeSub: 3, rockSub: 3, lite: false, treeShadows: true },
 };
+// README 172 (owner: "thinner LOW grass/ground on phones ... leads keep full detail"): on a PHONE at LOW only, the ground layer is thinner:
+// grass tufts x0.6, flowers x0.6, leaf carpet x0.55, terrain subdivisions x0.75. LIL SYNN, the Cat and every other model are untouched.
+// window.__rthPhone = 1 lets the headless harnesses measure it on a desktop browser.
+export const phoneLow = () => G.preset === 'LOW' && (isMobile || !!window.__rthPhone);
+export const thinLow = k => phoneLow() ? k : 1;
 // terrain subdivisions for a level, scaled by preset (HIGH = the level's full value)
-export const terrSubdiv = (full) => Math.max(48, Math.round(full * G.P.terr));
+export const terrSubdiv = (full) => Math.max(48, Math.round(full * G.P.terr * thinLow(0.75)));
 export function resolvePreset() {
   const q = Store.settings.quality;
   // phones: HIGH / ULTRA are PC-only (owner 2026-12-05 7:07 AM PT: Moto G errors above LOW); clamp to MEDIUM
