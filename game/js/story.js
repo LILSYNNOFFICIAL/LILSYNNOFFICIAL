@@ -155,6 +155,7 @@ export class Story {
     // bows for her hair (she turns them into mana for him)
     for (const [x, z] of [[3, 10], [-3, 16], [6, 33], [-4, 46], [10, 60], [-8, 62], [4, 88], [-12, 30]]) g.pickups.add('bow', V3(x, W.groundAt(x, z) + 0.35, z));
     if (W.rooms) W.rooms.setup(g); // hidden doors + secret-room chests (meadow-rooms.js)
+    if (W.rooms) import('./storyplus.js').then(m => { if (g.world === W) m.installAttic(g, W); });   // README 180: attic letters, "Never Known", the Cat's last letter
     if (W.manor) W.manor.setup(g); // Synn Manor secrets, Star Notes, rewards (mansion.js)
     // 2026-12-09: target practice range, the Underground under the pool, the Cat's side-quest bed, the sealed portal
     installRange(g, W); if (W.poolInfo) installCave(g, W, W.poolInfo); installCatBoard(g, V3(-4.2, 0, -12.2));
@@ -175,19 +176,19 @@ export class Story {
     const crossM = pbr('crossGold', { color: '#ffcf5a', metal: 1, rough: 0.2, emissive: '#ffae00', ei: 0.2 });
     const steps = [
       { cam: { pos: [hx + 2, 2.3, hz + 3.2], look: [hx - 3, 1.2, hz], pos2: [hx + 0.8, 1.9, hz + 2.4] }, dur: 3.2, line: ['', 'Morning. The big wooden house in the Enchanted Meadow.'], act: () => { UI.fade(false); grade({ exposure: 1.1 }); } },
-      { cam: { pos: [hx - 3, 1.7, hz + 1.6], look: [hx - 4.6, 1.4, hz] }, line: ['THE GIRL', 'I got you something. Open it.'], dof: 1.8 },
+      { cam: { pos: [hx - 3, 1.7, hz + 1.6], look: [hx - 4.6, 1.4, hz] }, line: ['HER', 'I got you something. Open it.'], dof: 1.8 },
       { cam: { pos: [hx - 2.6, 1.5, hz - 0.8], look: [hx - 3.3, 1.2, hz + 0.1], pos2: [hx - 2.9, 1.4, hz - 0.4] }, dur: 3, line: ['', 'A small box. Inside: a golden cross on a chain.'], act: () => { if (g.world.gift) g.world.gift.scaling.y = 0.5; } },
       { cam: { pos: [hx - 2.4, 1.9, hz + 1.2], look: [hx - 1.5, 1.5, hz] }, dur: 2.8, line: ['', 'He puts it on. Nothing needs to be said.'], dof: 1.2 },
       { cam: { pos: [hx + 2.9, 5.7, hz - 2.5], look: [hx + 6.35, 5.0, hz - 8.75] }, dur: 2.4, line: ['', 'Then he heads to his music studio to work.'], act: () => { A.LIL_SYNN.setPos(hx + 6.35, 3.97, hz - 8.75); A.LIL_SYNN.setYaw(Math.PI); g.player.teleport(V3(hx + 6.35, 3.97, hz - 8.75), Math.PI); } },
       { cam: { pos: [hx + 3.1, 5.3, hz - 6.7], look: [hx + 6.35, 4.9, hz - 8.75], pos2: [hx + 3.7, 5.2, hz - 7.1] }, dur: 3, line: ['', 'Later, she walks into the studio.'], act: () => { this.girl.place(V3(hx + 4.2, 3.97, hz - 6.5)); A.GIRL.setYaw(Math.PI * 0.8); } },
-      { cam: { pos: [hx + 5.8, 5.2, hz - 7.1], look: [hx + 4.2, 5.1, hz - 6.5] }, line: ['THE GIRL', 'Can I hear the sunrise song?'], dof: 1.7 },
+      { cam: { pos: [hx + 5.8, 5.2, hz - 7.1], look: [hx + 4.2, 5.1, hz - 6.5] }, line: ['HER', 'Can I hear the sunrise song?'], dof: 1.7 },
       { cam: { pos: [hx + 4.3, 5.2, hz - 7.7], look: [hx + 6.35, 5.1, hz - 8.75] }, line: ['LIL SYNN', 'Not now.'] },
-      { cam: { pos: [hx + 5.8, 5.2, hz - 7.1], look: [hx + 4.2, 5.1, hz - 6.5] }, line: ['THE GIRL', 'I just want to be part of it.'], dof: 1.7 },
+      { cam: { pos: [hx + 5.8, 5.2, hz - 7.1], look: [hx + 4.2, 5.1, hz - 6.5] }, line: ['HER', 'I just want to be part of it.'], dof: 1.7 },
       { cam: { pos: [hx + 4.3, 5.2, hz - 7.7], look: [hx + 6.35, 5.1, hz - 8.75] }, line: ['LIL SYNN', "Part of it? You don't even get what I'm doing in here!"], act: () => { A.LIL_SYNN.setYaw(-Math.PI * 0.75); } },
-      { cam: { pos: [hx + 5.8, 5.2, hz - 7.1], look: [hx + 4.2, 5.1, hz - 6.5] }, line: ['THE GIRL', "Then explain it to me. I'm trying."], dof: 1.7 },
+      { cam: { pos: [hx + 5.8, 5.2, hz - 7.1], look: [hx + 4.2, 5.1, hz - 6.5] }, line: ['HER', "Then explain it to me. I'm trying."], dof: 1.7 },
       { cam: { pos: [hx + 4.0, 5.3, hz - 7.9], look: [hx + 6.35, 5.2, hz - 8.75], pos2: [hx + 4.5, 5.25, hz - 8.1] }, line: ['LIL SYNN', "That's why you're stupid!"], act: () => { this.g.cam.shake(0.1); Audio.sfx('hurt'); } },
       { cam: { pos: [hx + 5.2, 5.2, hz - 7.1], look: [hx + 4.2, 5.15, hz - 6.5], pos2: [hx + 4.9, 5.18, hz - 6.9] }, dur: 2.6, line: ['', '…'], dof: 1 },
-      { cam: { pos: [hx + 5.2, 5.2, hz - 7.1], look: [hx + 4.2, 5.15, hz - 6.5] }, line: ['THE GIRL', '…Okay.'], dof: 1 },
+      { cam: { pos: [hx + 5.2, 5.2, hz - 7.1], look: [hx + 4.2, 5.15, hz - 6.5] }, line: ['HER', '…Okay.'], dof: 1 },
       { cam: { pos: [hx - 2, 2.2, hz + 3.5], look: [hx, 1, hz + 5] }, dur: 3.2, line: ['', 'She runs off crying, down the stairs and out of the front door, dropping broken hearts with every step.'],
         act: () => { this.tears.emitRate = 20; this.girl.mode = 'goto'; this.girl.target = V3(hx, 0, hz + 8); this.girl.runGoto = true; this.girl.onArrive = null; }, tick: (dt, t) => { if (Math.random() < dt * 5) FX.burst(this.girl.pos.add(V3(0, 0.6, 0)), '#ff2d7a', 4, { g: -6 }); } },
       { cam: { pos: [hx + 4.1, 5.1, hz - 7.1], look: [hx + 6.35, 4.9, hz - 8.75], pos2: [hx + 4.7, 5.05, hz - 7.6] }, line: ['LIL SYNN', '…What did I just do?'], act: () => { this.girl.place(MP.girlGarden, Math.PI); g.world.studioLight.intensity = 0.3; g.world.interiorLight.intensity = 0.4; } },
@@ -420,7 +421,7 @@ export class Story {
     await new Cutscene(g, [
       { cam: () => ({ pos: [mid.x + side.x * 2.6, 1.7, mid.z + side.z * 2.6], look: [mid.x, 1.4, mid.z] }), dur: 2.2, line: ['', 'He walks to her and ties the bow in her hair.'], act: () => { this.tieBow(); this.tears.emitRate = 0; Audio.sfx('pickup'); } },
       { cam: () => ({ pos: [gp.x + (pp.x - gp.x) * 0.7 + side.x * 0.5, 1.6, gp.z + (pp.z - gp.z) * 0.7 + side.z * 0.5], look: [pp.x, 1.55, pp.z] }), line: ['LIL SYNN', "I'm sorry. I didn't mean it. I brought you something."] },
-      { cam: () => ({ pos: [pp.x + (gp.x - pp.x) * 0.65 + side.x * 0.4, 1.55, pp.z + (gp.z - pp.z) * 0.65 + side.z * 0.4], look: [gp.x, 1.5, gp.z] }), line: ['THE GIRL', "…Okay. I'll stay close. But you have to show me you mean it."], dof: 1.2 },
+      { cam: () => ({ pos: [pp.x + (gp.x - pp.x) * 0.65 + side.x * 0.4, 1.55, pp.z + (gp.z - pp.z) * 0.65 + side.z * 0.4], look: [gp.x, 1.5, gp.z] }), line: ['HER', "…Okay. I'll stay close. But you have to show me you mean it."], dof: 1.2 },
       { cam: () => ({ pos: [mid.x - side.x * 3, 2.2, mid.z - side.z * 3], look: [this.sm.pos.x, 1.8, this.sm.pos.z] }), line: ['SHADOW MAN', "Sorry is a start, not an ending. Now, train. She'll follow you."] },
     ]).run();
     g.s.flags.bowGiven = 1; this.girl.mode = 'follow'; this.cat.mode = 'follow'; g.addXP(5);
@@ -494,7 +495,7 @@ export class Story {
       { cam: { pos: [c.x + 2.2, cy + 1.3, c.z - 5.0], look: [c.x, cy + 0.6, c.z - 1.8] }, dur: 2.0, line: ['', 'She runs after the duck, trips on a rock, and falls toward the stones.'],
         act: () => { girl.a.setYaw(0); }, tick: (dt, t) => { const k = Math.min(1, t / 1.1); girl.a.pivot.position = B.Vector3.Lerp(V3(c.x, cy, c.z - 2.0), V3(c.x, cy, c.z - 1.3), k); girl.a.pivot.rotation.x = Math.min(1.1, k * 1.3); },
         end: () => { girl.a.pivot.rotation.x = 1.1; } },
-      { cam: { pos: [c.x + 0.6, cy + 1.2, c.z - 4.0], look: [c.x, cy + 0.6, c.z - 1.3] }, line: ['THE GIRL', 'Synn!'], dof: 2.5 },
+      { cam: { pos: [c.x + 0.6, cy + 1.2, c.z - 4.0], look: [c.x, cy + 0.6, c.z - 1.3] }, line: ['HER', 'Synn!'], dof: 2.5 },
       { cam: { pos: [c.x - 6, cy + 2.5, c.z - 8], look: [c.x, cy + 1, c.z] }, dur: 2.2, line: ['', 'It pulls her in.'],
         act: (sk) => { if (sk) { girl.a.setEnabled(false); girl.a.pivot.scaling.setAll(1); girl.a.pivot.rotation.x = 0; } },
         tick: (dt, t) => { const k = Math.min(1, t / 2); girl.a.pivot.position = B.Vector3.Lerp(V3(c.x, cy, c.z - 1.3), V3(c.x, cy + 2.4, c.z), k); girl.a.pivot.scaling.setAll(1 - k * 0.95); }, end: () => { girl.a.setEnabled(false); girl.a.pivot.scaling.setAll(1); girl.a.pivot.rotation.x = 0; } },

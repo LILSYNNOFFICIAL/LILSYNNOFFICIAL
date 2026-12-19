@@ -4,7 +4,7 @@
 // never impossible", "not every level has a boss, but various different mobs". Story text below is copied from README 3.5-3.8,
 // 4.6-4.10, 5.3, 7.1-7.4; level names, zones and weather are theme data (owner may rename any of them).
 // Owner decisions 2026-12-07: realm guardian at level 21 of each realm (the README's "inside each realm"); driving (Shadow City)
-// and gliding (Skybound Isles) start as on-foot stand-ins; Level 369 is a castle with the Purple Dragon, her cage in its tower.
+// and gliding (Skybound Isles) start as on-foot stand-ins; Level 369 is a castle with the Purple Dragon, her cage in its keep (owner 2026-12-18: "Dragon is castle").
 // Pure data: no Babylon imports, so node can read it.
 
 export const REALMS = [
@@ -77,7 +77,7 @@ export const REALMS = [
   { id: 7, name: 'Cosmic Frontier', boss: 'The Void', guardian: 'the Constellation Beast', mechanic: 'planets and asteroids, gravity zones, cosmic musical puzzles',
     look: 'Deep-space purples, nebulae, ringed planets, crystal walkways', mobs: ['comet', 'bat', 'storm'], hazard: 'void light',
     traveler: ['Stargazer Vega', 'fallen stars'], reveal: 'More about the Purple Dragon and the origins of musical energy.',
-    intro: [['', 'Crystal walkways over nothing, railed in light.'], ['HER VOICE', '...LIL SYNN? Is that you?'], ['LIL SYNN', "I hear you! I'm coming, and I'm sorry!"]],
+    intro: [['', 'Crystal walkways over nothing, railed in light.'], ['HER', '(her voice, far away) ...LIL SYNN? Is that you?'], ['LIL SYNN', "I hear you! I'm coming, and I'm sorry!"]],
     lessons: ['Trust grows slowly, like light reaching across space.', 'Patience is believing she is worth the wait.', 'Gentle is not the same as weak.', 'Every kind thing you do is a star. Look how many there are now.', 'Almost there. Stay soft.'],
     bossLines: ['The void is honest. Are you?', 'Bring her your kindness, not your strength.'], loot: '🌌 Nebula Nova',
     phases: [['charge', 'ring', 'orbs'], ['sweep', 'rain', 'hands'], ['summon', 'charge', 'sweep', 'fan', 'ring']],

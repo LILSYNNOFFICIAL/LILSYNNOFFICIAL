@@ -86,7 +86,7 @@ Status key (CD Part 2): IMPLEMENTED (verified working), PARTIALLY IMPLEMENTED, N
 1. **Act 1, The Studio.** LIL SYNN works in his studio. The Girl comes in and gives him a **necklace**. She asks about a song he does not want to share. He is dismissive and finally calls her stupid ("That's why you're stupid!"). She runs off crying, dropping broken hearts. *Bible §3.2 adds a breakfast scene first and makes the necklace a golden cross on a chain: see D1.*
 2. **Act 2, The Training Property.** She follows him around the property, still upset, leaving broken hearts. **Shadow Man** tells him to comfort her and gives him the **yellow bow**; he gives it to her; she stops crying and stops dropping hearts. Shadow Man then teaches every system (movement, attacks, inventory, merchants and the rest). The player can also explore the property freely. *Owner: the current training level is too hard to get through; understand it before redesigning (CD Part 2, 6.3).*
 3. **Act 3, The Duck and Portal.** After training she spots a duck and chases it. **The duck takes her yellow bow.** She cries again. **Shadow Man activates the portal. She trips over a rock and falls in.** Broken hearts spread through the lands. *Bible §3.4 differs: see D2.*
-4. **Act 4, The Rescue Journey.** A **dragon** captures her and cages her in a huge tower or castle. LIL SYNN crosses realms, collects broken hearts, fights enemies and bosses, solves puzzles, and reaches her.
+4. **Act 4, The Rescue Journey.** A **dragon** captures her and cages her in a huge castle (owner 2026-12-18: "Dragon is castle"). LIL SYNN crosses realms, collects broken hearts, fights enemies and bosses, solves puzzles, and reaches her.
 5. **Act 5, Personal Growth.** Shadow Man's lessons (patience, respect, communication, empathy, self-worth, accountability, love) arise from the story, never as lectures, and **build toward the final boss**.
 6. **Act 6, The Final Confrontation.** The final boss is **LIL SYNN himself**, his negative side (bible §3.8 "The Mirror" matches). The adventure was about becoming someone better, not only about a rescue.
 
@@ -110,7 +110,7 @@ Owner's three emphasized recommendations (CD end): the **yellow bow is a recurri
 
 | # | Topic | Creative Direction (2026-12-05) | Existing bible | Status / what to do |
 |---|---|---|---|---|
-| D1 | Opening and necklace | Girl enters the **studio** and gives a **necklace** there | Breakfast first; gift is a **golden cross on a chain**; later a **crown necklace** after the Dragon (§3.8) | UNRESOLVED. Likely the necklace = golden cross, given in the studio; ask the owner. CD 24: "Necklace meaning: reconcile with existing lore." |
+| D1 | Opening and necklace | Girl enters the **studio** and gives a **necklace** there | Breakfast first; gift is a **golden cross on a chain**; later a **crown necklace** after the Dragon (§3.8) | **RESOLVED by the owner (answer 31): breakfast table**, golden cross given at breakfast; the game follows it (2026-12-18 note). |
 | D2 | Duck and portal | **Duck takes the bow**; **Shadow Man activates the portal**; she **trips on a rock** and falls in | Bow slips off and LIL SYNN keeps it; her touch wakes a black portal; Shadow Man and the Dragon follow her in; Pink Cello opens it purple | CD wins on the stated events (duck takes bow, Shadow Man opens portal, trip on rock). UNRESOLVED: how the bow returns for the reunion (bible: he holds it out at the end), and whether the Pink Cello gate stays. |
 | D3 | Microphone | **Remove the microphone as a weapon** (may stay in the studio as equipment) | Pink Mic is the starter weapon and absorbs pink hearts into mana (§6.5, §6.7); Thunder Mic store weapon | CD wins. NOT IMPLEMENTED. Mana-from-hearts needs a new mechanic. Note: "GOLD MICROPHONE" is only the tester access code, not a weapon; keep it. |
 | D4 | Basic attacks | Melee = **headbutt**; ranged = **throw musical notes** at the selected enemy; an **AOE from the start** | Weapon swings (Pink Mic, Melody Blade, Star Wand), Pink Cello AOE with 10-minute cooldown | CD wins. NOT IMPLEMENTED. Swords and other weapons still unlock with progression (CD 16). |
@@ -120,7 +120,7 @@ Owner's three emphasized recommendations (CD end): the **yellow bow is a recurri
 | D8 | Enemies | Few mobs, escape allowed, not a platformer, FF-style RPG combat | Mobs in every level | Tune toward CD. |
 | D9 | Other open items (CD 24) | Shadow Man first boss level (~5 or 10); attic paper hold-option mechanic; exact dialogue; "Reverie" visual reference for clay-like models | Attic "Never Known" | NEEDS INVESTIGATION / ask owner. |
 
-> **D1–D9 RESOLVED 2026-12-05 4:09–4:16 AM PT** (owner delegated: "figure out the logic yourself"). Answers in [docs/DECISIONS_2026-12-05.md](docs/DECISIONS_2026-12-05.md); that file wins over the UNRESOLVED labels in this table. Key ones: necklace given in the studio, no breakfast; duck takes bow, Shadow Man wakes portal, she trips and falls in; Shadow Man and Dragon follow; Pink Cello opens it; mic out of combat; classes at level 10 (Bladesinger, Starbow Ranger, Maestro, Echo Guardian); cat down 12 min; keep the nine realms; Shadow Man first boss at level 5; attic paper = press-and-hold to unfold; hearts kept (cat heals half a heart); final order = himself, then the Dragon.
+> **D1–D9 RESOLVED 2026-12-05 4:09–4:16 AM PT** (owner delegated: "figure out the logic yourself"). Answers in [docs/DECISIONS_2026-12-05.md](docs/DECISIONS_2026-12-05.md); that file wins over the UNRESOLVED labels in this table. Key ones: ~~necklace given in the studio, no breakfast~~ (superseded by owner answer 31: necklace at the breakfast table, which the game follows); duck takes bow, Shadow Man wakes portal, she trips and falls in; Shadow Man and Dragon follow; Pink Cello opens it; mic out of combat; classes at level 10 (Bladesinger, Starbow Ranger, Maestro, Echo Guardian); cat down 12 min; keep the nine realms; Shadow Man first boss at level 5; attic paper = press-and-hold to unfold; hearts kept (cat heals half a heart); final order = himself, then the Dragon.
 
 ---
 
@@ -594,7 +594,7 @@ Names and lists are the developer's proposal; the owner confirms or renames.
 
 ### 3.1 The story in one breath
 > ⚠️ 2026-12-05: the owner's Creative Direction ([docs/CREATIVE_DIRECTION.md](docs/CREATIVE_DIRECTION.md)) supersedes parts of this story. See START HERE section D (conflicts D1, D2) before building.
-Breakfast in the big wooden house in the Enchanted Meadow: she gives him a golden cross → he goes to work in his studio → the fight: **"That's why you're stupid!"** → she runs off crying, dropping broken hearts → **Shadow Man** rises from the floor and gives LIL SYNN **the yellow bow** to calm her → training together around the house and the meadow → a **magical duck** leads her to the old portal stones, the **bow slips off**, the portal turns **black** and pulls her in; **Shadow Man** follows her and the **Purple Dragon** dives through after them → LIL SYNN cries all over again, keeps the bow, finds the **Pink Cello**, and the portal turns **purple** → he steps through and the **broken hearts scatter through every level** → **nine realms** of lessons, each ending with Shadow Man wearing one of LIL SYNN's own flaws → along the way, **The Keeper** and **The Shardwright** guide him (or seem to), and the **Pink Whale** carries him between worlds → he must gather **every broken heart** → in the **Dragon's Realm** he climbs to her tower, defeats the **Purple Dragon**, receives the **crown necklace**, and faces the final boss: **himself** → the reunion → the concert: **"Rescue You (Acoustic)"**.
+Breakfast in the big wooden house in the Enchanted Meadow: she gives him a golden cross → he goes to work in his studio → the fight: **"That's why you're stupid!"** → she runs off crying, dropping broken hearts → **Shadow Man** rises from the floor and gives LIL SYNN **the yellow bow** to calm her → training together around the house and the meadow → a **magical duck** leads her to the old portal stones, the **bow slips off**, the portal turns **black** and pulls her in; **Shadow Man** follows her and the **Purple Dragon** dives through after them → LIL SYNN cries all over again (the duck has the bow until the reunion), finds the **Pink Cello**, and the portal turns **purple** → he steps through and the **broken hearts scatter through every level** → **nine realms** of lessons, each ending with Shadow Man wearing one of LIL SYNN's own flaws → along the way, **The Keeper** and **The Shardwright** guide him (or seem to), and the **Pink Whale** carries him between worlds → he must gather **every broken heart** → in the **Dragon's Realm** he climbs to her castle, defeats the **Purple Dragon**, receives the **crown necklace**, and faces the final boss: **himself** → the reunion → the concert: **"Rescue You (Acoustic)"**.
 
 ### 3.2 Prologue: Home
 **Breakfast.** Morning in the big wooden house in the Enchanted Meadow. At the kitchen table the Girl in the Yellow Dress gives LIL SYNN a small box: a **golden cross on a chain**. He puts it on. A quiet, warm moment; nothing is said about religion, the image of the cross is enough. Then he heads to his **music studio** to work.
@@ -630,7 +630,7 @@ Near the end of training a **magical, glowing duck** waddles out by the old port
 
 **Shadow Man** steps out of the shadows beside the stones: *"If you want her back... follow the music."* He walks into the black portal after her, and the **Purple Dragon** dives through behind them. The portal seals, black and silent.
 
-LIL SYNN reaches the stones too late. He **starts crying all over again**. He picks the **yellow bow** up off the grass and keeps it. Shadow Man's voice from the dark: *"Nine worlds. Three hundred and sixty-nine steps. Every piece of what was broken is out there. Gather them all, or you won't be whole enough to face what waits at the end."*
+LIL SYNN reaches the stones too late. He **starts crying all over again**. The **duck keeps the yellow bow** (it goes through the portal with her) until the final realm, where it brings the bow back to him just before the reunion (README 166, built). *(Corrected 2026-12-18: older text said he picked the bow off the grass.)* Shadow Man's voice from the dark: *"Nine worlds. Three hundred and sixty-nine steps. Every piece of what was broken is out there. Gather them all, or you won't be whole enough to face what waits at the end."*
 
 LIL SYNN: *"I'll find you. And this time I'll be someone who deserves you."*
 
@@ -652,7 +652,7 @@ Each realm has 41 levels. The **41st level of every realm is a boss**: Shadow Ma
 | 6 | **Forgotten Realm** | 206-246 | Overgrown temples where every mistake he ever made is carved in stone. *"I can't fix all of these."* / *"You don't have to. You have to forgive the one who made them. That's you."* | **Shame** · be kind to yourself | Evidence that Shadow Man may not be the ultimate threat. |
 | 7 | **Cosmic Frontier** | 247-287 | Crystal walkways over nothing, railed in light. Her voice from far away: *"...LIL SYNN? Is that you?"* *"I hear you! I'm coming, and I'm sorry!"* | **The Void** · trust grows slowly; be honest | More about the Purple Dragon and the origins of musical energy. |
 | 8 | **Shadow Dimension** | 288-328 | An archive of every word he ever said. One tape is labelled **THE DAY I HURT HER**. *"Listen to it. All of it. Then decide who you'll be next time."* | **The Record** · you can't unsay it; say better things after | The truth: the "fragments" Shadow Man collected are the parts of LIL SYNN he has been wearing. Prepare for the end. |
-| 9 | **Dragon's Realm** | 329-369 | A pink-gold sky. At the centre, a tower inside the old portal, humming the sunrise song he never played for her. *"Last world. She's at the center. So is the last lesson."* *"Then I'll learn it."* | **Level 369:** the Purple Dragon, then **The Mirror** (himself) | Rescue, reunion, the concert. |
+| 9 | **Dragon's Realm** | 329-369 | A pink-gold sky. At the centre, a castle inside the old portal, humming the sunrise song he never played for her. *"Last world. She's at the center. So is the last lesson."* *"Then I'll learn it."* | **Level 369:** **The Mirror** (himself) first, then the Purple Dragon at her castle (owner canon row 37; corrected 2026-12-18) | Rescue, reunion, the concert. |
 
 **Level 1** is a hand-made prologue clearing at the edge of the Whispering Woods, ending in **Shadow Man's first test**:
 - Before: *"You made it through the portal. Most people turn back the moment it goes dark."*
@@ -694,11 +694,11 @@ Two mysterious figures appear on the road between realms. Neither is a villain, 
 - **The Shardwright, Architect of Broken Worlds,** appears where worlds are cracked: the Skybound Isles, the Cosmic Frontier, the Shadow Dimension, secret worlds. He **reconstructs broken memories**, reveals hidden pathways and opens portals between fractured dimensions. But **he cannot restore anything without changing it slightly**: a memory he mends comes back a little different from how LIL SYNN remembered it. His whole existence asks the game's central question: ***If you could put something broken back together, would it ever be the same again?*** The ending answers it: not the same. Better, if you are kind.
 
 ### 3.8 The finale: Level 369
-> **Order (owner canon, DECISIONS 2026-12-05 owner confirmations 4:12-4:13 AM PT; owner log row 37): he fights HIMSELF first (The Mirror), THEN the Purple Dragon at her tower (the last fight), then the reunion (bow returned), the Rescue You (Acoustic) concert and the credits.** Both fights are real, playable boss fights. Built in this order on 2026-12-09 (levels-flow.js; before that the Dragon came first). Status: IMPLEMENTED in sandbox only (headless test `verify finale`), not checked on the owner's hardware.
+> **Order (owner canon, DECISIONS 2026-12-05 owner confirmations 4:12-4:13 AM PT; owner log row 37): he fights HIMSELF first (The Mirror), THEN the Purple Dragon at her castle (the last fight), then the reunion (bow returned), the Rescue You (Acoustic) concert and the credits.** Both fights are real, playable boss fights. Built in this order on 2026-12-09 (levels-flow.js; before that the Dragon came first). Status: IMPLEMENTED in sandbox only (headless test `verify finale`), not checked on the owner's hardware.
 - **Every broken heart.** LIL SYNN must have **picked up every broken heart in the game** to win the final fight. Hearts are never required to finish an individual level; they are required **in total** for the end. The final fight can be entered any time, but The Mirror's last phase only breaks when the count is complete. Since 2026-12-09 the count is every heart **placed** in the world that he can still reach (js/hearts.js: the Enchanted Meadow 18, Whispering Woods Levels 1-2 28, Levels 3-369), not the running total (loot-drop hearts no longer stand in for placed ones). When the last blow is refused, the message names where hearts are still missing. The journal shows **"Broken hearts: X / total"** with the places, the world map marks every level that still has hearts missing, and the Pink Whale flies him back to collect them, **including the Enchanted Meadow (Level 0)** (PROPOSED 2026-12-09, owner to confirm).
-- **The tower.** At the heart of the Dragon's Realm, inside the old portal, the Girl is held in a tower, a cage of crystal. *("I'll show up and rescue you from your tower... I'll lead you past the dragon to my land." from "Rescue You".)*
+- **The castle** (owner 2026-12-18: "Dragon is castle"). At the heart of the Dragon's Realm, inside the old portal, the Girl is held in a **castle**, a cage of crystal in its keep. *(The song "Rescue You" says "I'll show up and rescue you from your tower... I'll lead you past the dragon to my land." That is the owner's lyric and stays as written; the game's place is the castle.)*
 - **First: himself.** **The Mirror** is LIL SYNN's own shadow self, him at his worst, the voice that said "That's why you're stupid". It mirrors his moves and his weapons. He does not win by out-hitting it, but by what Shadow Man taught him: to love and respect **himself first**. The last blow is not an attack; it is forgiveness, and it only lands with every broken heart collected. Shadow Man: *"That's it. That's who you are now."*
-- **Then, the last fight: the Purple Dragon** at her tower: majestic, never grotesque, aerial phases, pink fireballs, energy waves, crystals, hazards, telegraphed attacks and weaknesses the player discovers. Leveled weapons and gear are enough to beat it. In this build it has **3 phases, 220 + 260 + 300 = 780 HP**, and the boss bar shows that real number (the old "80,000,000 HP" was a cosmetic label that did not match the fight; removed 2026-12-09).
+- **Then, the last fight: the Purple Dragon** at her castle: majestic, never grotesque, aerial phases, pink fireballs, energy waves, crystals, hazards, telegraphed attacks and weaknesses the player discovers. Leveled weapons and gear are enough to beat it. It has **3 phases and 80,000,000 HP** on the bar (owner 2026-12-09 10:56 PM PT; split 22,564,103 / 26,666,667 / 30,769,230, the same 220/260/300 shape). Every hit on the Dragon is scaled x102,564 (DRAGON_DMG_SCALE, js/levels-flow.js) so it stays beatable without The Wish. *(Corrected 2026-12-18: older text said 780 HP and the label removed.)*
 - **The crown necklace.** When the Dragon falls, Shadow Man gives LIL SYNN the **crown necklace**. He keeps the golden cross on too.
 - **Reunion.** The cage cracks like ice in the sun.
   - The Girl: *"You came. All this way."*
@@ -911,7 +911,7 @@ In-game sizes: LIL SYNN **1.80 m**, the Girl **1.68 m**, Shadow Man **2.00 m** w
 | 6 | **Forgotten Realm** | Ancient teal and gold, overgrown temples, starlit sky | Ancient puzzles, secret chambers, lost civilizations, hidden artifacts, tougher enemies, **optional bosses** | Rune sentinels | Optional bosses |
 | 7 | **Cosmic Frontier** | Deep-space purples, nebulae, ringed planets, crystal walkways | Space travel, planets and asteroids, **gravity zones**, cosmic musical puzzles | Comet critters, wisp-bats | The Constellation Beast |
 | 8 | **Shadow Dimension** | Inverted colours, floating geometry, soft violet dark (never horror) | Harder challenges, strange rules, Shadow Man encounters, story revelations, the archive of every word | Mirror-shades | (Shadow Man's trial is the boss) |
-| 9 | **Dragon's Realm** | Spectacular pink-gold sky, crystal spires, sunset clouds, the tower in the portal | Multi-stage exploration up to the tower, the Purple Dragon, the final fight, the rescue, the concert | Everything, at its strongest | The Purple Dragon |
+| 9 | **Dragon's Realm** | Spectacular pink-gold sky, crystal spires, sunset clouds, the castle in the portal | Multi-stage exploration up to the castle, the Purple Dragon, the final fight, the rescue, the concert | Everything, at its strongest | The Purple Dragon |
 
 **Hidden climbing routes** run through every realm. **Foreshadowing returns in new forms** in each one: the dragon constellation, whale-shaped clouds and shadows, black notes near Shadow Man, the cat staring at secrets.
 
@@ -1675,7 +1675,7 @@ His **LYRICS book** can block and reflect.
 | **The Void** | Level 287 | charge + ring + orbs · sweep + rain + hands · summon + charge + sweep + fan + ring | 🌌 Nebula Nova |
 | **The Record** | Level 328 | orbs + rain + fan · sweep + charge + hands · rain + ring + sweep + orbs + fan | 🔁 Archive Loop |
 | **The Mirror** (LIL SYNN himself; fought FIRST at Level 369, owner canon) | Level 369 | 4 phases (200 / 230 / 260 / 290 HP), everything, mirroring his moves and weapons; last phase needs every placed broken heart | 🪞 Mirror Chorus |
-| **The Purple Dragon** (the LAST fight, at her tower) | Level 369 | Aerial phases, pink fireballs, energy waves, crystals, hazards, telegraphed attacks, discoverable weaknesses · 3 phases, **780 HP** (220 / 260 / 300; the bar shows the real HP) | the crown necklace + the rescue |
+| **The Purple Dragon** (the LAST fight, at her castle) | Level 369 | Aerial phases, pink fireballs, energy waves, crystals, hazards, telegraphed attacks, discoverable weaknesses · 3 phases, **80,000,000 HP** on the bar (hits scaled x102,564, js/levels-flow.js DRAGON_HP; corrected 2026-12-18) | the crown necklace + the rescue |
 | Realm guardians | Inside each realm | See 5.3 (tree spirit, Gate Golem, Thunder Kite, rooftop duel, optional bosses, Constellation Beast) | rare drops, earnable store-grade gear |
 
 Code **BOSS MASTER** opens every boss for replay.
@@ -1935,7 +1935,7 @@ Mouse, controller and touch sensitivity; invert X / Y; controller deadzone and r
 | Code | Effect |
 |---|---|
 | `FRESNO` | Unlocks the secret Fresno map (Christmas Tree Lane, Level 1002) on the Pink Whale map. Easter egg, not needed to beat the game (owner 2026-12-07 6:00 PM PT). |
-| **ROSIE** | Unlock everything: all 369 levels, all items, every cat-token reward and the **magic sword at level 369** |
+| **ROSIE** | Unlock everything (owner 2026-12-09 1:56 AM PT): all 369 levels, all items, every cat-token reward and the **magic sword at level 369**. It no longer starts a Her playthrough (YELLOW DRESS does). |
 | **LIL SYNN** | Magic sword **level 5**, and a blade dash that breaks wisps from further away |
 | **YELLOW DRESS** / **YELLOWDRESS** | **Play as Her**: the Girl becomes playable (character select on PLAY) |
 | **SHADOW MAN** | **Double max hearts** for the whole game |
@@ -1943,7 +1943,7 @@ Mouse, controller and touch sensitivity; invert X / Y; controller deadzone and r
 | **PINK** | **Activates** the Lost Microphone quest with the Cat |
 | **JARRED** | Exclusive LIL SYNN **costumes** (Wardrobe); they keep the black cloth face, the pink aviators and his identity |
 | **JUNE23** | **Song Selector**: 🎵 SONGS in the main and pause menus; the chosen song plays on repeat (saved), great for recording gameplay with one song |
-| **MESS** | Pause menu only, after JUNE23: back to random songs |
+| ~~**MESS**~~ | RETIRED by the owner 2026-12-05 4:53 PM PT; the game answers "That code is retired for now". The Song Selector itself has a Random choice. |
 | **HEADLINER** | Unlock the **secret concert level** (Hidden Concert Stages): 1003 The Hidden Concert Stage on the Pink Whale map (built 2026-12-16, row 158) |
 | **GOD MODE** | Invincibility (toggle) |
 | **INFINITE HEARTS** | Unlimited health: the last half-heart never breaks (toggle) |
@@ -1998,10 +1998,12 @@ Owner rules, 2026-12-04 (these supersede every earlier music note in this file).
 
 ### 11.1 Credits
 
-- Rolling credits live in `js/credits.js` (`rollCredits`). Reachable from the title menu (**Credits**). The final level will call `Audio.playEnding()` (Rescue You Acoustic) and, when the concert ends, `rollCredits({ fromEnding: true })`, which switches to "Rescue You". The final level itself is not built yet (only Level 0 and Realm 1 exist).
+- Rolling credits live in `js/credits.js` (`rollCredits`). Reachable from the title menu (**Credits**). The final level will call `Audio.playEnding()` (Rescue You Acoustic) and, when the concert ends, `rollCredits({ fromEnding: true })`, which switches to "Rescue You". The final level is built (Level 369: The Mirror, the Purple Dragon, reunion, concert, then these credits; corrected 2026-12-18).
 - Content (owner's wording kept, every name kept): **a Synova Media game, in partnership with SYNTIENT RECORDS and LIL SYNN. © 2026.** Created by **JP Gainer** (never "Jarred Gainer"). Engines/frameworks: Babylon.js (special thanks to the engine and framework creators). AI and LLMs: Hark AI, ChatGPT, Codex, Google/Gemini. Thanks to God and Jesus Christ; GitHub, Vercel, Cloudflare; Rebekah, Ash, Brit, Rosie, Jami, Ashli; his mother Lucia; his late father Stephen; his late grandmother Evelyn (Dodie); OpenAI, Google/Gemini, Tripo Studio AI, Babylon.js, three.js; fans incl. Ahiru_Ramen17 and Nyxara; SIQA friends (impostor syndrome, VanyaX, Zivra Music, Ava, Liz Maxwell); Jack Righteous, Key Vess Music, geaydog, grittica; Suno, DistroKid, BMI, The MLC, TikTok, Spotify, YouTube; Google Flow/Veo, Kling, Flova AI, Dreamina AI; and his musical inspirations. Full text: `js/credits.js`.
 
-### 11.2 ROSIE playthrough (code ROSIE)
+### 11.2 ROSIE playthrough (code ROSIE) [OUTDATED, kept for history]
+
+> **Corrected 2026-12-18:** ROSIE now **unlocks everything** (owner 2026-12-09 1:56 AM PT). Play as Her is the code **YELLOW DRESS** (README 3.10). The text below describes the old 2026-12-04 behaviour.
 
 - Entering **ROSIE** (title or pause menu, from anywhere) starts a **separate playthrough as Her** in its own save slot (`rth3_save_rosie_v1`, flag `rth3_rosie_mode`): fresh stats, everything unlocked, starts at training. It never overwrites the normal game.
 - The normal LIL SYNN game, with its old stats, is always reachable from the title menu: **"Back to my game (LIL SYNN)"**.
@@ -2065,7 +2067,7 @@ These are the places where Broken Hearts and Road To Her disagreed, and how this
 ## 14. Open decisions for LIL SYNN
 
 1. **Opening track** for the start of the game.
-2. **Purple Dragon lore** from the "Rescue You" video: who it is, why it guards her tower, how it ends.
+2. **Purple Dragon lore** from the "Rescue You" video: who it is, why it guards her castle, how it ends.
 3. **ROSIE:** what The Keeper knows about it, and whether ROSIE is the Girl's name.
 4. **The Keeper's** final allegiance and payoff.
 5. **The bench scene:** which LIL SYNN music video is the "screaming at the water" flashback, and how many yellow bows calm her.

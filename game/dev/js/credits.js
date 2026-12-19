@@ -6,7 +6,11 @@ export const CREDITS = [
   S('', '<span class="cr-big">LIL SYNN: ROAD TO HER</span>', 'A SYNOVA MEDIA game', 'in partnership with SYNTIENT RECORDS and LIL SYNN', '© 2026 SYNOVA MEDIA. All rights reserved.'),
   S('Created, written and directed by', 'JP Gainer (LIL SYNN)'),
   S('Music', 'Written and produced by LIL SYNN', 'Credits song: "Rescue You"', 'Final level: "Rescue You (Acoustic)"'),
-  S('Characters', 'LIL SYNN · Her · the Cat · Shadow Man', '3D models created with Tripo Studio AI'),
+  // owner 2026-12-04: "a cast section with every character including The Keeper and The Shardwright" (README 180: full cast)
+  S('Cast',
+    'LIL SYNN', 'Her, the girl in the yellow dress', 'the Cat', 'Shadow Man', 'The Purple Dragon', 'The Mirror',
+    'The Keeper', 'The Shardwright', 'The Pink Whale', 'Logan the blacksmith', 'the Merchant', 'the magical duck',
+    'the travelers of the nine realms · the lost kittens · the cloud folk', '3D models created with Tripo Studio AI'),
   S('Engine and technology',
     'Rendering engine: Babylon.js',
     'Fresno map data: © OpenStreetMap contributors (ODbL) · Microsoft Building Footprints (ODbL) · street objects © Mapillary contributors (CC-BY-SA 4.0)',

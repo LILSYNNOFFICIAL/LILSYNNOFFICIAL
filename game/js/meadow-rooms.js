@@ -400,7 +400,8 @@ export function buildRooms(w, H = HOUSE, house = w.house) {
     for (const sz of [1, -1]) { const zA = zc, zB = sz > 0 ? A2.z1 + 0.15 : A2.z0 - 0.15; const zm = (zA + zB) / 2; const ang = Math.atan2(RG, half); const len = Math.abs(zB - zA) / Math.cos(ang);
       const lnr = bx('atticRoofLine', A2.x1 + X - 0.2, 0.03, len, M.inWood, (A2.x1 - X + 0.15) / 2, roofY(zm) - 0.02, zm, P); lnr.rotation.x = sz * ang;
       for (let x = -9.4; x < A2.x1; x += 1.2) { const rf = bx('rafter', 0.12, 0.16, len, M.trim, x, roofY(zm) - 0.12, zm, P); rf.rotation.x = sz * ang; } }
-    // boxes of letters (contents NOT IMPLEMENTED), dust sheets, a rocking chair, a trunk, a dusty mirror, one bulb
+    // boxes of letters (README 180: the letters are read in js/storyplus.js installAttic, press-and-hold), dust sheets, a rocking chair, a trunk, a dusty mirror, one bulb
+    r.origin = V3(hx, 0, hz); r.letterSpots = [[-9.2, -6.2], [-8.5, -6.3], [-9.25, 1.2], [-4.5, 1.2]].map(([x, z]) => V3(hx + x, y0 + 0.5, hz + z));
     for (const [x, z, s_, h] of [[-9.2, -6.2, 0.6, 0.45], [-9.2, -6.2, 0.5, 0.4], [-8.5, -6.3, 0.55, 0.5], [-9.25, 1.2, 0.6, 0.5], [-8.6, 1.3, 0.5, 0.45], [-9.2, 0.55, 0.45, 0.4], [-4.5, 1.2, 0.6, 0.5]]) {
       const stackY = (x === -9.2 && z === -6.2 && s_ === 0.5) ? 0.45 : 0; const m = bb('letterBox', x - s_ / 2, x + s_ / 2, y0 + stackY, y0 + stackY + h, z - s_ / 2, z + s_ / 2, M.box, P); m.rotation.y = rnd() * 0.4 - 0.2; }
     { const n = new B.TransformNode('sheetChair', s); n.parent = P; n.position.set(-5.0, y0, -0.2); bb('sheetBody', -0.5, 0.5, 0, 0.75, -0.45, 0.45, M.sheet, n); bb('sheetBack', -0.5, 0.5, 0.75, 1.35, 0.25, 0.45, M.sheet, n); n.rotation.y = 0.5; }

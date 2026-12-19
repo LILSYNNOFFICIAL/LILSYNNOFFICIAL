@@ -23,7 +23,8 @@ import { gateCheck, gateMessage, trackRespawn, recLevel } from './progression.js
 import { installNpcQuests } from './npcquests.js';
 import { heartStatus, missingText } from './hearts.js';   // 2026-12-09: placed + reachable hearts for the finale   // owner 2026-12-09 #4 #5: NPC quest chains, fetch quests, bounties
 import { driveInteracts } from './shadowdrive.js';   // Shadow City driving (2026-12-13)
-import { boardWhale } from './whalehub.js';   // README 170: the Pink Whale hub (owner spec 2026-12-18)
+import { boardWhale } from './whalehub.js';
+import { tieBowStep, playEndings, placeRealmMemories } from './storyplus.js';   // README 180: bow tie, endings, realm memories   // README 170: the Pink Whale hub (owner spec 2026-12-18)
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -85,6 +86,7 @@ async function enterLevel(n, fromSave) {
   g.player.teleport(V3(sp.x, w.groundAt(sp.x, sp.z), sp.z), fromSave && s.pos ? s.pos.yaw : 0); g.cam.recenter(g.player.yaw);
   const cat = g.story.cat; cat.place(sp.add(V3(1.2, 0, -1))); cat.mode = 'follow'; g.companions = [cat];
   setupEntities(g, L, w, P);
+  try { placeRealmMemories(g, L, w, P); } catch (e) { console.warn('memories', e); }   // README 3.12 realm + musical memories, Shadow Man's feathers (README 180)
   UI.showHud(true); UI.fade(false); g.save(); UI.updateHud();
   // cutscenes: realm intro (first visit), Keeper / Shardwright, level card
   if (L.realmIntro && !S.intro['r' + L.realm]) { await realmIntro(g, L, w, P); S.intro['r' + L.realm] = 1; g.save(); }
@@ -466,7 +468,7 @@ async function startGuardian(g, L) {
 
 // ---------------- Level 369: the castle, The Mirror, the Purple Dragon, the reunion, the concert (README 3.8) ----------------
 // Owner canon (docs/DECISIONS_2026-12-05.md owner confirmations 4:12-4:13 AM PT; README owner log row 37): he fights HIMSELF
-// first (The Mirror), THEN the Purple Dragon at her tower as the last fight, then the reunion (bow returned), the Rescue You
+// first (The Mirror), THEN the Purple Dragon at her castle (owner 2026-12-18: "Dragon is castle") as the last fight, then the reunion (bow returned), the Rescue You
 // (Acoustic) concert and the credits. Both fights are real, playable boss fights. (2026-12-09 reorder; before this build the
 // Dragon came first.) Save: flags.mirrorDone after the Mirror, flags.crownNecklace after the Dragon. An older save that beat
 // the Dragon under the old order (crownNecklace, no mirrorDone) faces the Mirror next and then the Dragon again, so the
@@ -479,7 +481,7 @@ async function startMirror(g, L) {
   M.setPos(A.x, y, A.z + 5); M.setYaw(Math.PI); g.player.teleport(V3(A.x, y, A.z - 6), 0);
   const R9 = REALMS[8], C = w.castle, cp = C.cage.getAbsolutePosition();
   await new Cutscene(g, [
-    { cam: { pos: [A.x + 6, y + 4, A.z - 14], look: [cp.x, cp.y, cp.z], pos2: [A.x + 3, y + 3, A.z - 11] }, dur: 3.6, line: ['', 'The castle. At the top of its tower, a cage of crystal. She is inside.'] },
+    { cam: { pos: [A.x + 6, y + 4, A.z - 14], look: [cp.x, cp.y, cp.z], pos2: [A.x + 3, y + 3, A.z - 11] }, dur: 3.6, line: ['', 'The castle. In its keep, a cage of crystal. She is inside.'] },
     { cam: { pos: [A.x - 3, y + 2, A.z - 9], look: [A.x, y + 1.4, A.z + 5] }, dur: 3, line: ['', 'THE MIRROR. Him at his worst: the voice that said "That\'s why you\'re stupid".'], act: () => w.barrier.setEnabled(true) },
     { cam: { pos: [A.x + 1.4, y + 2, A.z + 0.5], look: [A.x, y + 1.6, A.z + 5] }, line: ['SHADOW MAN', R9.bossLines[0]] },
   ]).run();
@@ -524,7 +526,7 @@ async function afterDragon(g, L, D) {
   const s = g.s, w = g.world, A = w.layout.arena, y = w.groundAt(A.x, A.z); const sm = g.actors.SHADOW_MAN;
   sm.setEnabled(true); sm.setPos(A.x + 3, y, A.z); sm.setYaw(-Math.PI / 2);
   await new Cutscene(g, [
-    { cam: { pos: [A.x + 5, y + 3, A.z - 6], look: [A.x, y + 2, A.z + 7] }, dur: 3, line: ['', 'The Dragon folds its wings and lies down. The way to the tower is open.'], end: () => D.setEnabled(false) },
+    { cam: { pos: [A.x + 5, y + 3, A.z - 6], look: [A.x, y + 2, A.z + 7] }, dur: 3, line: ['', 'The Dragon folds its wings and lies down. The way into the castle is open.'], end: () => D.setEnabled(false) },
     { cam: { pos: [A.x + 4.5, y + 1.8, A.z - 2], look: [A.x + 3, y + 1.4, A.z] }, dur: 3.4, line: ['', 'Shadow Man gives LIL SYNN the crown necklace. He keeps the golden cross on too.'] },
   ]).run();
   s.flags.crownNecklace = 1; sm.setEnabled(false); g.save();
@@ -552,6 +554,7 @@ async function reunion(g, L) {
     { cam: { pos: [kp.x + 2, y + 1.6, kp.z - 0.5], look: [kp.x, y + 1.2, kp.z] }, dur: 3, line: ['', 'He holds out the yellow bow she lost chasing the duck.'], act: () => { const d = g._finDuck; if (d) { d.dispose(false, true); g._finDuck = null; } } },
     { cam: { pos: [kp.x + 7, y + 2, kp.z - 4], look: [kp.x + 6, y + 1.6, kp.z - 1] }, dur: 3.2, line: ['', "Shadow Man's shadows fall away. Underneath there is no monster, only a soft light shaped like a man."] },
     { cam: { pos: [kp.x + 5, y + 2, kp.z - 2.5], look: [kp.x + 6, y + 1.6, kp.z - 1] }, line: ['SHADOW MAN', 'I was never your enemy, LIL SYNN. I was the patient part of you. The part that never gave up on you. Every lesson was yours. Kindness for her. Patience for you.'] },
+    tieBowStep(g, girl, kp, y),   // README 3.8 "She ties the bow back in her hair" (README 180)
     { cam: { pos: [kp.x - 1.2, y + 1.7, kp.z - 1], look: [kp.x, y + 1.5, kp.z + 1.5] }, line: ['HER', "I forgive you. Let's go home."], dof: 2 },
   ]).run();
   // 2026-12-16 (owner log 158): the concert is a real stage now (js/concert.js), not one narration line. The stage stands in front of
@@ -565,9 +568,12 @@ async function reunion(g, L) {
     { cam: { pos: [kp.x, y + 3, kp.z - 12], look: [kp.x, stage.top + 1.4, sz] }, dur: 5, line: ['', 'Be kind. Be patient. And when you hurt someone, be brave enough to make it right.'], tick: dt => stage.update(dt, (stage._t = (stage._t || 0) + dt)) },
   ]).run();
   lv(s).done[369] = 1; s.flags.finished = 1; s.checkpoint = null; g.save();
+  // README 3.9 endings (README 180): True / Completionist / the Secret Shadow Man lore ending, before the credits
+  try { await playEndings(g, V3(kp.x, 0, kp.z - 6)); } catch (e) { console.warn('endings', e); }
   // 2026-12-09: the end credits run as the ending (credits.js fromEnding: Skip, not Close), then back to the title screen
   // instead of leaving him standing in the Level 369 world (the save is kept; Continue returns to the castle)
   try { Input.uiOpen = true; await rollCredits({ fromEnding: true }); } finally { Input.uiOpen = false; }
+  if (!s.flags.atticRead) { s.flags.atticCall = 1; g.save(); }   // the Cat's attic mission waits at home (storyplus.js lastLetter)
   if (g.toTitle) g.toTitle(); else location.reload();
 }
 

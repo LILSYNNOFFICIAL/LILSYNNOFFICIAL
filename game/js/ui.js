@@ -3,7 +3,8 @@
 import { Input, ACTIONS, ACTION_LABEL, DEFAULT_PAD, PAD_LABEL } from './input.js';
 import { Store, DEFAULT_SETTINGS, MASTER_HASH, masterHashOf } from './save.js';
 import { Audio } from './audio.js';
-import { HOME_MEMORIES } from './memories-data.js';   // README 170 home memories (Journal -> Memories)
+import { HOME_MEMORIES } from './memories-data.js';
+import { journalRows } from './storyplus.js';   // README 180: realm + musical memories, feathers, attic letters   // README 170 home memories (Journal -> Memories)
 import { icon, CARD_ICON, WEAPON_ICON, verbIcon } from './icons.js';
 const isMobileUA = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
 const $ = s => document.querySelector(s);
@@ -544,6 +545,7 @@ const xpN = g.xpNeeded(); const hs = g.heartStatus(); const tot = hs.need;   // 
       ${s.flags.cello ? `<div class="item"><div class="ic">${icon('cello')}</div><div class="nm"><b>The Pink Cello</b><small>Secondary weapon · area at 30% of attack · 10-minute cooldown</small></div></div>` : ''}
       ${s.flags.bowKept ? `<div class="item"><div class="ic">${icon('bow')}</div><div class="nm"><b>The yellow bow</b><small>She lost it chasing the duck. Keep it safe.</small></div></div>` : ''}</div>
       ${(() => { const mem = (s.memories || []).filter(m => /^home_/.test(m) && HOME_MEMORIES[m.slice(5)]); return `<h3>Memories \u00b7 ${mem.length} / ${Object.keys(HOME_MEMORIES).length} at home</h3><div class="list">${mem.length ? mem.map(m => { const M = HOME_MEMORIES[m.slice(5)]; return `<div class="item"><div class="ic">${icon('heart')}</div><div class="nm"><b>${esc(M[0])}</b><small>${esc(M[1])}${M[2] ? ' \u201c' + esc(M[2]) + '\u201d' : ''}</small></div></div>`; }).join('') : '<div class="item"><div class="nm"><small>The golden frames behind the house\u2019s secret doors hold them.</small></div></div>'}</div>`; })()}
+      ${(() => { const R = journalRows(s); const n = k => R.filter(r => r.kind === k).length; return `<h3>Memories on the road \u00b7 ${n('realm')} / 18 \u00b7 musical ${n('music')} / 9 \u00b7 feathers ${n('feather')} / 9 \u00b7 letters ${n('letter')} / 5</h3><div class="list">${R.length ? R.map(r => `<div class="item"><div class="ic">${icon('heart')}</div><div class="nm"><b>${esc(r.title)}</b><small>${esc(r.text)}${r.quote ? ' \u201c' + esc(r.quote) + '\u201d' : ''}</small></div></div>`).join('') : '<div class="item"><div class="nm"><small>Golden frames wait on the 9th and 27th level of every realm.</small></div></div>'}</div>`; })()}
       <footer class="pf"><span></span><button class="btn sm primary" id="jBack">${icon('check')}Close</button></footer>`, () => { this.closeModal(); g.resume(); });
     $('#jBack').onclick = () => { this.closeModal(); g.resume(); };
     const jc = $('#jClear'); if (jc) jc.onclick = () => { this.clearCompletedQuests(); Audio.sfx('uiOk'); this.openJournal(); };

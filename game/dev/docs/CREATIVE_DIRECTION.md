@@ -485,7 +485,7 @@ The cat is an optional helper, not a mandatory requirement.
 
 The girl is transported to another land.
 
-A dragon captures her and imprisons her in a cage inside an enormous tower or castle.
+A dragon captures her and imprisons her in a cage inside an enormous castle. *(Owner 2026-12-18: "Dragon is castle.")*
 
 This establishes the central rescue narrative.
 
@@ -852,7 +852,7 @@ A darker location with mysterious architecture, abandoned structures, character 
 
 ### The Dragon's Dominion
 
-A major location associated with the girl's imprisonment, featuring an enormous tower or castle.
+A major location associated with the girl's imprisonment, featuring an enormous castle (owner 2026-12-18).
 
 Use these ideas only if they fit the existing story and world structure.
 
@@ -1045,7 +1045,7 @@ The goal is to reward curiosity and problem-solving.
 
 # PART 19: SHADOW MAN AND BOSSES
 
-Shadow Man is the first boss the player encounters, expected around level 5 or level 10.
+Shadow Man is the first boss the player encounters, expected around level 5 or level 10. *(2026-12-18, Hark design, owner may change: the first fight stays the built Level 1 test, gated at player Lv 3, short and escapable; the full Shadow Man fights come later in the realms. See docs/DESIGN_DECISIONS_2026-12-16.md "2026-12-18 night".)*
 
 The exact level requires confirmation.
 
@@ -1214,7 +1214,7 @@ The following details require investigation before being finalized.
 | Topic | Current understanding | Action |
 |---|---|---|
 | Class-choice level | Level 5, 10, or 15 discussed | Check existing documentation |
-| Shadow Man first boss level | Around level 5 or 10 | Check existing documentation |
+| Shadow Man first boss level | Around level 5 or 10 | 2026-12-18: stays the Level 1 test (Hark design, owner may change) |
 | Cat revival timer | Approximately 10–15 minutes | Clarify the intended timing |
 | Attic paper interaction | Specific hold-option mechanic previously discussed | Find and preserve original behavior |
 | Realm names | Several creative concepts proposed | Do not treat suggestions as established canon |
@@ -1281,7 +1281,7 @@ She leaves broken hearts throughout the land as she continues to experience the 
 
 The girl arrives in another land.
 
-A dragon captures her and imprisons her in a cage in a huge tower or castle.
+A dragon captures her and imprisons her in a cage in a huge castle (owner 2026-12-18).
 
 LIL SYNN must travel through different realms, collect broken hearts, confront enemies and bosses, solve puzzles, and eventually reach her.
 

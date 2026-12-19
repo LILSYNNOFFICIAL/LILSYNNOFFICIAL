@@ -45,3 +45,21 @@ Current DONE / REMAINS list: [../STATUS.md](../STATUS.md) (2026-12-17).
 - How it unlocks: talk to the guide on any of his levels in that realm twice (the old talks: Keeper's lantern path + clue, Shardwright's mended path + shortcut portal), then a THIRD talk opens a portal beside him (golden ring from the Keeper's lantern, icy ring from a mended crack for the Shardwright). Stepping through enters the world and opens it for good: flag dreamOpen_<id>, and its button stays on the Pink Whale map. The portal stays beside him on later visits.
 - Codes (CLOUDKINGDOM ... KITTENSANCTUARY) and GOLDENTICKET still open them exactly as before. The world's treasures and one-time gift are unchanged (README 167).
 - Keeper levels: i = 1, 20, 40 of each realm; Shardwright: Skybound / Cosmic / Shadow Dimension at i = 1 and 30. The Keeper's portal never lies (it is a threshold, not a clue).
+
+## 2026-12-18 night: owner answers + Hark decisions (README 180+)
+Owner 2026-12-18 9:49 PM PT: "I'll let you decide... Dragon is castle tho. You can find lore all around lilsynn.com". Lore digest: [LORE_LILSYNN_COM_2026-12-18.md](LORE_LILSYNN_COM_2026-12-18.md). Order of authority: owner words > lilsynn.com lore (owner spec) > Hark design.
+| Question | Decision | Source |
+|---|---|---|
+| Tower or castle in the Dragon's Realm | **Castle.** README / CD fixed. "Rescue You" lyric ("rescue you from your tower") is the owner's lyric and stays as written | OWNER 2026-12-18 |
+| Her name on screen | **HER** as the speaker everywhere (prologue was "THE GIRL", Cosmic intro "HER VOICE"). "The girl in the yellow dress" stays in descriptive text | lilsynn.com never names her ("the girl in the yellow dress"); game title ROAD TO HER. Hark design, owner may change |
+| Shadow Man first fight | Stays the built **Level 1 test** (player Lv 3 gate, short, escapable); the full fights come in the realms. CD note updated | Hark design, owner may change |
+| Bows -> mana in training | **Kept.** DECISIONS 18 ("remove") was Hark's delegated proposal; the owner's own spec (README 3.3/4.3/6.5 and NG+ 3.11 step 5) keeps it | Owner spec (README) |
+| The Cat's target | **Nearest hostile within 10 m, his lock-on target first** (owner 2026-12-12 Sparx spec; newer than CD 17 "player's target only") | OWNER 2026-12-12 |
+| Necklace | Breakfast table (owner answer 31); README START HERE D1 + DECISIONS 1 marked superseded | OWNER |
+| Purple Dragon lore | Not on lilsynn.com. Hark design: the Dragon is the castle's guardian, not evil; it guards what was broken until he is whole. In New Game+ Shadow Man rides it (README 3.11). No backstory dialogue beyond that | Hark design, owner may change |
+| ROSIE and the Keeper | ROSIE = "unlock everything" (owner 2026-12-09). Hark design: the unlock is "the Keeper's key"; the Keeper never explains it | Hark design, owner may change |
+| The Keeper's allegiance | Neutral: keeper of memories, on the side of whoever remembers. In the Shadow Man lore ending he is the one who kept the memories Shadow Man could not carry | Hark design, owner may change |
+| Bench scene video | Not on lilsynn.com. Built in-engine (NG+ Secret Opening: she sits on the bench by the pool and screams at the water), no video embed | Hark design, owner may change |
+| Opening track | Unchanged (the title / training tracks in tracklist.json) | Hark design, owner may change |
+| When the microphone returns | The pink microphone stays out of combat (DECISIONS 5). It returns as the **Magical Microphone** skin through the PINK Lost Microphone quest, and on stage at the finale concert | lilsynn.com sticker "On the mic"; Hark design |
+| Shadow Man lore ending | lilsynn.com's closing image "Shadow Man, LIL SYNN, the girl in the yellow dress and the cat together at sunset" = the ending picture | lilsynn.com (owner spec) |

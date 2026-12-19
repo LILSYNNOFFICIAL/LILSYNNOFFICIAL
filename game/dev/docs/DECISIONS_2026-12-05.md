@@ -1,7 +1,7 @@
 # Design decisions — made by Hark, delegated by owner 2026-12-05 4:09 AM PT
 Owner said: "figure out the logic yourself - have it make sense." Each item below is labeled PROPOSED→ADOPTED (Hark, delegated). Owner can overrule any line.
 
-1. Opening: breakfast scene removed; she gives the golden-cross necklace in the studio (follows CREATIVE_DIRECTION, top authority).
+1. ~~Opening: breakfast scene removed;~~ (superseded by owner answer 31: breakfast table, which the game follows) she gives the golden-cross necklace in the studio (follows CREATIVE_DIRECTION, top authority).
 2. Shadow Man and the Dragon follow through the portal (they are the pursuers; keeps stakes).
 3. The Pink Cello still opens the portal (existing canon kept).
 4. Bow: the duck steals the yellow bow; LIL SYNN recovers it from the duck in the final realm, just before the reunion, so he arrives with her gift in hand.
@@ -12,13 +12,13 @@ Owner said: "figure out the logic yourself - have it make sense." Each item belo
 9. Cat: when knocked out he stays down 12 minutes (within 10–15), then returns on his own; no manual instant revive.
 10. Realms: keep the existing nine named realms from the README bible; the four suggested names are not canon (CREATIVE_DIRECTION says suggestions are not canon).
 11. Fewer mobs, every fight escapable. Yes.
-12. Shadow Man first boss fight at player level 5 (short, escapable); full fight later.
+12. Shadow Man first boss fight at player level 5 (short, escapable); full fight later. **2026-12-18 (Hark design, owner may change):** stays the built Level 1 test, player Lv 3 gate.
 13. Attic paper: press-and-HOLD to slowly unfold the paper; releasing early folds it back. Reading completes only on a full hold.
 14. "Reverie-like" = the soft, matte, clay look the owner dislikes. Fixed by the materials pass (step 1).
 15. Dialogue may be polished; every story event preserved.
 16. Training song: "I Did It Again" plays once ever (saved in save data), then random tracks.
 17. Health stays hearts; cat heal = half a heart.
-18. Remove collecting many bows → mana. The yellow bow stays a single meaningful gift.
+18. ~~Remove collecting many bows → mana.~~ **Superseded 2026-12-18 (Hark):** this line was Hark's delegated proposal, not the owner's words; the owner's own spec (README 3.3 / 4.3 / 6.5, and New Game+ 3.11 step 5 where bows into mana unlocks The Wish) keeps it, and the game has it. The yellow bow itself stays the single meaningful gift.
 19. Home: autumn colors, studio upstairs.
 20. Attic explorable early; the emotional letter reading unlocks near the end.
 21. ROSIE: keep as built (separate playthrough as Her); also reachable from the pause menu.
