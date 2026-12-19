@@ -148,4 +148,5 @@ window.__rthACH = ACHIEVEMENTS;
 let achT = 3;
 export function achTick(g, dt) { const s = g.s; if (!s || (achT -= dt) > 0) return; achT = 3; s.ach = s.ach || {}; let got = 0;
   for (const [id, name, , test] of ACHIEVEMENTS) if (!s.ach[id]) { let ok = false; try { ok = !!test(s); } catch (e) {} if (ok) { s.ach[id] = 1; got++; if (got <= 2) UI.toast(`\ud83c\udfc6 Achievement: ${name}`); } }
+  if (!(s.flags && s.flags.kittensAll)) { import('./storyplus.js').then(m => { const K = m.kittenLog(s); if (K.length && K.every(k => k.home) && !s.flags.kittensAll) { s.flags.kittensAll = 1; s.syn = (s.syn || 0) + 200; g.addXP && g.addXP(300); UI.say('THE CAT', '(Every lost kitten is home. The Cat counts them twice, then falls asleep in the middle of the pile.) +200 SYN, +300 XP'); g.save && g.save(); } }); }
   if (got) { Audio.sfx && Audio.sfx('levelup'); g.save && g.save(); } }

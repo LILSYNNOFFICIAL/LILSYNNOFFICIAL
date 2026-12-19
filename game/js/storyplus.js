@@ -15,6 +15,7 @@ import { Audio } from './audio.js';
 import { UI } from './ui.js';
 import { FX } from './entities.js';
 import { Store } from './save.js';
+import { levelSpec, TOTAL_LEVELS } from './levels-data.js';
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -256,3 +257,9 @@ export function tieBowStep(g, girl, kp, y) {
       bw.scaling.set(2, 1, 1); bw.material = pbr('bowMat3', { color: '#ffd23f', rough: 0.45, sheen: 1, emissive: '#ffb000', ei: 0.5 }); bw.parent = girl.pivot; bw.position.set(0, 1.6, -0.1); bw.isPickable = false; girl._hairBow = bw;
       g.s.flags.bowTied = 1; FX.burst(girl.pivot.position.add(V3(0, 1.6, 0)), '#ffd23f', 16); Audio.sfx('heart'); } catch (e) {} } };
 }
+
+// ---------------- Lost Kittens quest log (README 6.12; README 187, Hark design, owner may change) ----------------
+// one kitten per "rescue" level; each has a name and a personality; all of them home = a reward (extras1218.js achTick)
+const KIT_NAMES = [['Biscuit', 'brave, climbs everything'], ['Mochi', 'sleepy, purrs like a motor'], ['Pixel', 'chases light'], ['Juniper', 'shy, hides in boots'], ['Tango', 'dances when music plays'], ['Pepper', 'sneezes at flowers'], ['Nova', 'stares at the stars'], ['Olive', 'steals socks'], ['Echo', 'meows back at everything'], ['Fig', 'tiny and very loud']];
+let _resc = null; export function rescueLevelList() { if (_resc) return _resc; _resc = []; for (let n = 3; n <= TOTAL_LEVELS; n++) if (levelSpec(n).obj === 'rescue') _resc.push(n); return _resc; }
+export function kittenLog(s) { const D = (s.lvl && s.lvl.done) || {}; return rescueLevelList().map((n, i) => { const [nm, p] = KIT_NAMES[i % KIT_NAMES.length]; return { n, name: nm + (i >= KIT_NAMES.length ? ' ' + (Math.floor(i / KIT_NAMES.length) + 1) : ''), personality: p, home: !!D[n] }; }); }
