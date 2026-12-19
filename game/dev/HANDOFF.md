@@ -2,6 +2,9 @@
 
 > **Build status in one page: [STATUS.md](STATUS.md)** (DONE / REMAINS / WAITING ON THE OWNER; machine copy status.json feeds the owner's Hark Home panel). Update both whenever status changes.
 
+## 2026-12-18 (Hark): README 173 Fresno sign not mirrored
+- fresno.js lane sign = two one-sided planes back to back (shared material, merged by the level into laneSign_merged). Test tools/tests/sign173.mjs. Next: Studio Vault / porch camera, attic dark on LOW, Pool Grotto click test, Cat rig, then Keeper/Shardwright portals to the six 5.5 worlds.
+
 ## 2026-12-18 (Hark): README 172 thinner LOW ground on phones
 - gfx.js phoneLow/thinLow (isMobile or window.__rthPhone, preset LOW): grass, flowers, leaf carpet, terrain subdivisions thinner. Meadow phone LOW 216k tris (leads 100.6k). Further cuts would have to come from trees (tree_LV 34.8k on L21) or the unidentified bl_merged 15.7k in the meadow; leads are off limits. Next: small fixes.
 

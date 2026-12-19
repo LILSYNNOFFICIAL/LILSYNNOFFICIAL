@@ -2,6 +2,7 @@
 
 > **One-page DONE / REMAINS: [STATUS.md](STATUS.md)** (+ status.json for the owner's Home panel). Its REMAINS list is the live to-do; older unchecked lines below are history unless STATUS.md lists them.
 
+- [x] README 173: Fresno CHRISTMAS TREE LANE sign reads right from both directions (no mirrored text) (README 173)
 - [x] README 172: Thinner LOW grass/ground on phones (phone + LOW only: grass, flowers, leaf carpet, terrain), LIL SYNN and the Cat keep full detail (README 172)
 - [x] README 171: Small story text: Trailer Park song (Just Tonight) + Hidden Spell name (The Last Verse), aliens' lines per realm, famous-landmark names, 9 home memories (Journal -> Memories), Her-mode quest text (README 171, Hark design)
 - [x] README 170: Pink Whale hub (OWNER SPEC 2026-12-18): a walkable level inside the flying whale with a save crystal, health fountain, the Merchant and Logan the blacksmith (both kids), the Cat's bed, a control station (travel menu: levels up to your current one, secret worlds) and no mobs (README 170)

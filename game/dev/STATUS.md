@@ -44,12 +44,15 @@ All results below are from headless tests in Hark's sandbox: direction only, not
 - Pink Whale hub (OWNER SPEC 2026-12-18): a walkable level inside the flying whale with a save crystal, health fountain, the Merchant and Logan the blacksmith (both kids), the Cat's bed, a control station (travel menu: levels up to your current one, secret worlds) and no mobs (README 170)
 - Small story text: Trailer Park song (Just Tonight) + Hidden Spell name (The Last Verse), aliens' lines per realm, famous-landmark names, 9 home memories (Journal -> Memories), Her-mode quest text (README 171, Hark design)
 - Thinner LOW grass/ground on phones (phone + LOW only: grass, flowers, leaf carpet, terrain), LIL SYNN and the Cat keep full detail (README 172)
+- Fresno CHRISTMAS TREE LANE sign reads right from both directions (no mirrored text) (README 173)
 
 ## REMAINS: Hark builds or designs these (no owner input needed)
 
 Owner 2026-12-16 9:04 PM PT: "make it up". Hark checks the README and linked docs first; where nothing is written, Hark designs it and marks it **Hark design, owner may change** (log: docs/DESIGN_DECISIONS_2026-12-16.md). Order = the daily build task's order.
 
-- [ ] Smaller fixes: Studio Vault and prologue porch camera, attic dark on LOW, mirrored CHRISTMAS TREE LANE sign, flaky Pool Grotto click test, Cat rig (Hark builds)
+- [ ] Smaller fixes: Studio Vault and prologue porch camera, attic dark on LOW, flaky Pool Grotto click test, Cat rig (Hark builds)
+- [ ] Keeper / Shardwright portals into the six 5.5 secret worlds (unlock design) (Hark builds)
+- [ ] Polish and bug fixes from HANDOFF / WORKLIST (Hark builds)
 
 ## WAITING ON THE OWNER
 

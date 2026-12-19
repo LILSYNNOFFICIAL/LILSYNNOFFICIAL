@@ -138,9 +138,11 @@ export function buildFresno(w, data, opts = {}) {
     for (const k of ['walls', 'wallC', 'roofs', 'roofC', 'flat', 'wins', 'bulbs', 'bulbC', 'pines', 'broad', 'roads', 'lines', 'water', 'lamps', 'poles']) c[k] = null; }
   // ----- the CHRISTMAS TREE LANE sign over Van Ness at Shields (owner photos) -----
   { const z0 = 14, span = 22; const pole = pbr('fzSignPole', { color: '#2a2a2a', rough: 0.6 }); for (const sx of [-1, 1]) { const p = B.MeshBuilder.CreateCylinder('laneSignPole', { height: 9, diameter: 0.35, tessellation: 8 }, s); p.position.set(sx * span / 2, 4.5, z0); p.material = pole; p.parent = root; cput(sx * span / 2, z0, { x: sx * span / 2, z: z0, r: 0.3 }); }
-    const sign = B.MeshBuilder.CreatePlane('laneSign', { width: 15, height: 3.6, sideOrientation: B.Mesh.DOUBLESIDE }, s); const dt = new B.DynamicTexture('laneSignT', { width: 1024, height: 256 }, s, true); const g = dt.getContext();
+    // README 173: one-sided sign + a turned twin (a DOUBLESIDE plane showed the text mirrored from the back)
+    const sign = B.MeshBuilder.CreatePlane('laneSign', { width: 15, height: 3.6 }, s); const dt = new B.DynamicTexture('laneSignT', { width: 1024, height: 256 }, s, true); const g = dt.getContext();
     g.clearRect(0, 0, 1024, 256); g.fillStyle = '#ffd97a'; g.shadowColor = '#ffb030'; g.shadowBlur = 18; g.font = 'bold 104px Georgia, serif'; g.textAlign = 'center'; g.fillText('CHRISTMAS', 512, 112); g.fillText('TREE LANE', 512, 228); dt.hasAlpha = true; dt.update();
-    const sm = new B.StandardMaterial('laneSignM', s); sm.diffuseTexture = dt; sm.emissiveTexture = dt; sm.opacityTexture = dt; sm.disableLighting = true; sm.backFaceCulling = false; sign.material = sm; sign.parent = root; sign.position.set(0, 7.6, z0); sign.rotation.y = Math.PI; sign.isPickable = false;
+    const sm = new B.StandardMaterial('laneSignM', s); sm.diffuseTexture = dt; sm.emissiveTexture = dt; sm.opacityTexture = dt; sm.disableLighting = true; sm.backFaceCulling = true; sign.material = sm; sign.parent = root; sign.position.set(0, 7.6, z0 + 0.02); sign.rotation.y = Math.PI; sign.isPickable = false;
+    const sign2 = sign.clone('laneSignB'); sign2.position.z = z0 - 0.02; sign2.rotation.y = 0;   // reads right from both directions
     const wire = B.MeshBuilder.CreateBox('laneWire', { width: span, height: 0.04, depth: 0.04 }, s); wire.position.set(0, 8.9, z0); wire.material = pole; wire.parent = root; }
   // ----- streaming: only chunks near the player are drawn (GPU memory rule) -----
   const list = [...chunks.values()]; let acc = 1; const show = c => { for (const m of c.meshes) m.setEnabled(c.on); };
