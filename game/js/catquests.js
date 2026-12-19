@@ -38,7 +38,7 @@ export function installCatBoard(g, pos, world = g.world) {
   g.addInteract('catBoard', V3(pos.x, 0, pos.z), "The Cat's side quests", () => openBoard(g), { verb: 'Look', r: 1.9, enabled: () => available(g) && !g.catPlay });
   world.addCircle(pos.x, pos.z, 0.4);
 }
-function openBoard(g) {
+export function openBoard(g) {   // exported for the Pink Whale hub (README 170)
   const s = g.s; s.catq = s.catq || {}; g.paused = true; Input.uiOpen = true;
   const rows = Object.entries(CAT_QUESTS).map(([k, q]) => `<div class="item"><div class="nm"><b>${s.catq[k] ? '✔ ' : '🐾 '}${q.name}</b><small>${q.blurb} Reward: +${q.reward.syn} SYN${q.reward.potion ? ' · +1 Heart Potion' : ''}.</small></div><button class="btn sm ${s.catq[k] ? '' : 'primary'}" data-cq="${k}">${s.catq[k] ? 'Play again' : 'Play as the Cat'}</button></div>`).join('');
   UI.openModal(`${UI.head("The Cat's side quests", 'sparkle', `${catQuestCount(s)} / 3 done · you play as the Cat`)}<p style="color:#bba7e8;margin:6px 0 10px">The Cat stretches, looks at you, then at the door. Controls stay the same: move, jump (very high), sprint. ${Input.glyph('attack')} scratches.</p>${rows}<footer class="pf"><button class="btn sm ghost" id="cqBack">Not now</button></footer>`, () => close(), 'narrow');

@@ -137,7 +137,7 @@ export class DayNight {
   nightMax() { const L = this.spec(); const n = L ? L.n : 1; if (n <= 10) return 2; return Math.min(8, 3 + Math.floor((L.d - 0.85) * 2.4)); }
   updateNight(dt, ph) {
     const g = this.g; this.nightMobs = this.nightMobs.filter(e => e.alive);
-    if (ph !== 'night' || g.cut || g.bossFight || g.boss && g.boss.state && g.boss.state !== 'done' && g.boss.state !== 'wait') return;
+    if (ph !== 'night' || g.cut || g._whaleHub || g.bossFight || g.boss && g.boss.state && g.boss.state !== 'done' && g.boss.state !== 'wait') return;
     this.spawnT -= dt; if (this.spawnT > 0 || this.nightMobs.length >= this.nightMax()) return; this.spawnT = 18 + Math.random() * 16;
     const L = this.spec(); const d = L ? L.d : 0.6; const kinds = (L ? L.mobs : ['gloomling', 'blob']).concat(L && L.n > 10 ? ['brute', 'wisp', 'nightcrawler', 'nightcrawler'] : ['wisp', 'nightcrawler']);
     const p = g.player.pos, w = g.world; let x = 0, z = 0, ok = false;

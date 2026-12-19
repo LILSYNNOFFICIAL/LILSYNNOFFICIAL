@@ -2,6 +2,9 @@
 
 > **Build status in one page: [STATUS.md](STATUS.md)** (DONE / REMAINS / WAITING ON THE OWNER; machine copy status.json feeds the owner's Hark Home panel). Update both whenever status changes.
 
+## 2026-12-18 (Hark): README 170 Pink Whale hub (OWNER SPEC)
+- js/whalehub.js boardWhale(g): deck inside the WHALE actor above the level (O = level bounds centre, y 430; the world clamps the player to its bounds circle, so never build outside it). Stations: whHelm (openWorldMap), whCrystal (save), whFountain, whMerchant, whLogan (g.openForge), whCat (catquests openBoard, now exported), whHatch. g._whaleHub = { leave(silent), ret, O }: game.save uses ret; levels-flow teardown calls leave(true); daynight skips night spawns; main.js / placeWhale stop moving the whale while on board. Test: tools/tests/whalehub.mjs. Owner spec in docs/DESIGN_DECISIONS_2026-12-16.md. Story text (README 171) is stashed locally WIP and next.
+
 ## 2026-12-18 (Hark): README 169 store art for each mount
 - Each of the 40 generated store mounts (g5_mount_01..40) now shows its own rendered model in the store (assets/store/mounts/<id>.webp, 320 px). Made by tools/tests/mountthumbs.mjs (headless, renders js/mountmodels.js buildStoreMount) + tools/mountthumbs-pack.py; re-run both after changing a mount model or colour. online-ui.js mountArt() picks them; launch mounts keep hand-made art. No DB / Supabase / Stripe change. Boards all read as glowing slabs (that is the in-game model). Next: small story text.
 

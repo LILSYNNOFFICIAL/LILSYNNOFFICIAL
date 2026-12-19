@@ -41,6 +41,7 @@ All results below are from headless tests in Hark's sandbox: direction only, not
 - Bow-from-duck scene: the duck waddles up with the bow, he kneels, it drops it in his hand, then the reunion (README 166, Hark design)
 - Dayton demon boss: wake it under 637 E Dayton, 520 HP, phase 2 at half (imps, faster), 150 SYN + 120 XP once (README 165, Hark design)
 - Store art for each mount: all 40 store mounts show their own in-game model (dragons, wolves, beasts, rocs, boards in their element colours), launch mounts keep their hand-made art (README 169)
+- Pink Whale hub (OWNER SPEC 2026-12-18): a walkable level inside the flying whale with a save crystal, health fountain, the Merchant and Logan the blacksmith (both kids), the Cat's bed, a control station (travel menu: levels up to your current one, secret worlds) and no mobs (README 170)
 
 ## REMAINS: Hark builds or designs these (no owner input needed)
 

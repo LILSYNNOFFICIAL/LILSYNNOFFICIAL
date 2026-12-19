@@ -115,7 +115,7 @@ async function main() {
     const tbgOn = game.state === 'title' && window.RTH_intro && window.RTH_intro.visible && !G.benchmarking;
     if (game.state === 'title' && !tbgOn) { G.time += 0; titleCam(dt); }
     if (tbgOn) { if (perf.on) perfTick(now); return; }
-    if (game.whaleCloud) { const w = game.whaleCloud.pivot; w.position.x += dt * 1.2; if (w.position.x > 160) w.position.x = -160; }
+    if (game.whaleCloud && !game._whaleHub) { const w = game.whaleCloud.pivot; w.position.x += dt * 1.2; if (w.position.x > 160) w.position.x = -160; }
     cullActorAnimations(dt);
     // a bad frame must never kill the loop (one error message per distinct failure)
     try { scene.render(); } catch (e) { const k = String(e && e.message); if (!renderErrs.has(k)) { renderErrs.add(k); console.error('[rth] render error', e); diagAdd('render', k); } }

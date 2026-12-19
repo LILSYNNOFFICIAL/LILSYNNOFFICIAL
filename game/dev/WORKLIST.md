@@ -2,6 +2,7 @@
 
 > **One-page DONE / REMAINS: [STATUS.md](STATUS.md)** (+ status.json for the owner's Home panel). Its REMAINS list is the live to-do; older unchecked lines below are history unless STATUS.md lists them.
 
+- [x] README 170: Pink Whale hub (OWNER SPEC 2026-12-18): a walkable level inside the flying whale with a save crystal, health fountain, the Merchant and Logan the blacksmith (both kids), the Cat's bed, a control station (travel menu: levels up to your current one, secret worlds) and no mobs (README 170)
 - [x] README 169: Store art for each mount: all 40 store mounts show their own in-game model (dragons, wolves, beasts, rocs, boards in their element colours), launch mounts keep their hand-made art (README 169)
 - [x] README 165: Dayton demon boss: wake it under 637 E Dayton, 520 HP, phase 2 at half (imps, faster), 150 SYN + 120 XP once (README 165, Hark design)
 - [x] README 166: Bow-from-duck scene: the duck waddles up with the bow, he kneels, it drops it in his hand, then the reunion (README 166, Hark design)

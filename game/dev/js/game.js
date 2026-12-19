@@ -73,7 +73,7 @@ export class Game {
   get cheats() { return Store.codes.toggles; }
   save() { if (!this.s) return; const s = this.s; if (this.player) s.pos = { x: this.player.pos.x, y: this.player.pos.y, z: this.player.pos.z, yaw: this.player.yaw };
     // 2026-12-09: never save a spot inside a temporary area (underground cavern, cat mini map): save where he comes back up instead
-    if (this.catPlay) s.pos = Object.assign({}, this.catPlay.ret); else if (this.world && this.world.cave && this.world.cave.under(this.player.pos.y) && this.world.cave.ret) s.pos = Object.assign({}, this.world.cave.ret);
+    if (this._whaleHub) s.pos = Object.assign({}, this._whaleHub.ret); else if (this.catPlay) s.pos = Object.assign({}, this.catPlay.ret); else if (this.world && this.world.cave && this.world.cave.under(this.player.pos.y) && this.world.cave.ret) s.pos = Object.assign({}, this.world.cave.ret);
     // 2026-12-09: a Level 0 visit (Pink Whale -> meadow) saves the spot he left, so a reload continues in that level
     let cp; const vr = this.world && this.world.visitRet; if (vr) { s.pos = vr.pos ? Object.assign({}, vr.pos) : null; cp = s.checkpoint; s.checkpoint = vr.checkpoint; }
     Store.saveGame(s); if (vr) s.checkpoint = cp; }

@@ -23,6 +23,7 @@ import { gateCheck, gateMessage, trackRespawn, recLevel } from './progression.js
 import { installNpcQuests } from './npcquests.js';
 import { heartStatus, missingText } from './hearts.js';   // 2026-12-09: placed + reachable hearts for the finale   // owner 2026-12-09 #4 #5: NPC quest chains, fetch quests, bounties
 import { driveInteracts } from './shadowdrive.js';   // Shadow City driving (2026-12-13)
+import { boardWhale } from './whalehub.js';   // README 170: the Pink Whale hub (owner spec 2026-12-18)
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -42,6 +43,7 @@ function lv(s) { if (!s.lvl) s.lvl = { cur: 3, max: 3, done: {}, intro: {}, trav
 
 // ---------------- teardown of whatever world is loaded ----------------
 function teardown(g) {
+  if (g._whaleHub) g._whaleHub.leave(true);   // README 170: travelling from the Pink Whale hub puts the whale back first
   if (g.story) g.story.r1BossReset = null;
   g.enemies.forEach(e => e.root.dispose()); g.enemies = []; g.pickups.clear(); g.interactables = []; g.targets = []; FX.clear(); g.setMarker(null); g.setLock(null);
   (g.projectiles || []).forEach(p => p.m && p.m.dispose()); g.projectiles = [];   // 2026-12-09: notes / stars in flight never outlive their world
@@ -236,7 +238,7 @@ async function enterMeadow(g) {
   const cat = st.cat; cat.place(sp.add(V3(1.2, 0, -1))); cat.mode = 'follow'; g.companions = [cat];
   // the way back: a Pink Whale beacon beside the start and the portal stones both open the world map
   const bp = sp.add(V3(-2.4, 0, 1.5)), by = w.groundAt(bp.x, bp.z); const bc = B.MeshBuilder.CreateCylinder('whaleBeacon', { height: 0.2, diameter: 1.4, tessellation: 24 }, G.scene); bc.position.set(bp.x, by + 0.1, bp.z); bc.material = glowMat('whaleBeacon', '#ff8ad8', 1.4); bc.parent = w.root;
-  g.addInteract('whale', bp, 'Call the Pink Whale (world map)', () => openWorldMap(), { verb: 'Call', r: 2.4 });
+  g.addInteract('whale', bp, whaleUnlocked(g) ? 'Board the Pink Whale' : 'Call the Pink Whale (world map)', () => whaleUnlocked(g) ? boardWhale(g) : openWorldMap(), { verb: whaleUnlocked(g) ? 'Board' : 'Call', r: 2.4 });
   g.addInteract('meadowPortal', MP.portal, 'Step through the portal (Pink Whale map)', () => openWorldMap(), { verb: 'Enter', r: 4.5 });
   g.mmPoints = [{ pos: MP.merchant, col: '#ffcf5a' }, { pos: MP.portal, col: '#c04dff', r: 5 }, { pos: bp, col: '#ff8ad8', r: 4 }];
   const hs = heartStatus(s), left = hs.missing.find(m => m.key === 'meadow');
@@ -273,13 +275,13 @@ async function whaleCutscene(g) {
     { cam: { pos: [p.x + 4, y + 2, p.z - 6], look: [p.x - 20, y + 20, p.z + 40], pos2: [p.x + 2, y + 1.6, p.z - 4] }, dur: 4, line: ['', 'A giant, gentle, ancient pink whale swims up out of the sky above him.'], tick: (dt, t) => W.setPos(p.x - 30 + t * 6, y + 24 - t * 2, p.z + 40) },
     { cam: { pos: [p.x + 10, y + 12, p.z + 10], look: [p.x, y + 18, p.z + 30] }, dur: 4, line: ['', 'From now on she is his home base and his airship. She can take him back to any level he has unlocked, so nothing is ever lost for good.'] },
   ]).run();
-  W.setEnabled(false); UI.toast('The Pink Whale joined you. Call her at the start of any level to travel.', 4200);
+  W.setEnabled(false); UI.toast('The Pink Whale joined you. Board her at the beacon at the start of any level: rest, trade, forge, and steer her to any level you have reached.', 5200);
 }
 function placeWhale(g, w, P) {
   const p = P.whaleCall; const y = w.groundAt(p.x, p.z);
-  actor(g, 'WHALE', 'WHALE').then(W => { if (g.world !== w) return; W.setEnabled(true); W.setPos(p.x - 12, y + 26, p.z + 30); W.setYaw(Math.PI / 2); w.updaters.push(dt => { const t = performance.now() / 1000; W.setPos(p.x - 12 + Math.sin(t * 0.1) * 8, y + 26 + Math.sin(t * 0.5) * 0.8, p.z + 30); }); });
+  actor(g, 'WHALE', 'WHALE').then(W => { if (g.world !== w) return; W.setEnabled(true); W.setPos(p.x - 12, y + 26, p.z + 30); W.setYaw(Math.PI / 2); w.updaters.push(dt => { const t = performance.now() / 1000; if (g._whaleHub) return; W.setPos(p.x - 12 + Math.sin(t * 0.1) * 8, y + 26 + Math.sin(t * 0.5) * 0.8, p.z + 30); }); });
   const bc = B.MeshBuilder.CreateCylinder('whaleBeacon', { height: 0.2, diameter: 1.4, tessellation: 24 }, G.scene); bc.position.set(p.x, y + 0.1, p.z); bc.material = glowMat('whaleBeacon', '#ff8ad8', 1.4); bc.parent = w.root;
-  g.addInteract('whale', p, 'Call the Pink Whale (world map)', () => openWorldMap(), { verb: 'Call', r: 2.4 });
+  g.addInteract('whale', p, 'Board the Pink Whale', () => boardWhale(g), { verb: 'Board', r: 2.4 });   // README 170: the hub (control station = the map)
 }
 // the real Pink Whale: met at Level 15 (whaleCutscene), or ROSIE / master unlock / LEVELSELECT. A secret level (Trailer Park / Fresno) no longer counts.
 export function whaleUnlocked(g) { const S = lv(g.s), C = Store.codes || {}; return !!((S.whale && (S.max >= 15 || S.whaleReal || C.master)) || (g.cheats && g.cheats.LEVELSELECT) || C.master || (g.s.flags && g.s.flags.allLevels)); }
