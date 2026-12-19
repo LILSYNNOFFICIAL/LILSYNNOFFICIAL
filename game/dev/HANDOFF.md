@@ -2,6 +2,9 @@
 
 > **Build status in one page: [STATUS.md](STATUS.md)** (DONE / REMAINS / WAITING ON THE OWNER; machine copy status.json feeds the owner's Hark Home panel). Update both whenever status changes.
 
+## 2026-12-18 (Hark): README 176 Keeper / Shardwright portals to the 5.5 worlds (Hark design)
+- dreamworlds.js DREAM_PORTALS / dreamForGuide / dreamOpened; levels-flow.js dreamPortal(g,L,w,at,key,guide) added to placeKeeper / placeShardwright (third talk), map buttons also show dreamOpened worlds. Test dreamportal176.mjs (LV=20 / LV=83). Next: polish and bug fixes from HANDOFF / WORKLIST.
+
 ## 2026-12-18 (Hark): README 175 Pool Grotto click + Cat leap
 - game.js _groundPoint pick skips G.actorMeshes. actors.js MODEL_SPECS.CAT leap/trot + opts.air (player.js passes vy when airborne, not riding). Tests clickmove.mjs ONLY=meadow,underground, catleap.mjs. Small fixes list is finished. Next: Keeper / Shardwright portals to the six 5.5 worlds.
 

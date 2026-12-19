@@ -38,3 +38,10 @@ Dayton demon boss, bow-from-duck scene, README 5.5 worlds (Cloud Kingdom, Giant 
 
 ## Status
 Current DONE / REMAINS list: [../STATUS.md](../STATUS.md) (2026-12-17).
+
+## Keeper / Shardwright portals into the six README 5.5 worlds (README 176, 2026-12-18) - Hark design, owner may change
+- Each world has a home realm and a guide (README 3.7: the Keeper "opens portals to alternate worlds", the Shardwright "opens portals between fractured dimensions"):
+  Giant Garden = Keeper in Whispering Woods; Sweet Kingdom = Keeper in Lost Kingdom; Cloud Kingdom = Shardwright in Skybound Isles; Musical Dimensions = Keeper in Shadow City; Magical Kitten Sanctuary = Keeper in Sunken World; Crystal Symphony = Shardwright in Cosmic Frontier.
+- How it unlocks: talk to the guide on any of his levels in that realm twice (the old talks: Keeper's lantern path + clue, Shardwright's mended path + shortcut portal), then a THIRD talk opens a portal beside him (golden ring from the Keeper's lantern, icy ring from a mended crack for the Shardwright). Stepping through enters the world and opens it for good: flag dreamOpen_<id>, and its button stays on the Pink Whale map. The portal stays beside him on later visits.
+- Codes (CLOUDKINGDOM ... KITTENSANCTUARY) and GOLDENTICKET still open them exactly as before. The world's treasures and one-time gift are unchanged (README 167).
+- Keeper levels: i = 1, 20, 40 of each realm; Shardwright: Skybound / Cosmic / Shadow Dimension at i = 1 and 30. The Keeper's portal never lies (it is a threshold, not a clue).

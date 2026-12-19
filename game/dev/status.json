@@ -109,15 +109,12 @@
   "Thinner LOW grass/ground on phones (phone + LOW only: grass, flowers, leaf carpet, terrain), LIL SYNN and the Cat keep full detail (README 172)",
   "Fresno CHRISTMAS TREE LANE sign reads right from both directions (no mirrored text) (README 173)",
   "Studio Vault and porch camera fixed (a maple grew through the vault, leaves no longer fall indoors, cutscene cameras stay in front of walls and under the porch roof), attic brighter on LOW (README 174)",
-  "Click-to-move ignores LIL SYNN and companions (flaky Pool Grotto click fixed); the Cat leaps with a procedural arc (nose up/down, stretch, landing squash) and trots (README 175, Hark design)"
+  "Click-to-move ignores LIL SYNN and companions (flaky Pool Grotto click fixed); the Cat leaps with a procedural arc (nose up/down, stretch, landing squash) and trots (README 175, Hark design)",
+  "Keeper / Shardwright portals into the six README 5.5 worlds: a third talk with the realm's guide opens a portal, stepping through opens the world for good on the Pink Whale map (README 176, Hark design)"
  ],
  "remaining_hark": [
   {
-   "item": "Keeper / Shardwright portals into the six 5.5 secret worlds (unlock design)",
-   "who": "Hark builds"
-  },
-  {
-   "item": "Polish and bug fixes from HANDOFF / WORKLIST",
+   "item": "Polish and bug fixes from HANDOFF / WORKLIST (Hark picks: open watch items, PROPOSED numbers left as is)",
    "who": "Hark builds"
   }
  ],

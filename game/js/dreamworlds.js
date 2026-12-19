@@ -26,6 +26,19 @@ export const DREAMS = {
     intro: 'Cat trees, cushions and warm lanterns. Six kittens are napping somewhere. Pet each one.', lore: 'Sparx says every kitten here was once lost. Six kittens, six purrs, and the sanctuary is whole again.' },
 };
 export const DREAM_CODES = Object.keys(DREAMS);
+// README 176 (Hark design, owner may change): Keeper / Shardwright portals. Each world has a home realm (0-based realm index) and a guide
+// who stands there. After his second talk on a level of that realm, a third talk opens a portal beside him; stepping through opens the world
+// for good (flags.dreamOpen_<id>, a Pink Whale map button), codes and GOLDENTICKET still open them as before.
+export const DREAM_PORTALS = {
+  GIANTGARDEN: { realm: 0, guide: 'keeper' },       // Whispering Woods: the woods grow into a garden of giants
+  SWEETKINGDOM: { realm: 1, guide: 'keeper' },      // Lost Kingdom: a kingdom you can still taste
+  CLOUDKINGDOM: { realm: 2, guide: 'shard' },       // Skybound Isles: a cracked sky, mended into clouds
+  MUSICALDIMENSIONS: { realm: 3, guide: 'keeper' }, // Shadow City: the city's noise turned into music
+  KITTENSANCTUARY: { realm: 4, guide: 'keeper' },   // Sunken World: the lost things that wash up, kept warm
+  CRYSTALSYMPHONY: { realm: 6, guide: 'shard' },    // Cosmic Frontier: shattered stars that still sing
+};
+export const dreamForGuide = (realmIdx, guide) => Object.keys(DREAM_PORTALS).find(k => DREAM_PORTALS[k].realm === realmIdx && DREAM_PORTALS[k].guide === guide) || null;
+export const dreamOpened = (s, key) => !!(s && s.flags && DREAMS[key] && s.flags['dreamOpen_' + DREAMS[key].id]);
 
 export async function openDreamWorld(g, key) {
   const T = DREAMS[key]; if (!T || !g.world || !g.player || g.cut || g.boss || g._syntient || g._dream) return false;

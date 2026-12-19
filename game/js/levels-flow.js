@@ -16,7 +16,7 @@ import { rollCredits } from './credits.js';
 import { placeCryptids } from './cryptids.js';
 import { secretGoal, trailerUnlocked } from './secret.js';
 import { Store } from './save.js';
-import { DREAMS } from './dreamworlds.js';
+import { DREAMS, dreamForGuide, dreamOpened } from './dreamworlds.js';
 import { setupLevelQuests, levelQuestsDone, renderLevelTracker } from './quests.js';
 import { installCatBoard } from './catquests.js';
 import { gateCheck, gateMessage, trackRespawn, recLevel } from './progression.js';   // owner 2026-12-09 #7: the +2 level rule, grinding
@@ -295,7 +295,7 @@ export function openWorldMap() {
   const fresnoOpen = !!(g.cheats && g.cheats.FRESNO) || Store.codes.unlocked.includes('GOLDENTICKET') || Store.codes.unlocked.includes('FRESNO') || Store.codes.unlocked.includes('ICECREAM') || !!(lv(g.s).done && lv(g.s).done[1001]); // owner 2026-12-07 6:00 PM PT: cheat FRESNO unlocks the map
   const headOpen = Store.codes.unlocked.includes('HEADLINER') || Store.codes.unlocked.includes('GOLDENTICKET');   // the Hidden Concert Stage (owner log 158)
   const headBtn = headOpen ? `<button class="btn" data-secret="1003">🎤 Secret: The Hidden Concert Stage</button>` : '';
-  const dreamBtns = ['CLOUDKINGDOM', 'GIANTGARDEN', 'CRYSTALSYMPHONY', 'SWEETKINGDOM', 'MUSICALDIMENSIONS', 'KITTENSANCTUARY'].filter(k => Store.codes.unlocked.includes(k) || Store.codes.unlocked.includes('GOLDENTICKET')).map(k => { const T = DREAMS[k]; return `<button class="btn" data-dream="${k}">${T.icon} Secret: ${T.name}${g.s.flags && g.s.flags['dw_' + T.id] ? ' ✓' : ''}</button>`; }).join('');   // README 167
+  const dreamBtns = ['CLOUDKINGDOM', 'GIANTGARDEN', 'CRYSTALSYMPHONY', 'SWEETKINGDOM', 'MUSICALDIMENSIONS', 'KITTENSANCTUARY'].filter(k => Store.codes.unlocked.includes(k) || Store.codes.unlocked.includes('GOLDENTICKET') || dreamOpened(g.s, k)).map(k => { const T = DREAMS[k]; return `<button class="btn" data-dream="${k}">${T.icon} Secret: ${T.name}${g.s.flags && g.s.flags['dw_' + T.id] ? ' ✓' : ''}</button>`; }).join('');   // README 167
   const encOpen = Store.codes.unlocked.includes('ENCORE') && !!(s.flags && s.flags.finished);   // ENCORE: replay the final performance (after the ending)
   const encBtn = encOpen ? `<button class="btn" data-encore="1">🎤 Encore: the final concert</button>` : '';
   if (!whaleOpen) {
@@ -357,6 +357,18 @@ function hiddenCache(g, L, w, at, id, mat, o = {}) { // a glowing path to a smal
     UI.updateHud(); g.save(); }, { verb: 'Open' });
 }
 const dirWord = (from, to) => { const a = Math.atan2(to.x - from.x, to.z - from.z); return ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8]; };
+// README 176 (Hark design, owner may change): the portal the Keeper (golden, from his lantern) or the Shardwright (icy, a mended crack) opens to
+// this realm's README 5.5 secret world. Stepping through opens the world for good (flags.dreamOpen_<id>) and enters it (dreamworlds.js).
+function dreamPortal(g, L, w, at, key, guide) {
+  const T = DREAMS[key], gold = guide === 'keeper'; const p = at.add(V3(gold ? -2.6 : 2.6, 0, -2.2)); const y0 = w.groundAt(p.x, p.z);
+  const ring = B.MeshBuilder.CreateTorus('dreamPortal_' + T.id, { diameter: 2.4, thickness: 0.14, tessellation: 32 }, G.scene); ring.rotation.x = Math.PI / 2; ring.position.set(p.x, y0 + 1.4, p.z); ring.material = glowMat(gold ? 'dreamPortalG' : 'dreamPortalI', gold ? '#ffd36a' : '#a8e8ff', 1.5); ring.parent = w.root; ring.isPickable = false;
+  const disc = B.MeshBuilder.CreateDisc('dreamPortalIn_' + T.id, { radius: 1.08, tessellation: 32 }, G.scene); disc.position.copyFrom(ring.position); disc.billboardMode = 2; disc.material = glowMat('dreamPortalIn_' + T.id, T.accent, 0.9); disc.material.alpha = 0.6; disc.parent = w.root; disc.isPickable = false;
+  w.updaters.push(dt => { ring.rotation.z += dt * (gold ? 0.5 : -0.7); });
+  g.addInteract('dreamPortal', p, `${T.icon} Step into ${T.name}`, () => { g.s.flags = g.s.flags || {}; const first = !g.s.flags['dreamOpen_' + T.id]; g.s.flags['dreamOpen_' + T.id] = 1; g.save();
+    if (first) UI.toast(`${T.icon} ${T.name} is open on the Pink Whale map now.`); FX.ring(g.player.pos, 2.4, gold ? '#ffd36a' : '#a8e8ff', 0.5); Audio.sfx('portal');
+    import('./dreamworlds.js').then(m => m.openDreamWorld(g, key)); }, { verb: 'Enter', r: 2 });
+  return ring;
+}
 function placeKeeper(g, L, w, P) {
   // THE KEEPER (owner): tall, cloaked, masked, one glowing golden eye, an antique golden lantern holding a tiny galaxy. "The lantern
   // doesn't contain light. It contains memories." Reveals hidden passages, unlocks forgotten memories, gives cryptic clues, opens portals,
@@ -376,7 +388,9 @@ function placeKeeper(g, L, w, P) {
     if (talks === 1) { talks = 2; S[id + 't'] = 2; const exit = P.exit || P.arena; const truth = exit ? dirWord(at, exit) : 'ahead';
       const said = lies ? ({ north: 'south', south: 'north', east: 'west', west: 'east', 'north-east': 'south-west', 'south-west': 'north-east', 'north-west': 'south-east', 'south-east': 'north-west' })[truth] || truth : truth;
       UI.say('THE KEEPER', `(The golden eye turns ${said}. The way out lies that way, he seems to say. Or he wants you to believe it does.)`); g.save(); return; }
+    if (dreamK && !dreamP) { dreamP = dreamPortal(g, L, w, at, dreamK, 'keeper'); UI.say('THE KEEPER', `(He lifts the lantern higher. Inside it, instead of a memory, a door: ${DREAMS[dreamK].icon} ${DREAMS[dreamK].name}. The door steps out of the lantern and stands beside him, open.)`); return; }
     UI.say('THE KEEPER', '(You ask about the girl in the yellow dress. The golden eye closes. He knows, and he will not say.)'); }, { verb: 'Approach', r: 3 });
+  const dreamK = dreamForGuide(L.R ? L.R.id - 1 : -1, 'keeper'); let dreamP = null; if (dreamK && dreamOpened(g.s, dreamK)) dreamP = dreamPortal(g, L, w, at, dreamK, 'keeper');
 }
 function placeShardwright(g, L, w, P) {
   // THE SHARDWRIGHT, Architect of Broken Worlds (owner): obsidian, translucent crystal and shattered glass, faceless with a crystalline core,
@@ -396,7 +410,9 @@ function placeShardwright(g, L, w, P) {
   g.addInteract('shard', P.shard, 'Approach the glass figure', () => {
     if (talks === 0) { talks = 1; S[id + 't'] = 1; UI.say('THE SHARDWRIGHT', '(He raises the fractured crystal staff. A broken stretch of ground mends itself into a hidden path, almost as it was. Not quite.)'); hiddenCache(g, L, w, P.shard, id, ice, { changed: true }); g.save(); return; }
     if (talks === 1) { talks = 2; S[id + 't'] = 2; UI.say('THE SHARDWRIGHT', '(The orbiting shards align. Between them the air cracks like glass and opens onto another piece of this world.) If you could put something broken back together, would it ever be the same again?'); openPortal(); g.save(); return; }
+    if (dreamK && !dreamP) { dreamP = dreamPortal(g, L, w, P.shard, dreamK, 'shard'); UI.say('THE SHARDWRIGHT', `(He taps the staff once. A second crack opens, wider, and through it a broken world mends itself: ${DREAMS[dreamK].icon} ${DREAMS[dreamK].name}. Almost as it was. Not quite.)`); return; }
     UI.say('THE SHARDWRIGHT', '(The shards keep orbiting. Tiny galaxies turn inside them. He does not look up.)'); }, { verb: 'Approach', r: 3 });
+  const dreamK = dreamForGuide(L.R ? L.R.id - 1 : -1, 'shard'); let dreamP = null; if (dreamK && dreamOpened(g.s, dreamK)) dreamP = dreamPortal(g, L, w, P.shard, dreamK, 'shard');
 }
 
 // ---------------- realm boss (level 41 of each realm): Shadow Man wearing one part of LIL SYNN (README 3.5, 7.2-7.4) ----------------
