@@ -102,16 +102,13 @@
   "Dayton demon boss: wake it under 637 E Dayton, 520 HP, phase 2 at half (imps, faster), 150 SYN + 120 XP once (README 165, Hark design)",
   "Bow-from-duck scene: the duck waddles up with the bow, he kneels, it drops it in his hand, then the reunion (README 166, Hark design)",
   "Six README 5.5 secret worlds: Cloud Kingdom, Giant Garden, Crystal Symphony, Sweet Kingdom, Musical Dimensions, Magical Kitten Sanctuary (codes, GOLDENTICKET, Pink Whale map buttons; 6 treasures each) (README 167, Hark design)",
-  "Admin panel extras: two-step login (authenticator app), Errors tab, Access codes tab (README 168, Hark design)"
+  "Admin panel extras: two-step login (authenticator app), Errors tab, Access codes tab (README 168, Hark design)",
+  "Store art for each mount: all 40 store mounts show their own in-game model (dragons, wolves, beasts, rocs, boards in their element colours), launch mounts keep their hand-made art (README 169)"
  ],
  "remaining_hark": [
   {
    "item": "Small story text still open: Trailer Park song + Hidden Spell name, the aliens' lines, famous-landmark names, home memories, Her-mode lesson text",
    "who": "Hark designs (owner said make it up)"
-  },
-  {
-   "item": "Store art for each mount (they all still show the tinted Pink Wolf image)",
-   "who": "Hark builds"
   },
   {
    "item": "Thinner LOW grass/ground on phones (meadow LOW ~199k triangles vs ~150k aim), leads keep full detail",

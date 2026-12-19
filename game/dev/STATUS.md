@@ -1,6 +1,6 @@
 # ROAD TO HER: STATUS (what is DONE, what REMAINS)
 
-Updated 2026-12-17 PT (Hark). This is the one-page answer. Details live in HANDOFF.md (top entries), WORKLIST.md (top) and the README owner log. Machine copy for the Home panel: `status.json` (same folder). **Every run that changes status updates both files.**
+Updated 2026-12-18 PT (Hark). This is the one-page answer. Details live in HANDOFF.md (top entries), WORKLIST.md (top) and the README owner log. Machine copy for the Home panel: `status.json` (same folder). **Every run that changes status updates both files.**
 
 Live: https://lilsynn.com/game/ (release) · dev: https://lilsynn.com/game/dev/ · admin: https://lilsynn.com/game/admin
 
@@ -40,13 +40,13 @@ All results below are from headless tests in Hark's sandbox: direction only, not
 - Six README 5.5 secret worlds: Cloud Kingdom, Giant Garden, Crystal Symphony, Sweet Kingdom, Musical Dimensions, Magical Kitten Sanctuary (codes, GOLDENTICKET, Pink Whale map buttons; 6 treasures each) (README 167, Hark design)
 - Bow-from-duck scene: the duck waddles up with the bow, he kneels, it drops it in his hand, then the reunion (README 166, Hark design)
 - Dayton demon boss: wake it under 637 E Dayton, 520 HP, phase 2 at half (imps, faster), 150 SYN + 120 XP once (README 165, Hark design)
+- Store art for each mount: all 40 store mounts show their own in-game model (dragons, wolves, beasts, rocs, boards in their element colours), launch mounts keep their hand-made art (README 169)
 
 ## REMAINS: Hark builds or designs these (no owner input needed)
 
 Owner 2026-12-16 9:04 PM PT: "make it up". Hark checks the README and linked docs first; where nothing is written, Hark designs it and marks it **Hark design, owner may change** (log: docs/DESIGN_DECISIONS_2026-12-16.md). Order = the daily build task's order.
 
 - [ ] Small story text still open: Trailer Park song + Hidden Spell name, the aliens' lines, famous-landmark names, home memories, Her-mode lesson text (Hark designs (owner said make it up))
-- [ ] Store art for each mount (they all still show the tinted Pink Wolf image) (Hark builds)
 - [ ] Thinner LOW grass/ground on phones (meadow LOW ~199k triangles vs ~150k aim), leads keep full detail (Hark builds)
 - [ ] Smaller fixes: Studio Vault and prologue porch camera, attic dark on LOW, mirrored CHRISTMAS TREE LANE sign, flaky Pool Grotto click test, Cat rig (Hark builds)
 

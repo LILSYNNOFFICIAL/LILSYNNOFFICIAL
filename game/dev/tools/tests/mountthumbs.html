@@ -1,0 +1,52 @@
+<!doctype html>
+<!-- mountthumbs.html (README 169): renders each store mount's own code-built model (js/mountmodels.js) on a transparent background
+     for the store card art. Driven by mountthumbs.mjs; not part of the game (tools/ stays in dev). -->
+<html><head><meta charset="utf-8"><base href="/game/dev/"><style>html,body{margin:0;background:transparent}canvas{width:512px;height:512px;display:block}</style>
+<script src="vendor/babylon/babylon.js"></script></head>
+<body><canvas id="c" width="512" height="512"></canvas>
+<script type="module">
+import { G } from '/game/dev/js/gfx.js';
+import { buildStoreMount } from '/game/dev/js/mountmodels.js';
+import { DEX } from '/game/dev/js/mountdex.js';
+const B = window.BABYLON; const cv = document.getElementById('c');
+const engine = new B.Engine(cv, true, { preserveDrawingBuffer: true, premultipliedAlpha: false, alpha: true, antialias: true }, false);
+const scene = new B.Scene(engine); scene.clearColor = new B.Color4(0, 0, 0, 0);
+G.engine = engine; G.scene = scene;
+scene.environmentTexture = B.CubeTexture.CreateFromPrefilteredData('assets/env/autumn_meadow_256.env', scene); scene.environmentIntensity = 0.6;
+const hemi = new B.HemisphericLight('h', new B.Vector3(0.2, 1, 0.3), scene); hemi.intensity = 0.55; hemi.groundColor = new B.Color3(0.25, 0.2, 0.35);
+const sun = new B.DirectionalLight('d', new B.Vector3(-0.6, -1, 0.5), scene); sun.intensity = 1.6;
+const rim = new B.DirectionalLight('r', new B.Vector3(0.7, -0.3, -1), scene); rim.intensity = 1.2; rim.diffuse = new B.Color3(0.8, 0.85, 1);
+const gl = new B.GlowLayer('glow', scene, { mainTextureSamples: 4, blurKernelSize: 24 }); gl.intensity = 0.45;
+scene.imageProcessingConfiguration.toneMappingEnabled = true; scene.imageProcessingConfiguration.toneMappingType = 1; scene.imageProcessingConfiguration.exposure = 1.0; scene.imageProcessingConfiguration.contrast = 1.15;
+const cam = new B.TargetCamera('cam', new B.Vector3(0, 2, 6), scene); cam.fov = 0.6; cam.minZ = 0.05;
+window.__ids = Object.keys(DEX);
+window.__shot = async id => {
+  const holder = new B.TransformNode('holder', scene); const m = buildStoreMount(holder, id); m.root.setEnabled(true);
+  m.root.getChildMeshes(false).forEach(x => x.isVisible !== false && x.setEnabled(true));
+  if (m.anim) m.anim(1 / 60, 0.35, 0.6);   // a little stride so legs / wings read
+  holder.computeWorldMatrix(true); m.root.getChildMeshes(false).forEach(x => x.computeWorldMatrix(true));
+  // bounds of the visible parts (skip parts parked under the ground, like the mane-tuft source at y -5)
+  const pts = [];
+  for (const x of m.root.getChildMeshes(false)) { if (!x.isEnabled() || !x.getBoundingInfo) continue; const bb = x.getBoundingInfo().boundingBox; if (bb.maximumWorld.y < -1) continue; pts.push(...bb.vectorsWorld); }
+  // fit: three-quarter view from the front-right (front is +z), then pull in / out and re-centre until the model fills ~86% of the frame
+  const al = Math.PI / 2 - 0.8, be = 1.25; const dir = new B.Vector3(Math.cos(al) * Math.sin(be), Math.cos(be), Math.sin(al) * Math.sin(be));
+  let c = pts.reduce((a, p) => a.addInPlace(p), B.Vector3.Zero()).scale(1 / pts.length); let R = 12;
+  for (let it = 0; it < 6; it++) {
+    cam.position.copyFrom(c.add(dir.scale(R))); cam.setTarget(c); cam.computeWorldMatrix(true); const vm = cam.getViewMatrix(true); const t = Math.tan(cam.fov / 2);
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const p of pts) { const v = B.Vector3.TransformCoordinates(p, vm); const sx = v.x / (v.z * t), sy = v.y / (v.z * t); x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy); }
+    const ext = Math.max(x1 - x0, y1 - y0) / 2; R *= ext / 0.86;
+    const right = B.Vector3.Cross(B.Vector3.Up(), dir).normalize(), up = B.Vector3.Cross(dir, right).normalize();
+    c = c.add(right.scale(-(x0 + x1) / 2 * t * R)).add(up.scale((y0 + y1) / 2 * t * R));
+  }
+  window.__last = { R };
+  await scene.whenReadyAsync();   // PBR waits for the env texture + shader compile; without this the first mount drew only its glow parts
+  for (let i = 0; i < 4; i++) scene.render();
+  await new Promise(r => setTimeout(r, 50)); scene.render();
+  window.__last.cam = cam.position.asArray();
+  const url = cv.toDataURL('image/png');
+  holder.dispose(false, false);
+  return url;
+};
+window.__ready = true;
+</script></body></html>

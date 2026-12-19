@@ -52,7 +52,10 @@ const KIND = { mount: 'Mount', weapon: 'Weapon', clothing: 'Clothing', outfit: '
 const FILTERS = [['all', 'All'], ['mount', 'Mounts'], ['weapon', 'Weapons'], ['outfit', 'Outfits'], ['clothing', 'Clothing'], ['sunglasses', 'Shades'], ['accessory', 'Accessories'], ['boost', 'Boosts']];
 const tier = p => p >= 1000000 ? ['legendary', 'Legendary'] : p >= 150000 ? ['mythic', 'Mythic'] : p >= 60000 ? ['epic', 'Epic'] : p >= 15000 ? ['rare', 'Rare'] : ['common', 'Classic'];
 // generated catalogue items (g5_*) borrow an existing art file (stats.art) tinted by stats.hue until they get their own art
-const artOf = it => { const st = it.stats || {}; return st.art ? `${ART}${st.art}.webp" style="filter:hue-rotate(${(+st.hue || 0) - 300}deg) saturate(1.15)` : `${ART}${it.id}.webp`; };
+// README 169: each generated store mount (g5_mount_01..40) shows its own model, rendered by tools/tests/mountthumbs.mjs -> assets/store/mounts/<id>.webp
+// (320 px, lazy <img>, never a scene texture). The 3 launch mounts keep their hand-made art; anything else keeps the old tinted fallback.
+const mountArt = id => /^g5_mount_\d\d$/.test(id) && DEX[id] ? `${ART}mounts/${id}.webp` : null;
+const artOf = it => { const st = it.stats || {}; const ma = mountArt(it.id); if (ma) return ma; return st.art ? `${ART}${st.art}.webp" style="filter:hue-rotate(${(+st.hue || 0) - 300}deg) saturate(1.15)` : `${ART}${it.id}.webp`; };
 const owned = id => { const o = Net.items.get(id); if (o && o.qty > 0) return o; return Store.codes && Store.codes.master ? { qty: 1, equipped: false, master: true } : null; };   // MASTER code: every store item shows as owned (local only)
 const STAT = {
   crit_pct: v => ['spark', `+${v}% crit chance`], pickup_radius_pct: v => ['spark', `+${v}% pickup radius`], syn_from_hearts_pct: v => ['heart', `+${v}% SYN from hearts`],

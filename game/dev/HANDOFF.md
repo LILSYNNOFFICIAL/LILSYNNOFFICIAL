@@ -2,6 +2,9 @@
 
 > **Build status in one page: [STATUS.md](STATUS.md)** (DONE / REMAINS / WAITING ON THE OWNER; machine copy status.json feeds the owner's Hark Home panel). Update both whenever status changes.
 
+## 2026-12-18 (Hark): README 169 store art for each mount
+- Each of the 40 generated store mounts (g5_mount_01..40) now shows its own rendered model in the store (assets/store/mounts/<id>.webp, 320 px). Made by tools/tests/mountthumbs.mjs (headless, renders js/mountmodels.js buildStoreMount) + tools/mountthumbs-pack.py; re-run both after changing a mount model or colour. online-ui.js mountArt() picks them; launch mounts keep hand-made art. No DB / Supabase / Stripe change. Boards all read as glowing slabs (that is the in-game model). Next: small story text.
+
 ## 2026-12-17 (Hark scheduled run): README 165
 - Dayton demon boss built (js/fresnoextras.js, EN daytondemon): 'Wake the demon' in the crawlspace, 520 HP, at half HP it roars and 3 imps join and it speeds up x1.35, win = 150 SYN + 120 XP once (flag daytonDemon), vents go quiet; leaving by the ladder resets it. fresnox.mjs demon check headless OK (direction only). Hark design, owner may change.
 
