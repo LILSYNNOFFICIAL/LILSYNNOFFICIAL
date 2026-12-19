@@ -89,7 +89,7 @@ async function enterLevel(n, fromSave) {
   // cutscenes: realm intro (first visit), Keeper / Shardwright, level card
   if (L.realmIntro && !S.intro['r' + L.realm]) { await realmIntro(g, L, w, P); S.intro['r' + L.realm] = 1; g.save(); }
   else if (L.secret && !S.intro[n]) await UI.card(`<small>Secret world</small><h2>${L.name.toUpperCase()}</h2><small>night</small>`, 2800);
-  else if (!S.intro[n]) await UI.card(`<small>${L.R.name} · Level ${L.i} / 41 · ${n} / 369</small><h2>${L.name.toUpperCase()}</h2><p>"${L.lesson}"</p><small>${L.zone} · ${L.weather}</small>`, 2800);
+  else if (!S.intro[n]) await UI.card(`<small>${L.R.name} · Level ${L.i} / 41 · ${n} / 369</small><h2>${L.name.toUpperCase()}</h2><p>"${L.lesson}"</p><small>${L.landmark ? 'Inside ' + L.landmark + ' · ' : ''}${L.zone} · ${L.weather}</small>`, 2800);
   S.intro[n] = 1; g.save();
   objective(g, L);
   if (Input.device === 'kbm') Input.requestLock();

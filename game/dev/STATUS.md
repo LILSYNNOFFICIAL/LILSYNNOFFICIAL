@@ -42,12 +42,12 @@ All results below are from headless tests in Hark's sandbox: direction only, not
 - Dayton demon boss: wake it under 637 E Dayton, 520 HP, phase 2 at half (imps, faster), 150 SYN + 120 XP once (README 165, Hark design)
 - Store art for each mount: all 40 store mounts show their own in-game model (dragons, wolves, beasts, rocs, boards in their element colours), launch mounts keep their hand-made art (README 169)
 - Pink Whale hub (OWNER SPEC 2026-12-18): a walkable level inside the flying whale with a save crystal, health fountain, the Merchant and Logan the blacksmith (both kids), the Cat's bed, a control station (travel menu: levels up to your current one, secret worlds) and no mobs (README 170)
+- Small story text: Trailer Park song (Just Tonight) + Hidden Spell name (The Last Verse), aliens' lines per realm, famous-landmark names, 9 home memories (Journal -> Memories), Her-mode quest text (README 171, Hark design)
 
 ## REMAINS: Hark builds or designs these (no owner input needed)
 
 Owner 2026-12-16 9:04 PM PT: "make it up". Hark checks the README and linked docs first; where nothing is written, Hark designs it and marks it **Hark design, owner may change** (log: docs/DESIGN_DECISIONS_2026-12-16.md). Order = the daily build task's order.
 
-- [ ] Small story text still open: Trailer Park song + Hidden Spell name, the aliens' lines, famous-landmark names, home memories, Her-mode lesson text (Hark designs (owner said make it up))
 - [ ] Thinner LOW grass/ground on phones (meadow LOW ~199k triangles vs ~150k aim), leads keep full detail (Hark builds)
 - [ ] Smaller fixes: Studio Vault and prologue porch camera, attic dark on LOW, mirrored CHRISTMAS TREE LANE sign, flaky Pool Grotto click test, Cat rig (Hark builds)
 

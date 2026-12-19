@@ -3,6 +3,7 @@
 import { Input, ACTIONS, ACTION_LABEL, DEFAULT_PAD, PAD_LABEL } from './input.js';
 import { Store, DEFAULT_SETTINGS, MASTER_HASH, masterHashOf } from './save.js';
 import { Audio } from './audio.js';
+import { HOME_MEMORIES } from './memories-data.js';   // README 170 home memories (Journal -> Memories)
 import { icon, CARD_ICON, WEAPON_ICON, verbIcon } from './icons.js';
 const isMobileUA = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
 const $ = s => document.querySelector(s);
@@ -19,7 +20,7 @@ export const CARDS = {
   cello: { ic: '🎻', name: 'Cello Wave', desc: 'Pink Cello wave: area at 30% of attack', cd: 600 },
   lightning: { ic: '⚡', name: 'Lightning Bolt', desc: 'Attack 2: a bolt strikes the nearest foe in front of you (18 m) and jumps to one more', cd: 2.2 },
   soulsiphon: { ic: '🌀', name: 'Soul Siphon', desc: 'Psychic drain (14 m): takes HP from any foe and MP from casters; you heal and regain mana (5 mana)', cd: 8, mana: 5 },   // mansion reward, rewards-data.js SIPHON (PROPOSED)
-  hiddenspell: { ic: '✨', name: 'Hidden Spell', desc: "Takes 95% of a target's full health (secret Trailer Park reward)", cd: 45 },
+  hiddenspell: { ic: '✨', name: 'The Last Verse', desc: "Takes 95% of a target's full health (secret Trailer Park reward)", cd: 45 },
 };
 export const WEAPONS = {
   // owner 2026-12-05 7:32 AM PT: no microphone. Starter = thrown music notes (ranged); melee = headbutt (auto when a foe is close)
@@ -542,6 +543,7 @@ const xpN = g.xpNeeded(); const hs = g.heartStatus(); const tot = hs.need;   // 
       ${s.revives || s.keys ? `<div class="item"><div class="ic">${icon('sparkle')}</div><div class="nm"><b>${s.revives ? `Revive Tokens × ${s.revives}` : ''}${s.revives && s.keys ? ' · ' : ''}${s.keys ? `Skeleton Keys × ${s.keys}` : ''}</b><small>A token gets you up where you fell; a key opens a level portal once its goal is done</small></div></div>` : ''}
       ${s.flags.cello ? `<div class="item"><div class="ic">${icon('cello')}</div><div class="nm"><b>The Pink Cello</b><small>Secondary weapon · area at 30% of attack · 10-minute cooldown</small></div></div>` : ''}
       ${s.flags.bowKept ? `<div class="item"><div class="ic">${icon('bow')}</div><div class="nm"><b>The yellow bow</b><small>She lost it chasing the duck. Keep it safe.</small></div></div>` : ''}</div>
+      ${(() => { const mem = (s.memories || []).filter(m => /^home_/.test(m) && HOME_MEMORIES[m.slice(5)]); return `<h3>Memories \u00b7 ${mem.length} / ${Object.keys(HOME_MEMORIES).length} at home</h3><div class="list">${mem.length ? mem.map(m => { const M = HOME_MEMORIES[m.slice(5)]; return `<div class="item"><div class="ic">${icon('heart')}</div><div class="nm"><b>${esc(M[0])}</b><small>${esc(M[1])}${M[2] ? ' \u201c' + esc(M[2]) + '\u201d' : ''}</small></div></div>`; }).join('') : '<div class="item"><div class="nm"><small>The golden frames behind the house\u2019s secret doors hold them.</small></div></div>'}</div>`; })()}
       <footer class="pf"><span></span><button class="btn sm primary" id="jBack">${icon('check')}Close</button></footer>`, () => { this.closeModal(); g.resume(); });
     $('#jBack').onclick = () => { this.closeModal(); g.resume(); };
     const jc = $('#jClear'); if (jc) jc.onclick = () => { this.clearCompletedQuests(); Audio.sfx('uiOk'); this.openJournal(); };

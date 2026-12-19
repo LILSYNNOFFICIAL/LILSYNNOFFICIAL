@@ -389,7 +389,7 @@ export class Story {
       const c = sm.pos.add(n.scale(2.6)).add(sd.scale(0.9)); return { pos: [c.x, sm.pos.y + 1.75, c.z], look: [sm.pos.x, sm.pos.y + 1.55, sm.pos.z] }; };
     await new Cutscene(g, [
       { cam, dur: 1.9, line: ['', `QUEST ${Q.i + 1} / ${TRAINING_QUESTS.length} · ${Q.q.title.toUpperCase()}`], act: () => Audio.sfx('bell') },
-      { cam, line: ['SHADOW MAN', Q.q.intro], dur: Math.min(6, Math.max(3, Q.q.intro.length * 0.045)), dof: 2.6 },
+      { cam, line: [Q.q.speaker || 'SHADOW MAN', Q.q.intro], dur: Math.min(6, Math.max(3, Q.q.intro.length * 0.045)), dof: 2.6 },
     ]).run();
     this.escort();
   }

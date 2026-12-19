@@ -2,6 +2,9 @@
 
 > **Build status in one page: [STATUS.md](STATUS.md)** (DONE / REMAINS / WAITING ON THE OWNER; machine copy status.json feeds the owner's Hark Home panel). Update both whenever status changes.
 
+## 2026-12-18 (Hark): README 171 small story text (Hark design)
+- Story text done: secret.js HOTEL_SONG / SPELL_NAME, cryptids.js ALIEN_LINES, levels-data.js LANDMARKS + landmarkOf (spec field landmark), memories-data.js (new module, in index.html mods) read by meadow-rooms.js (rframe_<room> interacts) and ui.js (Journal Memories), quests.js HER_QUESTS (applied at load when Store.rosie; speaker THE KEEPER). Test tools/tests/story170.mjs. Next: LOW grass thinning.
+
 ## 2026-12-18 (Hark): README 170 Pink Whale hub (OWNER SPEC)
 - js/whalehub.js boardWhale(g): deck inside the WHALE actor above the level (O = level bounds centre, y 430; the world clamps the player to its bounds circle, so never build outside it). Stations: whHelm (openWorldMap), whCrystal (save), whFountain, whMerchant, whLogan (g.openForge), whCat (catquests openBoard, now exported), whHatch. g._whaleHub = { leave(silent), ret, O }: game.save uses ret; levels-flow teardown calls leave(true); daynight skips night spawns; main.js / placeWhale stop moving the whale while on board. Test: tools/tests/whalehub.mjs. Owner spec in docs/DESIGN_DECISIONS_2026-12-16.md. Story text (README 171) is stashed locally WIP and next.
 

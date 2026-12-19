@@ -9,12 +9,14 @@
 //   Song Room   stone wing, loft level, beside the Wardrobe (wind the music box: a panel slides)
 //   Attic       over the west half of the great room, up a pull-down ladder from the loft (pull the cord)
 //   Rooftop     stargazing deck on the stone wing, through a loose board in the attic's west gable
-// Each room has a chest and an EMPTY golden memory frame: the memories themselves are the owner's to write (NOT IMPLEMENTED).
+// Each room has a chest and a golden memory frame. Home memories (README 170, Hark design, owner may change): js/memories-data.js;
+// 'Look at the memory' shows a card and keeps it in Journal -> Memories.
 // Doors stay open (save flag s.flags.door_<name>). Interiors only render when their door is open and LIL SYNN is near.
 import { G, Tex, pbr, glowMat } from './gfx.js';
 import { makeChest, FX } from './entities.js';
 import { Audio } from './audio.js';
 import { UI } from './ui.js';
+import { HOME_MEMORIES } from './memories-data.js';
 import { HOUSE, OPENINGS, rectMinus, prismZY } from './meadow-house.js';
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
@@ -103,7 +105,7 @@ export function buildRooms(w, H = HOUSE, house = w.house) {
   const rooms = {}, doors = {};
   const room = (name, aabb, lightOpts) => { const root = new B.TransformNode('room_' + name, s); root.parent = R; const r = { name, aabb, root, noHemi: !!lightOpts.noHemi, frame: null, chest: null };
     const l = new B.PointLight('roomL_' + name, V3(...lightOpts.pos), s); l.parent = R; l.diffuse = B.Color3.FromHexString(lightOpts.col || '#ffc890'); l.intensity = lightOpts.i ?? 1.1; l.range = lightOpts.range ?? 8; l.metadata = { global: true }; l.setEnabled(false); r.light = l; rooms[name] = r; return r; };
-  // golden memory frame: an EMPTY frame (no story text); its memory is the owner's to write
+  // golden memory frame (its memory: memories-data.js HOME_MEMORIES)
   function frame(r, x, y, z, ry) { const n = new B.TransformNode('memFrame_' + r.name, s); n.parent = r.root; n.position.set(x, y, z); n.rotation.y = ry;
     bb('frameCanvas', -0.34, 0.34, -0.44, 0.44, -0.012, 0.012, M.canvas, n); bb('frameG', -0.42, 0.42, 0.44, 0.52, -0.035, 0.035, M.gold, n); bb('frameG', -0.42, 0.42, -0.52, -0.44, -0.035, 0.035, M.gold, n);
     bb('frameG', -0.42, -0.34, -0.44, 0.44, -0.035, 0.035, M.gold, n); bb('frameG', 0.34, 0.42, -0.44, 0.44, -0.035, 0.035, M.gold, n);
@@ -494,6 +496,12 @@ export function buildRooms(w, H = HOUSE, house = w.house) {
         if (s_.flags['door_' + n]) { api.open(n, true); continue; }
         g.removeInteract('rdoor_' + n);
         g.addInteract('rdoor_' + n, V3(hx + d.at[0], d.at[1], hz + d.at[2]), d.label, () => { if (d.needs && !api.isOpen(d.needs)) return; if (api.open(n)) { Audio.sfx('portal'); FX.burst(V3(hx + d.at[0], d.y + 1.2, hz + d.at[2]), '#e8d8ff', 18, { up: 1, g: 1 }); g.emit && g.emit('secretDoor', n); g.save && g.save(); } }, { verb: d.verb, r: 1.9, enabled: () => lvl(d.y)() && (!d.needs || api.isOpen(d.needs)) }); }
+      // home memories (README 170): look at the frame -> card + Journal -> Memories (first look +5 XP)
+      s_.memories = s_.memories || [];
+      for (const n of ROOM_NAMES) { const r = rooms[n], f = r.frame, M_ = HOME_MEMORIES[n]; if (!f || !M_) continue; g.removeInteract('rframe_' + n);
+        g.addInteract('rframe_' + n, f.pos, 'Look at the memory', async () => { const first = !s_.memories.includes(f.slot); if (first) { s_.memories.push(f.slot); g.addXP && g.addXP(5); g.save && g.save(); }
+          Audio.sfx('bell'); await UI.card(`<small>A memory \u00b7 ${ROOM_TITLE[n]}</small><h2>${M_[0].toUpperCase()}</h2><p>${M_[1]}${M_[2] ? `<br><i>\u201c${M_[2]}\u201d</i>` : ''}</p>${first ? '<small>Kept in your Journal</small>' : ''}`, 4200); },
+          { verb: 'Look', r: 1.6, enabled: () => api.isOpen(n) && Math.abs(g.player.pos.y - f.pos.y) < 2.2 }); }
       for (const n of ROOM_NAMES) { const r = rooms[n], c = r.chest; if (!c) continue; const key = 'room_' + n;
         if (s_.chestsOpened[key]) { if (!c.obj.opened) { c.obj.opened = true; c.obj.lidP.rotation.x = -1.9; } continue; }
         g.removeInteract('rchest_' + n);

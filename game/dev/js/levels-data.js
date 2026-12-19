@@ -120,6 +120,10 @@ const REALM_BIOMES = [['realm', 'forest', 'jungle', 'lake', 'underground', 'spir
   ['realm', 'mirror', 'spirit', 'underground', 'sewer'], ['realm', 'desert', 'lake', 'landmark', 'jungle']];
 // the fightable folklore creature each biome adds (from Level 11 on, so 1-10 stay easy)
 export const BIOME_MOB = { forest: 'gnome', jungle: 'spider', underground: 'spider', desert: 'chupacabra', pyramid: 'chupacabra', pyramidIn: 'spider', spirit: 'gnome', sewer: 'nightcrawler', lake: 'gnome' };
+// famous landmarks (README 170, Hark design, owner may change): a 'landmark' level is inside one of these, by realm (Lost Kingdom = palaces,
+// Shadow City = city halls and stages, Dragon's Realm = temples). Shown on the level card; the build itself is biomes.js 'landmark'.
+export const LANDMARKS = { 1: ['the Hall of Mirrors at Versailles', 'the Alhambra', 'Neuschwanstein Castle', 'the Tower of London'], 3: ['Grand Central Terminal', 'the Paris Opera House', 'Radio City Music Hall', 'the Empire State Building'], 8: ['the Forbidden City', 'Hagia Sophia', 'Angkor Wat', 'the Sistine Chapel'] };
+export function landmarkOf(n, r, i) { const l = LANDMARKS[r] || LANDMARKS[1]; let k = 0; for (let j = 3; j < i; j++) if (biomeOf(r * 41 + j, r, j, j === 21 ? 'guardian' : 'level') === 'landmark') k++; return l[k % l.length]; }   // each landmark in turn
 export function biomeOf(n, r, i, kind) { if (n <= 2 || kind !== 'level' || i <= 2) return 'realm'; const b = REALM_BIOMES[r]; return b[(i * 7 + Math.floor(i / 9)) % b.length]; }
 
 export const TRAVELER_LEVELS = [3, 14, 25, 36];
@@ -173,6 +177,6 @@ export function levelSpec(n) {
   return { n, realm: R.id, R, i, name, zone, weather: R.weather[(n * 3) % R.weather.length], kind, obj, objText: OBJ_TEXT[obj] || '', d, mobs, camps, perCamp,
     hearts: 6 + (i % 5) + Math.floor(r / 2), traveler: TRAVELER_LEVELS.includes(i), keeper: i === 1 || i === 20 || i === 40, shardwright: [2, 6, 7].includes(r) && (i === 1 || i === 30),
     whale: n === 15, realmIntro: i === 1, realmEnd: i === 41, lesson: R.lessons[(i - 1) % R.lessons.length], seed: n * 7919 + 13,
-    night: R.weather[(n * 3) % R.weather.length].includes('night'), biome: biomeOf(n, r, i, kind), cryptid: BIOME_MOB[biomeOf(n, r, i, kind)] || null };
+    night: R.weather[(n * 3) % R.weather.length].includes('night'), biome: biomeOf(n, r, i, kind), landmark: biomeOf(n, r, i, kind) === 'landmark' ? landmarkOf(n, r, i) : null, cryptid: BIOME_MOB[biomeOf(n, r, i, kind)] || null };
 }
 export const TOTAL_LEVELS = 369;

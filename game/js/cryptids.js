@@ -4,7 +4,8 @@
 //  have psychic and telepathic powers, can levitate things, they teach him self-love - and more folklore creatures".
 // Fightable ones (spider, gnome, nightcrawler, chupacabra) are Enemy kinds in entities.js. This file is the ones you watch:
 // Nessie, the Kraken, Bigfoot, Mothman, the Jackalope, a UFO, creepy gnomes that vanish, nightcrawler walkers, and the
-// friendly aliens. Alien lines: README 3.2 Shadow Man's lesson only (owner to give their own words: UNRESOLVED).
+// friendly aliens. Alien lines (README 170, Hark design, owner may change): one telepathic line per realm (ALIEN_LINES, tied to that realm's
+// boss), then README 3.2's lesson as the closing line.
 import { G, pbr, glowMat } from './gfx.js';
 import { FX } from './entities.js';
 import { UI } from './ui.js';
@@ -56,6 +57,17 @@ export function ufo(w, x, y, z, opts = {}) { const s = G.scene, n = node('ufo', 
   const lights = []; for (let k = 0; k < 8; k++) lights.push(part(B.MeshBuilder.CreateSphere('ul', { diameter: 0.35 }, s), glowMat('ufoL' + (k % 2), k % 2 ? '#ff6ad8' : '#6affd8', 2.6), n, Math.cos(k / 8 * 6.28) * 3.2, 0, Math.sin(k / 8 * 6.28) * 3.2));
   let beam = null; if (opts.beam) { beam = part(B.MeshBuilder.CreateCylinder('ubeam', { height: y, diameterTop: 1.6, diameterBottom: 5, tessellation: 20, cap: B.Mesh.NO_CAP }, s), glowMat('ufoBeam', '#9affd8', 0.9, 0.18), n, 0, -y / 2, 0); beam.material.backFaceCulling = false; }
   n.position.set(x, y, z); let t = Math.random() * 6; w.updaters.push(dt => { t += dt; n.rotation.y += dt * 0.6; n.position.y = y + Math.sin(t * 0.8) * 0.5; if (!opts.still) { n.position.x = x + Math.sin(t * 0.12) * 20; n.position.z = z + Math.cos(t * 0.09) * 12; } }); return n; }
+export const ALIEN_LINES = [
+  'We have watched your world a long time. Fear is loud. It is never as big as it sounds.',               // 1 Whispering Woods (Fear)
+  'Every kingdom we visited fell the same way. Someone was too proud to say sorry first.',                // 2 Lost Kingdom (Pride)
+  'Light from your sun takes eight minutes to reach you. Some things are worth the wait.',               // 3 Skybound Isles (Impatience)
+  'So many voices in your city. Only one of them has to like the song: yours.',                          // 4 Shadow City (The Crowd)
+  'Anger is a storm under water. Swim down past it. It is calm at the bottom.',                          // 5 Sunken World (Anger)
+  'You keep a list of every wrong note you played. She does not. Put the list down.',                    // 6 Forgotten Realm (Shame)
+  'Out here between the stars it is very quiet. Quiet is not empty. Listen.',                            // 7 Cosmic Frontier (The Void)
+  'What was recorded is only one take. You are allowed to sing it again.',                               // 8 Shadow Dimension (The Record)
+  'The last thing you fight will have your face. Be gentle with it.',                                    // 9 Dragon's Realm (The Mirror)
+];
 // a friendly grey alien with a levitation field: telepathy + floating stones (a cutscene when you come near)
 export function alienEncounter(g, w, L, pos) { const s = G.scene, n = node('alien', w), m = pbr('alienM', { color: '#9aa8a0', rough: 0.5, clear: 0.6 });
   part(B.MeshBuilder.CreateCapsule('ab', { height: 1.2, radius: 0.22 }, s), m, n, 0, 0.6, 0); const head = part(B.MeshBuilder.CreateSphere('ah', { diameter: 0.7, segments: 12 }, s), m, n, 0, 1.45, 0); head.scaling.set(1, 1.25, 0.95);
@@ -69,6 +81,7 @@ export function alienEncounter(g, w, L, pos) { const s = G.scene, n = node('alie
   g.addInteract(id, n.position, 'Approach the visitor', async () => { if (g.cut) return; const y = n.position.y; lift = 2.2; Audio.sfx('portal');
     const cam = { pos: [pos.x - 3, y + 2.2, pos.z - 3.5], look: [pos.x, y + 1.4, pos.z] };
     const steps = [{ cam, dur: 3, line: ['', '(The visitor does not move its mouth. The words arrive inside his head. Stones lift off the ground and circle him.)'] },
+      { cam, line: ['VISITOR', `"${ALIEN_LINES[Math.max(0, Math.min(8, Math.floor(((L.n || 1) - 1) / 41)))]}"`] },
       { cam, line: ['VISITOR', '"You must become kind and patient with others, and most importantly, yourself."'] }, { cam, dur: 2.6, line: ['', '(The stones settle. For a moment he feels lighter.)'], act: () => { lift = 0.4; } }];
     await new Cutscene(g, steps).run(); if (!S[id]) { S[id] = 1; g.s.potions = (g.s.potions || 0) + 1; UI.toast('The visitor left you a potion.', 2400); } });
   return n; }

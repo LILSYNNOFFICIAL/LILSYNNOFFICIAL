@@ -12,6 +12,7 @@ import { Input } from './input.js';
 import { Audio } from './audio.js';
 import { UI } from './ui.js';
 import { FX } from './entities.js';
+import { Store } from './save.js';
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
 
@@ -44,6 +45,23 @@ export const TRAINING_QUESTS = [
   { id: 'q11', title: 'Storm Practice', intro: 'Now take the storm up into the light. The range is waiting.', lessons: ['rangeBolt'] },
   { id: 'q12', title: 'The Portal', intro: "The portal won't open for you yet. Find what is yours, then walk her there.", lessons: ['cello', 'portal'] },
 ];
+// Her mode (YELLOW DRESS, Store.rosie) quest text (README 170, Hark design, owner may change): same lessons, told from her side, spoken by
+// The Keeper (README 4.6: he knows about the girl in the yellow dress). Lesson mechanics are unchanged.
+export const HER_QUESTS = {
+  q1: { title: 'The Bow He Kept', intro: '' },
+  q2: { title: 'The Keeper Shows You the Way', intro: 'You left in a hurry, child. Before you go anywhere, let your hands learn the road. Every control, once.' },
+  q3: { title: 'His House, His Truths', intro: 'This is his house. He hid what he could not say. Read it. Open it. You are allowed to look.' },
+  q4: { title: 'Your Own Two Feet', intro: 'Jump, climb, crawl, swim. You were never as fragile as he made you feel.' },
+  q5: { title: 'Pieces of Him', intro: 'He left pieces of himself too. Pick them up. Some of them are sorry.' },
+  q6: { title: 'Patience, Again', intro: 'You have waited for him before. This time, wait for yourself.' },
+  q7: { title: 'Your Magic Is Yours', intro: 'Your voice was always the stronger spell. Do not make it smaller for anyone. To the ring.' },
+  q8: { title: 'Pack for the Road', intro: 'Mend yourself first. Then trade. Carry only what is kind to you.' },
+  q9: { title: 'Aim True', intro: 'East, past the rock, the shadows gather to practise. So will you.' },
+  q10: { title: 'Deeper Than It Looks', intro: 'The pool goes deep. So does what you feel. Dive. I will light the way.' },
+  q11: { title: 'Call the Storm', intro: 'Take the storm up into the light. You were the thunder all along.' },
+  q12: { title: 'The Portal, From the Other Side', intro: 'The portal pulled you once. This time you choose to walk through it.' },
+};
+if (Store.rosie) for (const Q of TRAINING_QUESTS) { const H = HER_QUESTS[Q.id]; if (H) { Q.title = H.title; if (Q.intro && H.intro) Q.intro = H.intro; Q.speaker = 'THE KEEPER'; } }
 export function questOfLesson(id) { const i = TRAINING_QUESTS.findIndex(q => q.lessons.includes(id)); return i < 0 ? null : { q: TRAINING_QUESTS[i], i }; }
 // lessons that older saves may have skipped past (inserted 2026-12-09): every one must be done before the portal
 export const NEW_REQUIRED = [['range', 'rangeDone'], ['rangeMobs', 'rangeMobsDone'], ['dive', 'caveFound'], ['cavern', 'lightning'], ['bolt', 'boltDone'], ['rangeBolt', 'rangeBoltDone']];

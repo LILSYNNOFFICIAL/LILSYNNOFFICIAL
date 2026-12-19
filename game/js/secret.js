@@ -6,7 +6,9 @@
 //  and sleep and wake up on the Pink Whale where a hidden item has been unlocked - a magic spell that does 95% damage, more
 //  than any weapon in the game, to a target's overall HP". Also: "go heavy on the nightcrawlers in the trailer park / Fresno".
 // Levels 1001 (The Trailer Park) and 1002 (Christmas Tree Lane) reuse the level builder (biomes 'trailer' / 'fresno').
-// Cutscene text describes only what the owner wrote; no new dialogue (song title, spell name: UNRESOLVED, ask owner).
+// Cutscene text describes only what the owner wrote. Song + spell name (README 170, Hark design, owner may change): they sing 'Just Tonight'
+// (LIL SYNN, plays on the music bar if it is free), and the Hidden Spell is named THE LAST VERSE (internal card id stays 'hiddenspell').
+export const HOTEL_SONG = 'Just Tonight'; export const SPELL_NAME = 'The Last Verse';
 import { G, Tex, pbr, glowMat, scopeAllLights } from './gfx.js';
 import { FX } from './entities.js';
 import { UI } from './ui.js';
@@ -85,9 +87,9 @@ async function hotelScene(g, w, oh) { const girl = g.actors.GIRL, h = hotelRoom(
   let sing = null; const ov = document.createElement('div'); ov.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:40;transition:opacity 1.2s;opacity:0;mix-blend-mode:multiply;background:radial-gradient(circle, rgba(255,226,170,.12) 35%, rgba(150,100,40,.6) 100%)'; document.body.appendChild(ov);
   const steps = [
     { cam: camO, dur: 2.8, line: ['', '(The old house. The light is on.)'] },
-    { cam: camH, dur: 3.2, line: ['', '(A memory: a hotel room. The two of them, singing together.)'], act: () => { ov.style.opacity = '1'; g.player.teleport(V3(o.x + 0.4, o.y + 0.06, o.z + 1), Math.PI * 0.3); if (girl) { girl.setEnabled(true); girl.setPos(o.x + 1.3, o.y + 0.06, o.z + 1.4); girl.setYaw(-Math.PI * 0.6); }
+    { cam: camH, dur: 3.2, line: ['', `(A memory: a hotel room. The two of them, singing "${HOTEL_SONG}" together.)`], act: () => { ov.style.opacity = '1'; try { const tr = Audio.list && Audio.list.tracks.find(t => t.title === HOTEL_SONG); if (tr && Audio.el && !(Audio.locked && Audio.locked())) Audio.playId(tr.id); } catch (e) {} g.player.teleport(V3(o.x + 0.4, o.y + 0.06, o.z + 1), Math.PI * 0.3); if (girl) { girl.setEnabled(true); girl.setPos(o.x + 1.3, o.y + 0.06, o.z + 1.4); girl.setYaw(-Math.PI * 0.6); }
       sing = setInterval(() => { FX.notes(V3(o.x + 0.8, o.y + 1.8, o.z + 1.2), 3, Math.random() < 0.5 ? '#ff7ad8' : '#ffd27a'); Audio.sfx('note'); }, 600); } },
-    { cam: { pos: [o.x + 3.4, o.y + 1.5, o.z - 1.4], look: [o.x + 0.8, o.y + 1.3, o.z + 1.2] }, dur: 3.6, line: ['', '(They sing.)'] },
+    { cam: { pos: [o.x + 3.4, o.y + 1.5, o.z - 1.4], look: [o.x + 0.8, o.y + 1.3, o.z + 1.2] }, dur: 3.6, line: ['', '(They sing. She laughs on the last line, the way she used to.)'] },
     { cam: camO, dur: 3.4, line: ['', '(Now. Floorboards missing. She paces back and forth and will not look at him.)'], act: () => { clearInterval(sing); ov.style.opacity = '0'; g.player.teleport(V3(oh.center.x, oh.center.y + 0.12, oh.center.z - 2.4), 0); if (girl) { girl.setPos(oh.center.x - 1, oh.center.y + 0.12, oh.center.z + 1.6); girl.setYaw(Math.PI / 2); } } },
   ];
   try { await new Cutscene(g, steps).run(); } finally { clearInterval(sing); ov.remove(); if (Math.hypot(g.player.pos.x - o.x, g.player.pos.z - o.z) < 20) g.player.teleport(V3(oh.center.x, oh.center.y + 0.12, oh.center.z - 2.4), 0); } }
@@ -107,6 +109,6 @@ async function extraScene(g) { if (document.getElementById('extraScene')) return
   const x = document.createElement('div'); x.textContent = '✕'; x.style.cssText = 'position:absolute;top:16px;right:22px;color:#fff;font:700 28px system-ui;cursor:pointer'; x.onclick = e => { e.stopPropagation(); close(); }; ov.appendChild(x); }
 async function sleepAndWake(g, api) { const s = g.s; UI.fade(true); await wait(900); await UI.card('<small>Fresno</small><h2>HOME</h2><p>He goes home and sleeps.</p>', 2600);
   const S = s.lvl; if ((S.max || 3) >= 15 || S.whaleReal) S.whale = 1; /* owner 2026-12-12 5:35 AM PT: beating Fresno before Level 15 no longer hands over the whale map */ s.flags = s.flags || {}; s.flags.trailerDone = 1; if (!s.cards.includes(SPELL)) s.cards.push(SPELL); const slot = s.hotbar.findIndex((c, i) => i > 0 && !c); if (slot >= 0) s.hotbar[slot] = SPELL;
-  UI.fade(false); await api.wakeOnWhale(); await UI.card('<small>Hidden item unlocked</small><h2>✨ THE HIDDEN SPELL</h2><p>A magic spell that takes 95% of a target\'s full health. Stronger than any weapon in the game.</p>', 4200);
+  UI.fade(false); await api.wakeOnWhale(); await UI.card('<small>Hidden item unlocked</small><h2>✨ THE LAST VERSE</h2><p>The Hidden Spell: every song ends on its last verse. Takes 95% of a target\'s full health. Stronger than any weapon in the game.</p>', 4200);
   g.save(); UI.updateHud(); api.complete(); }
 export { levelSpec };
