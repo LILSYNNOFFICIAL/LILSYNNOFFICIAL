@@ -1,6 +1,6 @@
 # ROAD TO HER: STATUS (what is DONE, what REMAINS)
 
-Updated 2026-12-18 night PT (Hark, building the Remaining items 12/18/26; README 180+). This is the one-page answer. Details live in HANDOFF.md (top entries), WORKLIST.md (top) and the README owner log. Machine copy for the Home panel: `status.json` (same folder). **Every run that changes status updates both files.**
+Updated 2026-12-19 4:45 AM PT (Hark, README 190; build resumes after the 7:16 PM PT reset). This is the one-page answer. Details live in HANDOFF.md (top entries), WORKLIST.md (top) and the README owner log. Machine copy for the Home panel: `status.json` (same folder). **Every run that changes status updates both files.**
 
 Live: https://lilsynn.com/game/ (release) · dev: https://lilsynn.com/game/dev/ · admin: https://lilsynn.com/game/admin
 
