@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-18 PT (audit)",
+ "updated": "2026-12-18 night PT (building Remaining items 12/18/26)",
  "latest_commit_note": "see git log on main",
  "realms": [
   {
@@ -112,18 +112,19 @@
   "Click-to-move ignores LIL SYNN and companions (flaky Pool Grotto click fixed); the Cat leaps with a procedural arc (nose up/down, stretch, landing squash) and trots (README 175, Hark design)",
   "Keeper / Shardwright portals into the six README 5.5 worlds: a third talk with the realm's guide opens a portal, stepping through opens the world for good on the Pink Whale map (README 176, Hark design)",
   "Keeper / Shardwright hint at the portal on the second talk (README 177, Hark design)",
-  "GPU-reset recovery re-checked: both rounds come back to play (the old round-2 stall was the test's time limit) (README 178)"
+  "GPU-reset recovery re-checked: both rounds come back to play (the old round-2 stall was the test's time limit) (README 178)",
+  "README 180 (a0ef73b): castle + HER + doc fixes, attic letters + Never Known + the Cat's last letter, reunion bow tie, full credits cast, endings (Standard / True / Completionist / Shadow Man lore), 18 realm memories + 9 musical + 9 feathers in the Journal"
  ],
  "remaining_hark": [
   {
    "item": "Story: attic adoption letters + Cat reading scene + 'Never Known' in the attic",
    "who": "Hark builds",
-   "status": "MISSING"
+   "status": "VERIFIED a0ef73b"
   },
   {
    "item": "Story: reunion beat where she ties the bow back in her hair",
    "who": "Hark builds",
-   "status": "MISSING"
+   "status": "VERIFIED a0ef73b"
   },
   {
    "item": "Story: Play as Her as its own story (reversed opening, his glasses, fight against herself) + her mage kit (Heart Bow, Moon Staff, Star Orb, her cards, shove)",
@@ -138,7 +139,7 @@
   {
    "item": "Story: 18 realm memory frames (levels 9 and 27), cracked memories, musical memories",
    "who": "Hark builds",
-   "status": "PARTIAL"
+   "status": "VERIFIED a0ef73b"
   },
   {
    "item": "Story: inside-the-whale adventure (talk to the whale, tiny creatures, musical puzzles, kitten, starfish)",
@@ -153,12 +154,12 @@
   {
    "item": "Story: credits cast with The Keeper, The Shardwright and the other model characters",
    "who": "Hark builds",
-   "status": "MISSING"
+   "status": "VERIFIED a0ef73b"
   },
   {
    "item": "Story: fix doc contradictions + name her one way on screen + tower vs castle + bows->mana decision (see README Remaining items 12/18/26)",
    "who": "Hark builds",
-   "status": "DOC"
+   "status": "FIXED a0ef73b"
   },
   {
    "item": "Cat: own HP, knock-out 12 min, revive, own levels; his sunglasses + attic letter missions",

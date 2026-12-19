@@ -1,6 +1,6 @@
 # ROAD TO HER: STATUS (what is DONE, what REMAINS)
 
-Updated 2026-12-18 PT (Hark, after the full audit). This is the one-page answer. Details live in HANDOFF.md (top entries), WORKLIST.md (top) and the README owner log. Machine copy for the Home panel: `status.json` (same folder). **Every run that changes status updates both files.**
+Updated 2026-12-18 night PT (Hark, building the Remaining items 12/18/26; README 180+). This is the one-page answer. Details live in HANDOFF.md (top entries), WORKLIST.md (top) and the README owner log. Machine copy for the Home panel: `status.json` (same folder). **Every run that changes status updates both files.**
 
 Live: https://lilsynn.com/game/ (release) · dev: https://lilsynn.com/game/dev/ · admin: https://lilsynn.com/game/admin
 
@@ -50,20 +50,21 @@ All results below are from headless tests in Hark's sandbox: direction only, not
 - Keeper / Shardwright portals into the six README 5.5 worlds: a third talk with the realm's guide opens a portal, stepping through opens the world for good on the Pink Whale map (README 176, Hark design)
 - Keeper / Shardwright hint at the portal on the second talk (README 177, Hark design)
 - GPU-reset recovery re-checked: both rounds come back to play (the old round-2 stall was the test's time limit) (README 178)
+- README 180 (a0ef73b): castle + HER + doc fixes, attic letters + Never Known + the Cat's last letter, reunion bow tie, full credits cast, endings (Standard / True / Completionist / Shadow Man lore), 18 realm memories + 9 musical + 9 feathers in the Journal
 
 ## REMAINS: Hark builds or designs these (no owner input needed)
 
 From the full audit of 2026-12-18 (README "Remaining items 12/18/26", detail with files in docs/AUDIT_2026-12-18.md: 38 verified, 17 partial, 29 missing, 11 owner-only, 10 doc contradictions). The DONE list above was correct for what it names, but it was not the whole game the README describes.
 
-- [ ] Story: attic adoption letters + Cat reading scene + 'Never Known' in the attic (MISSING)
-- [ ] Story: reunion beat where she ties the bow back in her hair (MISSING)
+- [x] Story: attic adoption letters + Cat reading scene + 'Never Known' in the attic (VERIFIED a0ef73b)
+- [x] Story: reunion beat where she ties the bow back in her hair (VERIFIED a0ef73b)
 - [ ] Story: Play as Her as its own story (reversed opening, his glasses, fight against herself) + her mage kit (Heart Bow, Moon Staff, Star Orb, her cards, shove) (MISSING)
 - [ ] Story: New Game+ Secret Opening and The Wish; True / Completionist / Shadow Man lore endings (MISSING)
-- [ ] Story: 18 realm memory frames (levels 9 and 27), cracked memories, musical memories (PARTIAL)
+- [x] Story: 18 realm memory frames (levels 9 and 27), cracked memories, musical memories (VERIFIED a0ef73b)
 - [ ] Story: inside-the-whale adventure (talk to the whale, tiny creatures, musical puzzles, kitten, starfish) (MISSING)
 - [ ] Story: 3-6-9-note melody routes to secret worlds (MISSING)
-- [ ] Story: credits cast with The Keeper, The Shardwright and the other model characters (MISSING)
-- [ ] Story: fix doc contradictions + name her one way on screen + tower vs castle + bows->mana decision (see README Remaining items 12/18/26) (DOC)
+- [x] Story: credits cast with The Keeper, The Shardwright and the other model characters (VERIFIED a0ef73b)
+- [x] Story: fix doc contradictions + name her one way on screen + tower vs castle + bows->mana decision (see README Remaining items 12/18/26) (FIXED a0ef73b)
 - [ ] Cat: own HP, knock-out 12 min, revive, own levels; his sunglasses + attic letter missions (MISSING)
 - [ ] Cat: cat tokens, rewards ladder, cat shop; Lost Kittens quest log; PINK Lost Microphone quest (MISSING)
 - [ ] Combat: the magic sword Lv 1-369 (codes LIL SYNN / 369), the Magic Book (MISSING)

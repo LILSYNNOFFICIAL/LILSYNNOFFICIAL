@@ -2,6 +2,9 @@
 
 > **Build status in one page: [STATUS.md](STATUS.md)** (DONE / REMAINS / WAITING ON THE OWNER; machine copy status.json feeds the owner's Hark Home panel). Update both whenever status changes.
 
+## 2026-12-18 ~10:40 PM PT (Hark): README 180 owner decisions + story group part 1
+- a0ef73b: decisions table docs/DESIGN_DECISIONS_2026-12-16.md "2026-12-18 night"; lore digest docs/LORE_LILSYNN_COM_2026-12-18.md; js/storyplus.js (attic letters + hold paper + Never Known + last letter, bow tie, endings, realm/musical memories, feathers). Test tools/tests/story180.mjs <label> finale|memories|attic. Doc helper tools/docmark.py. Next: NG+ Secret Opening + The Wish, Her mode, Cat, codes, whale interior, then combat/world/menus.
+
 ## 2026-12-18 ~8:30 PM PT (Hark): README 179 full audit
 - Owner asked for a real verification of everything in the docs. Result: README "Remaining items 12/18/26" + docs/AUDIT_2026-12-18.md (38 verified, 17 partial, 29 missing, 11 owner-only, 10 doc contradictions). STATUS.md / status.json REMAINS rewritten from it. Biggest gaps: attic letters scene, Play as Her story + kit, NG+ / The Wish / endings, magic sword + Magic Book, Cat HP / revive / levels / tokens, message-only codes, credits cast. New probe tools/tests/audit1218.mjs (codes diff, weapons / cards / credits / pause menu). No game code changed.
 
