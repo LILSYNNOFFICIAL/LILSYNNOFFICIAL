@@ -116,7 +116,9 @@
   "README 180 (a0ef73b): castle + HER + doc fixes, attic letters + Never Known + the Cat's last letter, reunion bow tie, full credits cast, endings (Standard / True / Completionist / Shadow Man lore), 18 realm memories + 9 musical + 9 feathers in the Journal",
   "README 181 (9d83641): every dead code acts in play, the Magic Sword (Lv 1-369, Logan forges it), Cat HP / 12-min knock-out / revive / levels",
   "README 182 (c33991e): The Wish (3 uses per playthrough, NG+ path)",
-  "README 183 (791e307): the Cat's sunglasses mission (he wears them), Sunken guardian tells of Shadow Man's fragments, Second Wind from the Pink Whale fountain"
+  "README 183 (791e307): the Cat's sunglasses mission (he wears them), Sunken guardian tells of Shadow Man's fragments, Second Wind from the Pink Whale fountain",
+  "README 184 (e771ae0): stars per level (hearts, the Cat stayed up, par time)",
+  "README 185 (30ede1f): 21 achievements (toast once, Journal list)"
  ],
  "remaining_hark": [
   {
@@ -137,7 +139,7 @@
   {
    "item": "Story: New Game+ Secret Opening and The Wish; True / Completionist / Shadow Man lore endings",
    "who": "Hark builds",
-   "status": "MISSING"
+   "status": "PARTIAL: endings + The Wish built (a0ef73b, c33991e); Secret Opening scene left"
   },
   {
    "item": "Story: 18 realm memory frames (levels 9 and 27), cracked memories, musical memories",
@@ -167,7 +169,7 @@
   {
    "item": "Cat: own HP, knock-out 12 min, revive, own levels; his sunglasses + attic letter missions",
    "who": "Hark builds",
-   "status": "MISSING"
+   "status": "VERIFIED 9d83641 / 791e307 (HP, KO, levels, both missions)"
   },
   {
    "item": "Cat: cat tokens, rewards ladder, cat shop; Lost Kittens quest log; PINK Lost Microphone quest",

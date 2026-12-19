@@ -54,6 +54,8 @@ All results below are from headless tests in Hark's sandbox: direction only, not
 - README 181 (9d83641): every dead code acts in play, the Magic Sword (Lv 1-369, Logan forges it), Cat HP / 12-min knock-out / revive / levels
 - README 182 (c33991e): The Wish (3 uses per playthrough, NG+ path)
 - README 183 (791e307): the Cat's sunglasses mission (he wears them), Sunken guardian tells of Shadow Man's fragments, Second Wind from the Pink Whale fountain
+- README 184 (e771ae0): stars per level (hearts, the Cat stayed up, par time)
+- README 185 (30ede1f): 21 achievements (toast once, Journal list)
 
 ## REMAINS: Hark builds or designs these (no owner input needed)
 
@@ -62,13 +64,13 @@ From the full audit of 2026-12-18 (README "Remaining items 12/18/26", detail wit
 - [x] Story: attic adoption letters + Cat reading scene + 'Never Known' in the attic (VERIFIED a0ef73b)
 - [x] Story: reunion beat where she ties the bow back in her hair (VERIFIED a0ef73b)
 - [ ] Story: Play as Her as its own story (reversed opening, his glasses, fight against herself) + her mage kit (Heart Bow, Moon Staff, Star Orb, her cards, shove) (MISSING)
-- [ ] Story: New Game+ Secret Opening and The Wish; True / Completionist / Shadow Man lore endings (MISSING)
+- [x] Story: New Game+ Secret Opening and The Wish; True / Completionist / Shadow Man lore endings (PARTIAL: endings + The Wish built (a0ef73b, c33991e); Secret Opening scene left)
 - [x] Story: 18 realm memory frames (levels 9 and 27), cracked memories, musical memories (VERIFIED a0ef73b)
 - [ ] Story: inside-the-whale adventure (talk to the whale, tiny creatures, musical puzzles, kitten, starfish) (MISSING)
 - [ ] Story: 3-6-9-note melody routes to secret worlds (MISSING)
 - [x] Story: credits cast with The Keeper, The Shardwright and the other model characters (VERIFIED a0ef73b)
 - [x] Story: fix doc contradictions + name her one way on screen + tower vs castle + bows->mana decision (see README Remaining items 12/18/26) (FIXED a0ef73b)
-- [ ] Cat: own HP, knock-out 12 min, revive, own levels; his sunglasses + attic letter missions (MISSING)
+- [x] Cat: own HP, knock-out 12 min, revive, own levels; his sunglasses + attic letter missions (VERIFIED 9d83641 / 791e307 (HP, KO, levels, both missions))
 - [ ] Cat: cat tokens, rewards ladder, cat shop; Lost Kittens quest log; PINK Lost Microphone quest (MISSING)
 - [ ] Combat: the magic sword Lv 1-369 (codes LIL SYNN / 369), the Magic Book (MISSING)
 - [ ] Combat: more musical weapons + MUSIC BOX, 4th class attacks, Second Wind source (PARTIAL)

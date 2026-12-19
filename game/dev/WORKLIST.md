@@ -2,6 +2,7 @@
 
 > **One-page DONE / REMAINS: [STATUS.md](STATUS.md)** (+ status.json for the owner's Home panel). Its REMAINS list is the live to-do; older unchecked lines below are history unless STATUS.md lists them.
 
+- [x] README 186 STOP STEPS: next run continues with: Her story + kit, NG+ Secret Opening scene, whale interior adventure, melody routes, Mirror copying, Cat petting/tokens/shop/kitten log, Magic Book, musical weapons, class 4th attacks, daily challenge, melody/key doors, riding, gravity, main menu, save slots, SMART VIEW, store rows, stairs, ivy
 - [x] README 182-183: The Wish; Cat sunglasses mission, Sunken guardian fragments, Second Wind source (c33991e, 791e307)
 - [x] README 181: codes act in play, Magic Sword, Cat HP/KO/levels (9d83641)
 - [x] README 180: castle/HER/doc fixes, attic letters, bow tie, credits cast, endings, realm memories (a0ef73b)
