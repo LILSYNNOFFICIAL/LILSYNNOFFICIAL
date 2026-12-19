@@ -64,7 +64,7 @@ export const catDown = g => !!(g && g.s && g.s.catx && g.s.catx.down > 0);
 let hitT = 0, regT = 0, lastHits = 0, stormT = 12, lookT = 0;
 export function extrasTick(g, dt) {
   const s = g.s, cat = g.story && g.story.cat, pl = g.player; if (!g._wishWrap) wrapWish(g); if (!s || !pl || g.cut || g.state !== 'play') return;
-  if ((lookT -= dt) <= 0) { lookT = 2; catLook(g, false); }
+  if ((lookT -= dt) <= 0) { lookT = 2; catLook(g, false); } achTick(g, dt);
   // WINGS: hold Jump in the air to glide down slowly (flight where supported = anywhere he can jump)
   if (s.flags && s.flags.wings && !pl.onGround && !pl.swimming && Input.held && Input.held.jump && pl.vy < -1.2) pl.vy = -1.2;
   const c = catState(s);
@@ -117,3 +117,35 @@ export function castWish(g) { const s = g.s, pl = g.player; if (!(s.wishLeft > 0
   UI.toast(`\ud83c\udf20 The Wish: ${s.wishLeft} left this playthrough`); g.save && g.save(); return true; }
 export function wrapWish(g) { if (g._wishWrap) return; g._wishWrap = 1; const orig = g.useCard.bind(g);
   g.useCard = (c, quick) => { if (c !== 'wish') return orig(c, quick); if (!g.s.cards.includes('wish')) return; if ((g.cool.wish || 0) > 0) return; if (castWish(g)) { g.cool.wish = 2; UI.updateHud && UI.updateHud(); } }; }
+
+// ---------------- achievements (README 6.10; README 185, Hark design, owner may change): checked every 3 s, toast once, Journal lists them ----------------
+const lvDone = s => Object.keys((s.lvl && s.lvl.done) || {}).filter(k => +k >= 3 && +k <= 369).length;
+const mem = (s, re) => (s.memories || []).filter(m => re.test(m)).length;
+export const ACHIEVEMENTS = [
+  ['first_steps', 'First Steps', 'Finish training at home', s => !!s.trainingDone],
+  ['realm1', 'Through the Woods', 'Beat Fear, the boss of Whispering Woods', s => !!(s.lvl && s.lvl.done && s.lvl.done[41])],
+  ['lv100', 'One Hundred Steps', 'Finish 100 levels', s => lvDone(s) >= 100],
+  ['lv369', 'Three Hundred Sixty-Nine', 'Finish every level', s => lvDone(s) >= 367],
+  ['finished', 'Rescue You', 'Bring her home', s => !!(s.flags && s.flags.finished)],
+  ['true_end', 'No Shortcuts', 'The True ending (no cheat codes)', s => !!(s.endings && s.endings.true)],
+  ['completionist', 'Every Last Thing', 'The Completionist ending', s => !!(s.endings && s.endings.completionist)],
+  ['shadow_end', 'Together at Sunset', 'The Secret Shadow Man lore ending', s => !!(s.endings && s.endings.shadow)],
+  ['home_mem', 'Home Again', 'Every memory at home (9)', s => mem(s, /^home_/) >= 9],
+  ['realm_mem', 'The Long Road', 'Every memory on the road (18)', s => mem(s, /^realm_/) >= 18],
+  ['music_mem', 'Where Music Comes From', 'Every musical memory (9)', s => mem(s, /^music_/) >= 9],
+  ['feathers', 'Feather Gift', 'All nine of Shadow Man\u2019s feathers', s => mem(s, /^feather_/) >= 9],
+  ['attic', 'She Did Love Me', 'Read the last letter in the attic', s => !!(s.flags && s.flags.atticRead)],
+  ['shades', 'Cool Cat', 'Find the Cat\u2019s sunglasses', s => !!(s.flags && s.flags.catShades)],
+  ['kittens10', 'Kitten Whisperer', 'Bring 10 lost kittens home', s => (s.kittens || 0) >= 10],
+  ['cat10', 'Psychic Paws', 'The Cat reaches Lv 10', s => !!(s.catx && s.catx.lv >= 10)],
+  ['sword123', 'Radiant', 'The Magic Sword reaches Lv 123', s => (s.swordLv || 0) >= 123 || (s.level || 0) >= 123],
+  ['stars100', 'Star Collector', 'Earn 100 level stars', s => Object.values((s.lvl && s.lvl.stars) || {}).reduce((a, b) => a + b, 0) >= 100],
+  ['wish', 'Make a Wish', 'Use The Wish', s => s.flags && s.flags.wish && s.wishLeft < 3],
+  ['syn1000', 'Pocket Full of SYN', 'Hold 1,000 SYN', s => (s.syn || 0) - (s.cheatSyn || 0) >= 1000],
+  ['mic', 'On the Mic', 'Find the Lost Microphone', s => !!(s.flags && s.flags.magicMic)],
+];
+window.__rthACH = ACHIEVEMENTS;
+let achT = 3;
+export function achTick(g, dt) { const s = g.s; if (!s || (achT -= dt) > 0) return; achT = 3; s.ach = s.ach || {}; let got = 0;
+  for (const [id, name, , test] of ACHIEVEMENTS) if (!s.ach[id]) { let ok = false; try { ok = !!test(s); } catch (e) {} if (ok) { s.ach[id] = 1; got++; if (got <= 2) UI.toast(`\ud83c\udfc6 Achievement: ${name}`); } }
+  if (got) { Audio.sfx && Audio.sfx('levelup'); g.save && g.save(); } }

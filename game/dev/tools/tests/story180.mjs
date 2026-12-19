@@ -129,5 +129,14 @@ if (MODE === 'stars') {
   } catch (e) { res.error = String(e).slice(0, 400); }
   res.errors = clean(errs); try { await ctx.close(); } catch (e) {}
 }
+if (MODE === 'ach') {
+  const save = Object.assign({}, base, { flags: Object.assign({}, base.flags, { catShades: 1, magicMic: 1 }), lvl: { cur: 5, max: 5, done: { 41: 1 }, intro: { r1: 1, 5: 1 }, travel: {}, items: {}, whale: 1 } });
+  const { ctx, pg, errs } = await boot('move', save);
+  try { await pg.waitForFunction(() => window.RTH.world && window.RTH.world.levelSpec, null, { timeout: 120000 }); await pg.evaluate(() => window.__clearUI());
+    res.a = await pg.evaluate(async () => { const g = window.RTH, s = g.s, sleep = ms => new Promise(r => setTimeout(r, ms)); const U = (await import('/game/dev/js/ui.js')).UI; for (let k = 0; k < 5 && U.modalOpen(); k++) U.closeModal(); window.__I.uiOpen = false;
+      window.__step(200); const out = { ach: s.ach }; try { U.openJournal(); } catch (e) { out.jerr = String(e).slice(0, 200); } await sleep(300); out.ptxt = (document.querySelector('#panel') || {}).innerText; out.ptxt = out.ptxt && out.ptxt.slice(0, 120); const m = document.querySelector('#panel'); out.journal = m && /Achievements/i.test(m.innerText); out.jtxt = m && (m.innerText.match(/Achievements[^\n]*/i) || [''])[0]; out.road = m && (m.innerText.match(/Memories on the road[^\n]*/i) || [''])[0]; return out; });
+  } catch (e) { res.error = String(e).slice(0, 400); }
+  res.errors = clean(errs); try { await ctx.close(); } catch (e) {}
+}
 console.log(JSON.stringify(res, null, 1));
 await b.close(); srv.close(); process.exit(0);
