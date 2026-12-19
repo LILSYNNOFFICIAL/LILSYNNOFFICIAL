@@ -5,7 +5,7 @@
 import { G, glowMat } from './gfx.js';
 import { Input } from './input.js';
 import { Audio } from './audio.js';
-import { UI, WEAPONS } from './ui.js';
+import { UI, WEAPONS, CARDS } from './ui.js';
 import { FX } from './entities.js';
 import { Store } from './save.js';
 import { CAT } from './cat.js';
@@ -61,7 +61,7 @@ export function catState(s) { const c = s.catx || (s.catx = { lv: 1, xp: 0, hp: 
 export const catDown = g => !!(g && g.s && g.s.catx && g.s.catx.down > 0);
 let hitT = 0, regT = 0, lastHits = 0, stormT = 12, lookT = 0;
 export function extrasTick(g, dt) {
-  const s = g.s, cat = g.story && g.story.cat, pl = g.player; if (!s || !pl || g.cut || g.state !== 'play') return;
+  const s = g.s, cat = g.story && g.story.cat, pl = g.player; if (!g._wishWrap) wrapWish(g); if (!s || !pl || g.cut || g.state !== 'play') return;
   if ((lookT -= dt) <= 0) { lookT = 2; catLook(g, false); }
   // WINGS: hold Jump in the air to glide down slowly (flight where supported = anywhere he can jump)
   if (s.flags && s.flags.wings && !pl.onGround && !pl.swimming && Input.held && Input.held.jump && pl.vy < -1.2) pl.vy = -1.2;
@@ -92,3 +92,20 @@ export function levelExtras(g, L, w, P) {
       UI.say('THE CAT', '(The Cat drops a pink microphone at your feet, very pleased with himself. It hums. The Magical Microphone: it waits for the stage, not the fight.) +25 SYN'); }, { verb: 'Pick up' });
   }
 }
+
+// ---------------- The Wish (README 3.11): an area attack of over 99,000,000 damage, 3 uses per playthrough, never refills ----------------
+// Unlocked on the New Game+ path: a game started after a True clear (Store.codes.ngPlus), when she turns a bow into mana in training.
+// (The full Secret Opening scene is not built yet; this is the reachable part. Hark design, owner may change.)
+export const WISH = { DMG: 99000001, USES: 3, R: 14 };
+if (!CARDS.wish) CARDS.wish = { ic: '\ud83c\udf20', name: 'The Wish', desc: 'Over 99,000,000 damage to every foe within 14 m. 3 uses per playthrough, never refills.', cd: 2, atk: 'wish' };
+export function bowWish(g) { const s = g.s; if (!s || !(Store.codes && Store.codes.ngPlus) || (s.flags && s.flags.wish)) return; s.flags.wish = 1; s.wishLeft = WISH.USES;
+  if (!s.cards.includes('wish')) s.cards.push('wish'); const e = s.hotbar.indexOf(null); if (e >= 0) s.hotbar[e] = 'wish';
+  UI.say('SHADOW MAN', 'A bow into mana, on this path. You have earned The Wish. Three times, and never again. Spend them on something that matters.'); UI.updateHud && UI.updateHud(); g.save && g.save(); }
+export function castWish(g) { const s = g.s, pl = g.player; if (!(s.wishLeft > 0)) { UI.toast('The Wish is spent. It never refills.'); return false; }
+  const foes = (g.enemies || []).filter(e => e.alive && !e.passive && e.pos && d2(e.pos, pl.pos) < WISH.R); const bt = g.bossFight && g.bossFight.target; if (bt && bt.alive !== false && bt.pos && !foes.includes(bt)) foes.push(bt);
+  if (!foes.length) { UI.toast('No foe close enough for The Wish.'); return false; }
+  s.wishLeft--; FX.ring(pl.pos, WISH.R, '#ffe9a8', 0.9); FX.ring(pl.pos, WISH.R * 0.6, '#ff4fd8', 0.6); g.cam && g.cam.shake(0.3); Audio.sfx && Audio.sfx('boom'); FX.floatText('THE WISH', pl.pos.add(V3(0, 2.6, 0)), 'gold big');
+  for (const e of foes) g.damage(e, WISH.DMG, { kb: 10, wish: true });
+  UI.toast(`\ud83c\udf20 The Wish: ${s.wishLeft} left this playthrough`); g.save && g.save(); return true; }
+export function wrapWish(g) { if (g._wishWrap) return; g._wishWrap = 1; const orig = g.useCard.bind(g);
+  g.useCard = (c, quick) => { if (c !== 'wish') return orig(c, quick); if (!g.s.cards.includes('wish')) return; if ((g.cool.wish || 0) > 0) return; if (castWish(g)) { g.cool.wish = 2; UI.updateHud && UI.updateHud(); } }; }

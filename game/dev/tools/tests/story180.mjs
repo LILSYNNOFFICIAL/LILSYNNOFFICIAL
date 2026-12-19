@@ -105,5 +105,18 @@ if (MODE === 'codes') {
   } catch (e) { res.error = String(e).slice(0, 400); }
   res.errors = clean(errs); try { await ctx.close(); } catch (e) {}
 }
+if (MODE === 'wish') {
+  const save = Object.assign({}, base, { lvl: { cur: 5, max: 5, done: {}, intro: { r1: 1, 5: 1 }, travel: {}, items: {}, whale: 1 } });
+  const { ctx, pg, errs } = await boot('move', save);
+  try { await pg.waitForFunction(() => window.RTH.world && window.RTH.world.levelSpec, null, { timeout: 120000 }); await pg.evaluate(() => window.__clearUI());
+    res.a = await pg.evaluate(async () => { const g = window.RTH, s = g.s, sleep = ms => new Promise(r => setTimeout(r, ms)); const out = {}; const { Store } = await import('/game/dev/js/save.js'); const X = await import('/game/dev/js/extras1218.js');
+      const U = (await import('/game/dev/js/ui.js')).UI; for (let k = 0; k < 5 && U.modalOpen(); k++) U.closeModal(); window.__I.uiOpen = false;
+      X.bowWish(g); out.lockedWithoutNG = !s.flags.wish; Store.codes.ngPlus = 1; X.bowWish(g); out.unlocked = [!!s.flags.wish, s.wishLeft, s.hotbar.includes('wish')]; for (let k = 0; k < 40; k++) { if (U.dialogVisible && U.dialogVisible()) U.dlgSkip && U.dlgSkip(); window.__step(1); }
+      const e = g.enemies.find(x => x.alive); if (e) { e.pos.copyFrom ? 0 : 0; if (e.root) e.root.position.copyFrom(g.player.pos.add(new BABYLON.Vector3(2, 0, 0))); window.__step(1); }
+      out.enemyHp0 = e && e.hp; g.useCard('wish'); window.__step(2); out.enemyAlive = e && e.alive; out.left = s.wishLeft; g.cool.wish = 0; s.wishLeft = 0; g.useCard('wish'); out.spentLeft = s.wishLeft;
+      Store.codes.ngPlus = 0; return out; });
+  } catch (e) { res.error = String(e).slice(0, 400); }
+  res.errors = clean(errs); try { await ctx.close(); } catch (e) {}
+}
 console.log(JSON.stringify(res, null, 1));
 await b.close(); srv.close(); process.exit(0);

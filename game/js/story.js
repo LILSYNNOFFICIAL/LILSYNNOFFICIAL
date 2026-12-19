@@ -409,7 +409,7 @@ export class Story {
     }
     if (this._pendingNext && !g.cut) { this._pendingNext = false; this.go(this.idx + 1); }
     // girl picks up bows -> mana for him
-    if (this.girl.mode === 'follow') { for (const it of g.pickups.items) if (it.kind === 'bow' && B.Vector3.Distance(flat(it.base), flat(this.girl.pos)) < 1.3) { g.pickups.items.splice(g.pickups.items.indexOf(it), 1); it.mesh.dispose(); g.s.mana = Math.min(g.s.maxMana, g.s.mana + 15); FX.notes(g.player.pos.add(V3(0, 1.6, 0)), 6, '#ffd23f'); FX.floatText('🎀 +15 ♪', g.player.pos.add(V3(0, 2.2, 0)), 'gold'); Audio.sfx('mana'); UI.updateHud(); break; }
+    if (this.girl.mode === 'follow') { for (const it of g.pickups.items) if (it.kind === 'bow' && B.Vector3.Distance(flat(it.base), flat(this.girl.pos)) < 1.3) { g.pickups.items.splice(g.pickups.items.indexOf(it), 1); it.mesh.dispose(); g.s.mana = Math.min(g.s.maxMana, g.s.mana + 15); FX.notes(g.player.pos.add(V3(0, 1.6, 0)), 6, '#ffd23f'); FX.floatText('🎀 +15 ♪', g.player.pos.add(V3(0, 2.2, 0)), 'gold'); Audio.sfx('mana'); UI.updateHud(); import('./extras1218.js').then(m => m.bowWish(g));   /* README 3.11: NG+ bows into mana unlock The Wish (README 182) */ break; }
       const bow = g.pickups.items.find(it => it.kind === 'bow' && B.Vector3.Distance(flat(it.base), flat(this.girl.pos)) < 5);
       if (bow && B.Vector3.Distance(flat(g.player.pos), flat(this.girl.pos)) < 7) { this.girl.moveTo(bow.base, dt, false, 0.2); } }
   }
