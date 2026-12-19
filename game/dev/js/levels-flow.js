@@ -387,7 +387,7 @@ function placeKeeper(g, L, w, P) {
       g.save(); return; }
     if (talks === 1) { talks = 2; S[id + 't'] = 2; const exit = P.exit || P.arena; const truth = exit ? dirWord(at, exit) : 'ahead';
       const said = lies ? ({ north: 'south', south: 'north', east: 'west', west: 'east', 'north-east': 'south-west', 'south-west': 'north-east', 'north-west': 'south-east', 'south-east': 'north-west' })[truth] || truth : truth;
-      UI.say('THE KEEPER', `(The golden eye turns ${said}. The way out lies that way, he seems to say. Or he wants you to believe it does.)`); g.save(); return; }
+      UI.say('THE KEEPER', `(The golden eye turns ${said}. The way out lies that way, he seems to say. Or he wants you to believe it does.)` + (dreamK ? ' (The lantern flickers, as if a door were waiting inside it. Speak to him again.)' : '')); g.save(); return; }
     if (dreamK && !dreamP) { dreamP = dreamPortal(g, L, w, at, dreamK, 'keeper'); UI.say('THE KEEPER', `(He lifts the lantern higher. Inside it, instead of a memory, a door: ${DREAMS[dreamK].icon} ${DREAMS[dreamK].name}. The door steps out of the lantern and stands beside him, open.)`); return; }
     UI.say('THE KEEPER', '(You ask about the girl in the yellow dress. The golden eye closes. He knows, and he will not say.)'); }, { verb: 'Approach', r: 3 });
   const dreamK = dreamForGuide(L.R ? L.R.id - 1 : -1, 'keeper'); let dreamP = null; if (dreamK && dreamOpened(g.s, dreamK)) dreamP = dreamPortal(g, L, w, at, dreamK, 'keeper');
@@ -409,7 +409,7 @@ function placeShardwright(g, L, w, P) {
   if (talks >= 2) openPortal();
   g.addInteract('shard', P.shard, 'Approach the glass figure', () => {
     if (talks === 0) { talks = 1; S[id + 't'] = 1; UI.say('THE SHARDWRIGHT', '(He raises the fractured crystal staff. A broken stretch of ground mends itself into a hidden path, almost as it was. Not quite.)'); hiddenCache(g, L, w, P.shard, id, ice, { changed: true }); g.save(); return; }
-    if (talks === 1) { talks = 2; S[id + 't'] = 2; UI.say('THE SHARDWRIGHT', '(The orbiting shards align. Between them the air cracks like glass and opens onto another piece of this world.) If you could put something broken back together, would it ever be the same again?'); openPortal(); g.save(); return; }
+    if (talks === 1) { talks = 2; S[id + 't'] = 2; UI.say('THE SHARDWRIGHT', '(The orbiting shards align. Between them the air cracks like glass and opens onto another piece of this world.) If you could put something broken back together, would it ever be the same again?' + (dreamK ? ' (Another crack glitters behind him, not yet open. Speak to him again.)' : '')); openPortal(); g.save(); return; }
     if (dreamK && !dreamP) { dreamP = dreamPortal(g, L, w, P.shard, dreamK, 'shard'); UI.say('THE SHARDWRIGHT', `(He taps the staff once. A second crack opens, wider, and through it a broken world mends itself: ${DREAMS[dreamK].icon} ${DREAMS[dreamK].name}. Almost as it was. Not quite.)`); return; }
     UI.say('THE SHARDWRIGHT', '(The shards keep orbiting. Tiny galaxies turn inside them. He does not look up.)'); }, { verb: 'Approach', r: 3 });
   const dreamK = dreamForGuide(L.R ? L.R.id - 1 : -1, 'shard'); let dreamP = null; if (dreamK && dreamOpened(g.s, dreamK)) dreamP = dreamPortal(g, L, w, P.shard, dreamK, 'shard');

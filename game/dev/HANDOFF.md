@@ -2,6 +2,9 @@
 
 > **Build status in one page: [STATUS.md](STATUS.md)** (DONE / REMAINS / WAITING ON THE OWNER; machine copy status.json feeds the owner's Hark Home panel). Update both whenever status changes.
 
+## 2026-12-18 (Hark): README 177 portal hint + regression
+- Second-talk hint lines added when the realm has a 5.5 portal. Regression after 173-176: verify start, whalehub, dreamportal (L20, L83), clickmove meadow+underground, cutscene, sign173, catleap all PASS headless. Next: more polish from HANDOFF / WORKLIST open items (vine ivy top edge PROPOSED; ctxloss round-2 harness watch).
+
 ## 2026-12-18 (Hark): README 176 Keeper / Shardwright portals to the 5.5 worlds (Hark design)
 - dreamworlds.js DREAM_PORTALS / dreamForGuide / dreamOpened; levels-flow.js dreamPortal(g,L,w,at,key,guide) added to placeKeeper / placeShardwright (third talk), map buttons also show dreamOpened worlds. Test dreamportal176.mjs (LV=20 / LV=83). Next: polish and bug fixes from HANDOFF / WORKLIST.
 
