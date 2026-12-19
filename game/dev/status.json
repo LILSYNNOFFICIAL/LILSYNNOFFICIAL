@@ -111,11 +111,12 @@
   "Studio Vault and porch camera fixed (a maple grew through the vault, leaves no longer fall indoors, cutscene cameras stay in front of walls and under the porch roof), attic brighter on LOW (README 174)",
   "Click-to-move ignores LIL SYNN and companions (flaky Pool Grotto click fixed); the Cat leaps with a procedural arc (nose up/down, stretch, landing squash) and trots (README 175, Hark design)",
   "Keeper / Shardwright portals into the six README 5.5 worlds: a third talk with the realm's guide opens a portal, stepping through opens the world for good on the Pink Whale map (README 176, Hark design)",
-  "Keeper / Shardwright hint at the portal on the second talk (README 177, Hark design)"
+  "Keeper / Shardwright hint at the portal on the second talk (README 177, Hark design)",
+  "GPU-reset recovery re-checked: both rounds come back to play (the old round-2 stall was the test's time limit) (README 178)"
  ],
  "remaining_hark": [
   {
-   "item": "Polish and bug fixes from HANDOFF / WORKLIST (vine ivy top edge, ctxloss round-2 harness watch)",
+   "item": "Polish: vine ivy ragged top edge on the training wall (PROPOSED, visual)",
    "who": "Hark builds"
   }
  ],

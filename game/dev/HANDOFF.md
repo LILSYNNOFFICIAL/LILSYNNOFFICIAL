@@ -2,6 +2,9 @@
 
 > **Build status in one page: [STATUS.md](STATUS.md)** (DONE / REMAINS / WAITING ON THE OWNER; machine copy status.json feeds the owner's Hark Home panel). Update both whenever status changes.
 
+## 2026-12-18 (Hark): README 178 ctxloss watch closed
+- verify.mjs ctxloss: run CTXROUNDS=1 and the gfxSafe round-2 setup separately and alone (tools/tests/README.md). Both recover. Next polish candidates: vine ivy ragged top edge (PROPOSED, visual), owner-only items unchanged.
+
 ## 2026-12-18 (Hark): README 177 portal hint + regression
 - Second-talk hint lines added when the realm has a 5.5 portal. Regression after 173-176: verify start, whalehub, dreamportal (L20, L83), clickmove meadow+underground, cutscene, sign173, catleap all PASS headless. Next: more polish from HANDOFF / WORKLIST open items (vine ivy top edge PROPOSED; ctxloss round-2 harness watch).
 

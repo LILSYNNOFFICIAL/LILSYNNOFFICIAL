@@ -49,12 +49,13 @@ All results below are from headless tests in Hark's sandbox: direction only, not
 - Click-to-move ignores LIL SYNN and companions (flaky Pool Grotto click fixed); the Cat leaps with a procedural arc (nose up/down, stretch, landing squash) and trots (README 175, Hark design)
 - Keeper / Shardwright portals into the six README 5.5 worlds: a third talk with the realm's guide opens a portal, stepping through opens the world for good on the Pink Whale map (README 176, Hark design)
 - Keeper / Shardwright hint at the portal on the second talk (README 177, Hark design)
+- GPU-reset recovery re-checked: both rounds come back to play (the old round-2 stall was the test's time limit) (README 178)
 
 ## REMAINS: Hark builds or designs these (no owner input needed)
 
 Owner 2026-12-16 9:04 PM PT: "make it up". Hark checks the README and linked docs first; where nothing is written, Hark designs it and marks it **Hark design, owner may change** (log: docs/DESIGN_DECISIONS_2026-12-16.md). Order = the daily build task's order.
 
-- [ ] Polish and bug fixes from HANDOFF / WORKLIST (vine ivy top edge, ctxloss round-2 harness watch) (Hark builds)
+- [ ] Polish: vine ivy ragged top edge on the training wall (PROPOSED, visual) (Hark builds)
 
 ## WAITING ON THE OWNER
 
