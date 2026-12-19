@@ -57,6 +57,7 @@ All results below are from headless tests in Hark's sandbox: direction only, not
 - README 184 (e771ae0): stars per level (hearts, the Cat stayed up, par time)
 - README 185 (30ede1f): 21 achievements (toast once, Journal list)
 - README 187 (85423a7): Lost Kittens quest log with personalities + reward for all
+- SONIC BOOM 'Maximum Sonic Blast': Sonic Blast card at its top level Lv 10 (README 188)
 
 ## REMAINS: Hark builds or designs these (no owner input needed)
 
@@ -74,7 +75,7 @@ From the full audit of 2026-12-18 (README "Remaining items 12/18/26", detail wit
 - [x] Cat: own HP, knock-out 12 min, revive, own levels; his sunglasses + attic letter missions (VERIFIED 9d83641 / 791e307 (HP, KO, levels, both missions))
 - [ ] Cat: cat tokens, rewards ladder, cat shop; Lost Kittens quest log; PINK Lost Microphone quest (MISSING)
 - [ ] Combat: the magic sword Lv 1-369 (codes LIL SYNN / 369), the Magic Book (MISSING)
-- [ ] Combat: more musical weapons + MUSIC BOX, 4th class attacks, Second Wind source (PARTIAL)
+- [x] Combat: more musical weapons + MUSIC BOX, 4th class attacks, Second Wind source (PARTIAL: SONIC BOOM maximum level done (README 188); Second Wind source built 791e307; musical weapons + MUSIC BOX + 4th class attacks left)
 - [ ] Progress: stars per level, achievements, daily challenge, melody / key doors (MISSING)
 - [x] Codes that only show a message: BOSS MASTER, LOST KITTENS, BLACK CAT, CAT DAD, PINK STORM, WINGS; SHADOW MAN / CELLO / MUSIC BOX apply only after reload (VERIFIED 9d83641)
 - [ ] World: creature riding (Woods, Skybound), Cosmic gravity zones (MISSING/PARTIAL)

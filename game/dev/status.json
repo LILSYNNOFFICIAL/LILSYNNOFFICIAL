@@ -119,7 +119,8 @@
   "README 183 (791e307): the Cat's sunglasses mission (he wears them), Sunken guardian tells of Shadow Man's fragments, Second Wind from the Pink Whale fountain",
   "README 184 (e771ae0): stars per level (hearts, the Cat stayed up, par time)",
   "README 185 (30ede1f): 21 achievements (toast once, Journal list)",
-  "README 187 (85423a7): Lost Kittens quest log with personalities + reward for all"
+  "README 187 (85423a7): Lost Kittens quest log with personalities + reward for all",
+  "SONIC BOOM 'Maximum Sonic Blast': Sonic Blast card at its top level Lv 10 (README 188)"
  ],
  "remaining_hark": [
   {
@@ -185,7 +186,7 @@
   {
    "item": "Combat: more musical weapons + MUSIC BOX, 4th class attacks, Second Wind source",
    "who": "Hark builds",
-   "status": "PARTIAL"
+   "status": "PARTIAL: SONIC BOOM maximum level done (README 188); Second Wind source built 791e307; musical weapons + MUSIC BOX + 4th class attacks left"
   },
   {
    "item": "Progress: stars per level, achievements, daily challenge, melody / key doors",

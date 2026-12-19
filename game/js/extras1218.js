@@ -9,6 +9,7 @@ import { UI, WEAPONS, CARDS } from './ui.js';
 import { FX } from './entities.js';
 import { Store } from './save.js';
 import { CAT } from './cat.js';
+import { CARD_MAX } from './cards.js';
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
 const d2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -42,6 +43,8 @@ export function applyCode(g, code) {
   if (code === 'PINK') { s.flags.pinkQuest = 1; g.save(); }
   if (code === 'PINKSTORM') { s.flags.pinkStorm = 1; g.save(); }
   if (code === 'WINGS') { s.flags.wings = 1; g.save(); }
+  // SONIC BOOM "Maximum Sonic Blast" (README 10.3): the Sonic Blast card at its top forged level (README 188); free cast + Lightning x2 stay as before
+  if (code === 'SONICBOOM') { s.cardLv = s.cardLv || {}; s.cardLv.sonic = CARD_MAX || 10; s.cards = s.cards || []; if (!s.cards.includes('sonic')) s.cards.push('sonic'); UI.updateHud && UI.updateHud(); g.save(); }
   if (code === 'LOSTKITTENS') { s.flags.lostKittens = 1; g.save(); }
   if (code === 'BLACKCAT' || code === 'CATDAD') catLook(g, true);
 }
