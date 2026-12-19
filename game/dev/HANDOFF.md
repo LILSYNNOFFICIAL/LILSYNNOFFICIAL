@@ -2,6 +2,9 @@
 
 > **Build status in one page: [STATUS.md](STATUS.md)** (DONE / REMAINS / WAITING ON THE OWNER; machine copy status.json feeds the owner's Hark Home panel). Update both whenever status changes.
 
+## 2026-12-18 ~11:20 PM PT (Hark): README 182-183
+- c33991e: The Wish (extras1218.js WISH / bowWish / castWish / wrapWish; story.js bow pickup calls bowWish). 791e307: Cat sunglasses mission (levelExtras, every 5th level until found; cat wears shades), Sunken guardian fragments lines (levels-flow startGuardian R.id 5), Second Wind at the whale fountain. Tests story180.mjs wish. Next: NG+ Secret Opening scene, Her mode + kit, Cat tokens / shop / kitten log / grooming+petting+hiss arrow, whale interior, melody routes, Mirror copying his moves, combat/world/menus.
+
 ## 2026-12-18 ~11:05 PM PT (Hark): README 181 codes + Cat HP
 - 9d83641: js/extras1218.js (extrasTick from game.update after catAssist; applyCode from enterCode; levelExtras from levels-flow). Test story180.mjs codes. Next: NG+ Secret Opening + The Wish, Her mode + kit, Cat missions (sunglasses) / tokens / shop, whale interior, then combat/world/menus.
 

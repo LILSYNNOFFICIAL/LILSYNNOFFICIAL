@@ -114,7 +114,9 @@
   "Keeper / Shardwright hint at the portal on the second talk (README 177, Hark design)",
   "GPU-reset recovery re-checked: both rounds come back to play (the old round-2 stall was the test's time limit) (README 178)",
   "README 180 (a0ef73b): castle + HER + doc fixes, attic letters + Never Known + the Cat's last letter, reunion bow tie, full credits cast, endings (Standard / True / Completionist / Shadow Man lore), 18 realm memories + 9 musical + 9 feathers in the Journal",
-  "README 181 (9d83641): every dead code acts in play, the Magic Sword (Lv 1-369, Logan forges it), Cat HP / 12-min knock-out / revive / levels"
+  "README 181 (9d83641): every dead code acts in play, the Magic Sword (Lv 1-369, Logan forges it), Cat HP / 12-min knock-out / revive / levels",
+  "README 182 (c33991e): The Wish (3 uses per playthrough, NG+ path)",
+  "README 183 (791e307): the Cat's sunglasses mission (he wears them), Sunken guardian tells of Shadow Man's fragments, Second Wind from the Pink Whale fountain"
  ],
  "remaining_hark": [
   {
