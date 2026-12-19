@@ -153,6 +153,7 @@ export function catAssist(g, dt) {
     if (st.aura && !st.aura.isDisposed()) { st.auraK = Math.max(0, (st.auraK || 0) - dt * 2.5); const on = st.auraK > 0.04; if (st.aura.isEnabled() !== on) st.aura.setEnabled(on); if (on) st.aura.scaling.setAll(0.25 + st.auraK * 0.4); }
   } }
   if (!cat || !s || !pl || !cat.a.pivot.isEnabled() || calmNow(g) || !joined(g)) return;
+  if (s.catx && s.catx.down > 0) return;   // README 181: knocked out (js/extras1218.js), back on his own in 12 min
   const st = cat.cat || (cat.cat = {});
   // Purr: close to him = +crit (status core)
   st.purrT = (st.purrT || 0) - dt; if (st.purrT <= 0) { st.purrT = 1; if (d2(cat.pos, pl.pos) < CAT.PURR_RANGE) Status.apply(pl, 'purr', { source: 'the Cat' }); }

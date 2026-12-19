@@ -24,7 +24,8 @@ import { installNpcQuests } from './npcquests.js';
 import { heartStatus, missingText } from './hearts.js';   // 2026-12-09: placed + reachable hearts for the finale   // owner 2026-12-09 #4 #5: NPC quest chains, fetch quests, bounties
 import { driveInteracts } from './shadowdrive.js';   // Shadow City driving (2026-12-13)
 import { boardWhale } from './whalehub.js';
-import { tieBowStep, playEndings, placeRealmMemories } from './storyplus.js';   // README 180: bow tie, endings, realm memories   // README 170: the Pink Whale hub (owner spec 2026-12-18)
+import { tieBowStep, playEndings, placeRealmMemories } from './storyplus.js';
+import { levelExtras, giveSword } from './extras1218.js';   // README 181: LOST KITTENS beacon, PINK microphone, the Magic Sword   // README 180: bow tie, endings, realm memories   // README 170: the Pink Whale hub (owner spec 2026-12-18)
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -86,7 +87,7 @@ async function enterLevel(n, fromSave) {
   g.player.teleport(V3(sp.x, w.groundAt(sp.x, sp.z), sp.z), fromSave && s.pos ? s.pos.yaw : 0); g.cam.recenter(g.player.yaw);
   const cat = g.story.cat; cat.place(sp.add(V3(1.2, 0, -1))); cat.mode = 'follow'; g.companions = [cat];
   setupEntities(g, L, w, P);
-  try { placeRealmMemories(g, L, w, P); } catch (e) { console.warn('memories', e); }   // README 3.12 realm + musical memories, Shadow Man's feathers (README 180)
+  try { placeRealmMemories(g, L, w, P); levelExtras(g, L, w, P); } catch (e) { console.warn('memories', e); }   // README 3.12 realm + musical memories, Shadow Man's feathers (README 180)
   UI.showHud(true); UI.fade(false); g.save(); UI.updateHud();
   // cutscenes: realm intro (first visit), Keeper / Shardwright, level card
   if (L.realmIntro && !S.intro['r' + L.realm]) { await realmIntro(g, L, w, P); S.intro['r' + L.realm] = 1; g.save(); }

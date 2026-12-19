@@ -84,5 +84,26 @@ if (MODE === 'attic') {
       await Promise.race([pr, sleep(5000)]); const pq = document.getElementById('rthPaper'); return { k: pq && pq._test.k(), hasDone: !!(pq && pq._test.done), btn: pq && pq.querySelector('.hold').textContent, cut: !!g.cut, paper: !!pq, atticRead: !!s.flags.atticRead, lastKept: s.memories.includes('letter_last'), rows: sp.journalRows(s).map(r => r.title) }; });
   res.errors = clean(errs); try { await ctx.close(); } catch (e) {}
 }
+if (MODE === 'codes') {
+  const save = Object.assign({}, base, { lvl: { cur: 5, max: 5, done: {}, intro: { r1: 1, 5: 1 }, travel: {}, items: {}, whale: 1 } });
+  const { ctx, pg, errs } = await boot('move', save);
+  try { await pg.waitForFunction(() => window.RTH.world && window.RTH.world.levelSpec, null, { timeout: 120000 }); await pg.evaluate(() => window.__clearUI());
+    res.a = await pg.evaluate(async () => { const g = window.RTH, s = g.s, sleep = ms => new Promise(r => setTimeout(r, ms)); const out = {}; const { WEAPONS } = await import('/game/dev/js/ui.js');
+      const mh0 = s.maxHearts; g.enterCode('SHADOWMAN'); out.heartsNow = [mh0, s.maxHearts];
+      g.enterCode('CELLO'); out.cello = s.cards.includes('cello'); g.enterCode('MUSICBOX'); out.musicbox = ['blade', 'wand', 'hammer'].every(k => s.weapons[k] >= 1);
+      g.enterCode('LILSYNN'); out.sword5 = [s.weapon, s.swordLv, WEAPONS.sword.name, WEAPONS.sword.dmg]; g.enterCode('369'); out.sword369 = [s.swordLv, WEAPONS.sword.name, WEAPONS.sword.dmg];
+      for (const c of ['PINK', 'PINKSTORM', 'WINGS', 'LOSTKITTENS', 'BLACKCAT', 'CATDAD']) g.enterCode(c); out.flags = ['pinkQuest', 'pinkStorm', 'wings', 'lostKittens'].map(k => !!s.flags[k]);
+      window.__step(130); const cat = g.story.cat; out.crown = !!(cat._crown && cat._crown.isEnabled()); out.black = !!cat._black;
+      // Cat knock-out + revive
+      { const U = (await import('/game/dev/js/ui.js')).UI; out.modalTxt = (document.querySelector('#modal') || {}).innerText && document.querySelector('#modal').innerText.slice(0, 80); for (let k = 0; k < 5 && U.modalOpen(); k++) U.closeModal(); window.__I.uiOpen = false; g.paused = false; }
+      s.flags.pinkStorm = 0; const e = g.enemies.find(x => x.alive); out.hasEnemy = !!e; if (e) { g.cheats.GODMODE = false; e.hp = e.maxHp = 1e9; s.catx = { lv: 1, xp: 0, hp: 1, down: 0 }; const cp = cat.pos.clone(); for (let k = 0; k < 90; k++) { e.hp = 1e9; e.alive = true; e.pos.copyFrom ? e.pos.copyFrom(cp) : 0; if (e.root) e.root.position.copyFrom(cp); window.__step(1); }
+        const U = (await import('/game/dev/js/ui.js')).UI; out.dbg = { modal: U.modalOpen(), dlg: U.dialogVisible(), ts: g.timeScale, dist: Math.hypot(e.pos.x - cat.pos.x, e.pos.z - cat.pos.z), passive: !!e.passive, hp: s.catx.hp, en: cat.a.pivot.isEnabled(), cut: !!g.cut, st: g.state, god: !!(g.cheats && g.cheats.GODMODE) }; { const X = await import('/game/dev/js/extras1218.js'); if (e.root) e.root.position.copyFrom(cat.pos); out.dbg2 = { cat: !!(g.story && g.story.cat), same: g.story.cat === cat, epos: [e.pos.x, cat.pos.x], catx: JSON.stringify(s.catx) }; X.extrasTick(g, 1.0); out.dbg2.after = JSON.stringify(s.catx); } out.down = s.catx.down; s.catx.down = 0.05; window.__step(10); out.revived = [s.catx.down, s.catx.hp, s.catx.max]; }
+      // WINGS glide
+      g.player.onGround = false; g.player.vy = -8; window.__I.held.jump = true; const { extrasTick } = await import('/game/dev/js/extras1218.js'); extrasTick(g, 1 / 60); out.glideVy = g.player.vy; window.__I.held.jump = false;
+      g.enterCode('BOSSMASTER'); await sleep(900); out.bossModal = document.querySelectorAll('[data-boss]').length;
+      return out; });
+  } catch (e) { res.error = String(e).slice(0, 400); }
+  res.errors = clean(errs); try { await ctx.close(); } catch (e) {}
+}
 console.log(JSON.stringify(res, null, 1));
 await b.close(); srv.close(); process.exit(0);

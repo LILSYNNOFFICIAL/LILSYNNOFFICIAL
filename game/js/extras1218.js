@@ -1,0 +1,94 @@
+// ROAD TO HER (Hark, 2026-12-18 night, README 181): codes that only showed a message now act in play, and the Cat gets his own HP,
+// knock-out (12 min, back on his own: DECISIONS 9), revive and levels (CD 17: "healing improves as the cat levels up").
+// Hark design, owner may change. Every number here is PROPOSED. Called from game.js: extrasTick (every play frame, after catAssist)
+// and applyCode (after enterCode saved the code).
+import { G, glowMat } from './gfx.js';
+import { Input } from './input.js';
+import { Audio } from './audio.js';
+import { UI, WEAPONS } from './ui.js';
+import { FX } from './entities.js';
+import { Store } from './save.js';
+import { CAT } from './cat.js';
+const B = window.BABYLON;
+const V3 = (x, y, z) => new B.Vector3(x, y, z);
+const d2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+
+// ---------------- the Magic Sword (README 6.7: Lv 1-369, stages at 36 / 69 / 123 / 246 / 369) ----------------
+export const SWORD_STAGES = [[1, 'Apprentice'], [36, 'Awakened'], [69, 'Singing'], [123, 'Radiant'], [246, 'Legendary'], [369, 'The 369 Blade']];
+// its own level lives in s.swordLv (s.weapons.sword stays the forge level 1-10, which the strike formula reads as x1.16 per level)
+export const swordLv = s => Math.max(1, Math.min(369, Math.max(+((s && s.swordLv) || 0), (s && s.level) || 1)));   // it grows with him
+export const swordStage = lv => { let st = SWORD_STAGES[0]; for (const x of SWORD_STAGES) if (lv >= x[0]) st = x; return st; };
+// damage: 14 at Lv 1, +0.12 per level, x1.15 per stage reached (Lv 369 ~ 14+44 = 58 x 2.0)
+const swordDmg = s => { const lv = swordLv(s); const k = SWORD_STAGES.filter(x => x[0] > 1 && lv >= x[0]).length; return Math.round((14 + lv * 0.12) * Math.pow(1.15, k)); };
+if (!WEAPONS.sword) Object.defineProperty(WEAPONS, 'sword', { enumerable: true, value: {
+  ic: '\u2694\ufe0f', get name() { const s = window.RTH && window.RTH.s; const lv = swordLv(s); return `The Magic Sword \u00b7 ${swordStage(lv)[1]} Lv ${lv}`; },
+  get dmg() { return swordDmg(window.RTH && window.RTH.s); }, range: 2.8, cd: 0.42, kind: 'melee', price: 0, noShop: true } });
+export function giveSword(g, lv = 1, equip = true) { const s = g.s; s.weapons = s.weapons || {}; s.weapons.sword = s.weapons.sword || 1; s.swordLv = Math.max(+s.swordLv || 0, lv); if (equip) s.weapon = 'sword'; UI.updateHud && UI.updateHud(); g.save && g.save(); }
+
+// ---------------- codes ----------------
+// a boss-replay list (BOSS MASTER): each realm's guardian (Lv 21) and boss (Lv 41) + Level 369
+export function bossList() { const out = []; for (let r = 0; r < 9; r++) { out.push(r * 41 + 21); out.push(r * 41 + 41); } out.push(369); return [...new Set(out)].filter(n => n >= 3 && n <= 369); }
+export function openBossReplay(g) {
+  Input.uiOpen = true; g.paused = true;
+  const rows = bossList().map(n => `<button class="btn" data-boss="${n}" style="margin:3px">Level ${n}</button>`).join('');
+  UI.openModal(`${UI.head('Boss Master', 'sparkle', 'every guardian and boss, open for replay')}<div style="display:flex;flex-wrap:wrap;gap:4px">${rows}</div>`);
+  document.querySelectorAll('[data-boss]').forEach(b => b.onclick = () => { const n = +b.dataset.boss; UI.closeModal(); g.paused = false; Input.uiOpen = false; const S = g.s.lvl || (g.s.lvl = { cur: 3, max: 3, done: {}, intro: {}, travel: {}, items: {}, whale: 0 }); S.cur = n; g.enterLevel && g.enterLevel(n, true); });
+}
+export function applyCode(g, code) {
+  if (!g || !g.s) return; const s = g.s; s.flags = s.flags || {};
+  if (code === 'SHADOWMAN' || code === 'CELLO' || code === 'MUSICBOX') { g.applyCodesToState(); UI.updateHud && UI.updateHud(); g.save(); }   // now, not on the next load
+  if (code === 'LILSYNN') giveSword(g, 5); if (code === '369') giveSword(g, 369);
+  if (code === 'BOSSMASTER') { s.flags.bossMaster = 1; g.save(); setTimeout(() => { try { UI.closeModal(); } catch (e) {} openBossReplay(g); }, 500); }
+  if (code === 'PINK') { s.flags.pinkQuest = 1; g.save(); }
+  if (code === 'PINKSTORM') { s.flags.pinkStorm = 1; g.save(); }
+  if (code === 'WINGS') { s.flags.wings = 1; g.save(); }
+  if (code === 'LOSTKITTENS') { s.flags.lostKittens = 1; g.save(); }
+  if (code === 'BLACKCAT' || code === 'CATDAD') catLook(g, true);
+}
+
+// ---------------- the Cat's look: BLACK CAT (black coat), CAT DAD (tiny crown) ----------------
+function catLook(g, force) {
+  const cat = g.story && g.story.cat; if (!cat || !cat.a || !cat.a.pivot) return; const T = Store.codes.toggles || {}, U = Store.codes.unlocked || [];
+  const black = !!(T.BLACKCAT || U.includes('BLACKCAT')), crown = !!T.CATDAD;
+  if (cat._black !== black || force) { cat._black = black; for (const m of cat.a.meshes || []) { const mt = m.material; if (!mt || !mt.albedoColor) continue; if (!mt._origAlb) mt._origAlb = mt.albedoColor.clone(); mt.albedoColor = black ? new B.Color3(0.09, 0.08, 0.1) : mt._origAlb; } }
+  if (crown && !cat._crown) { const c = B.MeshBuilder.CreateCylinder('catCrown', { height: 0.09, diameterTop: 0.15, diameterBottom: 0.12, tessellation: 8 }, G.scene); c.material = glowMat('catCrownM', '#ffcf5a', 1.2); c.parent = cat.a.pivot; c.position.set(0, 0.42, 0.18); c.isPickable = false; cat._crown = c; }
+  if (cat._crown) cat._crown.setEnabled(crown);
+}
+
+// ---------------- the Cat's HP / knock-out / levels (CD 17, DECISIONS 9) ----------------
+export const CATX = { HP0: 10, HP_LV: 2, HIT_EVERY: 0.8, REACH: 1.3, DOWN_S: 720, REGEN_EVERY: 10, XP_LV: 30, HEAL0: 0.5, HEAL_LV: 0.1, HEAL_MAX: 1.5 };
+export function catState(s) { const c = s.catx || (s.catx = { lv: 1, xp: 0, hp: CATX.HP0, down: 0 }); c.max = CATX.HP0 + CATX.HP_LV * (c.lv - 1); if (c.hp > c.max) c.hp = c.max; return c; }
+export const catDown = g => !!(g && g.s && g.s.catx && g.s.catx.down > 0);
+let hitT = 0, regT = 0, lastHits = 0, stormT = 12, lookT = 0;
+export function extrasTick(g, dt) {
+  const s = g.s, cat = g.story && g.story.cat, pl = g.player; if (!s || !pl || g.cut || g.state !== 'play') return;
+  if ((lookT -= dt) <= 0) { lookT = 2; catLook(g, false); }
+  // WINGS: hold Jump in the air to glide down slowly (flight where supported = anywhere he can jump)
+  if (s.flags && s.flags.wings && !pl.onGround && !pl.swimming && Input.held && Input.held.jump && pl.vy < -1.2) pl.vy = -1.2;
+  const c = catState(s);
+  // Cat level from his own hits (psi bolts + slams), healing grows with it
+  const hits = (g._catHits || 0) + (g._catSlams || 0) * 3; if (hits > lastHits) { c.xp += hits - lastHits; lastHits = hits; while (c.xp >= CATX.XP_LV * c.lv) { c.xp -= CATX.XP_LV * c.lv; c.lv++; c.hp = catState(s).max; UI.toast(`\ud83d\udc31 The Cat reached Lv ${c.lv}: healing ${Math.min(CATX.HEAL_MAX, CATX.HEAL0 + CATX.HEAL_LV * (c.lv - 1)).toFixed(1)} \u2764`); } } else lastHits = hits;
+  CAT.HEAL_AMOUNT = Math.min(CATX.HEAL_MAX, CATX.HEAL0 + CATX.HEAL_LV * (c.lv - 1));
+  if (!cat || !cat.a || !cat.a.pivot || !cat.a.pivot.isEnabled() || g.catPlay) return;
+  if (c.down > 0) { c.down -= dt; if (c.down <= 0) { c.down = 0; c.hp = c.max; UI.toast('\ud83d\udc31 The Cat shakes himself off and pads back to you.'); try { FX.burst(cat.pos.add(V3(0, 0.5, 0)), '#7affc8', 18); } catch (e) {} } return; }
+  if ((regT += dt) >= CATX.REGEN_EVERY) { regT = 0; if (c.hp < c.max) c.hp++; }
+  if ((hitT += dt) >= CATX.HIT_EVERY) { hitT = 0; let dmg = 0; for (const e of g.enemies || []) if (e.alive && !e.passive && e.pos && d2(e.pos, cat.pos) < CATX.REACH + (e.r || 0.4)) dmg += (e.boss || e.big) ? 2 : 1;
+    if (dmg > 0 && !(g.cheats && g.cheats.GODMODE)) { c.hp -= dmg; try { FX.floatText('-' + dmg + ' \ud83d\udc31', cat.pos.add(V3(0, 1, 0)), ''); } catch (e) {}
+      if (c.hp <= 0) { c.hp = 0; c.down = CATX.DOWN_S; UI.toast('\ud83d\udc31 The Cat is knocked out. He\u2019ll be back on his own in 12 minutes.'); Audio.sfx && Audio.sfx('hurt'); g.save && g.save(); } } }
+  // PINK STORM: every 30 s in a fight, pink lightning strikes the 3 nearest foes (x3 his weapon hit)
+  if (s.flags && s.flags.pinkStorm) { stormT -= dt; if (stormT <= 0) { const foes = (g.enemies || []).filter(e => e.alive && !e.passive && e.pos && d2(e.pos, pl.pos) < 14).sort((a, b) => d2(a.pos, pl.pos) - d2(b.pos, pl.pos)).slice(0, 3);
+    if (foes.length) { stormT = 30; const base = (WEAPONS[s.weapon] || WEAPONS.notes).dmg * g.dmgMul(); FX.floatText('PINK STORM', pl.pos.add(V3(0, 2.4, 0)), 'gold big'); Audio.sfx && Audio.sfx('shock');
+      for (const e of foes) { FX.ring(e.pos, 1.6, '#ff4fd8', 0.4); g.damage(e, base * 3, { kb: 3 }); } } else stormT = 1; } }
+}
+// level hooks (levels-flow setupEntities): LOST KITTENS beacon over the level's lost kitten; PINK: the Lost Microphone
+export function levelExtras(g, L, w, P) {
+  const s = g.s; if (!s || !L || !w) return;
+  const kit = g.interactables.find(i => i.id === 'kitten');
+  if (kit && s.flags.lostKittens) { const b = B.MeshBuilder.CreateCylinder('kittenBeacon', { height: 14, diameter: 0.35, tessellation: 6 }, G.scene); b.material = glowMat('kittenBeaconM', '#ffd36a', 1.4, 0.5); b.position.set(kit.pos.x, kit.pos.y + 7, kit.pos.z); b.parent = w.root || null; b.isPickable = false; }
+  if (s.flags.pinkQuest && !s.flags.magicMic && P && P.pocket && !L.secret) {
+    const at = P.pocket.add(V3(-2, 0, 0)), y = w.groundAt(at.x, at.z); const m = B.MeshBuilder.CreateCapsule('lostMic', { height: 0.5, radius: 0.08 }, G.scene); m.material = glowMat('lostMicM', '#ff7ad9', 1.6); m.position.set(at.x, y + 0.7, at.z); m.rotation.z = 0.5; m.parent = w.root || null; m.isPickable = false;
+    UI.toast('\ud83c\udfa4 The Cat\u2019s ears turn: the Lost Microphone is somewhere in this level.', 3200);
+    g.addInteract('lostMic', V3(at.x, y + 0.6, at.z), 'Pick up the Lost Microphone', () => { g.removeInteract('lostMic'); m.dispose(); s.flags.magicMic = 1; s.syn = (s.syn || 0) + 25; g.addXP && g.addXP(40); Audio.sfx('heart'); g.save();
+      UI.say('THE CAT', '(The Cat drops a pink microphone at your feet, very pleased with himself. It hums. The Magical Microphone: it waits for the stage, not the fight.) +25 SYN'); }, { verb: 'Pick up' });
+  }
+}

@@ -32,22 +32,23 @@ const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
 const flat = v => V3(v.x, 0, v.z);
 
+import { extrasTick, applyCode } from './extras1218.js';
 export const CODES = {
   // README 5.5 secret worlds (README 167, Hark design): each code opens its island in play; GOLDENTICKET opens all (js/dreamworlds.js)
   CLOUDKINGDOM: { mark: false, msg: '☁️ Cloud Kingdom opens in play (not in a fight or a cutscene).' }, GIANTGARDEN: { mark: false, msg: '🌻 Giant Garden opens in play.' }, CRYSTALSYMPHONY: { mark: false, msg: '💎 Crystal Symphony opens in play.' },
   SWEETKINGDOM: { mark: false, msg: '🍭 Sweet Kingdom opens in play.' }, MUSICALDIMENSIONS: { mark: false, msg: '🎼 Musical Dimensions opens in play.' }, KITTENSANCTUARY: { mark: false, msg: '🐱 Magical Kitten Sanctuary opens in play.' },
   // ROSIE and MESS RETIRED by owner 2026-12-05 4:53 PM PT ("until I know what I want it to do"); YELLOW DRESS is the Play as Her code.
-  LILSYNN: { mark: true, msg: 'Magic sword set to level 5 (forged in a later build) + blade dash.' },
+  LILSYNN: { mark: true, msg: 'The Magic Sword at level 5, equipped.' },
   YELLOWDRESS: { mark: false, msg: 'Play as Her.' }, SHADOWMAN: { mark: true, msg: 'Max hearts doubled.' },
   CELLO: { mark: true, msg: 'The Pink Cello is unlocked early.' }, PINK: { mark: false, msg: 'The Lost Microphone quest is active. The Cat knows where it is.' },
   JARRED: { mark: false, msg: 'Two JARRED outfits (Studio, Fresno) in the Wardrobe: 🎒 Gear & costume to wear them.' }, JUNE23: { mark: false, msg: 'Song Selector unlocked: 🎵 in the pause menu.' },
   HEADLINER: { mark: false, msg: 'Secret concert level unlocked: The Hidden Concert Stage (Pink Whale, Secret).' }, GODMODE: { mark: true, toggle: true, msg: 'God mode' }, INFINITEHEARTS: { mark: true, toggle: true, msg: 'Infinite hearts' },
   BOSSMASTER: { mark: true, msg: 'Every boss open for replay.' }, LOSTKITTENS: { mark: false, msg: 'Kitten locations revealed to the Cat.' },
   PINKMAGIC: { mark: true, toggle: true, msg: 'Unlimited mana' }, SONICBOOM: { mark: true, msg: 'Maximum Sonic Blast.' }, PURPLERAIN: { mark: false, toggle: true, msg: 'Purple rain dash trail' },
-  CATDAD: { mark: false, toggle: true, msg: 'Tiny crown for the Cat' }, MEOW: { mark: false, toggle: true, msg: 'Giant Cat' }, UNDERWATER: { mark: true, msg: 'Unlimited air.' }, WINGS: { mark: true, msg: 'Flight where supported.' },
-  FASTLANE: { mark: false, msg: 'Vehicles unlocked (Shadow City).' }, MUSICBOX: { mark: true, msg: 'All musical weapons unlocked.' }, 369: { mark: true, msg: 'Magic sword level 369 (forged in a later build).' },
-  PINKSTORM: { mark: true, msg: 'Pink Storm ability unlocked.' }, GALAXY: { mark: false, msg: 'Galaxy outfit in the Wardrobe: 🎒 Gear & costume to wear it.' }, CROWN: { mark: false, msg: 'Royal Gold outfit in the Wardrobe: 🎒 Gear & costume to wear it.' },
-  STAGELIGHTS: { mark: false, msg: 'Stage Lights outfit in the Wardrobe: 🎒 Gear & costume to wear it.' }, ACOUSTIC: { mark: false, toggle: true, msg: '🎸 Acoustic mode (the music plays only the acoustic versions, softer sounds):' }, TRAILERPARK: { mark: true, msg: 'Secret Trailer Park unlocked on the Pink Whale map.' }, FRESNO: { mark: true, msg: 'Secret Fresno map unlocked on the Pink Whale map.' }, DEVMOUNT: { mark: true, msg: 'DEV MOUNT: the Pink Wolf (+100% run speed, Fang Snap / Pounce Rush / Moon Howl). Tap 🐺 to ride.' }, DEVFLY: { mark: true, msg: 'DEV FLY: the Dev Dragon (+100% run speed, flies: Jump climbs, C / ▼ descends). Tap 🐉 to ride.' }, ICECREAM: { mark: true, msg: 'ICE CREAM: dropping you into Fresno with every real pole, light, sign and driveway.' }, BLACKCAT: { mark: false, msg: 'Special cat abilities.' },
+  CATDAD: { mark: false, toggle: true, msg: 'Tiny crown for the Cat' }, MEOW: { mark: false, toggle: true, msg: 'Giant Cat' }, UNDERWATER: { mark: true, msg: 'Unlimited air.' }, WINGS: { mark: true, msg: 'Wings: hold Jump in the air to glide.' },
+  FASTLANE: { mark: false, msg: 'Vehicles unlocked (Shadow City).' }, MUSICBOX: { mark: true, msg: 'All musical weapons unlocked.' }, 369: { mark: true, msg: 'The Magic Sword at level 369 (The 369 Blade), equipped.' },
+  PINKSTORM: { mark: true, msg: 'Pink Storm: every 30 s in a fight, pink lightning hits the 3 nearest foes.' }, GALAXY: { mark: false, msg: 'Galaxy outfit in the Wardrobe: 🎒 Gear & costume to wear it.' }, CROWN: { mark: false, msg: 'Royal Gold outfit in the Wardrobe: 🎒 Gear & costume to wear it.' },
+  STAGELIGHTS: { mark: false, msg: 'Stage Lights outfit in the Wardrobe: 🎒 Gear & costume to wear it.' }, ACOUSTIC: { mark: false, toggle: true, msg: '🎸 Acoustic mode (the music plays only the acoustic versions, softer sounds):' }, TRAILERPARK: { mark: true, msg: 'Secret Trailer Park unlocked on the Pink Whale map.' }, FRESNO: { mark: true, msg: 'Secret Fresno map unlocked on the Pink Whale map.' }, DEVMOUNT: { mark: true, msg: 'DEV MOUNT: the Pink Wolf (+100% run speed, Fang Snap / Pounce Rush / Moon Howl). Tap 🐺 to ride.' }, DEVFLY: { mark: true, msg: 'DEV FLY: the Dev Dragon (+100% run speed, flies: Jump climbs, C / ▼ descends). Tap 🐉 to ride.' }, ICECREAM: { mark: true, msg: 'ICE CREAM: dropping you into Fresno with every real pole, light, sign and driveway.' }, BLACKCAT: { mark: false, toggle: true, msg: 'Black Cat: the Cat wears a black coat (README 181)' },
   SHADOWHUNTER: { mark: false, msg: 'Shadow Hunter outfit in the Wardrobe: 🎒 Gear & costume to wear it.' }, ENCORE: { mark: false, msg: 'Final performance replay: after the ending, the Pink Whale map has 🎤 Encore.' }, SYNTIENT: { mark: false, msg: 'The SYNTIENT room: opening the studio door.' },
   LILLEGEND: { mark: false, msg: 'LIL Legend outfit in the Wardrobe: 🎒 Gear & costume to wear it.' }, GOLDENTICKET: { mark: false, msg: '🎟 Golden Ticket: every secret world is open on the Pink Whale map (Trailer Park, Fresno, Hidden Concert Stage, Cloud Kingdom, Giant Garden, Crystal Symphony, Sweet Kingdom, Musical Dimensions, Kitten Sanctuary), and your first Headliner show pays double.' },
 };
@@ -134,7 +135,7 @@ export class Game {
     if (this.player.lockTarget && (!this.player.lockTarget.alive || B.Vector3.Distance(this.player.lockTarget.pos, this.player.pos) > 22)) this.setLock(null);
     this.updateProjectiles(dt);
     this.pickups.update(dt, this.player, this.world, this);
-    catAssist(this, dt);
+    catAssist(this, dt); extrasTick(this, dt);   // README 181: Cat HP / KO / levels, WINGS glide, PINK STORM, Cat looks (js/extras1218.js)
     this._updateWeaponVis();
     this.world.update(dt, G.time); FX.update(dt);
     this.updateInteract(); this.updateMarker(dt); this._updateClickMarker(dt); this.drawMinimap();
@@ -657,6 +658,7 @@ export class Game {
     if (code === 'FRESNO' && this.s) { this.applyCodesToState(); UI.updateHud && UI.updateHud(); this.save(); }
     // owner 2026-12-13 3:00 / 3:01 AM PT: DEVMOUNT / DEVFLY unlock + equip their mount (and ride it at once when riding is allowed here)
     if ((code === 'DEVMOUNT' || code === 'DEVFLY') && this.s) { this.applyCodesToState(); const id = code === 'DEVMOUNT' ? 'pinkwolf' : 'devdragon'; Rewards.selectMount(id); if (!Rewards.mounted() || Rewards.mountId !== id) this._devRide = id; this.save(); }
+    try { applyCode(this, code); } catch (e) { console.warn('code', e); }   // README 181: codes act in play now (js/extras1218.js)
     return '✔ ' + msg + (c.mark ? ' <small style="color:#bba7e8">(cheat: this save can\'t earn the True ending)</small>' : '');
   }
   applyCodesToState() {
