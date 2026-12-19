@@ -133,7 +133,96 @@ Owner's three emphasized recommendations (CD end): the **yellow bow is a recurri
 
 ## ✅ Current status (2026-12-17): see [STATUS.md](STATUS.md)
 
-All 9 realms, all 369 levels, the Level 369 finale + concert, the Pink Whale, secret worlds 1001-1003, SYNTIENT / ENCORE / GOLDENTICKET, wardrobe + ACOUSTIC, mounts + buffs, the live shop and the admin panel are built and published. What remains (Dayton demon boss, bow-from-duck scene, six README 5.5 secret worlds, admin two-step login + error log, mount store art, LOW grass thinning, small fixes) is Hark's to design and build under the owner's "make it up" rule (2026-12-16 9:04 PM PT). Only the owner's device checks and a real purchase wait on him. The section below is history from 2026-12-04.
+All 9 realms, all 369 levels, the Level 369 finale + concert, the Pink Whale, secret worlds 1001-1003, SYNTIENT / ENCORE / GOLDENTICKET, wardrobe + ACOUSTIC, mounts + buffs, the live shop and the admin panel are built and published. **2026-12-18 audit: much still remains, see [Remaining items 12/18/26](#remaining-items-121826).** (Older note: what remained on 2026-12-17 (Dayton demon boss, bow-from-duck scene, six README 5.5 secret worlds, admin two-step login + error log, mount store art, LOW grass thinning, small fixes) was Hark's to design and build under the owner's "make it up" rule (2026-12-16 9:04 PM PT); that list is now built.) The section below is history from 2026-12-04.
+
+## Remaining items 12/18/26
+
+Audit by Hark, 2026-12-18 ~7:45-8:30 PM PT (owner: "actually verify everything ... add all that remains"). Every README section and linked doc was re-read and each requirement checked in `game/dev/js` (wired in the `index.html` mods list, reachable, not a stub), plus in play with headless Chromium (new `tools/tests/audit1218.mjs`: 21 codes entered and the save diffed, weapon / card / credits / pause-menu read; `whalehub.mjs` PASS). Headless = direction only, not the owner's phone or PC. Checkmarks and "done" labels were not taken as proof. Full checklist with every VERIFIED row and its code location: **[docs/AUDIT_2026-12-18.md](docs/AUDIT_2026-12-18.md)** (38 verified, 16 partial, 29 missing, 11 owner-only, 10 doc contradictions, 2 not re-checked).
+
+### Story (owner's directives vs the game)
+| Item | Status | What is wrong or missing | Files |
+|---|---|---|---|
+| Attic letters about his adoption; the Cat makes him read them near the end; "she did love me..."; the Girl hugs him; press-and-hold paper; "Never Known" plays in the attic (owner notes 2026-12-04, CD 11, DECISIONS 13/20) | MISSING | Boxes are decor ("contents NOT IMPLEMENTED"); no letters, scene or attic song | js/meadow-rooms.js 403, story.js, audio.js / tracklist.json |
+| Reunion: "She ties the bow back in her hair" before "I forgive you" (README 3.8) | MISSING | He holds out the bow; the tie beat never shows | js/levels-flow.js finale |
+| Play as Her story: reversed opening (locket, she says the line, his glasses, his blue eyes), she collects his glasses, final fight against herself (README 3.10, owner log 46) | MISSING | Her mode swaps the models and the training quest text only; the story played is his | js/main.js 98, story.js, quests.js HER_QUESTS |
+| New Game+ Secret Opening (kiss, Dragon ridden by Shadow Man, chase, yellow bows, bench) and The Wish (README 3.11) | MISSING | No code; no 'wish' card | js/levels-flow.js, cards.js |
+| Endings: True / Completionist / Shadow Man lore ending (README 3.9) | MISSING | One ending; only the cheat mark exists | js/levels-flow.js, game.js |
+| Realm memories: 18 golden frames on the 9th and 27th level of each realm, in Journal -> Memories (README 3.12) | PARTIAL | The texts are only twilight flashback lines | js/daynight.js 41-50, memories-data.js |
+| Cracked memories the Shardwright restores "a little changed"; Musical memories (README 3.12) | PARTIAL | He changes a cache reward, not a memory; no musical memories | js/levels-flow.js placeShardwright |
+| Inside the whale (Dreaming Whale adventure: talk to the whale, tiny creatures, musical puzzles, a lost kitten, starfish fights) (README 5.4) | MISSING | The hub has none of it (no mobs aboard is the owner's newer spec; the adventure could be a side area) | js/whalehub.js |
+| Secret worlds reached by hidden 3-6-9-note melodies (README 5.5) | MISSING | Codes, GOLDENTICKET and Keeper / Shardwright portals only | js/dreamworlds.js |
+| Sunken World guardian tells him about Shadow Man's fragments (README 4.10) | PARTIAL | Only the realm's reveal line says it | js/levels-flow.js guardian |
+| The Mirror "mirrors his moves and his weapons" (README 3.8) | NOT RE-CHECKED | No mirroring found by grep; look at the fight | js/levels-flow.js |
+| Shadow Man first boss "around level 5" (CD 19, DECISIONS 12) | PARTIAL | Built as the Level 1 test (player Lv 3 gate); owner to say which | js/main.js 396-408 |
+| Credits cast with The Keeper and The Shardwright (and the other GLB characters) (owner 2026-12-04, CD 19, CD 21) | MISSING | Cast lists only LIL SYNN, Her, the Cat, Shadow Man | js/credits.js |
+| Her name on screen | DOC | "THE GIRL" (prologue), "HER" (reunion), "HER VOICE" (Cosmic intro) | story.js, levels-flow.js, levels-data.js |
+| Tower or castle in the Dragon's Realm | DOC | README / "Rescue You": tower; game intro: "a castle inside the old portal" | js/levels-data.js 102 |
+| Bows -> mana in training | DOC | README 3.3/4.3/6.5 say she gathers bows into mana (built); DECISIONS 18 says remove it | story.js 155/410, docs/DECISIONS_2026-12-05.md |
+| README 3.1 / 3.4 say he picks the bow off the grass and keeps it | DOC | Contradicts the build and the owner (the duck has it until the reunion) | README 3.1, 3.4 |
+| README START HERE B / D1 say no breakfast, necklace in the studio | DOC | Superseded by owner answer 31 (breakfast table), which the game follows | README START HERE, DECISIONS 1 |
+| README 3.5 realm 9 row: "the Purple Dragon, then The Mirror" | DOC | Reversed; canon and build are Mirror first | README 3.5 |
+| README 3.8 and 7.4: Dragon "780 HP, 80,000,000 label removed" | DOC | Build shows 80,000,000 (README 4.7) | README 3.8, 7.4 |
+| README 11.1 "final level not built", 11.2 "ROSIE = play as Her", 10.2 MESS live | DOC | Out of date: finale built, ROSIE unlocks everything, MESS retired in code | README 10.2, 11.1, 11.2 |
+
+### The Cat
+| Item | Status | What is missing | Files |
+|---|---|---|---|
+| Own HP, knocked out 12 min, revived (CD 17 mandatory, DECISIONS 9) | MISSING | No Cat HP / down / revive | js/cat.js |
+| Own levels; healing grows with them (CD 17) | MISSING | | js/cat.js |
+| Attacks only the player's target (CD 17) | DOC | Code also hits the nearest hostile in 10 m (owner's 2026-12-12 Sparx spec); confirm | js/cat.js |
+| The Cat's own two missions: the sunglasses, the attic letters (owner notes 2026-12-04) | MISSING | | js/cat.js, catquests.js |
+| Grooms, gets petted, hisses with a direction arrow (README 4.4) | PARTIAL | Follows, sits, hisses; no grooming, petting or arrow | js/cat.js |
+| Cat tokens, token rewards ladder, the cat shop (README 6.12) | MISSING | | — |
+| Lost Kittens quest log, kitten personalities, reward for all (README 6.12) | PARTIAL | Kitten-rescue level goals only | js/levels-flow.js, catquests.js |
+| PINK: Lost Microphone quest + Magical Microphone skin (README 6.13) | MISSING | Code shows a message only | js/game.js CODES |
+
+### Combat, gear, progression
+| Item | Status | What is missing | Files |
+|---|---|---|---|
+| The magic sword, Lv 1-369 with stages at 36/69/123/246/369 (README 6.7) | MISSING | Not in WEAPONS; LIL SYNN / 369 codes do nothing | js/ui.js WEAPONS, forge.js |
+| The Magic Book (all gear Lv 30) (README 5.4, 6.9) | MISSING | | js/forge.js, whalehub.js |
+| Her weapons (Heart Bow, Moon Staff, Star Orb), cards (Arcane Arrow, Star Burst, Moon Heal, singing abilities), shove (README 3.10, 6.7, 6.8) | MISSING | Her mode uses his kit | js/ui.js, cards.js, game.js |
+| The 14 named musical weapons + MUSIC BOX (README 6.7) | PARTIAL | 8 weapons in game; MUSIC BOX gives 3 | js/ui.js WEAPONS, game.js 687 |
+| Class attacks past the second/third (README class table: 4 each) | PARTIAL | 2-3 cards per class | js/cards.js, progression.js |
+| Stars per level (hearts, cat mission, par time) (README 6.10) | MISSING | | js/levels-flow.js |
+| Achievements (README 6.10) | MISSING | | — |
+| Daily challenge (README 6.14) | MISSING | | — |
+| Melody doors and key doors (README 6.11) | MISSING | Other puzzle goals exist | js/levels-flow.js |
+| Second Wind has no source (README 6.4) | PARTIAL | | js/status-data.js |
+
+### Codes (entered in play by audit1218.mjs)
+| Code | Status | What is missing | Files |
+|---|---|---|---|
+| LIL SYNN, 369 | MISSING | Need the magic sword | js/game.js |
+| BOSS MASTER | MISSING | No boss-replay list | js/game.js, levels-flow.js |
+| LOST KITTENS | MISSING | Nothing reads it | js/game.js, cat.js |
+| PINK | MISSING | No quest | js/game.js |
+| BLACK CAT, CAT DAD, PINK STORM, WINGS | MISSING | Message only (CAT DAD flips a toggle nothing reads) | js/game.js |
+| SHADOW MAN, CELLO, MUSIC BOX | PARTIAL | Take effect only on the next load | js/game.js enterCode / applyCodesToState |
+| SONIC BOOM | PARTIAL | Free Sonic Blast + Lightning x2, no "maximum" level | js/game.js 303 |
+
+### World, menus, store
+| Item | Status | What is missing | Files |
+|---|---|---|---|
+| Creature riding in Whispering Woods / Skybound (README 5.3, 8.5) | MISSING | | js/mounts.js |
+| Gravity zones in Cosmic Frontier (README 5.3) | PARTIAL | Named in level data only | js/levels-data.js |
+| Main menu: Load, Character select, World map, Daily, Inventory, Upgrades, Achievements, Cutscene gallery, Store, Sign in (README 12.1) | PARTIAL | Title has Continue, New, Codes, Settings, Credits | index.html, js/main.js |
+| Three manual save slots (README 12.5) | MISSING | One save + cloud | js/save.js |
+| SMART VIEW camera; colour-blind telegraph shapes (README 6.3, 12.6) | MISSING | | js/gfx.js, entities.js |
+| Legendary sets in the store (README 8.4) | MISSING | | supabase/migrations |
+| Premium forge-card store rows (docs/FORGE_STORE_TODO.md) | MISSING | Not live | js/online-ui.js 310 |
+| Training house stairs "lead nowhere" (owner log 3) | NOT RE-CHECKED | | js/meadow-house.js |
+| Vine ivy ragged top edge (PROPOSED polish) | PARTIAL | | js/meadow-training.js |
+
+### Only the owner can do
+| Item | Status |
+|---|---|
+| Play on the Moto G and the AMD PC in Firefox; one real purchase | OWNER-ONLY |
+| Gold "Lil Synn" signature image for the credits; second menu image (head turned); ElevenLabs voice | OWNER-ONLY |
+| Lore answers: Purple Dragon, ROSIE and the Keeper, Keeper's allegiance, bench-scene video, opening track, when the microphone returns (owner log 47) | OWNER-ONLY |
+| End date for the $100 launch deal; launch promo grants (first 5 to Level 5) | OWNER-ONLY |
+| Music rights before a commercial release | OWNER-ONLY |
+| Yes / change on Hark designs (docs/DESIGN_DECISIONS_2026-12-16.md) | OWNER-ONLY (not blocking) |
 
 ## Current build status (2026-12-04, hard stop at 90% daily usage) [HISTORY]
 
@@ -343,6 +432,7 @@ Status words: **done** = in code and live (md5 checked); **verified** = owner co
 | 162 | 2026-12-16 6:19 PM PT (owner, via Hark): "make shop go live - contact@lilsynn.com gets all items - also, build the admin panel - there should be documentation on this" | PARTLY DONE 2026-12-16 ~7:30 PM PT (Hark, scheduled run): **contact@lilsynn.com owns all 526 active shop items** (inventory insert, Supabase). **Admin panel BUILT** at /game/dev/admin (published /game/admin): sign in with the admin game account; Overview (players, online now, revenue), Players (search, profile, give SYN or any item, message one player, ban / unban), Orders (live / test / orphan, attach + credit an orphan order; link to Stripe webhooks for failed deliveries), Messages (mail everyone), Flags (anti-cheat), Settings (maintenance mode, message of the day), Audit log. Server: supabase/migrations/20261217040000_admin_panel.sql (RUN; RPCs check the admins table, every action audited). Game: js/liveops.js heartbeat, Pause → Mail, banned + maintenance screens, MOTD toast. **Shop go-live in Stripe: waiting on the Stripe sign-in code.** |
 | 163 | 2026-12-16 9:04 PM PT (owner): "make it up" for every item waiting on him | PART 1 DONE (Hark design, owner may change): HEADLINER show rewards (first show 30 SYN + 80 XP + Headliner Pass, later shows 3 SYN x20), GOLDENTICKET = all secret worlds open + first show double; WORKLIST questions settled in docs/DESIGN_DECISIONS_2026-12-16.md. verify headliner + start headless OK. Next: Dayton demon boss, bow-from-duck, 5.5 worlds, admin MFA / error log, mount store art. |
 | 164 | 2026-12-17 2:05 PM PT (owner, via Hark): "update all read mes and documentation for what has been done and what REMAINS" + yes to a Home panel of finished realms vs what still waits | DONE 2026-12-17 (Hark): new one-page [STATUS.md](STATUS.md) (DONE / REMAINS / WAITING ON THE OWNER, all 9 realms) + machine copy status.json (read by the owner's Hark Home panel); HANDOFF, WORKLIST, BUILD_NOTES, docs/REMAINING_2026-12-05.md and docs/DESIGN_DECISIONS_2026-12-16.md point to it; row 163 moved out of the levels table back into this log; stale "Stripe test mode only" lines corrected (shop is live since 6fd4ee8). Docs only, no game code changed. |
+| 179 | 2026-12-18 ~7:43-7:47 PM PT (owner, via Hark): "Reread all of the documentation ... actually verify everything is actually done and add all that remains ... under 'remaining items 12/18/26'"; "verify all items against what's built in the game"; story must make sense per his directives | DONE 2026-12-18 (Hark), audit only, no game code: README "Remaining items 12/18/26" + docs/AUDIT_2026-12-18.md (38 verified, 16 partial, 29 missing, 11 owner-only, 10 doc contradictions). New probe tools/tests/audit1218.mjs; whalehub.mjs PASS. |
 | 178 | 2026-12-18 (owner, via Hark): polish: close the GPU-reset (ctxloss) round-2 watch item | DONE 2026-12-18 (Hark), docs + test note only, no game code. The 'round 2 stalls' watch item was the harness: two rounds plus a second harness beside it do not fit one 2-minute sandbox shell. Run alone, each round recovers: CTXROUNDS=1 -> context lost, stepped down to LOW, restored, reloaded, back in play in the meadow at LOW; round-2 setup (gfxSafe, LOW) -> the same. Headless only (direction only); the owner's Moto G / AMD Firefox are still the real check. |
 | 177 | 2026-12-18 (owner, via Hark): polish after the 5.5 portals: tell the player there is a third talk; tidy stale WORKLIST lines | DONE 2026-12-18 (Hark design, owner may change), published. levels-flow.js: on a realm with a 5.5 world portal, the Keeper's second talk ends with 'The lantern flickers, as if a door were waiting inside it. Speak to him again.' and the Shardwright's with 'Another crack glitters behind him, not yet open. Speak to him again.' so players find the portal. WORKLIST: the old NEXT list, the Pool Grotto watch and the 12-05 camera / attic item marked done. Regression (headless, direction only): verify start OK (only blocked network), whalehub.mjs PASS, dreamportal176.mjs L83 PASS. |
 | 176 | 2026-12-18 (owner, via Hark): wire Keeper / Shardwright portals into the six README 5.5 secret worlds; design how they unlock ('make it up') | DONE 2026-12-18 (Hark design, owner may change), published. dreamworlds.js DREAM_PORTALS: Giant Garden = Keeper in Whispering Woods, Sweet Kingdom = Keeper in Lost Kingdom, Cloud Kingdom = Shardwright in Skybound Isles, Musical Dimensions = Keeper in Shadow City, Magical Kitten Sanctuary = Keeper in Sunken World, Crystal Symphony = Shardwright in Cosmic Frontier. After the guide's two existing talks, a third talk opens a portal beside him (golden lantern ring / icy mended crack); stepping through enters the world and opens it for good (flags.dreamOpen_<id>, a Pink Whale map button). Codes and GOLDENTICKET unchanged. levels-flow.js dreamPortal(). tools/tests/dreamportal176.mjs PASS 6/6 on L20 (Keeper -> Giant Garden) and L83 (Shardwright -> Cloud Kingdom) headless (direction only), 0 errors. Design in docs/DESIGN_DECISIONS_2026-12-16.md. |

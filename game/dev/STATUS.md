@@ -1,6 +1,6 @@
 # ROAD TO HER: STATUS (what is DONE, what REMAINS)
 
-Updated 2026-12-18 PT (Hark). This is the one-page answer. Details live in HANDOFF.md (top entries), WORKLIST.md (top) and the README owner log. Machine copy for the Home panel: `status.json` (same folder). **Every run that changes status updates both files.**
+Updated 2026-12-18 PT (Hark, after the full audit). This is the one-page answer. Details live in HANDOFF.md (top entries), WORKLIST.md (top) and the README owner log. Machine copy for the Home panel: `status.json` (same folder). **Every run that changes status updates both files.**
 
 Live: https://lilsynn.com/game/ (release) · dev: https://lilsynn.com/game/dev/ · admin: https://lilsynn.com/game/admin
 
@@ -53,9 +53,28 @@ All results below are from headless tests in Hark's sandbox: direction only, not
 
 ## REMAINS: Hark builds or designs these (no owner input needed)
 
-Owner 2026-12-16 9:04 PM PT: "make it up". Hark checks the README and linked docs first; where nothing is written, Hark designs it and marks it **Hark design, owner may change** (log: docs/DESIGN_DECISIONS_2026-12-16.md). Order = the daily build task's order.
+From the full audit of 2026-12-18 (README "Remaining items 12/18/26", detail with files in docs/AUDIT_2026-12-18.md: 38 verified, 16 partial, 29 missing, 11 owner-only, 10 doc contradictions). The DONE list above was correct for what it names, but it was not the whole game the README describes.
 
-- [ ] Polish: vine ivy ragged top edge on the training wall (PROPOSED, visual) (Hark builds)
+- [ ] Story: attic adoption letters + Cat reading scene + 'Never Known' in the attic (MISSING)
+- [ ] Story: reunion beat where she ties the bow back in her hair (MISSING)
+- [ ] Story: Play as Her as its own story (reversed opening, his glasses, fight against herself) + her mage kit (Heart Bow, Moon Staff, Star Orb, her cards, shove) (MISSING)
+- [ ] Story: New Game+ Secret Opening and The Wish; True / Completionist / Shadow Man lore endings (MISSING)
+- [ ] Story: 18 realm memory frames (levels 9 and 27), cracked memories, musical memories (PARTIAL)
+- [ ] Story: inside-the-whale adventure (talk to the whale, tiny creatures, musical puzzles, kitten, starfish) (MISSING)
+- [ ] Story: 3-6-9-note melody routes to secret worlds (MISSING)
+- [ ] Story: credits cast with The Keeper, The Shardwright and the other model characters (MISSING)
+- [ ] Story: fix doc contradictions + name her one way on screen + tower vs castle + bows->mana decision (see README Remaining items 12/18/26) (DOC)
+- [ ] Cat: own HP, knock-out 12 min, revive, own levels; his sunglasses + attic letter missions (MISSING)
+- [ ] Cat: cat tokens, rewards ladder, cat shop; Lost Kittens quest log; PINK Lost Microphone quest (MISSING)
+- [ ] Combat: the magic sword Lv 1-369 (codes LIL SYNN / 369), the Magic Book (MISSING)
+- [ ] Combat: more musical weapons + MUSIC BOX, 4th class attacks, Second Wind source (PARTIAL)
+- [ ] Progress: stars per level, achievements, daily challenge, melody / key doors (MISSING)
+- [ ] Codes that only show a message: BOSS MASTER, LOST KITTENS, BLACK CAT, CAT DAD, PINK STORM, WINGS; SHADOW MAN / CELLO / MUSIC BOX apply only after reload (MISSING/PARTIAL)
+- [ ] World: creature riding (Woods, Skybound), Cosmic gravity zones (MISSING/PARTIAL)
+- [ ] Menus: full main menu (Load, Character select, Achievements, Gallery, Store...), 3 save slots, SMART VIEW, colour-blind shapes (MISSING/PARTIAL)
+- [ ] Store: legendary sets, premium forge-card rows (MISSING)
+- [ ] Polish: vine ivy ragged top edge on the training wall (PROPOSED, visual) (PARTIAL)
+- [ ] Re-check: The Mirror mirroring his moves; training house stairs (NOT RE-CHECKED)
 
 ## WAITING ON THE OWNER
 

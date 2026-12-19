@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-18 PT",
+ "updated": "2026-12-18 PT (audit)",
  "latest_commit_note": "see git log on main",
  "realms": [
   {
@@ -116,8 +116,104 @@
  ],
  "remaining_hark": [
   {
+   "item": "Story: attic adoption letters + Cat reading scene + 'Never Known' in the attic",
+   "who": "Hark builds",
+   "status": "MISSING"
+  },
+  {
+   "item": "Story: reunion beat where she ties the bow back in her hair",
+   "who": "Hark builds",
+   "status": "MISSING"
+  },
+  {
+   "item": "Story: Play as Her as its own story (reversed opening, his glasses, fight against herself) + her mage kit (Heart Bow, Moon Staff, Star Orb, her cards, shove)",
+   "who": "Hark builds",
+   "status": "MISSING"
+  },
+  {
+   "item": "Story: New Game+ Secret Opening and The Wish; True / Completionist / Shadow Man lore endings",
+   "who": "Hark builds",
+   "status": "MISSING"
+  },
+  {
+   "item": "Story: 18 realm memory frames (levels 9 and 27), cracked memories, musical memories",
+   "who": "Hark builds",
+   "status": "PARTIAL"
+  },
+  {
+   "item": "Story: inside-the-whale adventure (talk to the whale, tiny creatures, musical puzzles, kitten, starfish)",
+   "who": "Hark builds",
+   "status": "MISSING"
+  },
+  {
+   "item": "Story: 3-6-9-note melody routes to secret worlds",
+   "who": "Hark builds",
+   "status": "MISSING"
+  },
+  {
+   "item": "Story: credits cast with The Keeper, The Shardwright and the other model characters",
+   "who": "Hark builds",
+   "status": "MISSING"
+  },
+  {
+   "item": "Story: fix doc contradictions + name her one way on screen + tower vs castle + bows->mana decision (see README Remaining items 12/18/26)",
+   "who": "Hark builds",
+   "status": "DOC"
+  },
+  {
+   "item": "Cat: own HP, knock-out 12 min, revive, own levels; his sunglasses + attic letter missions",
+   "who": "Hark builds",
+   "status": "MISSING"
+  },
+  {
+   "item": "Cat: cat tokens, rewards ladder, cat shop; Lost Kittens quest log; PINK Lost Microphone quest",
+   "who": "Hark builds",
+   "status": "MISSING"
+  },
+  {
+   "item": "Combat: the magic sword Lv 1-369 (codes LIL SYNN / 369), the Magic Book",
+   "who": "Hark builds",
+   "status": "MISSING"
+  },
+  {
+   "item": "Combat: more musical weapons + MUSIC BOX, 4th class attacks, Second Wind source",
+   "who": "Hark builds",
+   "status": "PARTIAL"
+  },
+  {
+   "item": "Progress: stars per level, achievements, daily challenge, melody / key doors",
+   "who": "Hark builds",
+   "status": "MISSING"
+  },
+  {
+   "item": "Codes that only show a message: BOSS MASTER, LOST KITTENS, BLACK CAT, CAT DAD, PINK STORM, WINGS; SHADOW MAN / CELLO / MUSIC BOX apply only after reload",
+   "who": "Hark builds",
+   "status": "MISSING/PARTIAL"
+  },
+  {
+   "item": "World: creature riding (Woods, Skybound), Cosmic gravity zones",
+   "who": "Hark builds",
+   "status": "MISSING/PARTIAL"
+  },
+  {
+   "item": "Menus: full main menu (Load, Character select, Achievements, Gallery, Store...), 3 save slots, SMART VIEW, colour-blind shapes",
+   "who": "Hark builds",
+   "status": "MISSING/PARTIAL"
+  },
+  {
+   "item": "Store: legendary sets, premium forge-card rows",
+   "who": "Hark builds",
+   "status": "MISSING"
+  },
+  {
    "item": "Polish: vine ivy ragged top edge on the training wall (PROPOSED, visual)",
-   "who": "Hark builds"
+   "who": "Hark builds",
+   "status": "PARTIAL"
+  },
+  {
+   "item": "Re-check: The Mirror mirroring his moves; training house stairs",
+   "who": "Hark builds",
+   "status": "NOT RE-CHECKED"
   }
  ],
  "waiting_on_owner": [
@@ -138,5 +234,18 @@
    "note": "Not blocking"
   }
  ],
- "source": "game/dev/STATUS.md (human) and game/dev/status.json (this file). Keep both in sync with HANDOFF/WORKLIST tops."
+ "source": "game/dev/STATUS.md (human) and game/dev/status.json (this file). Keep both in sync with HANDOFF/WORKLIST tops.",
+ "audit": {
+  "date": "2026-12-18 PT",
+  "doc": "game/dev/docs/AUDIT_2026-12-18.md",
+  "readme_section": "Remaining items 12/18/26",
+  "counts": {
+   "verified": 38,
+   "partial": 16,
+   "missing": 29,
+   "owner_only": 11,
+   "doc": 10,
+   "not_rechecked": 2
+  }
+ }
 }
