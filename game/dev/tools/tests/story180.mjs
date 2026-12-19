@@ -114,6 +114,7 @@ if (MODE === 'wish') {
       X.bowWish(g); out.lockedWithoutNG = !s.flags.wish; Store.codes.ngPlus = 1; X.bowWish(g); out.unlocked = [!!s.flags.wish, s.wishLeft, s.hotbar.includes('wish')]; for (let k = 0; k < 40; k++) { if (U.dialogVisible && U.dialogVisible()) U.dlgSkip && U.dlgSkip(); window.__step(1); }
       const e = g.enemies.find(x => x.alive); if (e) { e.pos.copyFrom ? 0 : 0; if (e.root) e.root.position.copyFrom(g.player.pos.add(new BABYLON.Vector3(2, 0, 0))); window.__step(1); }
       out.enemyHp0 = e && e.hp; g.useCard('wish'); window.__step(2); out.enemyAlive = e && e.alive; out.left = s.wishLeft; g.cool.wish = 0; s.wishLeft = 0; g.useCard('wish'); out.spentLeft = s.wishLeft;
+      const cs = g.interactables.find(i => i.id === 'catShades'); out.shadesThere = !!cs; if (cs) { cs.action(); window.__step(130); out.shades = [!!s.flags.catShades, !!g.story.cat._shades]; }
       Store.codes.ngPlus = 0; return out; });
   } catch (e) { res.error = String(e).slice(0, 400); }
   res.errors = clean(errs); try { await ctx.close(); } catch (e) {}

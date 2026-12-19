@@ -53,6 +53,8 @@ function catLook(g, force) {
   if (cat._black !== black || force) { cat._black = black; for (const m of cat.a.meshes || []) { const mt = m.material; if (!mt || !mt.albedoColor) continue; if (!mt._origAlb) mt._origAlb = mt.albedoColor.clone(); mt.albedoColor = black ? new B.Color3(0.09, 0.08, 0.1) : mt._origAlb; } }
   if (crown && !cat._crown) { const c = B.MeshBuilder.CreateCylinder('catCrown', { height: 0.09, diameterTop: 0.15, diameterBottom: 0.12, tessellation: 8 }, G.scene); c.material = glowMat('catCrownM', '#ffcf5a', 1.2); c.parent = cat.a.pivot; c.position.set(0, 0.42, 0.18); c.isPickable = false; cat._crown = c; }
   if (cat._crown) cat._crown.setEnabled(crown);
+  const shades = !!(window.RTH && window.RTH.s && window.RTH.s.flags && window.RTH.s.flags.catShades);
+  if (shades && !cat._shades) { const m = B.MeshBuilder.CreateTorus('catShades', { diameter: 0.07, thickness: 0.018, tessellation: 8 }, G.scene); m.material = glowMat('catShadesW', '#ff7ad9', 1.1); m.parent = cat.a.pivot; m.position.set(0, 0.33, 0.26); m.scaling.set(2.2, 1, 1); m.isPickable = false; cat._shades = m; }
 }
 
 // ---------------- the Cat's HP / knock-out / levels (CD 17, DECISIONS 9) ----------------
@@ -85,6 +87,12 @@ export function levelExtras(g, L, w, P) {
   const s = g.s; if (!s || !L || !w) return;
   const kit = g.interactables.find(i => i.id === 'kitten');
   if (kit && s.flags.lostKittens) { const b = B.MeshBuilder.CreateCylinder('kittenBeacon', { height: 14, diameter: 0.35, tessellation: 6 }, G.scene); b.material = glowMat('kittenBeaconM', '#ffd36a', 1.4, 0.5); b.position.set(kit.pos.x, kit.pos.y + 7, kit.pos.z); b.parent = w.root || null; b.isPickable = false; }
+  // the Cat's first mission (owner notes 2026-12-04: "Collect the sunglasses"): his little pink shades (lilsynn.com sticker "the cat
+  // sneezing its shades down") lie in Realm 1 Level 5 and in every 5th level after until found. Hark design, owner may change.
+  if (!s.flags.catShades && P && P.pocket && !L.secret && L.n >= 5 && L.n % 5 === 0) { const at = P.pocket.add(V3(2, 0, 2)), y = w.groundAt(at.x, at.z);
+    const sh = B.MeshBuilder.CreateTorus('catShadesLost', { diameter: 0.18, thickness: 0.04, tessellation: 10 }, G.scene); sh.material = glowMat('catShadesM', '#ff7ad9', 1.4); sh.position.set(at.x, y + 0.4, at.z); sh.scaling.set(1.6, 1, 1); sh.parent = w.root || null; sh.isPickable = false;
+    g.addInteract('catShades', V3(at.x, y + 0.4, at.z), 'Pick up the Cat\u2019s little pink sunglasses', () => { g.removeInteract('catShades'); sh.dispose(); s.flags.catShades = 1; g.addXP && g.addXP(30); s.syn = (s.syn || 0) + 10; Audio.sfx('heart'); g.save(); catLook(g, true);
+      UI.say('THE CAT', '(The Cat sits very still while you slide the little pink sunglasses onto his nose. He sneezes. They slip down. He looks extremely cool anyway.) The Cat\u2019s mission: the sunglasses \u2714 +10 SYN'); }, { verb: 'Pick up' }); }
   if (s.flags.pinkQuest && !s.flags.magicMic && P && P.pocket && !L.secret) {
     const at = P.pocket.add(V3(-2, 0, 0)), y = w.groundAt(at.x, at.z); const m = B.MeshBuilder.CreateCapsule('lostMic', { height: 0.5, radius: 0.08 }, G.scene); m.material = glowMat('lostMicM', '#ff7ad9', 1.6); m.position.set(at.x, y + 0.7, at.z); m.rotation.z = 0.5; m.parent = w.root || null; m.isPickable = false;
     UI.toast('\ud83c\udfa4 The Cat\u2019s ears turn: the Lost Microphone is somewhere in this level.', 3200);
