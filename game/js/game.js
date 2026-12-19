@@ -471,7 +471,7 @@ export class Game {
   // cave floor when he is down there), whichever the ray meets first. Down in the Underground the spot is pulled back inside the cave plan.
   _groundPoint(x, y) {
     const sc = G.scene, cam = sc.activeCamera, w = this.world; if (!cam || !w) return null;
-    const gp = sc.pick(x, y, m => m.isPickable && m.isVisible && m.isEnabled() && !(m.metadata && m.metadata.enemy));
+    const AM = G.actorMeshes || []; const gp = sc.pick(x, y, m => m.isPickable && m.isVisible && m.isEnabled() && !(m.metadata && m.metadata.enemy) && !AM.includes(m));   // README 175: him, the Cat, the Girl, Shadow Man never stop a ground click (the flaky Pool Grotto miss: the Cat stood in the ray)
     const ray = sc.createPickingRay(x, y, B.Matrix.Identity(), cam); const o = ray.origin, d = ray.direction;
     const maxT = Math.min(gp && gp.hit ? gp.distance : 1e9, 90);
     const under = (t) => { const px = o.x + d.x * t, py = o.y + d.y * t, pz = o.z + d.z * t; return py <= w.groundAt(px, pz, py); };

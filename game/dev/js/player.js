@@ -179,7 +179,7 @@ export class Player {
     if (this.game.faceYaw != null) { this.a.yawTarget = this.game.faceYaw; }
     this.speedN = this.onGround ? clamp(hs / 6.0, 0, 1) : 0.3;
     const ride = this.game.rideY || 0;   /* on the Pink Wolf / Dev Dragon (mounts.js): stand still on the saddle, the mount does the running */
-    this.a.update(dt, ride ? 0.02 : this.dashT > 0 ? 1 : this.speedN, { turnRate: this.dashT > 0 ? 20 : 13, pitch: ride ? 0 : this.dashT > 0 ? 0.25 : 0, yOff: ride });
+    this.a.update(dt, ride ? 0.02 : this.dashT > 0 ? 1 : this.speedN, { turnRate: this.dashT > 0 ? 20 : 13, pitch: ride ? 0 : this.dashT > 0 ? 0.25 : 0, yOff: ride, air: (this.onGround || ride) ? null : this.vy });
     this.distRun += hs * dt;
     if (this.air != null && this.air < (this.airMax || 14)) { this.air = Math.min(this.airMax || 14, this.air + dt * 6); airMeter(this.air / (this.airMax || 14)); } else if (this.air != null) { airMeter(null); this.air = null; }
     this.underwater = false;

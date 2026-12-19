@@ -46,12 +46,12 @@ All results below are from headless tests in Hark's sandbox: direction only, not
 - Thinner LOW grass/ground on phones (phone + LOW only: grass, flowers, leaf carpet, terrain), LIL SYNN and the Cat keep full detail (README 172)
 - Fresno CHRISTMAS TREE LANE sign reads right from both directions (no mirrored text) (README 173)
 - Studio Vault and porch camera fixed (a maple grew through the vault, leaves no longer fall indoors, cutscene cameras stay in front of walls and under the porch roof), attic brighter on LOW (README 174)
+- Click-to-move ignores LIL SYNN and companions (flaky Pool Grotto click fixed); the Cat leaps with a procedural arc (nose up/down, stretch, landing squash) and trots (README 175, Hark design)
 
 ## REMAINS: Hark builds or designs these (no owner input needed)
 
 Owner 2026-12-16 9:04 PM PT: "make it up". Hark checks the README and linked docs first; where nothing is written, Hark designs it and marks it **Hark design, owner may change** (log: docs/DESIGN_DECISIONS_2026-12-16.md). Order = the daily build task's order.
 
-- [ ] Smaller fixes: flaky Pool Grotto click test, Cat rig (Hark builds)
 - [ ] Keeper / Shardwright portals into the six 5.5 secret worlds (unlock design) (Hark builds)
 - [ ] Polish and bug fixes from HANDOFF / WORKLIST (Hark builds)
 

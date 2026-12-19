@@ -5,7 +5,7 @@ const B = window.BABYLON;
 
 export const MODEL_SPECS = {
   LIL_SYNN: { h: 1.80, rigged: true, stride: { Walk: 1.34, Run: 3.6 } }, GIRL: { h: 1.68, rigged: true }, SHADOW_MAN: { h: 2.15, rigged: true },
-  CAT: { h: 0.62 }, THE_KEEPER: { h: 2.2 }, THE_SHARDWRIGHT: { h: 2.4 }, DRAGON: { h: 6.0, byWidth: false }, WHALE: { h: 10 },
+  CAT: { h: 0.62, leap: true, trot: 0.016 },   /* README 175: the CAT rig has no jump clip: a procedural leap arc + a light trot bob (Hark design) */ THE_KEEPER: { h: 2.2 }, THE_SHARDWRIGHT: { h: 2.4 }, DRAGON: { h: 6.0, byWidth: false }, WHALE: { h: 10 },
 };
 
 const lerpAngle = (a, b, t) => { let d = ((b - a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; return a + d * t; };
@@ -104,6 +104,10 @@ export class Actor {
     const idleBreath = Math.sin(this.t * 2.0) * 0.008;
     let bob = 0, pitch = s * 0.06;
     if (!this.spec.rigged) { bob = Math.abs(Math.sin(this.t * (6 + s * 8))) * 0.05 * s; pitch += Math.sin(this.t * (6 + s * 8) * 2) * 0.03 * s; }
+    else if (this.spec.trot && opts.air == null) { const ph = this.spec.stride ? (this.phase || 0) * Math.PI * 4 : this.t * (5 + s * 7); bob = Math.abs(Math.sin(ph)) * this.spec.trot * Math.min(1, s * 2); pitch += Math.sin(ph) * 0.025 * s; }
+    if (this.spec.leap && opts.air != null) { const a = Math.max(-0.4, Math.min(0.4, -opts.air * 0.05)); this._leap = (this._leap || 0) + (a - (this._leap || 0)) * Math.min(1, dt * 10);
+      pitch += this._leap; this.squash = Math.min(this.squash, -0.06); }   // nose up on the rise, down on the fall, body stretched
+    else if (this._leap) { this._leap = 0; this.squash = Math.max(this.squash, 0.1); }   // landing: a small squash
     this.body.rotation.z = this.lean; this.body.rotation.x = pitch + (opts.pitch || 0);
     this.body.position.y = bob + (opts.yOff || 0);
     this.body.scaling.set(1 + this.squash * 0.6, 1 - this.squash + idleBreath, 1 + this.squash * 0.6);
