@@ -236,10 +236,15 @@ export class CameraRig {
   shake(a) { if (!Store.settings.shake || Store.settings.reduceMotion) return; this.shakeA = Math.max(this.shakeA, a); this.shakeT = 0.3; }
   cycleView() { this.mode = this.mode === 'normal' ? 'fp' : this.mode === 'fp' ? 'over' : 'normal'; return this.mode; }
   recenter(yaw) { this.yaw = yaw; this.pitch = 0.3; }
+  // README 174: a cutscene camera never sits behind a camera blocker (porch roof, room walls) from its look point
+  _clipOverride(o, world) { const cm = world && world.camMeshes; if (!o.clip || !cm || !cm.length || !o.look) return o.pos;   // only story cutscenes (story.js applyCam sets clip); the title orbit is free
+    const dv = o.pos.subtract(o.look), len = dv.length(); if (len < 0.4) return o.pos; const dir = dv.scale(1 / len); const ray = new B.Ray(o.look, dir, len); let best = 1e9;
+    for (let i = 0; i < cm.length; i++) { const m = cm[i]; if (!m.isEnabled() || m.isDisposed()) continue; const pi = ray.intersectsMesh(m, false); if (pi.hit && pi.distance < best) best = pi.distance; }
+    return best < len ? o.look.add(dir.scale(Math.max(0.3, best - 0.25))) : o.pos; }
   update(dt, player, world, lockT) {
     const I = Input, S = Store.settings, cam = this.cam;
     cam.fov += ((S.fov || 70) * Math.PI / 180 * (player.speedN > 0.95 && player.onGround ? 1.06 : 1) - cam.fov) * Math.min(1, dt * 4);
-    if (this.override) { const o = this.override; cam.position.copyFrom(o.pos); cam.setTarget(o.look); this._pos.copyFrom(o.pos); if (this._uwShown) { this._uwShown = false; this.underCam = false; document.body.classList.remove('uwcam'); } return; }
+    if (this.override) { const o = this.override; const op = this._clipOverride(o, world); cam.position.copyFrom(op); cam.setTarget(o.look); this._pos.copyFrom(op); if (this._uwShown) { this._uwShown = false; this.underCam = false; document.body.classList.remove('uwcam'); } return; }
     // look input
     const lx = I.look.x, ly = I.look.y; const looking = Math.abs(lx) + Math.abs(ly) > 0.0005;
     this.yaw += lx; this.pitch = clamp(this.pitch + ly, this.mode === 'fp' ? -1.2 : -0.45, this.mode === 'fp' ? 1.2 : 1.25);
@@ -276,8 +281,8 @@ export class CameraRig {
       // only the world's camera blockers are tested (not every scene mesh, and not the 80k-triangle terrain: the
       // height clamp below handles the ground), which keeps this per-frame ray cheap
       let best = 1e9; const cm = world.camMeshes || [];
-      for (let i = 0; i < cm.length; i++) { const m = cm[i]; if (!m.isEnabled() || m.isDisposed()) continue; const pi = ray.intersectsMesh(m, true); if (pi.hit && pi.distance < best) best = pi.distance; }
-      if (best < 1e9) d = Math.max(0.5, best - 0.3);
+      for (let i = 0; i < cm.length; i++) { const m = cm[i]; if (!m.isEnabled() || m.isDisposed()) continue; const pi = ray.intersectsMesh(m, false); if (pi.hit && pi.distance < best) best = pi.distance; }   // README 174: fastCheck=false, a merged room wall reported its FAR face first (camera went through the Studio Vault wall)
+      if (best < 1e9) d = Math.max(Math.min(0.5, best * 0.6), best - 0.3);   // a wall nearer than 0.8 m: stay in front of it, not 0.5 m behind it
       // ease out (slow) but snap in (fast) so the camera never clips walls
       this.curDist = d < this.curDist ? d : this.curDist + (d - this.curDist) * Math.min(1, dt * 3);
       pos = this.target.add(back.scale(this.curDist));

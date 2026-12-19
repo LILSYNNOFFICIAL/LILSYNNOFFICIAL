@@ -2,6 +2,7 @@
 
 > **One-page DONE / REMAINS: [STATUS.md](STATUS.md)** (+ status.json for the owner's Home panel). Its REMAINS list is the live to-do; older unchecked lines below are history unless STATUS.md lists them.
 
+- [x] README 174: Studio Vault and porch camera fixed (a maple grew through the vault, leaves no longer fall indoors, cutscene cameras stay in front of walls and under the porch roof), attic brighter on LOW (README 174)
 - [x] README 173: Fresno CHRISTMAS TREE LANE sign reads right from both directions (no mirrored text) (README 173)
 - [x] README 172: Thinner LOW grass/ground on phones (phone + LOW only: grass, flowers, leaf carpet, terrain), LIL SYNN and the Cat keep full detail (README 172)
 - [x] README 171: Small story text: Trailer Park song (Just Tonight) + Hidden Spell name (The Last Verse), aliens' lines per realm, famous-landmark names, 9 home memories (Journal -> Memories), Her-mode quest text (README 171, Hark design)

@@ -320,7 +320,7 @@ export function buildHouse(w, P) {
     w.addBox(hx + cx, hz + cz, ax ? len / 2 : 0.08, ax ? 0.08 : len / 2); };
   railRun(-PX + 0.15, PZ - 0.2, -1.6, PZ - 0.2); railRun(1.6, PZ - 0.2, PX - 0.15, PZ - 0.2);
   for (const sx of [-1, 1]) railRun(sx * (PX - 0.15), F + 0.3, sx * (PX - 0.15), PZ - 0.2);
-  const pra = Math.atan2(0.75, PD + 0.4); box('porchRoof', PX * 2 + 0.6, 0.2, PD + 0.9, roofMat, 0, 4.15, F + PD / 2 + 0.2, H, { rx: pra }); box('porchBeam', PX * 2, 0.3, 0.3, trim, 0, 3.95, PZ - 0.2, H);
+  const pra = Math.atan2(0.75, PD + 0.4); w.cam(box('porchRoof', PX * 2 + 0.6, 0.2, PD + 0.9, roofMat, 0, 4.15, F + PD / 2 + 0.2, H, { rx: pra }));   // README 174: holds the camera under the porch roof box('porchBeam', PX * 2, 0.3, 0.3, trim, 0, 3.95, PZ - 0.2, H);
   for (let i = 0; i < 2; i++) { box('step', 3.0, 0.14, 0.55, woodDark, 0, 0.29 - i * 0.14, PZ + 0.27 + i * 0.55, H); }
   w.groundOverrides.push((x, z) => { const dz = z - hz - PZ; if (Math.abs(x - hx) > 1.5 || dz < 0 || dz > 1.1) return null; return dz < 0.55 ? 0.36 : 0.22; });
   for (const sx of [-1, 1]) { box('stepRail', 0.08, 0.08, 1.3, trim, sx * 1.55, 1.0, PZ + 0.5, H, { rx: 0.45 }); box('stepPost', 0.14, 1.1, 0.14, trim, sx * 1.55, 0.55, PZ + 1.1, H); }

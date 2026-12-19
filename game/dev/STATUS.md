@@ -45,12 +45,13 @@ All results below are from headless tests in Hark's sandbox: direction only, not
 - Small story text: Trailer Park song (Just Tonight) + Hidden Spell name (The Last Verse), aliens' lines per realm, famous-landmark names, 9 home memories (Journal -> Memories), Her-mode quest text (README 171, Hark design)
 - Thinner LOW grass/ground on phones (phone + LOW only: grass, flowers, leaf carpet, terrain), LIL SYNN and the Cat keep full detail (README 172)
 - Fresno CHRISTMAS TREE LANE sign reads right from both directions (no mirrored text) (README 173)
+- Studio Vault and porch camera fixed (a maple grew through the vault, leaves no longer fall indoors, cutscene cameras stay in front of walls and under the porch roof), attic brighter on LOW (README 174)
 
 ## REMAINS: Hark builds or designs these (no owner input needed)
 
 Owner 2026-12-16 9:04 PM PT: "make it up". Hark checks the README and linked docs first; where nothing is written, Hark designs it and marks it **Hark design, owner may change** (log: docs/DESIGN_DECISIONS_2026-12-16.md). Order = the daily build task's order.
 
-- [ ] Smaller fixes: Studio Vault and prologue porch camera, attic dark on LOW, flaky Pool Grotto click test, Cat rig (Hark builds)
+- [ ] Smaller fixes: flaky Pool Grotto click test, Cat rig (Hark builds)
 - [ ] Keeper / Shardwright portals into the six 5.5 secret worlds (unlock design) (Hark builds)
 - [ ] Polish and bug fixes from HANDOFF / WORKLIST (Hark builds)
 

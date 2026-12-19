@@ -89,7 +89,7 @@ export class Cutscene {
   }
   camOf(st, k) { const c = typeof st.cam === 'function' ? st.cam() : st.cam; const p0 = V3(...c.pos), l0 = V3(...c.look); if (!c.pos2) return { pos: p0, look: l0 };
     const e = k * k * (3 - 2 * k); return { pos: B.Vector3.Lerp(p0, V3(...c.pos2), e), look: B.Vector3.Lerp(l0, V3(...(c.look2 || c.look)), e) }; }
-  applyCam(k) { const st = this.cur; if (!st || !st.cam) return; this.g.cam.override = this.camOf(st, k); this.g.cam.update(0, this.g.player, this.g.world); }
+  applyCam(k) { const st = this.cur; if (!st || !st.cam) return; this.g.cam.override = Object.assign(this.camOf(st, k), { clip: true }); this.g.cam.update(0, this.g.player, this.g.world); }
   update(dt) {
     const st = this.cur; if (!st) return; if (UI.csReviewing()) return; /* reading an earlier line: the scene holds */ this.t += dt; const dur = st.dur || (st.line ? Math.max(2.6, st.line[1].length * 0.06) : 1.5);
     this.applyCam(Math.min(1, this.t / (st.camDur || dur)));

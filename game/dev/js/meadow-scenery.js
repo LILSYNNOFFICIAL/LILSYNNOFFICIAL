@@ -277,7 +277,10 @@ export function buildFallingLeaves(w) {
   ps.color1 = new B.Color4(1, 0.85, 0.8, 1); ps.color2 = new B.Color4(1, 0.7, 0.6, 1); ps.colorDead = new B.Color4(1, 0.6, 0.5, 0);
   ps.minSize = 0.12; ps.maxSize = 0.26; ps.minLifeTime = 5; ps.maxLifeTime = 9; ps.emitRate = 26 * (G.P.particles || 1); ps.blendMode = B.ParticleSystem.BLENDMODE_STANDARD;
   ps.gravity = V3(0, -0.6, 0); ps.direction1 = V3(-0.6, -0.2, -0.3); ps.direction2 = V3(0.6, -0.4, 0.5); ps.minEmitPower = 0.2; ps.maxEmitPower = 0.6; ps.minAngularSpeed = -2; ps.maxAngularSpeed = 2; ps.updateSpeed = 0.016;
-  ps.isAnimationSheetEnabled = true; ps.spriteCellWidth = 128; ps.spriteCellHeight = 128; ps.startSpriteCellID = 0; ps.endSpriteCellID = 3; ps.spriteRandomStartCell = true; ps.spriteCellChangeSpeed = 0; ps.start(); w.updaters.push(() => { if (G.playerPos) ps.emitter.set(G.playerPos.x, G.playerPos.y + 7, G.playerPos.z); });
+  ps.isAnimationSheetEnabled = true; ps.spriteCellWidth = 128; ps.spriteCellHeight = 128; ps.startSpriteCellID = 0; ps.endSpriteCellID = 3; ps.spriteRandomStartCell = true; ps.spriteCellChangeSpeed = 0; ps.start(); const rate = ps.emitRate; let wasIn = false;
+  // README 174: leaves fell through the roof into the house (the 'canopy' in the Studio Vault camera): none while he is indoors
+  w.updaters.push(() => { const P = G.playerPos; if (!P) return; ps.emitter.set(P.x, P.y + 7, P.z); const inside = !!((w._houseAt && w._houseAt(P)) || (w.indoorAt && w.indoorAt(P)) || (w.cave && w.cave.under && w.cave.under(P.y)));
+    if (inside !== wasIn) { wasIn = inside; ps.emitRate = inside ? 0 : rate; if (inside) ps.reset(); } });
   w.root.onDisposeObservable.add(() => ps.dispose(false)); return ps;
 }
 export function buildLightShafts(w, H, spots) {

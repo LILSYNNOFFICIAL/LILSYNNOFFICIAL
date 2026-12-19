@@ -2,6 +2,9 @@
 
 > **Build status in one page: [STATUS.md](STATUS.md)** (DONE / REMAINS / WAITING ON THE OWNER; machine copy status.json feeds the owner's Hark Home panel). Update both whenever status changes.
 
+## 2026-12-18 (Hark): README 174 Studio Vault / porch camera, attic on LOW
+- Vault 'canopy' = PROP.maples tree on the east wall (moved) + falling leaves indoors (stopped via w._houseAt / w.indoorAt / cave). player.js _clipOverride (story cutscenes only, override.clip) + exact follow-cam ray. Porch roof w.cam. Attic light LOW 1.15 / 9 m. verify.mjs rooms has ONLY= and cam/inBox debug. Next: flaky Pool Grotto click test, Cat rig, then portals to the six 5.5 worlds.
+
 ## 2026-12-18 (Hark): README 173 Fresno sign not mirrored
 - fresno.js lane sign = two one-sided planes back to back (shared material, merged by the level into laneSign_merged). Test tools/tests/sign173.mjs. Next: Studio Vault / porch camera, attic dark on LOW, Pool Grotto click test, Cat rig, then Keeper/Shardwright portals to the six 5.5 worlds.
 

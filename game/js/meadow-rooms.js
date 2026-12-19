@@ -389,7 +389,7 @@ export function buildRooms(w, H = HOUSE, house = w.house) {
   col(A2.part[0], A2.part[1] + 0.05, A2.kneeB[0], A2.kneeF[1], AT, AT + 4); for (const kz of [A2.kneeB, A2.kneeF]) col(-X + 0.15, A2.part[0], kz[0], kz[1], AT, AT + 4);
   const inHatch = (lx, lz) => lx > hatch[0] && lx < hatch[1] && lz > hatch[2] && lz < hatch[3];
   w.groundOverrides.push((x, z) => { const lx = x - hx, lz = z - hz; return (lx > -X + 0.15 && lx < A2.part[0] && lz > A2.kneeB[1] && lz < A2.kneeF[0] && !inHatch(lx, lz)) ? AT : null; });
-  { const r = room('attic', [A2.x0, A2.x1, AT, AT + 3, A2.z0, A2.z1], { pos: [-6.8, AT + 1.9, -1.2], col: '#ffcf8a', i: 0.75, range: 7, noHemi: true }); const P = r.root, y0 = AT;
+  { const r = room('attic', [A2.x0, A2.x1, AT, AT + 3, A2.z0, A2.z1], { pos: [-6.8, AT + 1.9, -1.2], col: '#ffcf8a', i: G.preset === 'LOW' ? 1.15 : 0.9, range: 9, noHemi: true }   /* README 174: was 0.75 / 7 m, too dark on LOW */); const P = r.root, y0 = AT;
     liner(P, { x0: A2.x0, x1: A2.x1, z0: A2.z0, z1: A2.z1, y0, y1: AT + 2 }, { floor: M.dark }, {}, { floorHoles: [[hatch[0], hatch[1], hatch[2], hatch[3]]], skip: ['xn', 'xp', 'zn', 'zp'] });
     // lining for the gable (the sun would light it otherwise), shaped under the roof, with the rooftop door cut out; front knee wall lining
     { const [d0, d1] = OPENINGS.rooftop, gx = -X + 0.19, z0 = A2.z0, z1 = A2.z1, ry = (z) => roofY(z) - 0.02;

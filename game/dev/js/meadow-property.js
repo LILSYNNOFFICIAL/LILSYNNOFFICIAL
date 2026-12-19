@@ -9,7 +9,7 @@ const V3 = (x, y, z) => new B.Vector3(x, y, z);
 
 export const PROP = {
   patio: V3(16, 0, -22), pool: V3(17.5, 0, -22), koi: V3(-25, 0, -15), willow: V3(-29.5, 0, -18.5),
-  maples: [[-10, -32], [10, -33], [22, -12], [-22, -6], [12, -4], [-6, 2]],
+  maples: [[-10, -32], [15.5, -35] /* README 174: was [10, -33], on the east wall: its canopy grew through the Studio Vault */, [22, -12], [-22, -6], [12, -4], [-6, 2]],
 };
 // rectangles kept free of grass/flowers (x0, z0, x1, z1)
 export const PROP_CLEAR = [[11, -29, 23, -15], [-32, -21, -19, -9]];
