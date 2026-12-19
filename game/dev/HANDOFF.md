@@ -3,7 +3,7 @@
 > **Build status in one page: [STATUS.md](STATUS.md)** (DONE / REMAINS / WAITING ON THE OWNER; machine copy status.json feeds the owner's Hark Home panel). Update both whenever status changes.
 
 ## 2026-12-18 ~8:30 PM PT (Hark): README 179 full audit
-- Owner asked for a real verification of everything in the docs. Result: README "Remaining items 12/18/26" + docs/AUDIT_2026-12-18.md (38 verified, 16 partial, 29 missing, 11 owner-only, 10 doc contradictions). STATUS.md / status.json REMAINS rewritten from it. Biggest gaps: attic letters scene, Play as Her story + kit, NG+ / The Wish / endings, magic sword + Magic Book, Cat HP / revive / levels / tokens, message-only codes, credits cast. New probe tools/tests/audit1218.mjs (codes diff, weapons / cards / credits / pause menu). No game code changed.
+- Owner asked for a real verification of everything in the docs. Result: README "Remaining items 12/18/26" + docs/AUDIT_2026-12-18.md (38 verified, 17 partial, 29 missing, 11 owner-only, 10 doc contradictions). STATUS.md / status.json REMAINS rewritten from it. Biggest gaps: attic letters scene, Play as Her story + kit, NG+ / The Wish / endings, magic sword + Magic Book, Cat HP / revive / levels / tokens, message-only codes, credits cast. New probe tools/tests/audit1218.mjs (codes diff, weapons / cards / credits / pause menu). No game code changed.
 
 ## 2026-12-18 (Hark): README 178 ctxloss watch closed
 - verify.mjs ctxloss: run CTXROUNDS=1 and the gfxSafe round-2 setup separately and alone (tools/tests/README.md). Both recover. Next polish candidates: vine ivy ragged top edge (PROPOSED, visual), owner-only items unchanged.

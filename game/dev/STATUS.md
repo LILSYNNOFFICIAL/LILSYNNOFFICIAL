@@ -53,7 +53,7 @@ All results below are from headless tests in Hark's sandbox: direction only, not
 
 ## REMAINS: Hark builds or designs these (no owner input needed)
 
-From the full audit of 2026-12-18 (README "Remaining items 12/18/26", detail with files in docs/AUDIT_2026-12-18.md: 38 verified, 16 partial, 29 missing, 11 owner-only, 10 doc contradictions). The DONE list above was correct for what it names, but it was not the whole game the README describes.
+From the full audit of 2026-12-18 (README "Remaining items 12/18/26", detail with files in docs/AUDIT_2026-12-18.md: 38 verified, 17 partial, 29 missing, 11 owner-only, 10 doc contradictions). The DONE list above was correct for what it names, but it was not the whole game the README describes.
 
 - [ ] Story: attic adoption letters + Cat reading scene + 'Never Known' in the attic (MISSING)
 - [ ] Story: reunion beat where she ties the bow back in her hair (MISSING)
@@ -74,7 +74,7 @@ From the full audit of 2026-12-18 (README "Remaining items 12/18/26", detail wit
 - [ ] Menus: full main menu (Load, Character select, Achievements, Gallery, Store...), 3 save slots, SMART VIEW, colour-blind shapes (MISSING/PARTIAL)
 - [ ] Store: legendary sets, premium forge-card rows (MISSING)
 - [ ] Polish: vine ivy ragged top edge on the training wall (PROPOSED, visual) (PARTIAL)
-- [ ] Re-check: The Mirror mirroring his moves; training house stairs (NOT RE-CHECKED)
+- [ ] The Mirror copies his moves and weapons (now Shadow Man's attacks on his model); re-check the training house stairs (NOT RE-CHECKED)
 
 ## WAITING ON THE OWNER
 

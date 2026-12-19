@@ -211,9 +211,9 @@
    "status": "PARTIAL"
   },
   {
-   "item": "Re-check: The Mirror mirroring his moves; training house stairs",
+   "item": "The Mirror copies his moves and weapons (now Shadow Man's attacks on his model); re-check the training house stairs",
    "who": "Hark builds",
-   "status": "NOT RE-CHECKED"
+   "status": "PARTIAL / NOT RE-CHECKED"
   }
  ],
  "waiting_on_owner": [
@@ -241,11 +241,11 @@
   "readme_section": "Remaining items 12/18/26",
   "counts": {
    "verified": 38,
-   "partial": 16,
+   "partial": 17,
    "missing": 29,
    "owner_only": 11,
    "doc": 10,
-   "not_rechecked": 2
+   "not_rechecked": 1
   }
  }
 }
