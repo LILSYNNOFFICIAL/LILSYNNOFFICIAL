@@ -86,7 +86,7 @@ async function enterLevel(n, fromSave) {
   const sp = s.checkpoint && fromSave ? V3(s.checkpoint.x, 0, s.checkpoint.z) : (fromSave && s.pos ? V3(s.pos.x, s.pos.y, s.pos.z) : P.start);
   g.player.teleport(V3(sp.x, w.groundAt(sp.x, sp.z), sp.z), fromSave && s.pos ? s.pos.yaw : 0); g.cam.recenter(g.player.yaw);
   const cat = g.story.cat; cat.place(sp.add(V3(1.2, 0, -1))); cat.mode = 'follow'; g.companions = [cat];
-  setupEntities(g, L, w, P);
+  setupEntities(g, L, w, P); w._t0 = G.time || 0;   // README 184 par time
   try { placeRealmMemories(g, L, w, P); levelExtras(g, L, w, P); } catch (e) { console.warn('memories', e); }   // README 3.12 realm + musical memories, Shadow Man's feathers (README 180)
   UI.showHud(true); UI.fade(false); g.save(); UI.updateHud();
   // cutscenes: realm intro (first visit), Keeper / Shardwright, level card
@@ -262,7 +262,10 @@ async function completeLevel(g, L) {
   const s = g.s, S = lv(s); const first = !S.done[L.n]; S.done[L.n] = 1; g.removeInteract('exit');
   if (first) { const syn = 2 + Math.floor(L.n / 25); s.syn += syn; g.addXP(10 + Math.floor(L.n / 8)); }
   const got = Object.keys(s.collected).filter(k => k.startsWith(`L${L.n}_`)).length;
-  await UI.card(`<small>Level complete · ${L.R.name} · ${L.i} / 41</small><h2>${L.name.toUpperCase()}</h2><p>Broken hearts here: ${got} / ${L.hearts}. "${L.R.lessons[(L.i) % L.R.lessons.length]}"</p>`, 3200);
+  // README 6.10 stars per level (README 184, Hark design, owner may change): every broken heart here · the Cat never knocked out here · par time
+  const par = Math.round(150 + L.n * 0.9), took = (G.time || 0) - (g.world._t0 || 0); const st = [got >= L.hearts, !(g.world._catKO), took <= par];
+  S.stars = S.stars || {}; const nst = st.filter(Boolean).length; S.stars[L.n] = Math.max(S.stars[L.n] || 0, nst); const tot = Object.values(S.stars).reduce((a, b) => a + b, 0);
+  await UI.card(`<small>Level complete · ${L.R.name} · ${L.i} / 41</small><h2>${L.name.toUpperCase()}</h2><p style="font-size:1.4em;letter-spacing:.2em;color:#ffcf5a">${st.map(x => x ? '\u2605' : '\u2606').join('')}</p><p><small>${st[0] ? '\u2605' : '\u2606'} hearts ${got} / ${L.hearts} \u00b7 ${st[1] ? '\u2605' : '\u2606'} the Cat stayed up \u00b7 ${st[2] ? '\u2605' : '\u2606'} par ${Math.floor(par / 60)}:${String(par % 60).padStart(2, '0')} (${Math.floor(took / 60)}:${String(Math.floor(took % 60)).padStart(2, '0')}) \u00b7 stars ${tot} / 1101</small></p><p>"${L.R.lessons[(L.i) % L.R.lessons.length]}"</p>`, 3600);
   if (L.whale && !S.whale) { await whaleCutscene(g); S.whale = 1; } if (L.whale) S.whaleReal = 1;
   if (L.n >= TOTAL_LEVELS) return;
   S.max = Math.max(S.max, L.n + 1); g.save();

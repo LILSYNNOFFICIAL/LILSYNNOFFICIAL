@@ -76,7 +76,7 @@ export function extrasTick(g, dt) {
   if ((regT += dt) >= CATX.REGEN_EVERY) { regT = 0; if (c.hp < c.max) c.hp++; }
   if ((hitT += dt) >= CATX.HIT_EVERY) { hitT = 0; let dmg = 0; for (const e of g.enemies || []) if (e.alive && !e.passive && e.pos && d2(e.pos, cat.pos) < CATX.REACH + (e.r || 0.4)) dmg += (e.boss || e.big) ? 2 : 1;
     if (dmg > 0 && !(g.cheats && g.cheats.GODMODE)) { c.hp -= dmg; try { FX.floatText('-' + dmg + ' \ud83d\udc31', cat.pos.add(V3(0, 1, 0)), ''); } catch (e) {}
-      if (c.hp <= 0) { c.hp = 0; c.down = CATX.DOWN_S; UI.toast('\ud83d\udc31 The Cat is knocked out. He\u2019ll be back on his own in 12 minutes.'); Audio.sfx && Audio.sfx('hurt'); g.save && g.save(); } } }
+      if (c.hp <= 0) { c.hp = 0; c.down = CATX.DOWN_S; if (g.world) g.world._catKO = 1; UI.toast('\ud83d\udc31 The Cat is knocked out. He\u2019ll be back on his own in 12 minutes.'); Audio.sfx && Audio.sfx('hurt'); g.save && g.save(); } } }
   // PINK STORM: every 30 s in a fight, pink lightning strikes the 3 nearest foes (x3 his weapon hit)
   if (s.flags && s.flags.pinkStorm) { stormT -= dt; if (stormT <= 0) { const foes = (g.enemies || []).filter(e => e.alive && !e.passive && e.pos && d2(e.pos, pl.pos) < 14).sort((a, b) => d2(a.pos, pl.pos) - d2(b.pos, pl.pos)).slice(0, 3);
     if (foes.length) { stormT = 30; const base = (WEAPONS[s.weapon] || WEAPONS.notes).dmg * g.dmgMul(); FX.floatText('PINK STORM', pl.pos.add(V3(0, 2.4, 0)), 'gold big'); Audio.sfx && Audio.sfx('shock');

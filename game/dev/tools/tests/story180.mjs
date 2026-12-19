@@ -119,5 +119,15 @@ if (MODE === 'wish') {
   } catch (e) { res.error = String(e).slice(0, 400); }
   res.errors = clean(errs); try { await ctx.close(); } catch (e) {}
 }
+if (MODE === 'stars') {
+  const save = Object.assign({}, base, { lvl: { cur: 5, max: 5, done: {}, intro: { r1: 1, 5: 1, 6: 1 }, travel: {}, items: {}, whale: 1 } });
+  const { ctx, pg, errs } = await boot('move', save);
+  try { await pg.waitForFunction(() => window.RTH.world && window.RTH.world.levelSpec, null, { timeout: 120000 }); await pg.evaluate(() => window.__clearUI());
+    res.a = await pg.evaluate(async () => { const g = window.RTH, s = g.s, sleep = ms => new Promise(r => setTimeout(r, ms)); const out = {}; const U = (await import('/game/dev/js/ui.js')).UI; for (let k = 0; k < 5 && U.modalOpen(); k++) U.closeModal(); window.__I.uiOpen = false;
+      const w = g.world; w.goal.met = true; w.quests = []; const ex = g.interactables.find(i => i.id === 'exit'); out.exit = !!ex; if (!ex) return out; ex.action(); let txt = '';
+      for (let k = 0; k < 30; k++) { const c = document.querySelector('#card'); if (c && c.innerText) txt = c.innerText; if (s.lvl.stars) break; await sleep(100); } await sleep(300); const c2 = document.querySelector('#card'); out.card = (c2 && c2.innerText || txt).slice(0, 220); out.stars = s.lvl.stars; return out; });
+  } catch (e) { res.error = String(e).slice(0, 400); }
+  res.errors = clean(errs); try { await ctx.close(); } catch (e) {}
+}
 console.log(JSON.stringify(res, null, 1));
 await b.close(); srv.close(); process.exit(0);
