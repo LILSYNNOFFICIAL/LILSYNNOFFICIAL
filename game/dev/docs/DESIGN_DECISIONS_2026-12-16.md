@@ -78,3 +78,11 @@ Owner 2026-12-18 9:49 PM PT: "I'll let you decide... Dragon is castle tho. You c
 |---|---|
 | Chase | She runs at 4.4 m/s; contact = 0.5 heart, never kills (below 1 heart she hugs and pushes him back); 6 bows end it, 10 in supply, +1 every 4 s |
 | Bench | Log bench 3.4 m west of the pool; she screams at the water once, then calm |
+
+## 2026-12-19 Inside the whale (Hark design, owner may change; README 5.4 text kept)
+| Topic | Decision |
+|---|---|
+| Where | A side island off the hub deck via a gold ring; the deck itself stays mob-free |
+| Puzzles | Crystals low-high-middle; bells 2-4-1-3, told by the Pips |
+| Starfish | 6 at a time, every 5 kills +1 weapon level up to 10 |
+| Lost microphone | Not hidden here; the PINK quest keeps it |

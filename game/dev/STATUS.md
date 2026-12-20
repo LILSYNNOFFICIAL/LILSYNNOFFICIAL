@@ -68,7 +68,7 @@ From the full audit of 2026-12-18 (README "Remaining items 12/18/26", detail wit
 - [x] Story: Play as Her as its own story (reversed opening, his glasses, fight against herself) + her mage kit (Heart Bow, Moon Staff, Star Orb, her cards, shove) (BUILT README 191, js/her.js; blue-eye look needs an owner check)
 - [x] Story: New Game+ Secret Opening and The Wish; True / Completionist / Shadow Man lore endings (BUILT: endings, The Wish, Secret Opening scene README 192; only the black-portal-with-Dragon beat left)
 - [x] Story: 18 realm memory frames (levels 9 and 27), cracked memories, musical memories (VERIFIED a0ef73b)
-- [ ] Story: inside-the-whale adventure (talk to the whale, tiny creatures, musical puzzles, kitten, starfish) (MISSING)
+- [x] Story: inside-the-whale adventure (talk to the whale, tiny creatures, musical puzzles, kitten, starfish) (BUILT README 193, js/whaledream.js)
 - [ ] Story: 3-6-9-note melody routes to secret worlds (MISSING)
 - [x] Story: credits cast with The Keeper, The Shardwright and the other model characters (VERIFIED a0ef73b)
 - [x] Story: fix doc contradictions + name her one way on screen + tower vs castle + bows->mana decision (see README Remaining items 12/18/26) (FIXED a0ef73b)

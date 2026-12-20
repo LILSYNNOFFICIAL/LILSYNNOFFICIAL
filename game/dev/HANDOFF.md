@@ -2,6 +2,9 @@
 
 > **Build status in one page: [STATUS.md](STATUS.md)** (DONE / REMAINS / WAITING ON THE OWNER; machine copy status.json feeds the owner's Hark Home panel). Update both whenever status changes.
 
+## 2026-12-19 ~8:40 PM PT (Hark): README 193 Dreaming Whale adventure
+- js/whaledream.js enterDream(g) from the hub ring (whalehub.js whDream); g._wdream, flags wd_*, s.whaleStars; starfish mob in entities.js EN. Test whaledream193.mjs. NEXT = item 4 3-6-9-note melody routes.
+
 ## 2026-12-19 ~8:05 PM PT (Hark): README 192 NG+ Secret Opening
 - js/ngopen.js: ngOpening(g) / secretOpening(g) (main.js startGame) and ngTick (game.js update; wraps g.strike while flags.ngChase). Flags ngChase / ngDone / ngOpen, s.ngBows / s.ngHits. Test her191.mjs ng with NG=1. NEXT = item 3 whale interior adventure.
 

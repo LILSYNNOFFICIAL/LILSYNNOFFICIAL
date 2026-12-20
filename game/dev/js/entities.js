@@ -181,6 +181,7 @@ export function makeWeaponMesh(kind) {
 // ---------------- Enemies ----------------
 
 const EN = {
+  starfish: { hp: 28, speed: 2.1, dmg: 0.5, r: 0.5, xp: 4, color: '#ff8fb8', eye: '#ffffff', size: 0.7, hop: true, spikes: true },   // README 193: Dreaming Whale arena
   gloomling: { hp: 22, speed: 2.2, dmg: 0.5, r: 0.45, xp: 2, color: '#2b1f3d', eye: '#c9a6ff', size: 0.55, hop: false },
   blob: { hp: 38, speed: 2.8, dmg: 0.5, r: 0.55, xp: 2, color: '#160c22', eye: '#ff4fd8', size: 0.75, hop: true, spikes: true },
   moss: { hp: 30, speed: 2.6, dmg: 0.5, r: 0.5, xp: 3, color: '#1f3b24', eye: '#a6ff9a', size: 0.65, hop: true },
