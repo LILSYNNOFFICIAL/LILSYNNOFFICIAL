@@ -82,7 +82,7 @@ From the full audit of 2026-12-18 (README "Remaining items 12/18/26", detail wit
 - [ ] Menus: full main menu (Load, Character select, Achievements, Gallery, Store...), 3 save slots, SMART VIEW, colour-blind shapes (MISSING/PARTIAL)
 - [ ] Store: legendary sets, premium forge-card rows (MISSING)
 - [ ] Polish: vine ivy ragged top edge on the training wall (PROPOSED, visual) (PARTIAL)
-- [ ] The Mirror copies his moves and weapons (now Shadow Man's attacks on his model); re-check the training house stairs (NOT RE-CHECKED)
+- [x] The Mirror copies his moves and weapons (BUILT README 195); [ ] re-check the training house stairs (NOT RE-CHECKED)
 
 ## WAITING ON THE OWNER
 

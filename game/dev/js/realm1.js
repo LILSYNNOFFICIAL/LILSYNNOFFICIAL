@@ -5,7 +5,7 @@ import { applyLook } from './lighting.js';
 import { G, Tex, pbr, glowMat, spriteMat, fbm2, addShadowCaster, blobShadow, setSky, refreshEnv, grade, terrSubdiv } from './gfx.js';
 import { FX, Enemy, makeChest, makeHooded } from './entities.js';
 import { Audio } from './audio.js';
-import { UI } from './ui.js';
+import { UI, WEAPONS, CARDS } from './ui.js';
 import { Input } from './input.js';
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
@@ -140,6 +140,7 @@ export class ShadowBoss {
     this.g = game; this.a = actor; this.o = o; this.phase = 0; this.state = 'idle'; this.t = 0; this.seq = []; this.si = 0; this.tele = []; this.orbs = []; this.stagger = 0;
     this.phaseHp = o.phaseHp || [60, 70, 80]; this.hp = this.phaseHp[0]; this.phases = o.phases || [['orbs', 'fan', 'orbs', 'fan'], ['orbs', 'fan', 'orbs', 'fan', 'orbs'], ['orbs', 'ring', 'fan', 'orbs', 'ring']];
     this.name = o.name || 'SHADOW MAN · FIRST TEST'; this.dmg = o.dmg || 0.5;
+    if (this.phases.some(p => p.includes('echo'))) { this._offs = [game.on('strike', () => { this._echo = { k: 'strike', t: performance.now() }; }), game.on('card', c => { this._echo = { k: 'card', c, t: performance.now() }; })]; }   // README 195: The Mirror copies his moves
     this.center = (o.center || R1.arena).clone(); this.center.y = game.world.groundAt(this.center.x, this.center.z);
     const self = this; this.target = { get pos() { return self.a.pivot.position; }, h: 1.4, r: 0.9, big: true, alive: true, dmgScale: o.dmgScale || 1, onHit: (d, o) => self.onHit(d, o) };   // dmgScale: Purple Dragon 80,000,000 HP (2026-12-09)
     this.stars = new B.TransformNode('stars', G.scene); this.stars.parent = actor.pivot; this.stars.position.y = 2.5;
@@ -184,6 +185,18 @@ export class ShadowBoss {
     if (atk === 'charge') { this.castCharge(); this.t = 2.2; }
     if (atk === 'sweep') { this.castSweep(); this.t = 4.2; }
     if (atk === 'summon') { this.castSummon(); this.t = 2.4; }
+    if (atk === 'echo') { this.castEcho(); }
+  }
+  // README 195 (Hark design, owner may change): THE MIRROR "mirrors his moves and his weapons" (README 3.8). It echoes what you did last: the weapon you
+  // strike with (ranged -> your own kind of shot back at you, melee -> a charge with the same reach, hammer / splash -> a ring, the Magic Sword -> its sweep)
+  // or the card you cast (area cards -> a ring or rain under you, shots / multi -> a fan, heals / shields -> it heals a little and fires orbs).
+  castEcho() {
+    const g = this.g, s = g.s, e = this._echo, W = WEAPONS[s.weapon] || WEAPONS.notes; let pick = 'orbs', what = W.name;
+    if (e && e.k === 'card' && performance.now() - e.t < 12000) { const C = CARDS[e.c] || {}; what = C.name || e.c; pick = ({ shockwave: 'ring', bassdrop: 'rain', cello: 'rain', sonic: 'fan', lightning: 'hands', healnote: 'summon', speed: 'charge', potion: 'summon' })[e.c] || (C.atk === 'area' ? (C.r >= 6 ? 'rain' : 'ring') : (C.atk === 'shot' || C.atk === 'multi') ? 'fan' : (C.atk === 'cone') ? 'charge' : (C.atk === 'heal' || C.atk === 'shield' || C.atk === 'calm') ? 'summon' : (e.c === 'lightning') ? 'hands' : 'orbs'); }
+    else if (s.weapon === 'sword') pick = 'sweep'; else if (W.kind === 'melee') pick = W.splash ? 'ring' : 'charge'; else pick = (W.proj === 'star') ? 'fan' : 'orbs';
+    UI.toast(`\u{1FA9E} The Mirror echoes your ${what}`, 2200); FX.floatText('ECHO', this.a.pivot.position.add(V3(0, 2.6, 0)), 'cyan');
+    const T = { orbs: [() => this.castOrbs(), 1.8], fan: [() => this.castFan(), 2.2], ring: [() => this.castRing(), 3.0], hands: [() => this.castHands(), 2.0], rain: [() => this.castRain(), 2.4], charge: [() => this.castCharge(), 2.2], sweep: [() => this.castSweep(), 4.2], summon: [() => this.castSummon(), 2.4] }[pick];
+    T[0](); this.t = T[1]; this.lastEcho = pick;
   }
   // ---- README 7.3 attacks (2026-12-07): all telegraphed on the ground, none needs a jump ----
   _circles(pts, r, dur, col) { const mat = this['_circ' + col] || (this['_circ' + col] = glowMat('bossCirc' + col, col, 1.4, 0.4));

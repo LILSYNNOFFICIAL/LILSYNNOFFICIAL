@@ -94,3 +94,8 @@ Owner 2026-12-18 9:49 PM PT: "I'll let you decide... Dragon is castle tho. You c
 | Worlds | Cloud C E G, Garden G E C, Crystal C E G E C G, Sweet C C G G A A, Musical C D E C C D E C E, Kitten G E G E C D E D C |
 | Where | Sing at the Dreaming Whale after helping her; riddles one per talk |
 | Level doors | n%6==0 melody door, n%6==3 key door, beside the side pocket |
+
+## 2026-12-19 The Mirror echo (Hark design, owner may change)
+| Topic | Decision |
+|---|---|
+| Echo | One 'echo' attack per phase repeats your last weapon style or card as a telegraphed Mirror attack |

@@ -2,6 +2,7 @@
 
 > **One-page DONE / REMAINS: [STATUS.md](STATUS.md)** (+ status.json for the owner's Home panel). Its REMAINS list is the live to-do; older unchecked lines below are history unless STATUS.md lists them.
 
+- [x] README 195 Mirror copies his moves/weapons. NEXT: item 6 Cat petting / grooming / hiss arrow / tokens / shop
 - [x] README 194 3-6-9 melody routes + melody / key doors (js/melody.js). NEXT: item 5 Mirror copying
 - [x] README 193 inside-the-whale adventure (js/whaledream.js). NEXT: item 4 3-6-9 melody routes
 - [x] README 192 NG+ Secret Opening (js/ngopen.js). NEXT: item 3 whale interior adventure

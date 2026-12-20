@@ -495,7 +495,7 @@ async function startMirror(g, L) {
   ])).run();
   // 2026-12-09: "every broken heart" = every PLACED heart he can still reach (hearts.js), not s.brokenTotal (loot drops counted,
   // and the 18 meadow hearts were unreachable after Realm 1). The guard names where the missing ones are.
-  const mirror = new ShadowBoss(g, M, { center: A, name: 'THE MIRROR', phases: R9.phases, phaseHp: [200, 230, 260, 290], dmg: 1, orbColor: '#9a4dff', minion: 'mirror', minionHp: 1.4,
+  const mirror = new ShadowBoss(g, M, { center: A, name: 'THE MIRROR', phases: R9.phases.map((p, i) => p.length > 3 ? p.slice(0, 2).concat(['echo'], p.slice(2)) : p.concat(['echo'])), phaseHp: [200, 230, 260, 290], dmg: 1, orbColor: '#9a4dff', minion: 'mirror', minionHp: 1.4,
     guard: (ph, np) => { if (ph !== np - 1) return null; const hs = heartStatus(s); if (hs.have >= hs.need) return null;
       return `The last blow is forgiveness. It only lands with every broken heart: ${hs.have} / ${hs.need}. Still missing: ${missingText(hs)}. The Pink Whale can fly you back for them.`; } });
   g.boss = mirror; mirror.onDefeated = () => afterMirror(g, L); mirror.begin();

@@ -2,6 +2,9 @@
 
 > **Build status in one page: [STATUS.md](STATUS.md)** (DONE / REMAINS / WAITING ON THE OWNER; machine copy status.json feeds the owner's Hark Home panel). Update both whenever status changes.
 
+## 2026-12-19 ~9:30 PM PT (Hark): README 195 Mirror echo
+- realm1.js castEcho + ShadowBoss._echo listeners (game 'strike' / 'card'); levels-flow startMirror inserts 'echo' in every phase. Test mirror195.mjs. NEXT = item 6 Cat petting, grooming, hiss arrow, tokens + cat shop.
+
 ## 2026-12-19 ~9:10 PM PT (Hark): README 194 melody routes + melody/key doors
 - js/melody.js: openMelodyPad, MELODIES (6 worlds), levelDoors (levels-flow.js after levelExtras), s.doorsOpen, flags melHint_<KEY>. whaledream.js adds the Sing interact (wdSing) and riddles. Tests whaledream193.mjs, melody194.mjs. NEXT = item 5 Mirror copies his moves/weapons.
 
