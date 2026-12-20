@@ -4,6 +4,7 @@ import { G, createEngine, setupScene, setupShadows, setupPost, createSky, create
 import { Input } from './input.js';
 import { Store, newGameState } from './save.js';
 import { herEyes } from './her.js';
+import { ngOpening, secretOpening } from './ngopen.js';
 import { Audio } from './audio.js';
 import { rollCredits } from './credits.js';
 import { UI } from './ui.js';
@@ -287,7 +288,7 @@ async function startGame(fresh) {
   if (s.area === 'level' && s.lvl) { await game.enterLevel(s.lvl.cur, true); return; }
   game.story.setupMeadow(); setTimeout(scopeAllLights, 50);
   UI.showHud(true);
-  if (!s.flags.prologue) { UI.fade(true); await new Promise(r => setTimeout(r, 400)); await game.story.prologue(); }
+  if (!s.flags.prologue) { UI.fade(true); await new Promise(r => setTimeout(r, 400)); if (ngOpening(game)) await secretOpening(game); else await game.story.prologue(); }   // README 192: New Game+ Secret Opening
   else placeInMeadow();
   if (Input.device === 'kbm') Input.requestLock();
   const st = game.story;

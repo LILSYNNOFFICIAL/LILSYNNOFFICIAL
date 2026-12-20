@@ -2,6 +2,9 @@
 
 > **Build status in one page: [STATUS.md](STATUS.md)** (DONE / REMAINS / WAITING ON THE OWNER; machine copy status.json feeds the owner's Hark Home panel). Update both whenever status changes.
 
+## 2026-12-19 ~8:05 PM PT (Hark): README 192 NG+ Secret Opening
+- js/ngopen.js: ngOpening(g) / secretOpening(g) (main.js startGame) and ngTick (game.js update; wraps g.strike while flags.ngChase). Flags ngChase / ngDone / ngOpen, s.ngBows / s.ngHits. Test her191.mjs ng with NG=1. NEXT = item 3 whale interior adventure.
+
 ## 2026-12-19 ~7:35 PM PT (Hark): README 191 Play as Her
 - js/her.js (in index.html mods): herPrologue (reversed opening text, his eyes + glasses), herLessons, herGlasses/herEyes, herFix (Mirror + reunion lines), mage kit (herKit/herTick, unlocks by level) and the SHOVE. Hooks: story.js prologue/lessons/tieBow/bowScene, game.js herTick + MESH map, main.js herEyes, levels-flow.js herFix + Mirror actor GIRL. Test tools/tests/her191.mjs open|kit|finale. NEXT = item 2 NG+ Secret Opening scene, then the README 189 order (whale interior, melody routes, Mirror copying, Cat, Magic Book...).
 

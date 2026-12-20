@@ -72,3 +72,9 @@ Owner 2026-12-18 9:49 PM PT: "I'll let you decide... Dragon is castle tho. You c
 | Shove | Unarmed (Music Notes) she shoves: 2.3 m, strong knockback |
 | Mirror | In Her mode The Mirror is herself at her worst |
 | Mailbox letter | His letter to her in the garden lesson |
+
+## 2026-12-19 NG+ Secret Opening (Hark design, owner may change; README 3.11 beats kept)
+| Topic | Decision |
+|---|---|
+| Chase | She runs at 4.4 m/s; contact = 0.5 heart, never kills (below 1 heart she hugs and pushes him back); 6 bows end it, 10 in supply, +1 every 4 s |
+| Bench | Log bench 3.4 m west of the pool; she screams at the water once, then calm |

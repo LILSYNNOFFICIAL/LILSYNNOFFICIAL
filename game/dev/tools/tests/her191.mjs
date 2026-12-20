@@ -13,8 +13,9 @@ async function boot(lessonId, saveOverride = null) {
   const ctx = await b.newContext({ viewport: { width: VW, height: VH } }); const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', e => errs.push('pageerror: ' + e.message)); pg.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 240)); });
   await pg.route(/supabase\.co|vendor\/supabase|jsdelivr|unpkg|googleapis|drive\.google/, r => r.abort());
+  if (process.env.NG) await pg.addInitScript(() => { window.__ng = 1; });
   if (process.env.XSETTINGS) await pg.addInitScript(x => { window.__vxSettings = x; }, JSON.parse(process.env.XSETTINGS));   // pass 2: e.g. '{"gfxSafe":1}' = start as a device that already lost its context once
-  await pg.addInitScript(([hash, preset, save]) => { if (!sessionStorage.getItem('_init')) { sessionStorage.setItem('_init', '1'); localStorage.setItem('rth_access', hash); localStorage.setItem('rth3_settings_v1', JSON.stringify(Object.assign({ quality: preset }, window.__vxSettings || {}))); localStorage.setItem('rth3_rosie_mode', '1'); localStorage.setItem('rth3_save_rosie_v1', JSON.stringify(save)); sessionStorage.setItem('rth_autostart', 'continue'); } }, [HASH, PRESET, mkSave(lessonId === 'PROLOGUE' ? 'move' : lessonId, lessonId === 'portal' ? { flags: { prologue: true, bowGiven: 1 } } : lessonId === 'PROLOGUE' ? { flags: {} } : (saveOverride || {}))]);
+  await pg.addInitScript(([hash, preset, save]) => { if (!sessionStorage.getItem('_init')) { sessionStorage.setItem('_init', '1'); localStorage.setItem('rth_access', hash); localStorage.setItem('rth3_settings_v1', JSON.stringify(Object.assign({ quality: preset }, window.__vxSettings || {}))); if (!window.__ng) { localStorage.setItem('rth3_rosie_mode', '1'); localStorage.setItem('rth3_save_rosie_v1', JSON.stringify(save)); } else { localStorage.setItem('rth3_save_v1', JSON.stringify(save)); localStorage.setItem('rth3_codes_v1', JSON.stringify({ unlocked: [], toggles: {}, ngPlus: 1 })); } sessionStorage.setItem('rth_autostart', 'continue'); } }, [HASH, PRESET, mkSave(lessonId === 'PROLOGUE' ? 'move' : lessonId, lessonId === 'portal' ? { flags: { prologue: true, bowGiven: 1 } } : lessonId === 'PROLOGUE' ? { flags: {} } : (saveOverride || {}))]);
   await pg.addInitScript(() => { const iv = setInterval(() => { const E = window.BABYLON && window.BABYLON.Effect; if (!E || E.__hooked) return; E.__hooked = 1; clearInterval(iv); const orig = E.prototype._processCompilationErrors; window.__fxErr = []; E.prototype._processCompilationErrors = function (...a) { try { const d = this.defines || ''; window.__fxErr.push({ name: String(this.name && (this.name.vertex || this.name.vertexElement || this.name)).slice(0, 40), lights: (d.match(/#define LIGHT\d+/g) || []).length, flags: (d.match(/#define (MORPHTARGETS|NUM_BONE_INFLUENCERS \d|BONETEXTURE|SHADOW\d+|INSTANCES|THIN_INSTANCES|REFLECTION|CLIPPLANE\d*|USE_LOCAL_REFLECTIONMAP_CUBIC|NUM_MORPH_INFLUENCERS \d+|SS_REFRACTION|DETAIL|BUMP|PREPASS)/g) || []).join(',') }); } catch (e) {} return orig.apply(this, a); }; }, 5); });
   await pg.goto(`http://localhost:${PORT}/game/dev/index.html`, { timeout: 180000 });
   try { await pg.waitForSelector('[data-offline]', { timeout: 60000 }); await pg.click('[data-offline]'); } catch (e) { errs.push('no offline button'); }
@@ -38,6 +39,18 @@ if (MODE === 'open') {
     res.a = await pg.evaluate(async () => { const g = window.RTH, sleep = ms => new Promise(r => setTimeout(r, ms)); const out = { lines: [], rosie: !!(await import('/game/dev/js/save.js')).Store.rosie };
       for (let k = 0; k < 160 && !g.s.flags.prologue; k++) { if (g.cut) { const c = g.cut; const st = c.cur; if (st && st.line && st.line[1]) out.lines.push(st.line[0] + ': ' + st.line[1].slice(0, 70)); if (st && st.act) {} c.advance && c.advance(); c.t = 99; } window.__step(6); await sleep(30); }
       out.prologue = !!g.s.flags.prologue; out.glasses = !!g.s.flags.hasGlasses; const him = g.story.A.GIRL; out.eyes = !!(him._hisEyes && !him._hisEyes.isDisposed() && him._hisEyes.isEnabled()); out.lessons = g.story.list.map(l => l.obj).slice(0, 3); return out; });
+  } catch (e) { res.error = String(e).slice(0, 400); }
+  res.errors = clean(errs); console.log(JSON.stringify(res)); try { await ctx.close(); } catch (e) {}
+}
+if (MODE === 'ng') {
+  const { ctx, pg, errs } = await boot('PROLOGUE');
+  try { await pg.waitForTimeout(1500);
+    res.a = await pg.evaluate(async () => { const g = window.RTH, s = g.s, sleep = ms => new Promise(r => setTimeout(r, ms)); const out = { lines: [], ng: !!(await import('/game/dev/js/save.js')).Store.codes.ngPlus };
+      const skip = async n => { for (let k = 0; k < n; k++) { if (g.cut) { const c = g.cut; const st = c.cur; if (st && st.line && st.line[1]) out.lines.push(st.line[0] + ': ' + st.line[1].slice(0, 50)); c.advance && c.advance(); c.t = 99; } window.__step(6); await sleep(30); } };
+      for (let k = 0; k < 120 && !s.flags.ngChase; k++) await skip(1); out.chase = !!s.flags.ngChase; out.dragonSeen = !!(g.actors.DRAGON);
+      window.__step(200); const h0 = s.hearts; for (let k = 0; k < 60; k++) window.__step(20); out.hurt = h0 - s.hearts; out.girlDist = +(BABYLON.Vector3.Distance(g.story.girl.pos, g.player.pos)).toFixed(1);
+      s.hearts = s.maxHearts; for (let k = 0; k < 6; k++) { g.story.girl.place(g.player.pos.add(new BABYLON.Vector3(0, 0, 3))); g.cool.strike = 0; g.strike(); window.__step(2); }
+      out.hits = s.ngHits; for (let k = 0; k < 160 && s.flags.ngChase; k++) await skip(1); out.calm = !s.flags.ngChase && !!s.flags.ngDone; out.bowGiven = !!s.flags.bowGiven; out.wish = !!s.flags.wish; out.tail = out.lines.slice(-4); return out; });
   } catch (e) { res.error = String(e).slice(0, 400); }
   res.errors = clean(errs); console.log(JSON.stringify(res)); try { await ctx.close(); } catch (e) {}
 }
