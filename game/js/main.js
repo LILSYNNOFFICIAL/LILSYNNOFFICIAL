@@ -3,6 +3,7 @@ import { loadIBL, installWind } from './graphics-pipeline.js';   // owner log 15
 import { G, createEngine, setupScene, setupShadows, setupPost, createSky, createEnvProbe, applyQuality, isMobile, glowMat, pbr, scopeAllLights, autoScopeNewLights, installLightCap, autoBenchmark, resolvePreset, PRESETS, freezeStaticMaterials } from './gfx.js';
 import { Input } from './input.js';
 import { Store, newGameState } from './save.js';
+import { herEyes } from './her.js';
 import { Audio } from './audio.js';
 import { rollCredits } from './credits.js';
 import { UI } from './ui.js';
@@ -290,7 +291,7 @@ async function startGame(fresh) {
   else placeInMeadow();
   if (Input.device === 'kbm') Input.requestLock();
   const st = game.story;
-  if (s.flags.bowGiven) { st.tieBow(); st.girl.mode = 'follow'; st.cat.mode = 'follow'; st.tears.emitRate = 0; } else { st.girl.place(MP.girlGarden, Math.PI); st.cat.mode = 'follow'; }
+  if (s.flags.bowGiven) { st.tieBow(); st.girl.mode = 'follow'; st.cat.mode = 'follow'; st.tears.emitRate = 0; } else { st.girl.place(MP.girlGarden, Math.PI); st.cat.mode = 'follow'; if (Store.rosie && s.flags.prologue) herEyes(st.A.GIRL, true); }
   if (!s.flags.portalBlack) { st.sm.a.setEnabled(true); if (!s.flags.prologue || s.lesson === 0) st.sm.place(V3(3, 0.43, -17.5)); else st.sm.place(game.player.pos.add(V3(2.5, 0, 2.5))); st.startTraining(s.lesson || 0); }
   else { st.sm.a.setEnabled(false); st.smoke.stop(); st.girl.a.setEnabled(false); game.world.setPortal(s.flags.portalPurple ? 'purple' : 'black');
     if (s.flags.portalPurple) { UI.objective('Step through the purple portal with the Cat.', 'THE PORTAL'); game.addInteract('enterPortal', MP.portal, 'Step through the portal', () => { if (game.story.levelReady()) game.enterRealm1(); }, { verb: 'Enter', r: 4.5 }); game.world.portalParticles.emitRate = 120; }

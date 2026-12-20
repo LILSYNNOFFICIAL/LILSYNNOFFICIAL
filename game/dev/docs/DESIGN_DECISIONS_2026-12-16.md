@@ -63,3 +63,12 @@ Owner 2026-12-18 9:49 PM PT: "I'll let you decide... Dragon is castle tho. You c
 | Opening track | Unchanged (the title / training tracks in tracklist.json) | Hark design, owner may change |
 | When the microphone returns | The pink microphone stays out of combat (DECISIONS 5). It returns as the **Magical Microphone** skin through the PINK Lost Microphone quest, and on stage at the finale concert | lilsynn.com sticker "On the mic"; Hark design |
 | Shadow Man lore ending | lilsynn.com's closing image "Shadow Man, LIL SYNN, the girl in the yellow dress and the cat together at sunset" = the ending picture | lilsynn.com (owner spec) |
+
+
+## 2026-12-19 Play as Her (Hark design, owner may change; README 3.10 text kept verbatim)
+| Topic | Decision |
+|---|---|
+| Kit unlock | Heart Bow + Arcane Arrow after she returns his glasses; Star Burst Lv 3; Moon Staff + Moon Heal Lv 5; Harmony Shield Lv 8; Star Orb Lv 10; Sonic Singing Blast Lv 12; Musical Healing Lv 15; AoE Singing Attack Lv 20; Ultimate Vocal Lv 40. Numbers PROPOSED |
+| Shove | Unarmed (Music Notes) she shoves: 2.3 m, strong knockback |
+| Mirror | In Her mode The Mirror is herself at her worst |
+| Mailbox letter | His letter to her in the garden lesson |

@@ -2,6 +2,7 @@
 
 > **One-page DONE / REMAINS: [STATUS.md](STATUS.md)** (+ status.json for the owner's Home panel). Its REMAINS list is the live to-do; older unchecked lines below are history unless STATUS.md lists them.
 
+- [x] README 191 Play as Her story + mage kit (js/her.js). NEXT: item 2 NG+ Secret Opening scene
 - [x] README 190 docs check 2026-12-19 4:45 AM: endings (README 3.9 has four) + Pink Whale (hub done, interior adventure missing) answered; build resumes 7:20 PM PT at item 1 Play as Her story + kit
 - [x] README 188 SONIC BOOM maximum level (Sonic Blast Lv 10); README 189 STOP STEPS at 73% daily: next run starts at item 1 Play as Her story + kit (full ordered list in HANDOFF top)
 - [x] README 186 STOP STEPS: next run continues with: Her story + kit, NG+ Secret Opening scene, whale interior adventure, melody routes, Mirror copying, Cat petting/tokens/shop/kitten log, Magic Book, musical weapons, class 4th attacks, daily challenge, melody/key doors, riding, gravity, main menu, save slots, SMART VIEW, store rows, stairs, ivy

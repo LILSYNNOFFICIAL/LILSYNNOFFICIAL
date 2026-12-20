@@ -24,6 +24,7 @@ import { installNpcQuests } from './npcquests.js';
 import { heartStatus, missingText } from './hearts.js';   // 2026-12-09: placed + reachable hearts for the finale   // owner 2026-12-09 #4 #5: NPC quest chains, fetch quests, bounties
 import { driveInteracts } from './shadowdrive.js';   // Shadow City driving (2026-12-13)
 import { boardWhale } from './whalehub.js';
+import { herFix } from './her.js';   // README 191: Play as Her finale
 import { tieBowStep, playEndings, placeRealmMemories } from './storyplus.js';
 import { levelExtras, giveSword } from './extras1218.js';   // README 181: LOST KITTENS beacon, PINK microphone, the Magic Sword   // README 180: bow tie, endings, realm memories   // README 170: the Pink Whale hub (owner spec 2026-12-18)
 const B = window.BABYLON;
@@ -483,14 +484,14 @@ async function finale(g, L) { g.removeInteract('boss'); return g.s.flags.mirrorD
 async function startMirror(g, L) {
   const s = g.s, w = g.world, A = w.layout.arena, y = w.groundAt(A.x, A.z); g.removeInteract('boss');
   // The Mirror: LIL SYNN's own shadow self (README 3.8). Last phase needs every broken heart.
-  const M = g._mirror || (g._mirror = await (await import('./actors.js')).loadActor('LIL_SYNN')); M.setEnabled(true); if (!M._mirrorMat) { M._mirrorMat = 1; M.meshes.forEach(m => { if (m.material) { m.material = m.material.clone('mirrorMat'); m.material.albedoColor = new B.Color3(0.08, 0.04, 0.14); m.material.emissiveColor = new B.Color3(0.25, 0.05, 0.4); } }); }
+  const M = g._mirror || (g._mirror = await (await import('./actors.js')).loadActor(Store.rosie ? 'GIRL' : 'LIL_SYNN')); M.setEnabled(true); if (!M._mirrorMat) { M._mirrorMat = 1; M.meshes.forEach(m => { if (m.material) { m.material = m.material.clone('mirrorMat'); m.material.albedoColor = new B.Color3(0.08, 0.04, 0.14); m.material.emissiveColor = new B.Color3(0.25, 0.05, 0.4); } }); }
   M.setPos(A.x, y, A.z + 5); M.setYaw(Math.PI); g.player.teleport(V3(A.x, y, A.z - 6), 0);
   const R9 = REALMS[8], C = w.castle, cp = C.cage.getAbsolutePosition();
-  await new Cutscene(g, [
+  await new Cutscene(g, herFix([
     { cam: { pos: [A.x + 6, y + 4, A.z - 14], look: [cp.x, cp.y, cp.z], pos2: [A.x + 3, y + 3, A.z - 11] }, dur: 3.6, line: ['', 'The castle. In its keep, a cage of crystal. She is inside.'] },
     { cam: { pos: [A.x - 3, y + 2, A.z - 9], look: [A.x, y + 1.4, A.z + 5] }, dur: 3, line: ['', 'THE MIRROR. Him at his worst: the voice that said "That\'s why you\'re stupid".'], act: () => w.barrier.setEnabled(true) },
     { cam: { pos: [A.x + 1.4, y + 2, A.z + 0.5], look: [A.x, y + 1.6, A.z + 5] }, line: ['SHADOW MAN', R9.bossLines[0]] },
-  ]).run();
+  ])).run();
   // 2026-12-09: "every broken heart" = every PLACED heart he can still reach (hearts.js), not s.brokenTotal (loot drops counted,
   // and the 18 meadow hearts were unreachable after Realm 1). The guard names where the missing ones are.
   const mirror = new ShadowBoss(g, M, { center: A, name: 'THE MIRROR', phases: R9.phases, phaseHp: [200, 230, 260, 290], dmg: 1, orbColor: '#9a4dff', minion: 'mirror', minionHp: 1.4,
@@ -501,10 +502,10 @@ async function startMirror(g, L) {
 async function afterMirror(g, L) {
   const s = g.s, w = g.world, A = w.layout.arena, y = w.groundAt(A.x, A.z); const M = g._mirror, sm = g.actors.SHADOW_MAN, R9 = REALMS[8];
   sm.setEnabled(true); sm.setPos(A.x + 3, y, A.z); sm.setYaw(-Math.PI / 2);
-  await new Cutscene(g, [
+  await new Cutscene(g, herFix([
     { cam: { pos: [A.x + 2.4, y + 1.9, A.z + 1], look: [A.x, y + 1.4, A.z + 5] }, dur: 3, line: ['', 'The Mirror lowers its hands. The dark goes out of it like smoke, and it is gone.'], tick: (dt, t) => M && M.pivot.scaling.setAll(Math.max(0.05, 1 - t / 3)), end: () => { if (M) { M.setEnabled(false); M.pivot.scaling.setAll(1); } } },
     { cam: { pos: [A.x + 4.5, y + 1.8, A.z - 2], look: [A.x + 3, y + 1.4, A.z] }, line: ['SHADOW MAN', R9.bossLines[1]], end: () => sm.setEnabled(false) },
-  ]).run();
+  ])).run();
   s.flags.mirrorDone = 1; g.save();
   await startDragon(g, L);
 }
@@ -517,10 +518,10 @@ async function startDragon(g, L) {
   const s = g.s, w = g.world, A = w.layout.arena, y = w.groundAt(A.x, A.z); g.removeInteract('boss');
   const D = await actor(g, 'DRAGON', 'DRAGON'); D.setEnabled(true); D.setPos(A.x, y, A.z + 7); D.setYaw(Math.PI);
   g.player.teleport(V3(A.x, y, A.z - 7), 0);
-  await new Cutscene(g, [
+  await new Cutscene(g, herFix([
     { cam: { pos: [A.x - 5, y + 2.5, A.z - 6], look: [A.x, y + 4, A.z + 7] }, dur: 3.2, line: ['', 'The Purple Dragon lands between them: majestic, never cruel, its wings spread wide.'], act: () => w.barrier.setEnabled(true) },
     { cam: { pos: [A.x - 1, y + 1.8, A.z - 4], look: [A.x, y + 1.5, A.z - 7] }, line: ['LIL SYNN', 'Where is she?'] },
-  ]).run();
+  ])).run();
   const dragon = new ShadowBoss(g, D, { center: A, name: 'THE PURPLE DRAGON', phases: [['orbs', 'rain'], ['sweep', 'ring', 'orbs'], ['rain', 'charge', 'sweep', 'ring']], phaseHp: DRAGON_HP, dmg: 1, orbColor: '#ff4fd8', minion: 'comet', minionHp: 1.2, dmgScale: DRAGON_DMG_SCALE });
   // owner 2026-12-09 10:56 PM PT: the Purple Dragon has 80,000,000 HP (README 3.11 / 14 q6). The bar shows the real number.
   const total = dragon.phaseHp.reduce((a, b) => a + b, 0);
@@ -531,10 +532,10 @@ async function startDragon(g, L) {
 async function afterDragon(g, L, D) {
   const s = g.s, w = g.world, A = w.layout.arena, y = w.groundAt(A.x, A.z); const sm = g.actors.SHADOW_MAN;
   sm.setEnabled(true); sm.setPos(A.x + 3, y, A.z); sm.setYaw(-Math.PI / 2);
-  await new Cutscene(g, [
+  await new Cutscene(g, herFix([
     { cam: { pos: [A.x + 5, y + 3, A.z - 6], look: [A.x, y + 2, A.z + 7] }, dur: 3, line: ['', 'The Dragon folds its wings and lies down. The way into the castle is open.'], end: () => D.setEnabled(false) },
     { cam: { pos: [A.x + 4.5, y + 1.8, A.z - 2], look: [A.x + 3, y + 1.4, A.z] }, dur: 3.4, line: ['', 'Shadow Man gives LIL SYNN the crown necklace. He keeps the golden cross on too.'] },
-  ]).run();
+  ])).run();
   s.flags.crownNecklace = 1; sm.setEnabled(false); g.save();
   await reunion(g, L);
 }
@@ -545,7 +546,7 @@ async function reunion(g, L) {
   const kp = V3(A.x, 0, A.z + 4); const y = w.groundAt(kp.x, kp.z);
   if (g._mirror) g._mirror.setEnabled(false);
   const girl = g.actors.GIRL, sm = g.actors.SHADOW_MAN; girl.setEnabled(true); girl.setPos(kp.x, y, kp.z + 1.5); girl.setYaw(Math.PI); g.player.teleport(V3(kp.x, y, kp.z - 2), 0); sm.setEnabled(true); sm.setPos(kp.x + 6, y, kp.z - 1); sm.setYaw(-Math.PI / 2);
-  await new Cutscene(g, [
+  await new Cutscene(g, herFix([
     { cam: { pos: [kp.x + 3, y + 2.2, kp.z - 5], look: [kp.x, y + 1.6, kp.z + 1.5] }, dur: 3, line: ['', 'The cage cracks like ice in the sun.'], act: () => C.cage.setEnabled(false) },
     { cam: { pos: [kp.x - 1.2, y + 1.7, kp.z - 1], look: [kp.x, y + 1.5, kp.z + 1.5] }, line: ['HER', 'You came. All this way.'], dof: 2 },
     { cam: { pos: [kp.x + 1.2, y + 1.7, kp.z + 0.8], look: [kp.x, y + 1.5, kp.z - 2] }, line: ['LIL SYNN', "I'm sorry. For what I said, and for how long it took me to learn how to say this. I'm sorry."], dof: 2 },
@@ -562,7 +563,7 @@ async function reunion(g, L) {
     { cam: { pos: [kp.x + 5, y + 2, kp.z - 2.5], look: [kp.x + 6, y + 1.6, kp.z - 1] }, line: ['SHADOW MAN', 'I was never your enemy, LIL SYNN. I was the patient part of you. The part that never gave up on you. Every lesson was yours. Kindness for her. Patience for you.'] },
     tieBowStep(g, girl, kp, y),   // README 3.8 "She ties the bow back in her hair" (README 180)
     { cam: { pos: [kp.x - 1.2, y + 1.7, kp.z - 1], look: [kp.x, y + 1.5, kp.z + 1.5] }, line: ['HER', "I forgive you. Let's go home."], dof: 2 },
-  ]).run();
+  ])).run();
   // 2026-12-16 (owner log 158): the concert is a real stage now (js/concert.js), not one narration line. The stage stands in front of
   // the keep, LIL SYNN sings at the mic facing the courtyard, the Girl is in front of the stage, Shadow Man watches from far back.
   // The stage stands at the back of the arena, facing the way he came in. The song step holds until "Rescue You (Acoustic)" has played through once (or ~24 s when the music cannot play), then the credits.

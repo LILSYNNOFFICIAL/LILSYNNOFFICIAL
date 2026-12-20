@@ -15,7 +15,9 @@ import { installCave, CAVE_NODES } from './cave.js';
 import { installRange, RANGE, rangeBoardsHit } from './range.js';
 import { installCatBoard } from './catquests.js';
 import { gateCheck, gateMessage } from './progression.js';   // owner 2026-12-09 #7: Level 3 before the portal
-import { installNpcQuests } from './npcquests.js';   // owner 2026-12-09 #5: the Wanderer's optional quests
+import { installNpcQuests } from './npcquests.js';
+import { Store } from './save.js';
+import { herPrologue, herLessons, herGlasses, herEyes, HER_BOW_LINES } from './her.js';   // README 191: Play as Her (reversed opening, his glasses)   // owner 2026-12-09 #5: the Wanderer's optional quests
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
 const flat = v => V3(v.x, 0, v.z);
@@ -122,7 +124,8 @@ export class Story {
   makeTears(actor) { const ps = new B.ParticleSystem('tears', 40, G.scene); ps.particleTexture = Tex.heartSprite(G.scene); ps.emitter = actor.pivot; ps.minEmitBox = V3(-0.1, 1.45, 0.05); ps.maxEmitBox = V3(0.1, 1.5, 0.12);
     ps.color1 = new B.Color4(1, 0.2, 0.5, 1); ps.color2 = new B.Color4(1, 0.5, 0.7, 1); ps.colorDead = new B.Color4(1, 0, 0.3, 0); ps.minSize = 0.06; ps.maxSize = 0.12; ps.minLifeTime = 0.8; ps.maxLifeTime = 1.3; ps.emitRate = 0; ps.gravity = V3(0, -3, 0);
     ps.direction1 = V3(-0.3, 0.5, 0.2); ps.direction2 = V3(0.3, 1, 0.5); ps.minEmitPower = 0.5; ps.maxEmitPower = 1; ps.blendMode = B.ParticleSystem.BLENDMODE_ADD; ps.start(); return ps; }
-  tieBow() { const head = this.A.GIRL.bone('head'); const b = this.yBow; b.setEnabled(true); if (head) { b.parent = head; b.scaling.set(2 / this.A.GIRL.scale, 1 / this.A.GIRL.scale, 1 / this.A.GIRL.scale); b.position.set(0, 0.17 / this.A.GIRL.scale, -0.06 / this.A.GIRL.scale); }
+  tieBow() { if (Store.rosie) { herEyes(this.A.GIRL, false); herGlasses(this.A.GIRL, true); return; }   // Her mode: his sunglasses go back on, his blue eyes are hidden again
+    const head = this.A.GIRL.bone('head'); const b = this.yBow; b.setEnabled(true); if (head) { b.parent = head; b.scaling.set(2 / this.A.GIRL.scale, 1 / this.A.GIRL.scale, 1 / this.A.GIRL.scale); b.position.set(0, 0.17 / this.A.GIRL.scale, -0.06 / this.A.GIRL.scale); }
     else { b.parent = this.A.GIRL.body; b.position.set(0, 1.62, -0.08); } }
   smSay(text, cb) { UI.say('SHADOW MAN', text, cb); }
   // owner 2026-12-09 #7: he must be player level 3 (Level 1 recommended 1, +2) before the portal; tells him where to grind
@@ -204,6 +207,7 @@ export class Story {
       { cam: { pos: [1.4, 1.8, hz + 9.2], look: [3, 1.9, hz + 6.3] }, line: ['SHADOW MAN', 'Not like that. The only way to calm her is a yellow bow.'], dof: 3 },
       { cam: { pos: [1.4, 1.8, hz + 9.2], look: [2, 1.4, hz + 6.4], pos2: [1.6, 1.6, hz + 8.4] }, line: ['SHADOW MAN', 'Take it. Go to her gently. Then we begin.'], act: () => { UI.toast('🎀 You received the yellow bow'); this.g.s.flags.hasBow = 1; } },
     ];
+    if (Store.rosie) herPrologue(steps, this);   // README 3.10: she is the one who is given the locket and says the line
     await new Cutscene(g, steps).run();
     g.s.flags.prologue = 1; this.girl.mode = 'idle'; this.girl.place(MP.girlGarden, Math.PI); this.tears.emitRate = 6;
     g.player.teleport(V3(-2.5, 0, -13.2), 0.35); g.cam.recenter(0.35); this.sm.place(V3(3.5, 0, -12.5), -0.6);
@@ -212,7 +216,8 @@ export class Story {
   scatterGardenHearts() { /* the hearts she dropped are placed as level pickups by setupMeadow */ }
 
   // ---------------- LESSONS (Level 0) ----------------
-  lessons() {
+  lessons() { const L = this._lessons(); return Store.rosie ? herLessons(L, this) : L; }
+  _lessons() {
     const g = this.g, s = g.s, W = g.world, me = this;
     const near = (a, b, r) => B.Vector3.Distance(flat(a), flat(b)) < r;
     if (W.moonPearl && !W._pearlHook) { W._pearlHook = 1; if (s.flags.moonPearl) W.moonPearl.setEnabled(false);
@@ -418,12 +423,12 @@ export class Story {
     const g = this.g; g.removeInteract('girlBow'); const gp = this.girl.pos.clone(); const pp = g.player.pos.clone();
     const mid = gp.add(pp).scale(0.5); const side = V3(pp.z - gp.z, 0, gp.x - pp.x).normalize();
     this.girl.a.faceTowards(pp, 100, 1); g.player.a.faceTowards(gp, 100, 1);
-    await new Cutscene(g, [
-      { cam: () => ({ pos: [mid.x + side.x * 2.6, 1.7, mid.z + side.z * 2.6], look: [mid.x, 1.4, mid.z] }), dur: 2.2, line: ['', 'He walks to her and ties the bow in her hair.'], act: () => { this.tieBow(); this.tears.emitRate = 0; Audio.sfx('pickup'); } },
-      { cam: () => ({ pos: [gp.x + (pp.x - gp.x) * 0.7 + side.x * 0.5, 1.6, gp.z + (pp.z - gp.z) * 0.7 + side.z * 0.5], look: [pp.x, 1.55, pp.z] }), line: ['LIL SYNN', "I'm sorry. I didn't mean it. I brought you something."] },
-      { cam: () => ({ pos: [pp.x + (gp.x - pp.x) * 0.65 + side.x * 0.4, 1.55, pp.z + (gp.z - pp.z) * 0.65 + side.z * 0.4], look: [gp.x, 1.5, gp.z] }), line: ['HER', "…Okay. I'll stay close. But you have to show me you mean it."], dof: 1.2 },
-      { cam: () => ({ pos: [mid.x - side.x * 3, 2.2, mid.z - side.z * 3], look: [this.sm.pos.x, 1.8, this.sm.pos.z] }), line: ['SHADOW MAN', "Sorry is a start, not an ending. Now, train. She'll follow you."] },
-    ]).run();
+    const HL = Store.rosie ? HER_BOW_LINES : null; const bs = [
+      { cam: () => ({ pos: [mid.x + side.x * 2.6, 1.7, mid.z + side.z * 2.6], look: [mid.x, 1.4, mid.z] }), dur: 2.2, line: HL ? HL[0] : ['', 'He walks to her and ties the bow in her hair.'], act: () => { this.tieBow(); this.tears.emitRate = 0; Audio.sfx('pickup'); } },
+      { cam: () => ({ pos: [gp.x + (pp.x - gp.x) * 0.7 + side.x * 0.5, 1.6, gp.z + (pp.z - gp.z) * 0.7 + side.z * 0.5], look: [pp.x, 1.55, pp.z] }), line: HL ? HL[1] : ['LIL SYNN', "I'm sorry. I didn't mean it. I brought you something."] },
+      { cam: () => ({ pos: [pp.x + (gp.x - pp.x) * 0.65 + side.x * 0.4, 1.55, pp.z + (gp.z - pp.z) * 0.65 + side.z * 0.4], look: [gp.x, 1.5, gp.z] }), line: HL ? HL[2] : ['HER', "…Okay. I'll stay close. But you have to show me you mean it."], dof: 1.2 },
+      { cam: () => ({ pos: [mid.x - side.x * 3, 2.2, mid.z - side.z * 3], look: [this.sm.pos.x, 1.8, this.sm.pos.z] }), line: HL ? HL[3] : ['SHADOW MAN', "Sorry is a start, not an ending. Now, train. She'll follow you."] },
+    ]; await new Cutscene(g, bs).run();
     g.s.flags.bowGiven = 1; this.girl.mode = 'follow'; this.cat.mode = 'follow'; g.addXP(5);
   }
   async wandererTalk() {

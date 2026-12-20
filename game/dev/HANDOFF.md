@@ -2,6 +2,9 @@
 
 > **Build status in one page: [STATUS.md](STATUS.md)** (DONE / REMAINS / WAITING ON THE OWNER; machine copy status.json feeds the owner's Hark Home panel). Update both whenever status changes.
 
+## 2026-12-19 ~7:35 PM PT (Hark): README 191 Play as Her
+- js/her.js (in index.html mods): herPrologue (reversed opening text, his eyes + glasses), herLessons, herGlasses/herEyes, herFix (Mirror + reunion lines), mage kit (herKit/herTick, unlocks by level) and the SHOVE. Hooks: story.js prologue/lessons/tieBow/bowScene, game.js herTick + MESH map, main.js herEyes, levels-flow.js herFix + Mirror actor GIRL. Test tools/tests/her191.mjs open|kit|finale. NEXT = item 2 NG+ Secret Opening scene, then the README 189 order (whale interior, melody routes, Mirror copying, Cat, Magic Book...).
+
 ## 2026-12-19 ~4:45 AM PT (Hark): README 190 docs check
 - Owner asked why three endings (README 3.9 lists four; three were missing and built in a0ef73b) and whether the Pink Whale is done (hub yes; README 5.4 interior adventure no). Docs re-checked and pushed. Daily usage 79%: no build until the 7:16 PM PT reset. Scheduled task 7d73c203 resumes 7:20 PM PT with NEXT list below (README 189), starting with Play as Her + mage kit.
 
