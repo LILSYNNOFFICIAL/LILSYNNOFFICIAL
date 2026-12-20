@@ -43,6 +43,9 @@ try { r.a = await pg.evaluate(async () => { const g = window.RTH, s = g.s; const
   out.inDream = !!g._wdream; out.y = +g.player.pos.y.toFixed(1); out.stars = g._wdream && g._wdream.stars.length; out.ids = g.interactables.filter(i => /^wd/.test(i.id)).map(i => i.id).length;
   const act = id => { const it = g.interactables.find(i => i.id === id); if (it) it.action(); window.__clearUI(); };
   act('wdWhale'); for (const k of [0, 2, 1]) act('wdCr' + k); out.p1 = !!s.flags.wd_p1; for (const k of [1, 3, 0, 2]) act('wdBell' + k); out.p2 = !!s.flags.wd_p2; act('wdKitten'); out.kit = !!s.flags.wd_kit; act('wdWhale'); act('wdWhale'); out.song = !!s.flags.wd_song;
+  for (let k = 0; k < 6; k++) act('wdWhale'); out.hints = Object.keys(s.flags).filter(k => /^melHint_/.test(k)).length;
+  act('wdSing'); await sleep(300); out.pad = !!document.querySelector('.mp-k'); for (const n of [5, 3, 1]) document.dispatchEvent(new KeyboardEvent('keydown', { key: String(n), bubbles: true })); await sleep(1500); window.__step(20); window.__clearUI();
+  out.dream = !!g._dream && g._dream.T && g._dream.T.id; if (g._dream) { g._dream.leave(); window.__step(5); } out.backOnIsland = Math.round(g.player.pos.y);
   // wrong order resets
   s.flags.wd_p1 = 0; act('wdCr1'); out.wrongNoReward = !s.flags.wd_p1;
   // starfish kill -> weapon level

@@ -86,3 +86,11 @@ Owner 2026-12-18 9:49 PM PT: "I'll let you decide... Dragon is castle tho. You c
 | Puzzles | Crystals low-high-middle; bells 2-4-1-3, told by the Pips |
 | Starfish | 6 at a time, every 5 kills +1 weapon level up to 10 |
 | Lost microphone | Not hidden here; the PINK quest keeps it |
+
+## 2026-12-19 Melody routes and doors (Hark design, owner may change)
+| Topic | Decision |
+|---|---|
+| Pad | 7 notes C to B, fires on the last 3 / 6 / 9 notes |
+| Worlds | Cloud C E G, Garden G E C, Crystal C E G E C G, Sweet C C G G A A, Musical C D E C C D E C E, Kitten G E G E C D E D C |
+| Where | Sing at the Dreaming Whale after helping her; riddles one per talk |
+| Level doors | n%6==0 melody door, n%6==3 key door, beside the side pocket |

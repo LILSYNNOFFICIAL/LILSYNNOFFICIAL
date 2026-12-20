@@ -2,6 +2,9 @@
 
 > **Build status in one page: [STATUS.md](STATUS.md)** (DONE / REMAINS / WAITING ON THE OWNER; machine copy status.json feeds the owner's Hark Home panel). Update both whenever status changes.
 
+## 2026-12-19 ~9:10 PM PT (Hark): README 194 melody routes + melody/key doors
+- js/melody.js: openMelodyPad, MELODIES (6 worlds), levelDoors (levels-flow.js after levelExtras), s.doorsOpen, flags melHint_<KEY>. whaledream.js adds the Sing interact (wdSing) and riddles. Tests whaledream193.mjs, melody194.mjs. NEXT = item 5 Mirror copies his moves/weapons.
+
 ## 2026-12-19 ~8:40 PM PT (Hark): README 193 Dreaming Whale adventure
 - js/whaledream.js enterDream(g) from the hub ring (whalehub.js whDream); g._wdream, flags wd_*, s.whaleStars; starfish mob in entities.js EN. Test whaledream193.mjs. NEXT = item 4 3-6-9-note melody routes.
 

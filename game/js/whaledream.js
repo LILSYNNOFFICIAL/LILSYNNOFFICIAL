@@ -10,6 +10,7 @@ import { G, pbr, glowMat, scopeAllLights } from './gfx.js';
 import { UI, WEAPONS } from './ui.js';
 import { Audio } from './audio.js';
 import { FX, Enemy, makeKitten } from './entities.js';
+import { openMelodyPad, MELODIES } from './melody.js';   // README 194: 3-6-9 melody routes
 const B = window.BABYLON; const V3 = (x, y, z) => new B.Vector3(x, y, z);
 export const WD = { y: 300, HW: 14, STAR_N: 6, STARS_PER_LV: 5, P1: [0, 2, 1], P2: [1, 3, 0, 2] };   // P1: crystal order, P2: bell order (indices)
 const NOTE = ['C', 'E', 'G'], BELL = ['first', 'second', 'third', 'fourth'];
@@ -78,8 +79,13 @@ export async function enterDream(g) {
     if (!F.wd_met) { F.wd_met = 1; UI.say('THE DREAMING WHALE', 'Oh. Someone small and warm. I have carried songs across the sky for a very long time, and I have lost three of them. A chord, a melody, and a kitten who loved to hear them. Would you help me?'); return; }
     if (!done) { UI.say('THE DREAMING WHALE', `Chord ${F.wd_p1 ? '\u2714' : '\u2022'}  Melody ${F.wd_p2 ? '\u2714' : '\u2022'}  Kitten ${F.wd_kit ? '\u2714' : '\u2022'}. The Pips will tell you where to listen.`); return; }
     if (!F.wd_song) { F.wd_song = 1; S.syn += 50; g.addXP && g.addXP(150); Audio.sfx('heart'); FX.burst(at(V3(0, 3, 10)), '#ffd2f0', 40, { up: 2 });
-      UI.say('THE DREAMING WHALE', 'You gave me the chord, the melody and the kitten. Listen: three notes, then six, then nine. That is how the old doors open. Music is a way between places, little one. (+50 SYN, +150 XP)'); g.save && g.save(); return; }
-    UI.say('THE DREAMING WHALE', 'Three notes, six notes, nine. Sing the old doors open, and I will carry you through.'); };
+      UI.say('THE DREAMING WHALE', 'You gave me the chord, the melody and the kitten. Listen: three notes, then six, then nine. That is how the old doors open. Music is a way between places, little one. (+50 SYN, +150 XP) Sing to me at my side, and I will tell you one old song at a time.'); g.save && g.save(); return; }
+    const keys = Object.keys(MELODIES); const next = keys.find(k => !F['melHint_' + k]);
+    if (next) { F['melHint_' + next] = 1; g.save && g.save(); UI.say('THE DREAMING WHALE', `An old song, hummed once: \u201c${MELODIES[next].hint}\u201d  (${keys.filter(k => F['melHint_' + k]).length} / ${keys.length}; talk to me again for the next; the Journal keeps them.)`); }
+    else UI.say('THE DREAMING WHALE', 'That is every song I know. Sing them at my side and I will carry you through.'); };
+  const sing = () => { if (!F.wd_song) { UI.say('THE DREAMING WHALE', 'Help me first, little one. Then we will sing.'); return; }
+    openMelodyPad(g, { title: 'Sing to the whale', sub: 'Three, six or nine notes', blurb: 'The whale listens to your last notes. A true old song opens a door.', onMatch: k => { F['melHint_' + k] = 1; F['melSung_' + k] = 1; g.save && g.save(); setTimeout(() => { import('./dreamworlds.js').then(m => m.openDreamWorld(g, k)); }, 200); return true; } }); };
+  add('wdSing', V3(2.2, 0, 8.3), 'Sing to the Dreaming Whale (melody pad)', sing, 'Sing', 2.2);
   add('wdWhale', V3(0, 0, 8.3), 'Talk to the Dreaming Whale', talkWhale, 'Talk', 2.6);
   // ---------- leave ----------
   const cleanup = () => { if (!g._wdream) return; g._wdream = null; off && off(); for (const id of ids) g.removeInteract(id); for (const b of walls) { const i = w.boxes.indexOf(b); if (i >= 0) w.boxes.splice(i, 1); } const i = w.groundOverrides.indexOf(over); if (i >= 0) w.groundOverrides.splice(i, 1);
