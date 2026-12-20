@@ -78,7 +78,7 @@ From the full audit of 2026-12-18 (README "Remaining items 12/18/26", detail wit
 - [x] Combat: more musical weapons + MUSIC BOX, 4th class attacks, Second Wind source (BUILT: SONIC BOOM README 188; Second Wind 791e307; musical weapons + MUSIC BOX + class attacks 3 and 4 README 198 js/arsenal.js) [was: musical weapons + MUSIC BOX + 4th class attacks left)
 - [x] Progress: daily challenge (BUILT README 199, js/daily.js); stars, achievements (built), melody / key doors (BUILT README 194)
 - [x] Codes that only show a message: BOSS MASTER, LOST KITTENS, BLACK CAT, CAT DAD, PINK STORM, WINGS; SHADOW MAN / CELLO / MUSIC BOX apply only after reload (VERIFIED 9d83641)
-- [ ] World: creature riding (Woods, Skybound), Cosmic gravity zones (MISSING/PARTIAL)
+- [x] World: creature riding (Woods, Skybound), Cosmic gravity zones (BUILT README 200, js/creatures.js)
 - [ ] Menus: full main menu (Load, Character select, Achievements, Gallery, Store...), 3 save slots, SMART VIEW, colour-blind shapes (MISSING/PARTIAL)
 - [ ] Store: legendary sets, premium forge-card rows (MISSING)
 - [ ] Polish: vine ivy ragged top edge on the training wall (PROPOSED, visual) (PARTIAL)

@@ -123,3 +123,9 @@ Owner 2026-12-18 9:49 PM PT: "I'll let you decide... Dragon is castle tho. You c
 |---|---|
 | Pick | One already-beaten non-boss level per day by date hash |
 | Rules | No rewards, no stars, no progress change; best time + streak kept |
+
+## 2026-12-19 Creatures + gravity (Hark design, owner may change)
+| Topic | Decision |
+|---|---|
+| Rides | Moss Wolf (Woods, +60%), Sky Wyrm (Skybound, +50%, glides) |
+| Gravity | LOW violet jump x1.6 fall 55%; HEAVY amber jump x0.65 fall 160%; 4 zones per Cosmic level |

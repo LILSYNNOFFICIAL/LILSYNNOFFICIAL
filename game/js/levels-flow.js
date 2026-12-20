@@ -28,7 +28,8 @@ import { herFix } from './her.js';
 import { levelDoors } from './melody.js';
 import { levelCatMission } from './catplus.js';
 import { arsenalRealmWin } from './arsenal.js';
-import { dailyDone } from './daily.js';   // README 194: melody doors + key doors   // README 191: Play as Her finale
+import { dailyDone } from './daily.js';
+import { levelCreature, levelGravity } from './creatures.js';   // README 194: melody doors + key doors   // README 191: Play as Her finale
 import { tieBowStep, playEndings, placeRealmMemories } from './storyplus.js';
 import { levelExtras, giveSword } from './extras1218.js';   // README 181: LOST KITTENS beacon, PINK microphone, the Magic Sword   // README 180: bow tie, endings, realm memories   // README 170: the Pink Whale hub (owner spec 2026-12-18)
 const B = window.BABYLON;
@@ -92,7 +93,7 @@ async function enterLevel(n, fromSave) {
   g.player.teleport(V3(sp.x, w.groundAt(sp.x, sp.z), sp.z), fromSave && s.pos ? s.pos.yaw : 0); g.cam.recenter(g.player.yaw);
   const cat = g.story.cat; cat.place(sp.add(V3(1.2, 0, -1))); cat.mode = 'follow'; g.companions = [cat];
   setupEntities(g, L, w, P); w._t0 = G.time || 0;   // README 184 par time
-  try { placeRealmMemories(g, L, w, P); levelExtras(g, L, w, P); levelDoors(g, L, w, P); levelCatMission(g, L, w, P); } catch (e) { console.warn('memories', e); }   // README 3.12 realm + musical memories, Shadow Man's feathers (README 180)
+  try { placeRealmMemories(g, L, w, P); levelExtras(g, L, w, P); levelDoors(g, L, w, P); levelCatMission(g, L, w, P); levelCreature(g, L, w, P); levelGravity(g, L, w, P); } catch (e) { console.warn('memories', e); }   // README 3.12 realm + musical memories, Shadow Man's feathers (README 180)
   UI.showHud(true); UI.fade(false); g.save(); UI.updateHud();
   // cutscenes: realm intro (first visit), Keeper / Shardwright, level card
   if (L.realmIntro && !S.intro['r' + L.realm]) { await realmIntro(g, L, w, P); S.intro['r' + L.realm] = 1; g.save(); }
