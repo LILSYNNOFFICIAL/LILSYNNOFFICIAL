@@ -2,6 +2,7 @@
 
 > **One-page DONE / REMAINS: [STATUS.md](STATUS.md)** (+ status.json for the owner's Home panel). Its REMAINS list is the live to-do; older unchecked lines below are history unless STATUS.md lists them.
 
+- [x] README 197 Magic Book (js/book.js). NEXT: item 8 14 named musical weapons + class 4th attacks
 - [x] README 196 Cat petting/grooming/hiss arrow/tokens/shop/missions (js/catplus.js). NEXT: item 7 Magic Book
 - [x] README 195 Mirror copies his moves/weapons. NEXT: item 6 Cat petting / grooming / hiss arrow / tokens / shop
 - [x] README 194 3-6-9 melody routes + melody / key doors (js/melody.js). NEXT: item 5 Mirror copying

@@ -58,6 +58,8 @@ export async function boardWhale(g) {
   const ham = box(0.08, 0.5, 0.08, M.wood, 0.34, 0.9, 0.25, 0, lk.root); ham.rotation.x = 0.6; box(0.22, 0.12, 0.12, M.metal, 0, 0.25, 0, 0, ham);
   // the Cat's bed (side quests) on the runner, aft
   st.cat = V3(0, 0, -8); cyl(0.9, 0.9, 0.16, pbr('catBedM', { color: '#7a3a6a', rough: 0.95 }), st.cat.x, 0.08, st.cat.z, 18); const paw = B.MeshBuilder.CreatePlane('whPaw', { size: 0.5 }, s); paw.billboardMode = 7; paw.material = glowMat('catPawM', '#ffcf5a', 1.6, 0.9); paw.parent = root; paw.position.set(st.cat.x, 1.0, st.cat.z); reg(paw, false);
+  // the Magic Book (README 197): a glowing lectern, starboard aft beside Logan's forge
+  st.book = V3(HW - 1.4, 0, -7.2); cyl(0.6, 0.8, 0.9, M.wood, st.book.x, 0.45, st.book.z, 8); const bk = box(0.7, 0.08, 0.5, M.gold, st.book.x, 1.0, st.book.z); bk.rotation.x = -0.4;
   // the Dream Chambers ring (README 193): a glowing ring on the runner, mid-deck, leads to the Dreaming Whale adventure
   st.dream = V3(0, 0, 1.8); cyl(2.2, 2.2, 0.05, M.gold, st.dream.x, 0.03, st.dream.z, 24); cyl(1.4, 1.4, 0.06, M.pink, st.dream.x, 0.05, st.dream.z, 20);
   // the hatch (go back down) at the tail
@@ -91,6 +93,7 @@ export async function boardWhale(g) {
   add('whFountain', st.fountain, 'Health fountain (rest)', () => { S.hearts = S.maxHearts; try { import('./status.js').then(m => { if (m.Status.apply(g.player, 'secondwind', { source: 'the fountain' })) UI.toast('\ud83d\udd06 Second Wind: if you fall in the next 10 minutes you get up once at 1 heart'); }); } catch (e) {}   /* README 6.4 Second Wind source (README 182, Hark design) */ if (S.maxMana) S.mana = S.maxMana; if (g.cat && g.cat.heal) try { g.cat.heal(999); } catch (e) {} Audio.sfx('heart'); FX.burst(at(V3(st.fountain.x, 1.6, st.fountain.z)), '#8ae8ff', 26, { up: 1.5 }); UI.updateHud && UI.updateHud(); UI.toast('⛲ You rest a moment. Hearts and mana are full.', 2600); }, 'Rest');
   add('whMerchant', st.merchant, 'Trade with the Merchant', () => { g.emit && g.emit('npcTalk', 'merchant'); g.paused = true; UI.openMerchant('trade'); }, 'Trade', 2.6);
   add('whLogan', st.logan, 'Logan the blacksmith (forge)', () => { if (!(g.s.weapons && g.s.weapons.sword)) { import('./extras1218.js').then(m => m.giveSword(g, 1)); UI.say('LOGAN', 'You came all this way with no sword? Here. I made it from the ringing in your ears. It grows when you grow: the Magic Sword. (Equipped. Change weapons in the bag.)'); return; } UI.toast('LOGAN: "Bring me what you want stronger. I\'ll hit it till it listens."', 2600); g.openForge && g.openForge(); }, 'Forge', 2.6);
+  add('whBook', st.book, 'The Magic Book', () => import('./book.js').then(m => m.openMagicBook(g)), 'Open', 1.9);
   add('whDream', st.dream, 'Enter the Dream Chambers (inside the whale)', () => import('./whaledream.js').then(m => m.enterDream(g)), 'Enter', 1.9);
   add('whCat', st.cat, "The Cat's side quests", () => import('./catquests.js').then(m => m.openBoard(g)), 'Look', 1.9);
   const leave = (silent) => { if (!g._whaleHub) return; g._whaleHub = null; for (const id of ids) g.removeInteract(id); for (const b of walls) { const i = w.boxes.indexOf(b); if (i >= 0) w.boxes.splice(i, 1); } const i = w.groundOverrides.indexOf(over); if (i >= 0) w.groundOverrides.splice(i, 1);

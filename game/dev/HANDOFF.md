@@ -2,6 +2,9 @@
 
 > **Build status in one page: [STATUS.md](STATUS.md)** (DONE / REMAINS / WAITING ON THE OWNER; machine copy status.json feeds the owner's Hark Home panel). Update both whenever status changes.
 
+## 2026-12-19 ~10:30 PM PT (Hark): README 197 Magic Book
+- js/book.js: openMagicBook, bookReady, bookTick (wraps g.dmgMul / g.hurt, DURA wear), s.book {power, ward, dura}; lectern whBook in whalehub.js. Test book197.mjs. NEXT = item 8 the 14 named musical weapons + each class's 4th attack.
+
 ## 2026-12-19 ~10:05 PM PT (Hark): README 196 Cat menu / tokens / shop / missions / hiss arrow
 - js/catplus.js: catPlusTick (game.update), levelCatMission (levels-flow after levelDoors), s.catx2 {tokens, spent, rew, trails, sparkles, trail, sparkle, bond, groomUntil, purrUntil, mis, catdash}. cat.js groomed heal x1.5. Test cat196.mjs. NEXT = item 7 Magic Book.
 

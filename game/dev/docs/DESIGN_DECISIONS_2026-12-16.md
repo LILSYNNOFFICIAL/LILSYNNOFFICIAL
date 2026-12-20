@@ -106,3 +106,8 @@ Owner 2026-12-18 9:49 PM PT: "I'll let you decide... Dragon is castle tho. You c
 | Missions | Rescue levels = the kitten; odd levels = 5 floating notes; even levels = a hidden gold crown; each 1 token |
 | Pet / Groom | Pet: purr +crit 90 s, 10 pets = 1 token; Groom: heal x1.5 for 3 min, 60 s cooldown each |
 | Shop | Mint trail 5, Rainbow trail 12, Gold sparkles 6, Star 10, Heart 14 tokens |
+
+## 2026-12-19 Magic Book (Hark design, owner may change; the Lv 30 rule is owner text)
+| Topic | Decision |
+|---|---|
+| Pages | Power +2% dmg (max 25), Ward -1% dmg taken (max 25), Durable -4% wear (max 20); SYN per page |
