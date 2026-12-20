@@ -26,7 +26,8 @@ import { driveInteracts } from './shadowdrive.js';   // Shadow City driving (202
 import { boardWhale } from './whalehub.js';
 import { herFix } from './her.js';
 import { levelDoors } from './melody.js';
-import { levelCatMission } from './catplus.js';   // README 194: melody doors + key doors   // README 191: Play as Her finale
+import { levelCatMission } from './catplus.js';
+import { arsenalRealmWin } from './arsenal.js';   // README 194: melody doors + key doors   // README 191: Play as Her finale
 import { tieBowStep, playEndings, placeRealmMemories } from './storyplus.js';
 import { levelExtras, giveSword } from './extras1218.js';   // README 181: LOST KITTENS beacon, PINK microphone, the Magic Sword   // README 180: bow tie, endings, realm memories   // README 170: the Pink Whale hub (owner spec 2026-12-18)
 const B = window.BABYLON;
@@ -439,6 +440,7 @@ async function startRealmBoss(g, L) {
   g.boss = boss; boss.onDefeated = () => realmBossWon(g, L); boss.begin(); g.story.sm.mode = 'boss'; g.story.sm.custom = () => 0;
 }
 async function realmBossWon(g, L) {
+  try { arsenalRealmWin(g, L.R.id); } catch (e) {}   // README 198: a musical weapon per realm boss
   const R = L.R, sm = g.actors.SHADOW_MAN, p = sm.pivot.position;
   await new Cutscene(g, [
     { cam: { pos: [p.x + 2.4, p.y + 1.8, p.z - 2.4], look: [p.x, p.y + 1.4, p.z] }, dur: 2.2, line: ['', 'He kneels. The smoke settles.'] },
@@ -508,7 +510,7 @@ async function afterMirror(g, L) {
     { cam: { pos: [A.x + 2.4, y + 1.9, A.z + 1], look: [A.x, y + 1.4, A.z + 5] }, dur: 3, line: ['', 'The Mirror lowers its hands. The dark goes out of it like smoke, and it is gone.'], tick: (dt, t) => M && M.pivot.scaling.setAll(Math.max(0.05, 1 - t / 3)), end: () => { if (M) { M.setEnabled(false); M.pivot.scaling.setAll(1); } } },
     { cam: { pos: [A.x + 4.5, y + 1.8, A.z - 2], look: [A.x + 3, y + 1.4, A.z] }, line: ['SHADOW MAN', R9.bossLines[1]], end: () => sm.setEnabled(false) },
   ])).run();
-  s.flags.mirrorDone = 1; g.save();
+  s.flags.mirrorDone = 1; try { arsenalRealmWin(g, 9); } catch (e) {} g.save();
   await startDragon(g, L);
 }
 // Owner 2026-12-09 10:56 PM PT: Purple Dragon HP = 80,000,000 (real, on the bar). Same 3-phase split as the 780 build (220/260/300).

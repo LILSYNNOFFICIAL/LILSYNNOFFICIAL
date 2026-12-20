@@ -186,7 +186,7 @@
     {
       "item": "Combat: more musical weapons + MUSIC BOX, 4th class attacks, Second Wind source",
       "who": "Hark builds",
-      "status": "PARTIAL: SONIC BOOM maximum level done (README 188); Second Wind source built 791e307; musical weapons + MUSIC BOX + 4th class attacks left"
+      "status": "BUILT README 198 (js/arsenal.js); SONIC BOOM README 188; Second Wind 791e307"
     },
     {
       "item": "Progress: stars per level, achievements, daily challenge, melody / key doors",

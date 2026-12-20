@@ -2,6 +2,9 @@
 
 > **Build status in one page: [STATUS.md](STATUS.md)** (DONE / REMAINS / WAITING ON THE OWNER; machine copy status.json feeds the owner's Hark Home panel). Update both whenever status changes.
 
+## 2026-12-19 ~11:00 PM PT (Hark): README 198 musical weapons + class attacks 3/4
+- js/arsenal.js: MUSIC_WEAPONS (12), arsenalTick (game.update; wraps dmgMul and _newCard, 'strike' / 'dreamDone' hooks), arsenalRealmWin (levels-flow realmBossWon + afterMirror), class cards 3/4 at Lv 30/40. game.js MESH map extended. Test arsenal198.mjs. NEXT = item 9 daily challenge.
+
 ## 2026-12-19 ~10:30 PM PT (Hark): README 197 Magic Book
 - js/book.js: openMagicBook, bookReady, bookTick (wraps g.dmgMul / g.hurt, DURA wear), s.book {power, ward, dura}; lectern whBook in whalehub.js. Test book197.mjs. NEXT = item 8 the 14 named musical weapons + each class's 4th attack.
 

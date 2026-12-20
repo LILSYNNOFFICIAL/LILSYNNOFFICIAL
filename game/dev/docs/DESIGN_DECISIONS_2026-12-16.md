@@ -111,3 +111,9 @@ Owner 2026-12-18 9:49 PM PT: "I'll let you decide... Dragon is castle tho. You c
 | Topic | Decision |
 |---|---|
 | Pages | Power +2% dmg (max 25), Ward -1% dmg taken (max 25), Durable -4% wear (max 20); SYN per page |
+
+## 2026-12-19 Musical weapons (Hark design, owner may change; the weapon list is owner text)
+| Topic | Decision |
+|---|---|
+| Earned | One per realm boss R1-R9; Cloud / Sweet / Kitten worlds give Golden Bell / Candy Comet / Dreamcatcher |
+| Class attacks | 3rd at Lv 30, 4th at Lv 40 |

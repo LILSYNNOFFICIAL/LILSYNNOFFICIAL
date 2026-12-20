@@ -35,6 +35,7 @@ const flat = v => V3(v.x, 0, v.z);
 import { extrasTick, applyCode } from './extras1218.js';
 import { herTick } from './her.js';
 import { ngTick } from './ngopen.js';
+import { arsenalTick } from './arsenal.js';   // README 198
 import { bookTick } from './book.js';   // README 197
 import { catPlusTick } from './catplus.js';   // README 196: Cat menu, tokens, shop, hiss arrow   // README 191: Play as Her kit + shove
 export const CODES = {
@@ -139,7 +140,7 @@ export class Game {
     if (this.player.lockTarget && (!this.player.lockTarget.alive || B.Vector3.Distance(this.player.lockTarget.pos, this.player.pos) > 22)) this.setLock(null);
     this.updateProjectiles(dt);
     this.pickups.update(dt, this.player, this.world, this);
-    catAssist(this, dt); extrasTick(this, dt); herTick(this, dt); ngTick(this, dt); catPlusTick(this, dt); bookTick(this);   // README 181: Cat HP / KO / levels, WINGS glide, PINK STORM, Cat looks (js/extras1218.js)
+    catAssist(this, dt); extrasTick(this, dt); herTick(this, dt); ngTick(this, dt); catPlusTick(this, dt); bookTick(this); arsenalTick(this, dt);   // README 181: Cat HP / KO / levels, WINGS glide, PINK STORM, Cat looks (js/extras1218.js)
     this._updateWeaponVis();
     this.world.update(dt, G.time); FX.update(dt);
     this.updateInteract(); this.updateMarker(dt); this._updateClickMarker(dt); this.drawMinimap();
@@ -516,7 +517,7 @@ export class Game {
   _updateWeaponVis() { const w = this._wpn; if (!w) return; const a = this.player.a; if (this._wpnShow && !(a.attackT > 0)) this._wpnShow = false;
     const on = !!this._wpnShow; if (w.isEnabled() !== on) w.setEnabled(on); }
   attachWeapon() {
-    if (this._wpn) this._wpn.dispose(); const k = this.s ? this.s.weapon : 'notes'; const MESH = { hammer: 'blade', gauntlets: 'blade', heartbow: 'wand', moonstaff: 'wand', starorb: 'wand', starbow: 'wand', crystalbow: 'wand', baton: 'wand' };   // 2026-12-09 weapons reuse existing meshes (no new assets)
+    if (this._wpn) this._wpn.dispose(); const k = this.s ? this.s.weapon : 'notes'; const MESH = { hammer: 'blade', gauntlets: 'blade', heartbow: 'wand', moonstaff: 'wand', starorb: 'wand', heartham: 'blade', meloswd: 'blade', goldbell: 'blade', bubble: 'wand', plushie: 'wand', notestorm: 'wand', butterfly: 'wand', boomerang: 'wand', shootingstar: 'wand', pinkcrystal: 'wand', candycomet: 'wand', dreamcatcher: 'wand', starbow: 'wand', crystalbow: 'wand', baton: 'wand' };   // 2026-12-09 weapons reuse existing meshes (no new assets)
     const mesh = k === 'notes' ? new B.TransformNode('noWeapon', G.scene) : makeWeaponMesh(MESH[k] || k);
     const hand = this.player.a.bone('handR');
     if (hand) { mesh.parent = hand; const sc = 1 / (this.player.a.scale * (hand.absoluteScaling ? 1 : 1)); mesh.scaling.setAll(1 / this.player.a.scale); mesh.position.set(0, 0, 0); mesh.rotation.set(Math.PI, 0, 0); }
