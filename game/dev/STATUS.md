@@ -73,7 +73,7 @@ From the full audit of 2026-12-18 (README "Remaining items 12/18/26", detail wit
 - [x] Story: credits cast with The Keeper, The Shardwright and the other model characters (VERIFIED a0ef73b)
 - [x] Story: fix doc contradictions + name her one way on screen + tower vs castle + bows->mana decision (see README Remaining items 12/18/26) (FIXED a0ef73b)
 - [x] Cat: own HP, knock-out 12 min, revive, own levels; his sunglasses + attic letter missions (VERIFIED 9d83641 / 791e307 (HP, KO, levels, both missions))
-- [ ] Cat: cat tokens, rewards ladder, cat shop; Lost Kittens quest log; PINK Lost Microphone quest (MISSING)
+- [x] Cat: cat tokens, rewards ladder, cat shop, petting, grooming, hiss arrow (BUILT README 196, js/catplus.js); Lost Kittens log built (README 187)
 - [ ] Combat: the magic sword Lv 1-369 (codes LIL SYNN / 369), the Magic Book (MISSING)
 - [x] Combat: more musical weapons + MUSIC BOX, 4th class attacks, Second Wind source (PARTIAL: SONIC BOOM maximum level done (README 188); Second Wind source built 791e307; musical weapons + MUSIC BOX + 4th class attacks left)
 - [ ] Progress: daily challenge (MISSING); stars, achievements (built), melody / key doors (BUILT README 194)

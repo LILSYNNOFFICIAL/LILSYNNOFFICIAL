@@ -2,6 +2,9 @@
 
 > **Build status in one page: [STATUS.md](STATUS.md)** (DONE / REMAINS / WAITING ON THE OWNER; machine copy status.json feeds the owner's Hark Home panel). Update both whenever status changes.
 
+## 2026-12-19 ~10:05 PM PT (Hark): README 196 Cat menu / tokens / shop / missions / hiss arrow
+- js/catplus.js: catPlusTick (game.update), levelCatMission (levels-flow after levelDoors), s.catx2 {tokens, spent, rew, trails, sparkles, trail, sparkle, bond, groomUntil, purrUntil, mis, catdash}. cat.js groomed heal x1.5. Test cat196.mjs. NEXT = item 7 Magic Book.
+
 ## 2026-12-19 ~9:30 PM PT (Hark): README 195 Mirror echo
 - realm1.js castEcho + ShadowBoss._echo listeners (game 'strike' / 'card'); levels-flow startMirror inserts 'echo' in every phase. Test mirror195.mjs. NEXT = item 6 Cat petting, grooming, hiss arrow, tokens + cat shop.
 

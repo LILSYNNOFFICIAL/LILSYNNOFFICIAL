@@ -34,7 +34,8 @@ const flat = v => V3(v.x, 0, v.z);
 
 import { extrasTick, applyCode } from './extras1218.js';
 import { herTick } from './her.js';
-import { ngTick } from './ngopen.js';   // README 191: Play as Her kit + shove
+import { ngTick } from './ngopen.js';
+import { catPlusTick } from './catplus.js';   // README 196: Cat menu, tokens, shop, hiss arrow   // README 191: Play as Her kit + shove
 export const CODES = {
   // README 5.5 secret worlds (README 167, Hark design): each code opens its island in play; GOLDENTICKET opens all (js/dreamworlds.js)
   CLOUDKINGDOM: { mark: false, msg: '☁️ Cloud Kingdom opens in play (not in a fight or a cutscene).' }, GIANTGARDEN: { mark: false, msg: '🌻 Giant Garden opens in play.' }, CRYSTALSYMPHONY: { mark: false, msg: '💎 Crystal Symphony opens in play.' },
@@ -137,7 +138,7 @@ export class Game {
     if (this.player.lockTarget && (!this.player.lockTarget.alive || B.Vector3.Distance(this.player.lockTarget.pos, this.player.pos) > 22)) this.setLock(null);
     this.updateProjectiles(dt);
     this.pickups.update(dt, this.player, this.world, this);
-    catAssist(this, dt); extrasTick(this, dt); herTick(this, dt); ngTick(this, dt);   // README 181: Cat HP / KO / levels, WINGS glide, PINK STORM, Cat looks (js/extras1218.js)
+    catAssist(this, dt); extrasTick(this, dt); herTick(this, dt); ngTick(this, dt); catPlusTick(this, dt);   // README 181: Cat HP / KO / levels, WINGS glide, PINK STORM, Cat looks (js/extras1218.js)
     this._updateWeaponVis();
     this.world.update(dt, G.time); FX.update(dt);
     this.updateInteract(); this.updateMarker(dt); this._updateClickMarker(dt); this.drawMinimap();

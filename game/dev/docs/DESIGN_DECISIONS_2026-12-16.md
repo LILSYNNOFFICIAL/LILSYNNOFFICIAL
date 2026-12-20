@@ -99,3 +99,10 @@ Owner 2026-12-18 9:49 PM PT: "I'll let you decide... Dragon is castle tho. You c
 | Topic | Decision |
 |---|---|
 | Echo | One 'echo' attack per phase repeats your last weapon style or card as a telegraphed Mirror attack |
+
+## 2026-12-19 Cat (Hark design, owner may change; token ladder is owner text)
+| Topic | Decision |
+|---|---|
+| Missions | Rescue levels = the kitten; odd levels = 5 floating notes; even levels = a hidden gold crown; each 1 token |
+| Pet / Groom | Pet: purr +crit 90 s, 10 pets = 1 token; Groom: heal x1.5 for 3 min, 60 s cooldown each |
+| Shop | Mint trail 5, Rainbow trail 12, Gold sparkles 6, Star 10, Heart 14 tokens |

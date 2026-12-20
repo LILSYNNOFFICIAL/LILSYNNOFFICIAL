@@ -160,7 +160,7 @@ export function catAssist(g, dt) {
   // heal
   cat._healT = (cat._healT ?? CAT.HEAL_INTERVAL) - dt;
   if (cat._healT <= 0) { cat._healT = CAT.HEAL_INTERVAL;
-    if (s.hearts > 0 && s.hearts < s.maxHearts && d2(cat.pos, pl.pos) < CAT.HEAL_RANGE) { s.hearts = Math.min(s.maxHearts, s.hearts + CAT.HEAL_AMOUNT);
+    if (s.hearts > 0 && s.hearts < s.maxHearts && d2(cat.pos, pl.pos) < CAT.HEAL_RANGE) { s.hearts = Math.min(s.maxHearts, s.hearts + CAT.HEAL_AMOUNT * (s.catx2 && s.catx2.groomUntil > Date.now() ? 1.5 : 1));
       FX.notes(pl.pos.add(V3(0, 1.4, 0)), 6, '#7affc8'); FX.floatText('+½ ❤ 🐾', pl.pos.add(V3(0, 2.2, 0)), ''); Audio.sfx('heart'); g.emit && g.emit('catHeal'); UI.updateHud(); } }
   if (!g.combatEnabled) return;
   st.boltCd = (st.boltCd ?? 0.6) - dt; st.liftCd = (st.liftCd ?? 4) - dt; st.burstCd = (st.burstCd ?? 0) - dt;
