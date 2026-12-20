@@ -76,7 +76,7 @@ From the full audit of 2026-12-18 (README "Remaining items 12/18/26", detail wit
 - [x] Cat: cat tokens, rewards ladder, cat shop, petting, grooming, hiss arrow (BUILT README 196, js/catplus.js); Lost Kittens log built (README 187)
 - [x] Combat: the magic sword Lv 1-369 (built README 181), the Magic Book (BUILT README 197, js/book.js)
 - [x] Combat: more musical weapons + MUSIC BOX, 4th class attacks, Second Wind source (BUILT: SONIC BOOM README 188; Second Wind 791e307; musical weapons + MUSIC BOX + class attacks 3 and 4 README 198 js/arsenal.js) [was: musical weapons + MUSIC BOX + 4th class attacks left)
-- [ ] Progress: daily challenge (MISSING); stars, achievements (built), melody / key doors (BUILT README 194)
+- [x] Progress: daily challenge (BUILT README 199, js/daily.js); stars, achievements (built), melody / key doors (BUILT README 194)
 - [x] Codes that only show a message: BOSS MASTER, LOST KITTENS, BLACK CAT, CAT DAD, PINK STORM, WINGS; SHADOW MAN / CELLO / MUSIC BOX apply only after reload (VERIFIED 9d83641)
 - [ ] World: creature riding (Woods, Skybound), Cosmic gravity zones (MISSING/PARTIAL)
 - [ ] Menus: full main menu (Load, Character select, Achievements, Gallery, Store...), 3 save slots, SMART VIEW, colour-blind shapes (MISSING/PARTIAL)

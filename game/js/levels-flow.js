@@ -27,7 +27,8 @@ import { boardWhale } from './whalehub.js';
 import { herFix } from './her.js';
 import { levelDoors } from './melody.js';
 import { levelCatMission } from './catplus.js';
-import { arsenalRealmWin } from './arsenal.js';   // README 194: melody doors + key doors   // README 191: Play as Her finale
+import { arsenalRealmWin } from './arsenal.js';
+import { dailyDone } from './daily.js';   // README 194: melody doors + key doors   // README 191: Play as Her finale
 import { tieBowStep, playEndings, placeRealmMemories } from './storyplus.js';
 import { levelExtras, giveSword } from './extras1218.js';   // README 181: LOST KITTENS beacon, PINK microphone, the Magic Sword   // README 180: bow tie, endings, realm memories   // README 170: the Pink Whale hub (owner spec 2026-12-18)
 const B = window.BABYLON;
@@ -79,7 +80,7 @@ async function actor(g, key, file) { if (!g.actors[key]) g.actors[key] = await (
 
 // ---------------- enter a level ----------------
 async function enterLevel(n, fromSave) {
-  const g = game, s = g.s; const L = levelSpec(n); const S = lv(s);
+  const g = game, s = g.s; const L = levelSpec(n); const S = lv(s); if (g._daily && g._daily.n !== n) g._daily = null;   // README 199: leaving the daily level ends the run
   // the +2 rule (owner 2026-12-09 #7): a new level needs player level = recommended + 2. Blocked: stay here, grind, try again.
   if (!fromSave && n !== S.cur) { const chk = gateCheck(g, n); if (chk) { gateMessage(g, n, chk, true); offerRetry(g, n); return false; } }
   if (n <= 2) { teardownExtras(g); s.area = 'realm1'; s.pos = null; s.checkpoint = null; s.realm1 = Object.assign(s.realm1 || {}, { level: n }); return g.enterRealm1(true); }
@@ -263,6 +264,7 @@ async function wakeOnWhale(g) { const W = await actor(g, 'WHALE', 'WHALE'); cons
 
 // ---------------- completion ----------------
 async function completeLevel(g, L) {
+  if (g._daily && await dailyDone(g, L)) return;   // README 199: the daily challenge never changes story progress
   const s = g.s, S = lv(s); const first = !S.done[L.n]; S.done[L.n] = 1; g.removeInteract('exit');
   if (first) { const syn = 2 + Math.floor(L.n / 25); s.syn += syn; g.addXP(10 + Math.floor(L.n / 8)); }
   const got = Object.keys(s.collected).filter(k => k.startsWith(`L${L.n}_`)).length;

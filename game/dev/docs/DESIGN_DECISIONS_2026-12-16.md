@@ -117,3 +117,9 @@ Owner 2026-12-18 9:49 PM PT: "I'll let you decide... Dragon is castle tho. You c
 |---|---|
 | Earned | One per realm boss R1-R9; Cloud / Sweet / Kitten worlds give Golden Bell / Candy Comet / Dreamcatcher |
 | Class attacks | 3rd at Lv 30, 4th at Lv 40 |
+
+## 2026-12-19 Daily challenge (Hark design, owner may change)
+| Topic | Decision |
+|---|---|
+| Pick | One already-beaten non-boss level per day by date hash |
+| Rules | No rewards, no stars, no progress change; best time + streak kept |

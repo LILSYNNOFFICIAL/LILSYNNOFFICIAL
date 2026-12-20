@@ -2,6 +2,9 @@
 
 > **Build status in one page: [STATUS.md](STATUS.md)** (DONE / REMAINS / WAITING ON THE OWNER; machine copy status.json feeds the owner's Hark Home panel). Update both whenever status changes.
 
+## 2026-12-19 ~11:25 PM PT (Hark): README 199 daily challenge
+- js/daily.js: openDaily / dailyDone / dailyLevel; levels-flow completeLevel + enterLevel hooks (g._daily); whalehub whDaily board; s.daily {best, done, streak, last}. Test daily199.mjs. NEXT = item 11 creature riding + Cosmic gravity zones (item 10 melody/key doors already built in README 194), then 12 full main menu, 13 save slots.
+
 ## 2026-12-19 ~11:00 PM PT (Hark): README 198 musical weapons + class attacks 3/4
 - js/arsenal.js: MUSIC_WEAPONS (12), arsenalTick (game.update; wraps dmgMul and _newCard, 'strike' / 'dreamDone' hooks), arsenalRealmWin (levels-flow realmBossWon + afterMirror), class cards 3/4 at Lv 30/40. game.js MESH map extended. Test arsenal198.mjs. NEXT = item 9 daily challenge.
 
