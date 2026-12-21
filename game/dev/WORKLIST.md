@@ -2,6 +2,7 @@
 
 > **One-page DONE / REMAINS: [STATUS.md](STATUS.md)** (+ status.json for the owner's Home panel). Its REMAINS list is the live to-do; older unchecked lines below are history unless STATUS.md lists them.
 
+- [x] README 201 full main menu + 3 save slots (js/menuplus.js). NEXT: item 14 SMART VIEW + colour-blind shapes
 - [x] README 200 creature riding + Cosmic gravity zones (js/creatures.js). NEXT: item 12 full main menu
 - [x] README 199 daily challenge (js/daily.js). NEXT: item 11 creature riding + Cosmic gravity zones
 - [x] README 198 14 musical weapons + class 3rd/4th attacks (js/arsenal.js). NEXT: item 9 daily challenge

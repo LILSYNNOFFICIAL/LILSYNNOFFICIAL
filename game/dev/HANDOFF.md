@@ -2,6 +2,9 @@
 
 > **Build status in one page: [STATUS.md](STATUS.md)** (DONE / REMAINS / WAITING ON THE OWNER; machine copy status.json feeds the owner's Hark Home panel). Update both whenever status changes.
 
+## 2026-12-20 ~7:40 PM PT (Hark): README 201 full main menu + 3 save slots
+- js/menuplus.js + main.js installMenuPlus; test menu201.mjs. NEXT = item 14 SMART VIEW camera + colour-blind shapes, 15 legendary sets / premium forge-card rows (game side), 16 training house stairs, 17 ivy top edge, tests for README 183 Sunken guardian lines + Second Wind.
+
 ## 2026-12-19 ~11:50 PM PT (Hark): README 200 creature riding + gravity zones
 - js/creatures.js: MOUNTS.mosswolf / skywyrm, levelCreature (Realm 1 and 3), levelGravity (Realm 7, w.zones). levels-flow try block calls both. Test creatures200.mjs. NEXT = item 12 full main menu, 13 three save slots, 14 SMART VIEW camera + colour-blind shapes, 15 legendary sets / premium forge-card rows (game side), 16 training house stairs re-check, 17 ivy top edge, then tests for README 183 Sunken guardian lines + Second Wind.
 

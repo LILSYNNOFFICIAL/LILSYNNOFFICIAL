@@ -206,7 +206,7 @@
     {
       "item": "Menus: full main menu (Load, Character select, Achievements, Gallery, Store...), 3 save slots, SMART VIEW, colour-blind shapes",
       "who": "Hark builds",
-      "status": "MISSING/PARTIAL"
+      "status": "BUILT README 201 (main menu + 3 slots, js/menuplus.js); SMART VIEW + colour-blind shapes still MISSING"
     },
     {
       "item": "Store: legendary sets, premium forge-card rows",
