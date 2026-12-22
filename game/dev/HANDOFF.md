@@ -2,6 +2,9 @@
 
 > **Build status in one page: [STATUS.md](STATUS.md)** (DONE / REMAINS / WAITING ON THE OWNER; machine copy status.json feeds the owner's Hark Home panel). Update both whenever status changes.
 
+## 2026-12-21 ~4:35 PM PT (Hark): README 207 legendary rows live + STATUS refresh
+- 3 legendary rows inserted + live in Supabase shop_items (owner, 4:23 PM PT). STATUS.md / status.json: every Hark item from the 12-18 audit now [x]; only owner device check / purchase / optional assets remain. NEXT: Drive folder -> tracklist.json auto-sync (owner 4:25 PM).
+
 ## 2026-12-21 ~4:30 PM PT (Hark): README 206 tests for README 183
 - tools/tests/test183.mjs guardian|wind. Sunken guardian lines were dead code (L185 is obj 'reach', the guardian is an ally): new levels-flow.js sunkenGuardian (Talk, flags.sunkenFrag). Second Wind passes as built. Test gotcha: a level-60 save without s.cls opens the class chooser modal and g.update stops cutscenes; click #clsLater first.
 

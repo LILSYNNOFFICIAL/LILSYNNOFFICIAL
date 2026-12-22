@@ -1,6 +1,6 @@
 # ROAD TO HER: STATUS (what is DONE, what REMAINS)
 
-Updated 2026-12-21 5:10 PM PT (Hark, README 204: stairs verified, ivy edge done; only two in-play tests remain, store rows wait for owner prices). This is the one-page answer. Details live in HANDOFF.md (top entries), WORKLIST.md (top) and the README owner log. Machine copy for the Home panel: `status.json` (same folder). **Every run that changes status updates both files.**
+Updated 2026-12-21 4:35 PM PT (Hark, README 205-207: NG+ black-portal beat, README 183 in-play tests, legendary store rows live). Every Hark build item from the 2026-12-18 audit is now built; what is left is the owner's device check. This is the one-page answer. Details live in HANDOFF.md (top entries), WORKLIST.md (top) and the README owner log. Machine copy for the Home panel: `status.json` (same folder). **Every run that changes status updates both files.**
 
 Live: https://lilsynn.com/game/ (release) · dev: https://lilsynn.com/game/dev/ · admin: https://lilsynn.com/game/admin
 
@@ -58,6 +58,9 @@ All results below are from headless tests in Hark's sandbox: direction only, not
 - README 185 (30ede1f): 21 achievements (toast once, Journal list)
 - README 187 (85423a7): Lost Kittens quest log with personalities + reward for all
 - SONIC BOOM 'Maximum Sonic Blast': Sonic Blast card at its top level Lv 10 (README 188)
+- README 191-202: Play as Her, NG+ Secret Opening, Dreaming Whale, melody routes + doors, Mirror echo, Cat menu / tokens / shop, Magic Book, 14 musical weapons + class attacks 3/4, daily challenge, creature riding + gravity zones, full main menu + 3 save slots, SMART VIEW + colour-blind shapes
+- README 203 + 207: legendary sets (Neon King, Midnight Crown, Starlight for HER) live in the store
+- README 204-206: stairs verified, ivy top edge, NG+ black-portal beat, Sunken ally guardian talk, Second Wind tested
 
 ## REMAINS: Hark builds or designs these (no owner input needed)
 
@@ -66,7 +69,7 @@ From the full audit of 2026-12-18 (README "Remaining items 12/18/26", detail wit
 - [x] Story: attic adoption letters + Cat reading scene + 'Never Known' in the attic (VERIFIED a0ef73b)
 - [x] Story: reunion beat where she ties the bow back in her hair (VERIFIED a0ef73b)
 - [x] Story: Play as Her as its own story (reversed opening, his glasses, fight against herself) + her mage kit (Heart Bow, Moon Staff, Star Orb, her cards, shove) (BUILT README 191, js/her.js; blue-eye look needs an owner check)
-- [x] Story: New Game+ Secret Opening and The Wish; True / Completionist / Shadow Man lore endings (BUILT: endings, The Wish, Secret Opening scene README 192; only the black-portal-with-Dragon beat left)
+- [x] Story: New Game+ Secret Opening and The Wish; True / Completionist / Shadow Man lore endings (BUILT: endings, The Wish, Secret Opening scene README 192, black-portal beat with the Dragon README 205)
 - [x] Story: 18 realm memory frames (levels 9 and 27), cracked memories, musical memories (VERIFIED a0ef73b)
 - [x] Story: inside-the-whale adventure (talk to the whale, tiny creatures, musical puzzles, kitten, starfish) (BUILT README 193, js/whaledream.js)
 - [x] Story: 3-6-9-note melody routes to secret worlds (BUILT README 194, js/melody.js)
@@ -79,10 +82,11 @@ From the full audit of 2026-12-18 (README "Remaining items 12/18/26", detail wit
 - [x] Progress: daily challenge (BUILT README 199, js/daily.js); stars, achievements (built), melody / key doors (BUILT README 194)
 - [x] Codes that only show a message: BOSS MASTER, LOST KITTENS, BLACK CAT, CAT DAD, PINK STORM, WINGS; SHADOW MAN / CELLO / MUSIC BOX apply only after reload (VERIFIED 9d83641)
 - [x] World: creature riding (Woods, Skybound), Cosmic gravity zones (BUILT README 200, js/creatures.js)
-- [x] Menus: full main menu + 3 save slots (README 201), SMART VIEW + colour-blind shapes (README 202); headless only
-- [ ] Store: legendary sets, premium forge-card rows (MISSING)
-- [ ] Polish: vine ivy ragged top edge on the training wall (PROPOSED, visual) (PARTIAL)
-- [x] The Mirror copies his moves and weapons (BUILT README 195); [ ] re-check the training house stairs (NOT RE-CHECKED)
+- [x] Menus: full main menu + 3 save slots (BUILT README 201, js/menuplus.js), SMART VIEW camera + colour-blind telegraph shapes (BUILT README 202, js/viewplus.js); headless only
+- [x] Store: legendary sets + premium forge-card rows (game side BUILT README 203; the 3 legendary rows are INSERTED and live in Supabase shop_items, verified 2026-12-21 4:23 PM PT: Neon King 1,000,000, Midnight Crown 1,250,000, Starlight (HER) 1,500,000 SYN, owner-approved prices, README 207)
+- [x] Polish: vine ivy ragged top edge on the training wall (BUILT README 204; headless screenshot only, Hark design)
+- [x] The Mirror copies his moves and weapons (BUILT README 195); training house stairs re-checked (VERIFIED README 204: 9 treads to the loft studio at 3.97 m)
+- [x] README 183 in-play tests: Second Wind at the Pink Whale fountain works; the Sunken guardian fragments lines were never reachable (the guardian is an ally, no fight) and now play when you Talk to it (FIXED + TESTED README 206)
 
 ## WAITING ON THE OWNER
 

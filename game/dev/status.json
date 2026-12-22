@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-21 5:10 PM PT",
+  "updated": "2026-12-21 4:35 PM PT",
   "latest_commit_note": "see git log on main",
   "realms": [
     {
@@ -120,7 +120,12 @@
     "README 184 (e771ae0): stars per level (hearts, the Cat stayed up, par time)",
     "README 185 (30ede1f): 21 achievements (toast once, Journal list)",
     "README 187 (85423a7): Lost Kittens quest log with personalities + reward for all",
-    "SONIC BOOM 'Maximum Sonic Blast': Sonic Blast card at its top level Lv 10 (README 188)"
+    "SONIC BOOM 'Maximum Sonic Blast': Sonic Blast card at its top level Lv 10 (README 188)",
+    "README 191-202: Play as Her, NG+ Secret Opening, Dreaming Whale, melody routes + doors, Mirror echo, Cat menu/tokens/shop, Magic Book, 14 musical weapons + class attacks 3/4, daily challenge, creature riding + gravity zones, full main menu + 3 save slots, SMART VIEW + colour-blind shapes",
+    "README 203 + 207: legendary sets Neon King / Midnight Crown / Starlight (HER), live in the store (1,000,000 / 1,250,000 / 1,500,000 SYN)",
+    "README 204: training house stairs verified (lead to the loft studio), ivy ragged top edge",
+    "README 205: NG+ end of training: she and the Purple Dragon go through the black portal",
+    "README 206: Sunken ally guardian tells of the fragments; Second Wind tested in play"
   ],
   "remaining_hark": [
     {
@@ -141,7 +146,7 @@
     {
       "item": "Story: New Game+ Secret Opening and The Wish; True / Completionist / Shadow Man lore endings",
       "who": "Hark builds",
-      "status": "BUILT README 192 (js/ngopen.js); black-portal beat left"
+      "status": "BUILT README 192 + 205 (js/ngopen.js; black-portal beat README 205)"
     },
     {
       "item": "Story: 18 realm memory frames (levels 9 and 27), cracked memories, musical memories",
@@ -186,7 +191,7 @@
     {
       "item": "Combat: more musical weapons + MUSIC BOX, 4th class attacks, Second Wind source",
       "who": "Hark builds",
-      "status": "BUILT README 198 (js/arsenal.js); SONIC BOOM README 188; Second Wind 791e307"
+      "status": "BUILT README 198 (js/arsenal.js); SONIC BOOM README 188; Second Wind 791e307, tested in play README 206"
     },
     {
       "item": "Progress: stars per level, achievements, daily challenge, melody / key doors",
@@ -206,27 +211,32 @@
     {
       "item": "Menus: full main menu (Load, Character select, Achievements, Gallery, Store...), 3 save slots, SMART VIEW, colour-blind shapes",
       "who": "Hark builds",
-      "status": "BUILT README 201 (main menu + 3 slots, js/menuplus.js); SMART VIEW + colour-blind shapes still MISSING"
+      "status": "BUILT README 201 (main menu + 3 slots, js/menuplus.js) + README 202 (SMART VIEW + colour-blind shapes, js/viewplus.js); headless only"
     },
     {
       "item": "Store: legendary sets, premium forge-card rows",
       "who": "Hark builds",
-      "status": "Game side BUILT README 203; Supabase rows PROPOSED (docs/LEGENDARY_STORE_PROPOSAL.md), need owner OK on prices"
+      "status": "DONE: game side README 203; 3 legendary rows INSERTED and live in Supabase shop_items 2026-12-21 4:23 PM PT (owner-approved prices 1.0M / 1.25M / 1.5M SYN), README 207"
     },
     {
       "item": "Polish: vine ivy ragged top edge on the training wall (PROPOSED, visual)",
       "who": "Hark builds",
-      "status": "BUILT README 204"
+      "status": "BUILT README 204 (ragged top + leaf fringe; headless screenshot only)"
     },
     {
       "item": "The Mirror copies his moves and weapons (now Shadow Man's attacks on his model); re-check the training house stairs",
       "who": "Hark builds",
-      "status": "Mirror echo BUILT README 195; training house stairs VERIFIED README 204"
+      "status": "Mirror echo BUILT README 195; training house stairs VERIFIED README 204 (lead to the loft studio)"
     },
     {
       "item": "SMART VIEW camera + colour-blind telegraph shapes",
       "who": "Hark builds",
       "status": "BUILT README 202 (js/viewplus.js), headless only"
+    },
+    {
+      "item": "README 183 in-play tests: Sunken guardian fragments lines + Second Wind at the Pink Whale fountain",
+      "who": "Hark builds",
+      "status": "TESTED README 206 (test183.mjs); guardian lines were dead code, fixed as an ally Talk (levels-flow sunkenGuardian)"
     }
   ],
   "waiting_on_owner": [

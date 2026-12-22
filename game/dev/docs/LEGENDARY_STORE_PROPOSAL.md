@@ -1,6 +1,6 @@
-# Legendary sets + premium forge-card rows (README 8.4): game side DONE, Supabase rows PROPOSED (not inserted)
+# Legendary sets + premium forge-card rows (README 8.4): game side DONE, Supabase rows INSERTED (live)
 
-Hark design, owner may change. Nothing here has been run on Supabase or Stripe. The owner must OK the prices first.
+**OWNER SPEC on prices (approved 2026-12-21 4:19 PM PT): 1,000,000 / 1,250,000 / 1,500,000 SYN.** The three rows below were INSERTED into Supabase `public.shop_items` and verified live 2026-12-21 4:23 PM PT (all `active = true`): rth_legend_neon_king 1,000,000; rth_legend_midnight_crown 1,250,000; rth_legend_starlight_her 1,500,000 (README 207). Set stats and looks are still Hark design, owner may change. Nothing was changed in Stripe (SYN-priced rows).
 
 ## Game side (README 203)
 - js/gear.js KNOWN: three legendary sets (offline stats; a catalogue row's own stats win).
@@ -10,7 +10,7 @@ Hark design, owner may change. Nothing here has been run on Supabase or Stripe. 
 - stats.costume unlocks the Wardrobe look on purchase (js/wardrobe.js, online-ui.js); who = lil / girl gates the stats by character (js/gear.js).
 - Premium forge-card rows: already client-ready since 2026-12-09 (online-ui.js applyBoost stats.forge_card); SQL is in docs/FORGE_STORE_TODO.md.
 
-## Proposed rows (README 8.4 band 1,000,000+ SYN; 500 SYN = $1)
+## Inserted rows (README 8.4 band 1,000,000+ SYN; 500 SYN = $1)
 ```sql
 insert into public.shop_items (id, game, active, featured, name, description, kind, price_syn, consumable, is_new, hot, stats)
 values
