@@ -2,6 +2,7 @@
 
 > **One-page DONE / REMAINS: [STATUS.md](STATUS.md)** (+ status.json for the owner's Home panel). Its REMAINS list is the live to-do; older unchecked lines below are history unless STATUS.md lists them.
 
+- [x] README 206 in-play tests for README 183 (test183.mjs); Sunken guardian ally talk added (levels-flow sunkenGuardian)
 - [x] README 205 NG+ black-portal beat (js/ngopen.js ngPortal). NEXT: in-play tests for README 183
 - [x] README 204 stairs re-check (verified) + ivy ragged top edge. NEXT: tests for README 183 Sunken guardian lines + Second Wind from the fountain
 - [x] README 203 legendary sets + forge rows game side (js/gear.js, docs/LEGENDARY_STORE_PROPOSAL.md; Supabase rows wait for owner prices). NEXT: 16 training house stairs, 17 ivy top edge, tests for README 183

@@ -93,7 +93,7 @@ async function enterLevel(n, fromSave) {
   g.player.teleport(V3(sp.x, w.groundAt(sp.x, sp.z), sp.z), fromSave && s.pos ? s.pos.yaw : 0); g.cam.recenter(g.player.yaw);
   const cat = g.story.cat; cat.place(sp.add(V3(1.2, 0, -1))); cat.mode = 'follow'; g.companions = [cat];
   setupEntities(g, L, w, P); w._t0 = G.time || 0;   // README 184 par time
-  try { placeRealmMemories(g, L, w, P); levelExtras(g, L, w, P); levelDoors(g, L, w, P); levelCatMission(g, L, w, P); levelCreature(g, L, w, P); levelGravity(g, L, w, P); } catch (e) { console.warn('memories', e); }   // README 3.12 realm + musical memories, Shadow Man's feathers (README 180)
+  try { placeRealmMemories(g, L, w, P); levelExtras(g, L, w, P); sunkenGuardian(g, L, w, P); levelDoors(g, L, w, P); levelCatMission(g, L, w, P); levelCreature(g, L, w, P); levelGravity(g, L, w, P); } catch (e) { console.warn('memories', e); }   // README 3.12 realm + musical memories, Shadow Man's feathers (README 180)
   UI.showHud(true); UI.fade(false); g.save(); UI.updateHud();
   // cutscenes: realm intro (first visit), Keeper / Shardwright, level card
   if (L.realmIntro && !S.intro['r' + L.realm]) { await realmIntro(g, L, w, P); S.intro['r' + L.realm] = 1; g.save(); }
@@ -452,6 +452,23 @@ async function realmBossWon(g, L) {
   ]).run();
   UI.toast(`Boss loot: ${R.loot}`, 3600); const s = g.s; s.loot = s.loot || {}; s.loot[R.loot] = 1; s.syn += 10; g.addXP(60);
   lv(s).done[L.n] = 1; g.world.exit.setOpen(true); g.world.goal.met = true; objective(g, L); g.save();
+}
+
+// README 206 (fix of README 183): the Sunken World guardian is an ally, not a fight (levels-data: L185 obj 'reach'), so the fragments lines in
+// startGuardian (R.id 5) could never play. It now waits beside the arena; talking to it gives the same lines, the reward once (flags.sunkenFrag).
+function sunkenGuardian(g, L, w, P) {
+  if (!(L.kind === 'guardian' && L.realm === 5)) return; const A = P.arena || P.hub, x = A.x + 4, z = A.z - 4, y = w.groundAt(x, z);
+  const gu = new ProcActor('guardian' + L.n, '#1f5f7a', L.R.accent, 2.2, 'beast'); g._guardian = gu; gu.setPos(x, y, z); gu.setYaw(-2.4);
+  w.updaters.push(dt => { if (g._guardian === gu) { gu.update(dt); gu.faceTowards && gu.faceTowards(g.player.pos, 2, dt); } });
+  const talk = async () => { const p = g.player.pos, cy = w.groundAt(p.x, p.z);
+    await new Cutscene(g, [
+      { cam: { pos: [x - 4, y + 2.6, z - 4], look: [x, y + 1.4, z], pos2: [x - 3, y + 2.2, z - 3] }, dur: 3, line: ['', 'The underwater guardian. Not corrupted, only old. It has been waiting for him.'] },
+      { cam: { pos: [x - 2.4, y + 1.8, z - 2.6], look: [x, y + 1.5, z] }, line: ['THE UNDERWATER GUARDIAN', 'You came far, little singer. Listen. The shadow that walks ahead of you has been gathering fragments down here: old pieces of power, broken off long ago. He wears one in every world. I do not know why. I only know he is gentle with them.'] },
+      { cam: { pos: [x + 1.5, cy + 1.8, z - 5.5], look: [p.x, cy + 1.5, p.z] }, line: ['LIL SYNN', 'Fragments of what?'] },
+      { cam: { pos: [x - 2.4, y + 1.8, z - 2.6], look: [x, y + 1.5, z] }, line: ['THE UNDERWATER GUARDIAN', 'Ask him at the end. He will tell you then.'] },
+    ]).run();
+    if (!g.s.flags.sunkenFrag) { g.s.flags.sunkenFrag = 1; g.s.syn += 6; g.addXP(35); UI.toast('The underwater guardian told you about the fragments (+6 SYN)'); g.save(); } };
+  g.addInteract('sunkenGuardian', V3(x, y, z), 'Talk to the underwater guardian', talk, { verb: 'Talk', r: 5 });
 }
 
 // ---------------- realm guardian (level 21 of each realm; README 5.3) ----------------

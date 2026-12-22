@@ -2,7 +2,10 @@
 
 > **Build status in one page: [STATUS.md](STATUS.md)** (DONE / REMAINS / WAITING ON THE OWNER; machine copy status.json feeds the owner's Hark Home panel). Update both whenever status changes.
 
-## 2026-12-21 ~5:40 PM PT (Hark): README 205 NG+ black-portal beat
+## 2026-12-21 ~4:30 PM PT (Hark): README 206 tests for README 183
+- tools/tests/test183.mjs guardian|wind. Sunken guardian lines were dead code (L185 is obj 'reach', the guardian is an ally): new levels-flow.js sunkenGuardian (Talk, flags.sunkenFrag). Second Wind passes as built. Test gotcha: a level-60 save without s.cls opens the class chooser modal and g.update stops cutscenes; click #clsLater first.
+
+## 2026-12-21 ~4:20 PM PT (Hark): README 205 NG+ black-portal beat
 - js/ngopen.js ngPortal (story.js portalScene branches on flags.ngOpen && !Store.rosie). Test her191.mjs ngportal with NG=1. NEXT: in-play tests for README 183 Sunken guardian lines + Second Wind.
 
 ## 2026-12-21 ~5:10 PM PT (Hark): README 204 stairs + ivy
