@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-21 4:45 PM PT",
+  "updated": "2026-12-21 5:10 PM PT",
   "latest_commit_note": "see git log on main",
   "realms": [
     {
@@ -216,12 +216,12 @@
     {
       "item": "Polish: vine ivy ragged top edge on the training wall (PROPOSED, visual)",
       "who": "Hark builds",
-      "status": "PARTIAL"
+      "status": "BUILT README 204"
     },
     {
       "item": "The Mirror copies his moves and weapons (now Shadow Man's attacks on his model); re-check the training house stairs",
       "who": "Hark builds",
-      "status": "Mirror echo BUILT README 195; training house stairs NOT RE-CHECKED"
+      "status": "Mirror echo BUILT README 195; training house stairs VERIFIED README 204"
     },
     {
       "item": "SMART VIEW camera + colour-blind telegraph shapes",

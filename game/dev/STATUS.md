@@ -1,6 +1,6 @@
 # ROAD TO HER: STATUS (what is DONE, what REMAINS)
 
-Updated 2026-12-21 4:45 PM PT (Hark, README 203: legendary sets game side built, store rows wait for owner prices; stairs re-check, ivy, two tests remain). This is the one-page answer. Details live in HANDOFF.md (top entries), WORKLIST.md (top) and the README owner log. Machine copy for the Home panel: `status.json` (same folder). **Every run that changes status updates both files.**
+Updated 2026-12-21 5:10 PM PT (Hark, README 204: stairs verified, ivy edge done; only two in-play tests remain, store rows wait for owner prices). This is the one-page answer. Details live in HANDOFF.md (top entries), WORKLIST.md (top) and the README owner log. Machine copy for the Home panel: `status.json` (same folder). **Every run that changes status updates both files.**
 
 Live: https://lilsynn.com/game/ (release) · dev: https://lilsynn.com/game/dev/ · admin: https://lilsynn.com/game/admin
 

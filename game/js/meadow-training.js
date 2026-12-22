@@ -101,7 +101,11 @@ export function buildTraining(w, H) {
       for (const [a, b] of pts) for (let n = 0; n < (b < S * 0.3 ? 4 : 2); n++) { const lx = a + (Q() - 0.5) * 26, ly = b + (Q() - 0.5) * 14, r = 6 + Q() * 6; c.save(); c.translate(lx, ly); c.rotate((Q() - 0.5) * 1.6);
         c.fillStyle = Q() < 0.06 ? ['#c4521c', '#d9a02a'][(Q() * 2) | 0] : greens[(Q() * greens.length) | 0];
         c.beginPath(); c.moveTo(0, r * 0.9); c.quadraticCurveTo(-r * 1.2, r * 0.2, -r * 0.8, -r * 0.4); c.quadraticCurveTo(-r * 0.3, -r * 0.3, 0, -r); c.quadraticCurveTo(r * 0.3, -r * 0.3, r * 0.8, -r * 0.4); c.quadraticCurveTo(r * 1.2, r * 0.2, 0, r * 0.9); c.fill();
-        c.strokeStyle = 'rgba(20,50,15,.55)'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, r * 0.8); c.lineTo(0, -r * 0.7); c.stroke(); c.restore(); } } }, true);
+        c.strokeStyle = 'rgba(20,50,15,.55)'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, r * 0.8); c.lineTo(0, -r * 0.7); c.stroke(); c.restore(); } }
+    // README 204 (ivy top edge, PROPOSED polish): the leaves were clipped flat at the top of the sheet, a ruler-straight edge. Erase a ragged band (uneven depth 4-38 px) and hang a fringe of single leaves and short tendrils from it.
+    c.save(); c.globalCompositeOperation = 'destination-out'; const Z = rng(404); let depth = 18; for (let x = 0; x < S; x += 6) { depth = Math.max(4, Math.min(38, depth + (Z() - 0.5) * 16)); c.fillRect(x, 0, 6, depth); } c.restore();
+    for (let x = 6; x < S; x += 14 + Z() * 14) { const y = 14 + Z() * 26, r = 5 + Z() * 5; c.save(); c.translate(x, y); c.rotate((Z() - 0.5) * 1.4); c.fillStyle = greens[(Z() * greens.length) | 0]; c.beginPath(); c.moveTo(0, r * 0.9); c.quadraticCurveTo(-r * 1.2, r * 0.2, -r * 0.8, -r * 0.4); c.quadraticCurveTo(-r * 0.3, -r * 0.3, 0, -r); c.quadraticCurveTo(r * 0.3, -r * 0.3, r * 0.8, -r * 0.4); c.quadraticCurveTo(r * 1.2, r * 0.2, 0, r * 0.9); c.fill(); c.restore(); }
+  }, true);
   const ivy = pbr('trainIvy', { tex: ivyTex, rough: 0.75, backface: false }); ivy.useAlphaFromAlbedoTexture = true; ivy.transparencyMode = B.PBRMaterial.PBRMATERIAL_ALPHATEST; ivy.alphaCutOff = 0.35;
   const quad = (wd, h, u0, v0, us, vs) => { const q = B.MeshBuilder.CreatePlane('ivy', { width: wd, height: h, sideOrientation: B.Mesh.DOUBLESIDE }, s); const uv = q.getVerticesData('uv'); for (let i = 0; i < uv.length; i += 2) { uv[i] = u0 + uv[i] * us; uv[i + 1] = v0 + uv[i + 1] * vs; } q.setVerticesData('uv', uv); return q; };
   const fz = V.z - hd;

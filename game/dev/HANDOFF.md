@@ -2,6 +2,9 @@
 
 > **Build status in one page: [STATUS.md](STATUS.md)** (DONE / REMAINS / WAITING ON THE OWNER; machine copy status.json feeds the owner's Hark Home panel). Update both whenever status changes.
 
+## 2026-12-21 ~5:10 PM PT (Hark): README 204 stairs + ivy
+- stairs204.mjs a (stairs reach loft 3.97 m), ivy204.mjs a (screenshot). meadow-training.js trainIvyTex ragged top. ONLY LEFT: in-play tests for README 183 Sunken guardian lines (levels-flow startGuardian R.id 5) and Second Wind at the whale fountain (story180.mjs has no probe).
+
 ## 2026-12-21 ~4:45 PM PT (Hark): README 203 legendary sets (game side)
 - gear.js KNOWN rth_legend_*; docs/LEGENDARY_STORE_PROPOSAL.md has the PROPOSED SQL (not run). Test legend203.mjs a. NEXT = 16 training house stairs, 17 ivy top edge, tests for README 183 Sunken guardian lines + Second Wind.
 
