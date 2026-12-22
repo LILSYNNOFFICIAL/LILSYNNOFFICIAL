@@ -129,3 +129,9 @@ Owner 2026-12-18 9:49 PM PT: "I'll let you decide... Dragon is castle tho. You c
 |---|---|
 | Rides | Moss Wolf (Woods, +60%), Sky Wyrm (Skybound, +50%, glides) |
 | Gravity | LOW violet jump x1.6 fall 55%; HEAVY amber jump x0.65 fall 160%; 4 zones per Cosmic level |
+
+## 2026-12-21 SMART VIEW + colour-blind telegraphs (Hark design, owner may change)
+| Topic | Decision |
+|---|---|
+| SMART VIEW | Off by default. Zoom x0.68 indoors, x1.3 in boss arenas, a one-time toast about OVERHEAD in puzzle rooms |
+| Colour-blind telegraphs | Off by default. Red danger zones get diagonal stripes + white edge (pattern, not only colour) |

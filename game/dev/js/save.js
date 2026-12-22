@@ -23,7 +23,7 @@ export const DEFAULT_SETTINGS = {
   padDeadzone: 0.15, padCurve: 1.6,
   buttonSize: 1.0, uiScale: 1.0, subScale: 1.0, subtitles: true,
   showFps: false,          // F3 performance readout (fps, frame ms, draw calls, triangles)
-  shake: true, reduceMotion: false, vibration: true, touchInertia: 0.85,
+  shake: true, reduceMotion: false, smartView: false, colorBlind: false, vibration: true, touchInertia: 0.85,
   master: 0.9, music: 0.6, sfx: 0.8, brightness: 1.0,
 };
 

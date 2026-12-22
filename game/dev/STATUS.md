@@ -1,6 +1,6 @@
 # ROAD TO HER: STATUS (what is DONE, what REMAINS)
 
-Updated 2026-12-20 7:40 PM PT (Hark, README 201: full main menu + three save slots built; SMART VIEW and colour-blind shapes remain). This is the one-page answer. Details live in HANDOFF.md (top entries), WORKLIST.md (top) and the README owner log. Machine copy for the Home panel: `status.json` (same folder). **Every run that changes status updates both files.**
+Updated 2026-12-21 4:20 PM PT (Hark, README 202: SMART VIEW + colour-blind telegraphs built; legendary/forge store rows, stairs re-check, ivy remain). This is the one-page answer. Details live in HANDOFF.md (top entries), WORKLIST.md (top) and the README owner log. Machine copy for the Home panel: `status.json` (same folder). **Every run that changes status updates both files.**
 
 Live: https://lilsynn.com/game/ (release) · dev: https://lilsynn.com/game/dev/ · admin: https://lilsynn.com/game/admin
 
@@ -79,7 +79,7 @@ From the full audit of 2026-12-18 (README "Remaining items 12/18/26", detail wit
 - [x] Progress: daily challenge (BUILT README 199, js/daily.js); stars, achievements (built), melody / key doors (BUILT README 194)
 - [x] Codes that only show a message: BOSS MASTER, LOST KITTENS, BLACK CAT, CAT DAD, PINK STORM, WINGS; SHADOW MAN / CELLO / MUSIC BOX apply only after reload (VERIFIED 9d83641)
 - [x] World: creature riding (Woods, Skybound), Cosmic gravity zones (BUILT README 200, js/creatures.js)
-- [ ] Menus: full main menu (Load, Character select, Achievements, Gallery, Store...), 3 save slots, SMART VIEW, colour-blind shapes (MISSING/PARTIAL)
+- [x] Menus: full main menu + 3 save slots (README 201), SMART VIEW + colour-blind shapes (README 202); headless only
 - [ ] Store: legendary sets, premium forge-card rows (MISSING)
 - [ ] Polish: vine ivy ragged top edge on the training wall (PROPOSED, visual) (PARTIAL)
 - [x] The Mirror copies his moves and weapons (BUILT README 195); [ ] re-check the training house stairs (NOT RE-CHECKED)

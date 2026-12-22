@@ -5,6 +5,7 @@ import { Input } from './input.js';
 import { Store, newGameState } from './save.js';
 import { herEyes } from './her.js';
 import { ngOpening, secretOpening } from './ngopen.js';
+import { installViewPlus } from './viewplus.js';   // README 202: SMART VIEW + colour-blind telegraphs
 import { installMenuPlus } from './menuplus.js';   // README 201: full main menu + save slots
 import { Audio } from './audio.js';
 import { rollCredits } from './credits.js';
@@ -241,6 +242,7 @@ function showTitle() {
   const hint = () => { $('#titleHint').innerHTML = Input.device === 'kbm' ? (Input.freeCursor() ? 'WASD or click to move · Drag to look · Click an enemy or J to strike' : `${Input.glyph('move')} move · Mouse look · ${Input.glyph('attack')} strike`) + ` · ${Input.glyph('interact')} interact · Ctrl opens codes` : Input.device === 'touch' ? 'Left thumb moves · right side looks · buttons on the right' : `${Input.glyph('move')} move · ${Input.glyph('look')} look · ${Input.glyph('attack')} strike · ${Input.glyph('jump')} jump`; };
   hint(); Input.on('device', () => { if (game.state === 'title') hint(); });
   if (!Store.settings.gfxChosen) setTimeout(graphicsPicker, 400);
+  try { installViewPlus(game, game.cam, G.scene); } catch (e) { console.warn('viewplus', e); }
   try { installMenuPlus(game, startGame); } catch (e) { console.warn('menuplus', e); }
   $('#titleMenu').onclick = e => { const b = e.target.closest('button'); if (!b) return; Audio.unlock(); Audio.sfx('uiOk'); const a = b.dataset.act;
     if (a === 'continue') startGame(false); if (a === 'new') confirmNew(); if (a === 'settings') UI.openSettings(() => UI.closeModal());

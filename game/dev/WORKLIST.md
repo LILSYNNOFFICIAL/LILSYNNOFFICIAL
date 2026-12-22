@@ -2,6 +2,7 @@
 
 > **One-page DONE / REMAINS: [STATUS.md](STATUS.md)** (+ status.json for the owner's Home panel). Its REMAINS list is the live to-do; older unchecked lines below are history unless STATUS.md lists them.
 
+- [x] README 202 SMART VIEW + colour-blind telegraphs (js/viewplus.js). NEXT: item 15 legendary sets / premium forge-card rows (game side), 16 training house stairs, 17 ivy top edge, tests for README 183
 - [x] README 201 full main menu + 3 save slots (js/menuplus.js). NEXT: item 14 SMART VIEW + colour-blind shapes
 - [x] README 200 creature riding + Cosmic gravity zones (js/creatures.js). NEXT: item 12 full main menu
 - [x] README 199 daily challenge (js/daily.js). NEXT: item 11 creature riding + Cosmic gravity zones

@@ -2,6 +2,9 @@
 
 > **Build status in one page: [STATUS.md](STATUS.md)** (DONE / REMAINS / WAITING ON THE OWNER; machine copy status.json feeds the owner's Hark Home panel). Update both whenever status changes.
 
+## 2026-12-21 ~4:20 PM PT (Hark): README 202 SMART VIEW + colour-blind telegraphs
+- js/viewplus.js (mods list; installViewPlus(game, game.cam, G.scene) in main.js showTitle); settings smartView / colorBlind (save.js, ui.js Comfort). NB scene.onNewMeshAddedObservable never fired in test, so the reskin uses a light scan every 4th frame. Test view202.mjs a. NEXT = item 15 legendary sets / premium forge-card rows (game side only), 16 training house stairs, 17 ivy top edge, tests for README 183 Sunken guardian lines + Second Wind.
+
 ## 2026-12-20 ~7:40 PM PT (Hark): README 201 full main menu + 3 save slots
 - js/menuplus.js + main.js installMenuPlus; test menu201.mjs. NEXT = item 14 SMART VIEW camera + colour-blind shapes, 15 legendary sets / premium forge-card rows (game side), 16 training house stairs, 17 ivy top edge, tests for README 183 Sunken guardian lines + Second Wind.
 

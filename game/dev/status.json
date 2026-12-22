@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-19 4:45 AM PT",
+  "updated": "2026-12-21 4:20 PM PT",
   "latest_commit_note": "see git log on main",
   "realms": [
     {
@@ -222,6 +222,11 @@
       "item": "The Mirror copies his moves and weapons (now Shadow Man's attacks on his model); re-check the training house stairs",
       "who": "Hark builds",
       "status": "Mirror echo BUILT README 195; training house stairs NOT RE-CHECKED"
+    },
+    {
+      "item": "SMART VIEW camera + colour-blind telegraph shapes",
+      "who": "Hark builds",
+      "status": "BUILT README 202 (js/viewplus.js), headless only"
     }
   ],
   "waiting_on_owner": [
