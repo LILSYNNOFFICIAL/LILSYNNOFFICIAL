@@ -51,6 +51,10 @@ const KNOWN = {
   bh_outfit_midnight_prince: { dash_cooldown_pct: -20, block_cap_pct: 65, max_hearts: 2 }, bh_boost_guardian_elixir: { heal: 'full', shield_s: 10 }, bh_boost_double_hearts: { heart_mult: 2, minutes: 10 },
   bh_boost_revive_token: { revive: 1 }, bh_boost_skeleton_key: { keys: 1 }, bh_wpn_thunder_mic: { who: 'lil', damage_vs_best_merchant: 1.6, effect: 'chain lightning' },
   bh_wpn_heartsteal_blade: { who: 'lil', damage_vs_best_merchant: 1.8, effect: 'lifesteal hearts' }, bh_wpn_supernova_bow: { who: 'girl', damage_vs_best_merchant: 1.9, effect: 'burn' },
+  // README 203 (Hark design, owner may change): LEGENDARY SETS (README 8.4 band 1,000,000+ SYN). Client-side stats only; the store rows are PROPOSED in docs/LEGENDARY_STORE_PROPOSAL.md and NOT inserted. A catalogue row's own stats win over these.
+  rth_legend_neon_king: { who: 'lil', costume: 'lillegend', tier: 'Legendary', set_damage_pct: 20, block_cap_pct: 70, max_hearts: 3, dash_cooldown_pct: -15 },
+  rth_legend_midnight_crown: { who: 'lil', costume: 'royalgold', tier: 'Legendary', set_damage_pct: 15, magic_pct: 15, max_hearts: 3, defense_pct: 6 },
+  rth_legend_starlight_her: { who: 'girl', tier: 'Legendary', magic_pct: 25, magic_def_pct: 8, max_hearts: 3, mana_regen_pct: 15 },
   bh_mount_neon_board: { speed_mult: 1.4 }, bh_mount_pink_wolf: { speed_mult: 1.8 }, bh_mount_star_stag: { speed_mult: 2.2 },
 };
 const FAM = { boots: ['clothing', 'move_speed_pct', 5, 'lil'], kicks: ['clothing', 'dodge_pct', 4, 'lil'], hood: ['clothing', 'max_hearts', 1, 'lil'], jkt: ['clothing', 'block_pct', 5, 'lil'], jeans: ['clothing', 'stamina_pct', 6, 'lil'],

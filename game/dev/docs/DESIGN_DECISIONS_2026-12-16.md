@@ -135,3 +135,8 @@ Owner 2026-12-18 9:49 PM PT: "I'll let you decide... Dragon is castle tho. You c
 |---|---|
 | SMART VIEW | Off by default. Zoom x0.68 indoors, x1.3 in boss arenas, a one-time toast about OVERHEAD in puzzle rooms |
 | Colour-blind telegraphs | Off by default. Red danger zones get diagonal stripes + white edge (pattern, not only colour) |
+
+## 2026-12-21 Legendary sets (Hark design, owner may change)
+| Topic | Decision |
+|---|---|
+| Sets | Neon King (LIL Legend look) 1,000,000 SYN, Midnight Crown (Royal Gold look) 1,250,000, Starlight for HER 1,500,000; all +3 max hearts; rows PROPOSED only |
