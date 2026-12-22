@@ -2,10 +2,13 @@
  "_note": "Metadata only. Audio is NEVER stored in this repo; tracks stream from LIL SYNN's Google Drive folder \"LIL SYNN\" (public read links).",
  "source": {
   "driveFolderId": "1eV-ACs7fMOgQIkWJkmkyBkEZQ1zviBH0",
-  "generated": "2026-12-03"
+  "generated": "2026-12-03",
+  "synced": "2026-12-22T00:34Z",
+  "syncedBy": "game/dev/tools/sync_tracklist.py (.github/workflows/sync-tracklist.yml)"
  },
  "streamUrlTemplate": "https://hmhyfzwxvghagmkqlquh.supabase.co/functions/v1/drive-audio?id={id}",
  "_streamNote": "Supabase edge function drive-audio relays the public Drive files with CORS (browsers block Drive directly). No key. Serves only ids listed here.",
+ "_syncNote": "Auto-synced (README 208): .github/workflows/sync-tracklist.yml runs game/dev/tools/sync_tracklist.py every 30 min (and on demand). Any audio file put in the Drive folder \"LIL SYNN\" or a subfolder (not Video), shared \"Anyone with the link\", is added to the random rotation; deleted files drop out; the reserved ids above/below and these notes are kept. The drive-audio function reads the live lilsynn.com/game/tracklist.json, so no redeploy is needed.",
  "openingTrackId": null,
  "_openingNote": "Opening track is TBD by LIL SYNN: put a track id here.",
  "endingTrackId": "1LpsF2miihwWYnqjBlqjw2W1mF6-K-nRs",
@@ -484,6 +487,12 @@
    "file": "After_The_Cello.mp3",
    "folder": "Pause",
    "bytes": 4629908
+  },
+  {
+   "id": "1iNiWxdxB0TUBUHML0wgnOeq6rDzsQoV7",
+   "title": "TheSignal",
+   "file": "TheSignal.flac",
+   "folder": "SINGLES"
   }
  ],
  "titleTrackId": "1Ubi9jjK-caL2hwPTLu3QFo8gMjiSucv2",

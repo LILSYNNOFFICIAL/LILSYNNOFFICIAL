@@ -1,6 +1,6 @@
 # ROAD TO HER: STATUS (what is DONE, what REMAINS)
 
-Updated 2026-12-21 4:35 PM PT (Hark, README 205-207: NG+ black-portal beat, README 183 in-play tests, legendary store rows live). Every Hark build item from the 2026-12-18 audit is now built; what is left is the owner's device check. This is the one-page answer. Details live in HANDOFF.md (top entries), WORKLIST.md (top) and the README owner log. Machine copy for the Home panel: `status.json` (same folder). **Every run that changes status updates both files.**
+Updated 2026-12-21 4:35 PM PT (Hark, README 205-207: NG+ black-portal beat, README 183 in-play tests, legendary store rows live). Every Hark build item from the 2026-12-18 audit is now built; what is left is the owner's device check. Music: new songs from the Drive folder reach the game automatically (README 208). This is the one-page answer. Details live in HANDOFF.md (top entries), WORKLIST.md (top) and the README owner log. Machine copy for the Home panel: `status.json` (same folder). **Every run that changes status updates both files.**
 
 Live: https://lilsynn.com/game/ (release) · dev: https://lilsynn.com/game/dev/ · admin: https://lilsynn.com/game/admin
 
@@ -87,6 +87,11 @@ From the full audit of 2026-12-18 (README "Remaining items 12/18/26", detail wit
 - [x] Polish: vine ivy ragged top edge on the training wall (BUILT README 204; headless screenshot only, Hark design)
 - [x] The Mirror copies his moves and weapons (BUILT README 195); training house stairs re-checked (VERIFIED README 204: 9 treads to the loft studio at 3.97 m)
 - [x] README 183 in-play tests: Second Wind at the Pink Whale fountain works; the Sunken guardian fragments lines were never reachable (the guardian is an ally, no fight) and now play when you Talk to it (FIXED + TESTED README 206)
+
+## MUSIC (README 208)
+
+- Rules (owner, unchanged): title = After The Cello, training = I Did It Again (once, then random), last level = Rescue You (Acoustic), credits = Rescue You; everything else random, no immediate repeats (re-checked headless README 208; the credits song is now kept out of the rotation too).
+- **To add a song:** put the audio file (MP3 best) in the Google Drive folder "LIL SYNN" or one of its subfolders (not Video), with sharing "Anyone with the link". Within about 30 minutes the GitHub Actions sync (.github/workflows/sync-tracklist.yml) adds it to tracklist.json and it joins the random rotation. Delete it from the folder and it drops out. No code change, no Supabase redeploy.
 
 ## WAITING ON THE OWNER
 

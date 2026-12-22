@@ -1,0 +1,37 @@
+# ROAD TO HER (README 208, Hark 2026-12-21): keep the game's music list in step with LIL SYNN's public Google Drive folder "LIL SYNN".
+# Keyless: game/dev/tools/sync_tracklist.py reads Drive's public embedded folder view (root + subfolders), adds new audio files,
+# drops deleted ones, keeps the reserved ids (title / training / last level / credits) and every note, and rewrites
+# game/dev/tracklist.json + game/tracklist.json. Commits only when something changed, with [skip ci].
+# The drive-audio edge function reads the live https://lilsynn.com/game/tracklist.json (10 min cache), so new songs play with no redeploy.
+name: Sync ROAD TO HER tracklist from Drive
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: sync-tracklist
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: List the Drive folder and rewrite tracklist.json
+        run: python3 game/dev/tools/sync_tracklist.py
+      - name: Commit on change
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- game/dev/tracklist.json game/tracklist.json; then echo "tracklist unchanged"; exit 0; fi
+          git config user.name "LILSYNNOFFICIAL"
+          git config user.email "255895656+LILSYNNOFFICIAL@users.noreply.github.com"
+          git add game/dev/tracklist.json game/tracklist.json
+          git commit -m "ROAD TO HER: sync tracklist.json from the LIL SYNN Drive folder [skip ci]"
+          for i in 1 2 3; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            sleep $((i * 10))
+          done
+          exit 1

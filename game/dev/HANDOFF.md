@@ -2,6 +2,9 @@
 
 > **Build status in one page: [STATUS.md](STATUS.md)** (DONE / REMAINS / WAITING ON THE OWNER; machine copy status.json feeds the owner's Hark Home panel). Update both whenever status changes.
 
+## 2026-12-21 ~4:45 PM PT (Hark): README 208 Drive -> tracklist auto-sync + music rules check
+- .github/workflows/sync-tracklist.yml + game/dev/tools/sync_tracklist.py (keyless embeddedfolderview, root + subfolders, safety guards, commit on change [skip ci]). drive-audio reads the live tracklist (no redeploy). audio.js reserved() now includes creditsTrackId. Test music208.mjs. Owner adds songs by putting audio in the Drive folder "LIL SYNN" with "Anyone with the link" sharing.
+
 ## 2026-12-21 ~4:35 PM PT (Hark): README 207 legendary rows live + STATUS refresh
 - 3 legendary rows inserted + live in Supabase shop_items (owner, 4:23 PM PT). STATUS.md / status.json: every Hark item from the 12-18 audit now [x]; only owner device check / purchase / optional assets remain. NEXT: Drive folder -> tracklist.json auto-sync (owner 4:25 PM).
 

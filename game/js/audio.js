@@ -73,7 +73,7 @@ export const Audio = {
     this.next();
   },
   // random rotation: every track except the ones reserved for training, the last level and the credits
-  reserved() { const L = this.list; return new Set([L.endingTrackId, L.trainingTrackId, L.titleTrackId, L.finaleTrackId].filter(Boolean)); },
+  reserved() { const L = this.list; return new Set([L.endingTrackId, L.trainingTrackId, L.titleTrackId, L.finaleTrackId, L.creditsTrackId].filter(Boolean)); },   // README 208: credits song (Rescue You) kept out of the rotation too, per the owner rules ('all else random')
   // ACOUSTIC mode (code ACOUSTIC, a toggle; README 160, Hark's design on the owner's word): the random rotation plays only the
   // ACOUSTIC folder (Black Glass, Don't Say It, Heavy, Home, Rescue You acoustic versions) and the synth SFX soften (no square / saw)
   pool() { const r = this.reserved(); const all = this.list.tracks.filter(t => !r.has(t.id)); if (!this.acoustic) return all; const ac = all.filter(t => /acoustic/i.test(t.folder || '') || /acoustic/i.test(t.title || '')); return ac.length >= 2 ? ac : all; },

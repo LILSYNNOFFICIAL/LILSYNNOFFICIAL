@@ -1,6 +1,7 @@
 // drive-audio: streams LIL SYNN's music from his public Google Drive folder to the game.
 // Why: browsers block drive.usercontent.google.com audio (no CORS headers), so the game was silent.
 // No API key and no audio in the repo. Only track ids listed in the live tracklist.json are served.
+// README 208: the list is re-read from the live file every 10 min, so songs the Drive sync adds play with NO redeploy.
 // Deploy with verify_jwt = false:  npx supabase functions deploy drive-audio --no-verify-jwt --project-ref hmhyfzwxvghagmkqlquh
 const TRACKLIST = 'https://lilsynn.com/game/tracklist.json';
 const CORS = {

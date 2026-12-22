@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-21 4:35 PM PT",
+  "updated": "2026-12-21 4:45 PM PT",
   "latest_commit_note": "see git log on main",
   "realms": [
     {
@@ -125,7 +125,8 @@
     "README 203 + 207: legendary sets Neon King / Midnight Crown / Starlight (HER), live in the store (1,000,000 / 1,250,000 / 1,500,000 SYN)",
     "README 204: training house stairs verified (lead to the loft studio), ivy ragged top edge",
     "README 205: NG+ end of training: she and the Purple Dragon go through the black portal",
-    "README 206: Sunken ally guardian tells of the fragments; Second Wind tested in play"
+    "README 206: Sunken ally guardian tells of the fragments; Second Wind tested in play",
+    "README 208: songs in the Drive folder \"LIL SYNN\" (Anyone with the link) reach the random rotation automatically (sync every 30 min); music rules re-checked"
   ],
   "remaining_hark": [
     {
@@ -270,5 +271,11 @@
       "doc": 10,
       "not_rechecked": 1
     }
+  },
+  "music": {
+    "rules": "title = After The Cello; training = I Did It Again once, then random; last level = Rescue You (Acoustic); credits = Rescue You; all else random, no immediate repeats",
+    "add_song": "Put the audio file in the Google Drive folder \"LIL SYNN\" (or a subfolder, not Video) shared \"Anyone with the link\"; the sync adds it within ~30 min",
+    "sync": ".github/workflows/sync-tracklist.yml -> game/dev/tools/sync_tracklist.py",
+    "redeploy_needed": false
   }
 }
