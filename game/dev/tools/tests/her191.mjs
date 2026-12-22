@@ -77,4 +77,19 @@ if (MODE === 'finale') {
   } catch (e) { res.error = String(e).slice(0, 400); }
   res.errors = clean(errs); console.log(JSON.stringify(res)); try { await ctx.close(); } catch (e) {}
 }
+
+// README 205 (Hark 2026-12-21): NG+ end of training, she and the Dragon go through the black portal. NG=1 ... node her191.mjs <label> ngportal
+if (MODE === 'ngportal') {
+  const { ctx, pg, errs } = await boot('move', { flags: { prologue: true, bowGiven: 1, ngOpen: 1, ngDone: 1, trainSong: true } });
+  try { await pg.waitForTimeout(1500);
+    res.a = await pg.evaluate(async () => { const g = window.RTH, s = g.s, st = g.story, sleep = ms => new Promise(r => setTimeout(r, ms)); const out = { lines: [], ng: !!(await import('/game/dev/js/save.js')).Store.codes.ngPlus };
+      let duck = 0, dragonOn = 0, herOnDragon = 0; const p = st.portalScene(); let done = false; p.then(() => { done = true; }, e => { out.err = String(e).slice(0, 200); done = true; });
+      for (let k = 0; k < 200 && !done; k++) { if (g.cut) { const c = g.cut; const cs = c.cur; if (cs && cs.line && cs.line[1]) { const L = cs.line[0] + ': ' + cs.line[1].slice(0, 60); if (out.lines[out.lines.length - 1] !== L) out.lines.push(L); }
+          const D = st.A.DRAGON; if (D.pivot.isEnabled && D.pivot.isEnabled()) dragonOn++; if (D.pivot.isEnabled && D.pivot.isEnabled() && st.girl.a.pivot.position.y > D.pivot.position.y + 1) herOnDragon++; if (st.duck) duck++;
+          if (c.t !== undefined && cs && cs.dur) c.t = Math.max(c.t, 0); if (cs && !cs.dur) { c.advance && c.advance(); } } window.__step(12); await sleep(20); }
+      out.done = done; out.duck = duck; out.dragonOn = dragonOn; out.herOnDragon = herOnDragon; out.portalBlack = !!s.flags.portalBlack; out.ngPortal = !!s.flags.ngPortal; out.portalState = g.world.portal && g.world.portal.state;
+      out.girlHidden = !st.girl.a.pivot.isEnabled(); out.cello = !!(g.interactables || []).find(i => i.id === 'playCello'); out.obj = (document.querySelector('#objective, .objective') || {}).textContent || ''; return out; });
+  } catch (e) { res.error = String(e).slice(0, 400); }
+  res.errors = clean(errs); console.log(JSON.stringify(res)); try { await ctx.close(); } catch (e) {}
+}
 await b.close(); srv.close(); process.exit(0);

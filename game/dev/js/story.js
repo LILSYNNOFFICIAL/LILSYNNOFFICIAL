@@ -478,6 +478,7 @@ export class Story {
   }
   // ---------------- THE PORTAL ----------------
   async portalScene() {
+    if (this.g.s.flags.ngOpen && !Store.rosie) { const m = await import('./ngopen.js'); return m.ngPortal(this.g); }   // README 205: NG+ path, she and the Dragon go through the black portal
     const g = this.g, s = g.s, W = g.world, A = this.A; const c = MP.portal; const cy = c.y;
     const duck = makeDuck(); duck.position.set(c.x - 9, g.world.groundAt(c.x - 9, c.z - 6), c.z - 6); this.duck = duck;
     const girl = this.girl; girl.mode = 'idle';

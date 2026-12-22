@@ -2,6 +2,9 @@
 
 > **Build status in one page: [STATUS.md](STATUS.md)** (DONE / REMAINS / WAITING ON THE OWNER; machine copy status.json feeds the owner's Hark Home panel). Update both whenever status changes.
 
+## 2026-12-21 ~5:40 PM PT (Hark): README 205 NG+ black-portal beat
+- js/ngopen.js ngPortal (story.js portalScene branches on flags.ngOpen && !Store.rosie). Test her191.mjs ngportal with NG=1. NEXT: in-play tests for README 183 Sunken guardian lines + Second Wind.
+
 ## 2026-12-21 ~5:10 PM PT (Hark): README 204 stairs + ivy
 - stairs204.mjs a (stairs reach loft 3.97 m), ivy204.mjs a (screenshot). meadow-training.js trainIvyTex ragged top. ONLY LEFT: in-play tests for README 183 Sunken guardian lines (levels-flow startGuardian R.id 5) and Second Wind at the whale fountain (story180.mjs has no probe).
 
