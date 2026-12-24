@@ -1,12 +1,13 @@
 // ROAD TO HER · start sequence (owner 2026-12-05 1:26 AM + 1:29 AM + 1:32 AM PT). Classic script (not a module), loaded
-// before the access gate in index.html. Order on every load:
+// from index.html. Order on every load:
 //   1. PLAY NOW screen (owner's gold lettering on black). Nothing else shows. Click / tap / Enter / Space = the user
 //      gesture: the intro video starts WITH SOUND inside that handler, and the title song + an AudioContext are
 //      unlocked in the same gesture (window.__rthAC is adopted by js/audio.js).
 //   2. Intro video (owner's INTRO.mp4, hosted on Supabase Storage because it carries music; never in the repo).
 //      Skip button always. Rare case play() still rejects: plays muted and unmutes on the first touch/key anywhere.
-//   3. Animated main-menu background (owner art 2026-12-23, the nebula spins around the eye, see TBG below) + header on top + the access-code box.
-//      After the code, the same background + header stay and the title menu loads in over them.
+//   3. Animated main-menu background (owner art 2026-12-23, the nebula spins around the eye, see TBG below) + header on top + the account popup
+//      (js/auth-gate.js, README 210: the old access-code gate is gone). The game loads behind it; after sign-in the title menu
+//      loads in over the same background + header.
 // Toggle: INTRO_EVERY_LOAD (owner said "upon game load" = every load). false = once per browser tab session.
 (function () {
   'use strict';

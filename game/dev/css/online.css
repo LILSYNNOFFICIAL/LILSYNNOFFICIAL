@@ -27,6 +27,17 @@
 @keyframes agIn{from{opacity:0;transform:translateY(6px)}}
 .ag-seg{display:flex;width:100%;margin-bottom:18px;justify-content:stretch;flex-wrap:nowrap}
 .ag-seg button{flex:1;min-height:42px;font-size:14px;letter-spacing:.1em;text-transform:uppercase}
+.ag-play{margin-bottom:12px}
+/* README 210: Create account and Sign in as two equal, big tabs */
+.ag-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 16px}
+.ag-tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:58px;padding:8px 6px;border-radius:var(--r-md);
+  border:1px solid var(--line-2);background:rgba(0,0,0,.32);color:var(--ink-2);font-family:var(--f-ui);font-size:16px;font-weight:800;letter-spacing:.08em;
+  text-transform:uppercase;cursor:pointer;transition:all var(--t) var(--ease)}
+.ag-tab small{font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:none;color:var(--ink-3)}
+.ag-tab:hover{color:#fff;border-color:rgba(255,255,255,.35)}
+.ag-tab.on{color:#fff;border-color:rgba(255,207,90,.7);background:linear-gradient(100deg,rgba(255,26,152,.45),rgba(143,61,255,.4));box-shadow:0 0 18px rgba(255,0,143,.3)}
+.ag-tab.on small{color:#ffe7b0}
+.ag-tab:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
 .ag-form{display:grid;gap:12px}
 .ag-form.shake{animation:agShake .4s}
 @keyframes agShake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
@@ -82,6 +93,7 @@
   .ag-perks{display:none}
   .ag-card{padding:14px 18px 10px;width:min(380px,52vw)}
   .ag-seg{margin-bottom:10px}.ag-seg button{min-height:38px}
+  .ag-tabs{margin-bottom:8px}.ag-tab{min-height:44px;font-size:14px}.ag-tab small{display:none}.ag-play{display:none}
   .ag-form{gap:8px}
   .ag-field input{height:46px;padding-top:17px;font-size:16px}
   .ag-field span{top:13px;font-size:15px}
@@ -414,3 +426,12 @@ body.reduce-motion .ag,body.reduce-motion .ag-main.swap,body.reduce-motion .ag-f
   .rx-titlechip{min-height:44px;max-width:44vw}
 }
 body.reduce-motion .rx-ov *,body.reduce-motion .rx-ov{animation:none!important;transition:none!important}
+
+/* README 210: over the owner's animated title (js/intro.js sets body.tbg) the popup is just the card: the spinning art and
+   the header image stay visible around it (no galaxy, no text logo). */
+body.tbg .ag .galaxy,body.tbg .ag-brand,body.tbg .ag-foot{display:none}
+body.tbg .ag-vignette{background:radial-gradient(ellipse at 50% 60%,rgba(7,2,15,.35) 0%,rgba(7,2,15,.15) 45%,transparent 75%)}
+body.tbg .ag-wrap{width:auto}
+body.tbg .ag{align-items:flex-end;padding-bottom:calc(var(--sab) + 3vh)}
+body.tbg .ag-card{background:rgba(12,5,26,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,207,90,.22)}
+@media (orientation:landscape){body.tbg .ag{justify-content:flex-end;padding-right:calc(var(--sar) + 4vw)}body.tbg .ag-wrap{margin:auto 0 0 auto}}   /* wide: card at the bottom right, his face stays clear */

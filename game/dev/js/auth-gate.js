@@ -24,7 +24,11 @@ function storedSession() {
 // a fresh ROSIE run (code switch) must not pull an older ROSIE cloud save; main.js consumes the flag later
 try { if (Store.rosie && sessionStorage.getItem('rth_autostart') === 'new') Net.freshSlot = true; } catch (e) {}
 
-const G = { el: null, view: 'loading', mode: 'in', email: '', busy: false, msg: '', offline: false, pass: null, passed: false };
+// README 210 (owner 2026-12-23): no access code any more; this popup is the way in. A new visitor lands on Create account,
+// a device that has signed in before lands on Sign in; both are equal tabs on the same popup.
+const KNOWN = 'rth_known_user';
+const knownDevice = () => { try { return !!localStorage.getItem(KNOWN); } catch (e) { return false; } };
+const G = { el: null, view: 'loading', mode: knownDevice() ? 'in' : 'up', email: '', busy: false, msg: '', offline: false, pass: null, passed: false };
 // 2026-12-09: ONE owner per online event. While this gate is up it handles {choose} (Which progress?), {toast} and
 // 'recovery'; once it has passed, online-ui.js handles them (it checks Net.gateUp). Before this both modules answered
 // every event, so a guest-vs-account save conflict showed two "Which progress?" dialogs and every toast twice.
@@ -65,6 +69,7 @@ function fail(msg) { G.msg = msg; G.offline = true; render('error'); }
 // wait (briefly) for online.js to reconcile cloud and device saves, so the title's Continue is right
 async function afterSignIn() {
   if (G.passed) return;
+  try { localStorage.setItem(KNOWN, '1'); } catch (e) {}
   await new Promise(res => {
     let off = null; const t = setTimeout(() => { off && off(); res(); }, 8000);
     off = Net.on(w => { if (w === 'signedin' || (w && w.choose)) { clearTimeout(t); off(); res(); } });
@@ -82,7 +87,7 @@ function finish(how) {
 // ---------------------------------------------------------------------------------------------------------------
 const field = (name, label, type, extra = '') => `<label class="ag-field"><input name="${name}" type="${type}" placeholder=" " ${extra}><span>${label}</span>${type === 'password' ? '<button type="button" class="ag-peek" data-peek aria-label="Show password">Show</button>' : ''}</label>`;
 function build() {
-  const el = document.createElement('div'); el.id = 'authGate'; el.className = 'ag'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Sign in');
+  const el = document.createElement('div'); el.id = 'authGate'; el.className = 'ag'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Create account or sign in');
   el.innerHTML = `<div class="galaxy"></div><div class="ag-vignette"></div>
     <div class="ag-wrap">
       <div class="ag-brand"><div class="logo-pre">LIL SYNN</div><h1 class="logo ag-logo"><span>ROAD</span> <span class="to">TO</span> <span>HER</span></h1>
@@ -100,10 +105,13 @@ function render(view) {
   else if (v === 'error') h = `<div class="ag-center"><div class="ag-badge err">!</div><h2 class="ag-h">Can\u2019t connect</h2><p class="ag-dim">${esc(G.msg)}</p>
       <button class="btn primary ag-wide" data-retry>Try again</button>
       <button class="ag-link" data-offline>Play offline<small>Progress stays on this device and syncs after you sign in.</small></button></div>`;
-  else if (v === 'signin') h = `<div class="seg ag-seg" role="tablist"><button class="${!up ? 'on' : ''}" data-mode="in" role="tab">Sign in</button><button class="${up ? 'on' : ''}" data-mode="up" role="tab">Create account</button></div>
+  else if (v === 'signin') h = `<h2 class="ag-h ag-play">Play ROAD TO HER</h2>
+      <div class="ag-tabs" role="tablist" aria-label="Create account or sign in">
+        <button type="button" class="ag-tab${up ? ' on' : ''}" data-mode="up" role="tab" aria-selected="${up}">Create account<small>New player</small></button>
+        <button type="button" class="ag-tab${!up ? ' on' : ''}" data-mode="in" role="tab" aria-selected="${!up}">Sign in<small>I have an account</small></button></div>
       <form class="ag-form" novalidate>
         ${field('email', 'Email', 'email', `autocomplete="email" autocapitalize="off" spellcheck="false" required value="${esc(G.email)}"`)}
-        ${field('password', up ? 'Create a password (8+ characters)' : 'Password', 'password', `autocomplete="${up ? 'new-password' : 'current-password'}" required`)}
+        ${field('password', up ? 'Password (8+ characters)' : 'Password', 'password', `autocomplete="${up ? 'new-password' : 'current-password'}" required`)}
         <div class="ag-err" data-err role="alert"></div>
         <button class="btn primary ag-wide" type="submit">${up ? 'Create my account' : 'Sign in'}</button>
         ${up ? '<p class="ag-fine">By creating an account you agree to the <a href="/terms.html" target="_blank" rel="noopener">terms</a>.</p>' : '<button type="button" class="ag-link sm" data-forgot>Forgot password?</button>'}

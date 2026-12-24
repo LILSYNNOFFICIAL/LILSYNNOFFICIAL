@@ -2,6 +2,7 @@
 
 > **One-page DONE / REMAINS: [STATUS.md](STATUS.md)** (+ status.json for the owner's Home panel). Its REMAINS list is the live to-do; older unchecked lines below are history unless STATUS.md lists them.
 
+- [x] README 210 access-code gate removed; account popup (Create account / Sign in, equal tabs) is the way in
 - [x] README 209 new main-menu art (owner) + the nebula spins around the eye (js/intro.js TBG, PERIOD 48 s); owner device check pending
 - [x] README 208 Drive folder -> tracklist.json auto-sync (GitHub Actions every 30 min) + music rules re-checked (credits song out of the rotation)
 - [x] README 207 legendary rows live in Supabase (owner); STATUS / status.json refreshed

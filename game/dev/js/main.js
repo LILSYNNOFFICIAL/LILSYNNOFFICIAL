@@ -70,7 +70,7 @@ setInterval(() => { try {
 
 
 async function main() {
-  await window.__rthAccess;   // tester access-code gate in index.html (owner 2026-12-04): nothing loads before the code
+  await window.__rthAccess;   // index.html: resolves when the intro video is over (the old access-code gate was removed, README 210)
   document.body.classList.add('rth-in');   // loading bar may show now (over the animated title art, js/intro.js)
   const canvas = $('#c');
   if (!B) { $('#bootMsg').textContent = 'Babylon.js failed to load.'; return; }

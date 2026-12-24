@@ -2,6 +2,9 @@
 
 > **Build status in one page: [STATUS.md](STATUS.md)** (DONE / REMAINS / WAITING ON THE OWNER; machine copy status.json feeds the owner's Hark Home panel). Update both whenever status changes.
 
+## 2026-12-23 ~7:40 PM PT (Hark): README 210 no access code, account popup is the way in
+- index.html: access-code gate removed; __rthAccess resolves when the intro ends. js/auth-gate.js: two equal tabs (Create account / Sign in), default Create account unless rth_known_user is set (set after any sign-in). css/online.css .ag-tabs + body.tbg card-only layout. Admin Access codes tab labelled unused. Tests: tools/tests/auth210.mjs (MODE=session for the saved-session path); e2e.mjs gate step updated; fallback.mjs still types a code and is now stale.
+
 ## 2026-12-23 ~7:00 PM PT (Hark): README 209 new menu art + nebula spin
 - assets/title/bg-{wide,tall}{,-half}.webp = owner's new art; new bg-*-plate*.webp (nebula-only fill, own canvas) and new masks (R silhouette, G falloff, B keep-still). js/intro.js TBG: rigid spin of the vortex disc around the eye, PERIOD 48 s, SPIN -1 (CCW); head/hand/iris motions removed. GEO keys now: eye (vortex centre), Ax, q, inner, plate, focus. Masks/plates were made with rembg (isnet-general-use) + manual circles for planets/rocks + rotated-copy fill (scripts kept outside the repo in the Hark sandbox). NEXT: owner device check of the spin.
 

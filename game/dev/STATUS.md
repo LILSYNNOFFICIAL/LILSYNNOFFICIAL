@@ -1,6 +1,6 @@
 # ROAD TO HER: STATUS (what is DONE, what REMAINS)
 
-Updated 2026-12-23 7:00 PM PT (Hark, README 209: new main-menu art with the nebula spinning around the eye; before that README 205-208). Every Hark build item from the 2026-12-18 audit is now built; what is left is the owner's device check. Music: new songs from the Drive folder reach the game automatically (README 208). This is the one-page answer. Details live in HANDOFF.md (top entries), WORKLIST.md (top) and the README owner log. Machine copy for the Home panel: `status.json` (same folder). **Every run that changes status updates both files.**
+Updated 2026-12-23 7:00 PM PT (Hark, README 209-210: new main-menu art with the nebula spinning around the eye; no access code any more, players create an account or sign in; before that README 205-208). Every Hark build item from the 2026-12-18 audit is now built; what is left is the owner's device check. Music: new songs from the Drive folder reach the game automatically (README 208). This is the one-page answer. Details live in HANDOFF.md (top entries), WORKLIST.md (top) and the README owner log. Machine copy for the Home panel: `status.json` (same folder). **Every run that changes status updates both files.**
 
 Live: https://lilsynn.com/game/ (release) · dev: https://lilsynn.com/game/dev/ · admin: https://lilsynn.com/game/admin
 
@@ -36,7 +36,7 @@ All results below are from headless tests in Hark's sandbox: direction only, not
 - Mounts: 40 store mounts (8 dragons with breath + glide, wolves, beasts, rocs, boards) + DEVMOUNT / DEVFLY; new buffs on all 526 shop items
 - Shop LIVE in Stripe; contact@lilsynn.com owns all 526 items; admin panel at /game/admin with live ops (mail, bans, maintenance, MOTD)
 - Graphics: quality tiers, lighting pass, graphics pass 2, LOW triangle pass, GPU-loss recovery; mobile HUD and controls; always-on music bar, no song repeats
-- Admin panel extras: two-step login (authenticator app), Errors tab, Access codes tab (README 168, Hark design)
+- Admin panel extras: two-step login (authenticator app), Errors tab, Access codes tab (README 168, Hark design; no longer gates the game since README 210)
 - Six README 5.5 secret worlds: Cloud Kingdom, Giant Garden, Crystal Symphony, Sweet Kingdom, Musical Dimensions, Magical Kitten Sanctuary (codes, GOLDENTICKET, Pink Whale map buttons; 6 treasures each) (README 167, Hark design)
 - Bow-from-duck scene: the duck waddles up with the bow, he kneels, it drops it in his hand, then the reunion (README 166, Hark design)
 - Dayton demon boss: wake it under 637 E Dayton, 520 HP, phase 2 at half (imps, faster), 150 SYN + 120 XP once (README 165, Hark design)
@@ -61,6 +61,7 @@ All results below are from headless tests in Hark's sandbox: direction only, not
 - README 191-202: Play as Her, NG+ Secret Opening, Dreaming Whale, melody routes + doors, Mirror echo, Cat menu / tokens / shop, Magic Book, 14 musical weapons + class attacks 3/4, daily challenge, creature riding + gravity zones, full main menu + 3 save slots, SMART VIEW + colour-blind shapes
 - README 203 + 207: legendary sets (Neon King, Midnight Crown, Starlight for HER) live in the store
 - README 204-206: stairs verified, ivy top edge, NG+ black-portal beat, Sunken ally guardian talk, Second Wind tested
+- README 210: no access code any more: every visitor gets the account popup (Create account or Sign in, two equal buttons) and then plays; a saved sign-in goes straight to the menu
 - README 209: your new main-menu art; the nebula spins around the eye (one turn every 48 s), LIL SYNN, the eye, planets and rocks stay still (headless only; check it on your phone and PC)
 
 ## REMAINS: Hark builds or designs these (no owner input needed)
