@@ -35,7 +35,7 @@ export const WEAPONS = {
 // Every touch control is placed from the viewport's SHORT side (u) and the safe-area insets, so the cluster has the same
 // physical feel on an 800×360 phone and a 1024×600 tablet. The HUD editor stores only offsets (in u units) + size + opacity
 // on top of this default, so a saved layout still fits when the screen changes.
-export const HUD_VERSION = 7;   // 7: owner 2026-12-11 6:03 PM PT "Tactical hybrid" touch layout (big Jump/Block/Roll, Attack tap / hold = slowed-time menu, 3 favourites) + arrange-anything editor incl. the joystick
+export const HUD_VERSION = 8;   // 8: owner 2026-12-23 8:46 PM PT (README 211) "the navigation is crowded and people are gonna be using the jump button most": JUMP biggest in the thumb spot, spaced arc. 7: owner 2026-12-11 6:03 PM PT "Tactical hybrid" touch layout (big Jump/Block/Roll, Attack tap / hold = slowed-time menu, 3 favourites) + arrange-anything editor incl. the joystick
 // (6: owner 2026-12-10 controls rethink, right-hand arc; 5: owner 2026-12-09 #1 smaller buttons, attacks on the bottom tray; 4: owner 2026-12-05 controls higher)   // bump to reset every saved HUD-editor layout to the new default once
 const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
 // touch favourite buttons skill1..skill3 fire hotbar slots 2..4 (slot 1 is Strike = the ATTACK tap). The bar on desktop is the
@@ -48,16 +48,19 @@ export const QUICK_SLOTS = [1, 2, 3];
 // x the Button size setting. The bottom band (--tbot) is safe-area + clamp(24.5% of the short side, 80, 100) = 88 px at 800x360,
 // clear of Android's gesture / nav bar; nothing sits in it.
 // v7c (owner 2026-12-12 2:11 AM PT "Switch jump and attack buttons"): JUMP now in the thumb corner, ATTACK where JUMP was.
+// v8 (README 211, owner 2026-12-23 8:46 PM PT "the navigation is crowded and people are gonna be using the jump button most"; Hark design, owner may change):
+// JUMP is the biggest control, in the natural right-thumb spot (bottom-right, a little in from the corner); ATTACK second-biggest just left of it;
+// DASH above JUMP, BLOCK above ATTACK; USE/PET (contextual, only when there is something to use) + the 3 favourites + the loadout swap on an outer
+// arc. Every pair of buttons keeps >= 12 px between their boxes at k = 1, every button is >= 48 px wide at k >= 1, and the portrait
+// arc keeps >= 50 px clear of the right edge above DASH so the icon rail never touches it. Checked by tools/tests/touch211.mjs.
 export const V7 = {
-  attack: [165, 82, 32], skill1: [104, 90, 18], skill2: [62, 132, 18], skill3: [24, 90, 18], loadout: [116, 136, 14],
-  jump: [58, 32, 28], block: [210, 24, 24], dodge: [120, 24, 24], interact: [178, 138, 22],
+  jump: [62, 40, 36], attack: [158, 54, 31], dodge: [56, 126, 25], block: [240, 30, 25], interact: [154, 142, 24],
+  skill1: [238, 112, 24], skill2: [312, 64, 24], skill3: [318, 140, 24], loadout: [392, 100, 24],
 };
-// owner log 153 (2026-12-13): portrait phones (375-430 px wide) get a taller, narrower arc of the same controls (ATTACK still the biggest,
-// JUMP in the thumb corner, DASH above JUMP, BLOCK above ATTACK, USE above DASH, favourites + loadout on top), so the cluster ends
-// ~180 px from the right edge and never reaches the joystick; no two bounding boxes touch (v7b rule). Same units as V7; checked by tools/tests/gfxui.mjs hud at 375x812 / 390x844.
+// portrait phones: a taller, narrower arc of the same controls; ends ~242 px from the right edge (clear of the joystick) and ~300 px above the bottom band.
 export const V7P = {
-  jump: [48, 30, 28], dodge: [48, 100, 24], attack: [130, 50, 34], block: [132, 125, 24], interact: [48, 168, 22],
-  skill1: [132, 178, 18], skill2: [90, 218, 18], skill3: [40, 228, 18], loadout: [160, 228, 14],
+  jump: [62, 44, 38], attack: [152, 62, 33], dodge: [54, 130, 26], block: [150, 140, 26], interact: [100, 212, 25],
+  skill1: [180, 210, 24], skill2: [218, 146, 24], skill3: [146, 280, 24], loadout: [72, 278, 24],
 };
 export function touchDefaults(W, H, ins = { t: 0, r: 0, b: 0, l: 0 }, bs = 1) {
   const u = Math.min(W, H), k = clampN(u / 360, 0.85, 1.3) * bs, m = clampN(u * 0.03, 8, 16);
@@ -202,9 +205,17 @@ export const UI = {
     const el = document.getElementById('objective'); if (!el) return; const g = this._geo;
     { el.style.marginTop = ''; const row = document.getElementById('stRow');   // status core (2026-12-12): the tracker starts under the status icon row
       if (row && row.classList.contains('on') && el.offsetParent) { const rb = row.getBoundingClientRect(), eb = el.getBoundingClientRect(); if (rb.bottom + 4 > eb.top && rb.left < eb.right && rb.right > eb.left) el.style.marginTop = Math.ceil(rb.bottom + 4 - eb.top) + 'px'; } }
+    // README 211: on touch the top stack (js/hudstack.js: song bar, street tag, time pill, prompt) sits above the tracker; push the tracker under any item it would meet
+    if (document.body.classList.contains('hstack') && el.offsetParent) { let eb = el.getBoundingClientRect(); let push = 0;
+      document.querySelectorAll('.hstack-item').forEach(h => { if (h.classList.contains('hidden') || getComputedStyle(h).display === 'none') return; const hb = h.getBoundingClientRect(); if (hb.height < 2) return; if (hb.bottom + 6 > eb.top + push && hb.top < eb.bottom + push && hb.left < eb.right && hb.right > eb.left) push = Math.max(push, Math.ceil(hb.bottom + 6 - eb.top)); });
+      if (push > 0) el.style.marginTop = ((parseFloat(el.style.marginTop) || 0) + push) + 'px'; }
     if (Input.device !== 'touch' || !g || !el.offsetParent) { el.style.maxHeight = ''; el.classList.remove('tight'); return; }
-    const top = el.getBoundingClientRect().top; const jr = g.joyRest, joyTop = jr.y - g.joyRadius;
-    const jx0 = jr.x - g.joyRadius, er = el.getBoundingClientRect(); if (er.right < jx0) { el.style.maxHeight = ''; el.classList.remove('tight'); return; }
+    const top = el.getBoundingClientRect().top; const jr = g.joyRest; let joyTop = jr.y - g.joyRadius;
+    const jx0 = jr.x - g.joyRadius, er = el.getBoundingClientRect();
+    // README 211: the tracker also ends 8 px above any action button under it (portrait: the favourite-attack arc reaches left over the tracker's column)
+    let btnTop = Infinity; document.querySelectorAll('#touch .tctl:not(.joyh):not(.off)').forEach(b => { const bb = b.getBoundingClientRect(); if (bb.width > 1 && bb.left < er.right && bb.right > er.left && bb.top > top) btnTop = Math.min(btnTop, bb.top); });
+    if (er.right < jx0 && btnTop === Infinity) { el.style.maxHeight = ''; el.classList.remove('tight'); return; }
+    if (er.right < jx0) joyTop = Infinity; joyTop = Math.min(joyTop, btnTop);
     const max = Math.max(0, Math.floor(joyTop - 8 - top)); el.style.maxHeight = max + 'px';
     el.classList.remove('tight'); if (el.scrollHeight > max + 1) el.classList.add('tight');
   },

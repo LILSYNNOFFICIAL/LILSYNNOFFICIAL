@@ -906,3 +906,21 @@ body.dev-touch .mpanel .mbtn{width:34px;height:34px}
 .hsong-bars i{display:block;height:14px;border-radius:3px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12)}
 .hsong-bars i.on{background:linear-gradient(180deg,#ff8ad8,#ff2d7a);border-color:#ffb0e8;box-shadow:0 0 6px rgba(255,79,216,.6)}
 .hsong-count{color:#e9dcff;font-size:13px;margin:2px 0 10px}
+/* ===================== README 211 (owner 2026-12-23 8:46 PM PT "the navigation is crowded"; Hark design, owner may change) =====================
+   touch top stack (js/hudstack.js places each item; these rules only shape them): the song bar is ONE slim bar at the top (owner 8:48 PM PT),
+   pill + transport in a row, never hanging under the icon rail over the attack buttons; hearts and the stats row wrap before the icon rail. */
+body.dev-touch.hstack #hud .hud-tc{display:flex!important;align-items:center;gap:0;height:34px;background:rgba(14,6,28,.78)!important;border:1px solid var(--line-2)!important;border-radius:999px;padding:0 4px 0 0!important;box-shadow:0 4px 14px rgba(0,0,0,.35);box-sizing:border-box;overflow:hidden}
+body.dev-touch.hstack #music:not(.open){padding:0!important}
+body.dev-touch.hstack .mpanel{position:static;display:none;background:none;border:0;box-shadow:none;padding:0;max-width:none;animation:none!important;min-width:0}
+body.dev-touch.hstack #music.open .mpanel{display:flex}
+body.dev-touch.hstack .hud-tc .mtitle{max-width:min(46vw,190px);min-width:0}
+body.dev-touch.hstack .mpill:before{inset:3px}
+body.dev-touch.hstack .hearts{flex-wrap:wrap;row-gap:2px}
+body.dev-touch.hstack .hud-tl .hud-row{flex-wrap:wrap;row-gap:2px}
+body.dev-touch.hstack #fresnoStreet{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3;font-size:12px!important;text-align:left;box-sizing:border-box}
+body.dev-touch.hstack #todPill{box-sizing:border-box;line-height:1.25!important}
+body.dev-touch.hstack #prompt{box-sizing:border-box;white-space:nowrap;overflow:hidden;font-size:13px;padding-top:4px;padding-bottom:4px}
+body.dev-touch.hstack #prompt *{flex-shrink:0}
+body.dev-touch.hstack .hstack-hide{visibility:hidden!important;pointer-events:none!important}
+body.dev-touch.hstack-narrow .hearts .h{width:15px;height:14px}
+body.dev-touch.hstack-narrow .hearts{gap:1px}

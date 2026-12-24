@@ -140,3 +140,16 @@ Owner 2026-12-18 9:49 PM PT: "I'll let you decide... Dragon is castle tho. You c
 | Topic | Decision |
 |---|---|
 | Sets | Neon King (LIL Legend look) 1,000,000 SYN, Midnight Crown (Royal Gold look) 1,250,000, Starlight for HER 1,500,000; all +3 max hearts; rows PROPOSED only |
+
+## 2026-12-23 Touch controls v8 + top stack (README 211, Hark design, owner may change)
+| Topic | Decision |
+|---|---|
+| Why | Owner 8:46 PM PT: "the navigation is crowded and people are gonna be using the jump button most" (song bar covered the attack buttons, labels on labels at the top) |
+| JUMP | Biggest button (diameter 76 px at a 360 px wide phone, scales with the short side), bottom-right, ~24 px in from the edge |
+| Arc | ATTACK 66 px left of JUMP; DASH above JUMP; BLOCK above ATTACK; USE/PET (only when something is near) + 3 favourites + loadout swap on an outer arc, all 48 px; >= 12 px between any two buttons |
+| Landscape | Same order, wider and lower (favourites spread left, nothing under the top icon row) |
+| Song bar | Owner 8:48 PM PT: TOP of the screen, one slim bar below the minimap + hearts (no auto-hide); the note pill still hides / shows the transport |
+| Top labels | Street tag + time / weather pill share one line under the song bar (street name trimmed with ...), then the USE prompt; nothing drawn on top of anything else |
+| Narrow landscape | Hearts shrink then wrap so the stack fits beside them; the prompt steps aside when it would reach the buttons (the USE/PET button carries the action) |
+| Saved layouts | HUD_VERSION 8: anyone's custom HUD-editor arrangement resets once to the new default |
+| Not done | Left-handed mirror option (not trivial with the editor offsets; ask if wanted). PC Fresno street tag still sits under the PC music panel (pre-existing, PC left untouched as asked) |

@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-23 7:40 PM PT",
+  "updated": "2026-12-23 9:50 PM PT",
   "latest_commit_note": "see git log on main",
   "realms": [
     {
@@ -128,7 +128,8 @@
     "README 206: Sunken ally guardian tells of the fragments; Second Wind tested in play",
     "README 208: songs in the Drive folder \"LIL SYNN\" (Anyone with the link) reach the random rotation automatically (sync every 30 min); music rules re-checked",
     "README 209: new main-menu art from the owner; the nebula spins around the eye (one full turn every 48 s), LIL SYNN, the eye, planets and rocks stay still (headless only)",
-    "README 210: the access-code screen is gone; every visitor creates an account or signs in (two equal buttons on one popup) and then plays; a saved sign-in goes straight to the menu"
+    "README 210: the access-code screen is gone; every visitor creates an account or signs in (two equal buttons on one popup) and then plays; a saved sign-in goes straight to the menu",
+    "README 211: phone controls de-crowded: JUMP biggest in the right-thumb spot, spaced arc for ATTACK / DASH / BLOCK / PET / favourites, song bar a slim bar at the top, top labels no longer overlap (headless only)"
   ],
   "remaining_hark": [
     {
@@ -243,6 +244,10 @@
     }
   ],
   "waiting_on_owner": [
+    {
+      "item": "Try the new phone controls: is JUMP in the right spot and size, anything hard to reach, song bar OK at the top?",
+      "note": "Only you can do this"
+    },
     {
       "item": "Look at the new menu art on your phone and PC: is the nebula spin speed and direction right?",
       "note": "Only you can do this"

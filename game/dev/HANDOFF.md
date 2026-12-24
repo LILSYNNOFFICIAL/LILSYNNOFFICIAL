@@ -2,6 +2,11 @@
 
 > **Build status in one page: [STATUS.md](STATUS.md)** (DONE / REMAINS / WAITING ON THE OWNER; machine copy status.json feeds the owner's Hark Home panel). Update both whenever status changes.
 
+## 2026-12-23 ~9:50 PM PT (Hark): README 211 touch controls v8 + top stack
+- js/ui.js: V7 / V7P re-laid (JUMP biggest, thumb spot; ATTACK, DASH, BLOCK, outer arc USE + 3 favourites + loadout, all >= 48 px, >= 12 px apart), HUD_VERSION 8; fitTracker also stops above any touch button under the tracker and below .hstack-item boxes.
+- NEW js/hudstack.js (in index.html mods; main.js installHudStack): on touch places #music (one slim bar), #fresnoStreet + #todPill (one line), #prompt in a measured flow under the hearts (portrait) / between hearts and icon row (landscape); body.hstack / .hstack-narrow / .hstack-hide; CSS block at the end of css/game.css. Keyboard / mouse untouched.
+- Tests: tools/tests/touch211.mjs (VIEWS, TAG; Fresno 1002, asserts no rect overlaps, JUMP largest, >= 48 px); fallback.mjs no longer types an access code. NEXT: owner phone check of the new layout.
+
 ## 2026-12-23 ~7:40 PM PT (Hark): README 210 no access code, account popup is the way in
 - index.html: access-code gate removed; __rthAccess resolves when the intro ends. js/auth-gate.js: two equal tabs (Create account / Sign in), default Create account unless rth_known_user is set (set after any sign-in). css/online.css .ag-tabs + body.tbg card-only layout. Admin Access codes tab labelled unused. Tests: tools/tests/auth210.mjs (MODE=session for the saved-session path); e2e.mjs gate step updated; fallback.mjs still types a code and is now stale.
 
