@@ -5,26 +5,36 @@ const BASE_ORIGIN = new URL(BASE_URL).origin;
 const absolute = route => new URL(route, BASE_URL).toString();
 
 const ROUTES = [
-  '/Suno/',
-  '/Suno/create/',
-  '/Suno/create/prompt-lab.html',
-  '/Suno/create/vocal-engineering.html',
-  '/Suno/control/',
-  '/Suno/control/editor.html',
-  '/Suno/control/studio.html',
-  '/Suno/produce/',
-  '/Suno/produce/audio-engineering.html',
-  '/Suno/fix-test/',
-  '/Suno/research/',
-  '/Suno/research/v5-to-v6.html',
-  '/Suno/research/controlled-experimentation.html',
-  '/Suno/research/v6-experiment-lab.html',
-  '/Suno/research/current-v6-capabilities.html',
-  '/Suno/master/',
-  '/Suno/audio_fix_v6/'
+  '/suno/v6/',
+  '/suno/v6/create/',
+  '/suno/v6/create/prompt-lab.html',
+  '/suno/v6/create/vocal-engineering.html',
+  '/suno/v6/control/',
+  '/suno/v6/control/editor.html',
+  '/suno/v6/control/studio.html',
+  '/suno/v6/produce/',
+  '/suno/v6/produce/audio-engineering.html',
+  '/suno/v6/fix-test/',
+  '/suno/v6/research/',
+  '/suno/v6/research/v5-to-v6.html',
+  '/suno/v6/research/controlled-experimentation.html',
+  '/suno/v6/research/v6-experiment-lab.html',
+  '/suno/v6/research/current-v6-capabilities.html',
+  '/suno/v6/master/',
+  '/suno/v6/audio_fix_v6/',
+  '/suno/v6.1/',
+  '/suno/v6.1/create/',
+  '/suno/v6.1/create/prompt-lab.html',
+  '/suno/v6.1/create/vocal-engineering.html',
+  '/suno/v6.1/control/',
+  '/suno/v6.1/produce/',
+  '/suno/v6.1/fix-test/',
+  '/suno/v6.1/research/',
+  '/suno/v6.1/research/controlled-experimentation.html',
+  '/suno/v6.1/master/'
 ];
 
-const ENTRY_ALIASES = ['/Suno', '/Suno/Suno_Guide', '/Suno/Suno_Guide/'];
+const ENTRY_ALIASES = ['/Suno', '/Suno/', '/Suno/Suno_Guide', '/Suno/Suno_Guide/', '/suno', '/suno/'];
 
 const resolveHref = href => {
   if (!href || href.startsWith('#')) return null;
@@ -33,7 +43,7 @@ const resolveHref = href => {
 
 const isLocalSunoHref = href => {
   const url = resolveHref(href);
-  return Boolean(url && url.origin === BASE_ORIGIN && url.pathname.startsWith('/Suno/'));
+  return Boolean(url && url.origin === BASE_ORIGIN && url.pathname.toLowerCase().startsWith('/suno/'));
 };
 
 const forbiddenPublicHref = href => {
@@ -42,6 +52,8 @@ const forbiddenPublicHref = href => {
   const normalized = url.href.toLowerCase();
   return normalized.includes('/docs/') ||
     normalized.includes('/suno/content/') ||
+    normalized.includes('/suno/v6/content/') ||
+    normalized.includes('/suno/v6.1/content/') ||
     normalized.endsWith('.md') ||
     normalized.includes('github.com/') ||
     normalized.includes('raw.githubusercontent.com/');
@@ -76,11 +88,11 @@ async function assertHealthyPage(page, route) {
   page.off('requestfailed', onRequestFailed);
 }
 
-test.describe('Suno V6 route and browser regression', () => {
+test.describe('Suno versioned model guides and browser regression', () => {
   test('entry aliases resolve to the canonical Suno GUI', async ({ page }) => {
     for (const route of ENTRY_ALIASES) {
       await assertHealthyPage(page, route);
-      expect(new URL(page.url()).pathname, `${route} canonical destination`).toMatch(/^\/Suno\/(?:index\.html)?$/);
+      expect(new URL(page.url()).pathname, `${route} canonical destination`).toBe(route.startsWith('/Suno') ? '/suno/v6/' : '/suno/');
     }
   });
 
@@ -89,7 +101,7 @@ test.describe('Suno V6 route and browser regression', () => {
   });
 
   test('current reference and dedicated Studio/editor guides expose the current baseline', async ({ page }) => {
-    await page.goto(absolute('/Suno/master/'), { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await page.goto(absolute('/suno/v6/master/'), { waitUntil: 'domcontentloaded', timeout: 30000 });
     await page.waitForTimeout(500);
     const text = (await page.locator('body').innerText()).replace(/\s+/g, ' ');
     expect(text).toContain('CURRENT / SEPTEMBER 2026');
@@ -97,11 +109,12 @@ test.describe('Suno V6 route and browser regression', () => {
     expect(text).toContain('Take Lanes');
     expect(text).toContain('Advanced Split');
     expect(text).toContain('v6-wild');
-    for (const route of ['/Suno/control/editor.html', '/Suno/control/studio.html']) {
+    for (const route of ['/suno/v6/control/editor.html', '/suno/v6/control/studio.html']) {
       await page.goto(absolute(route), { waitUntil: 'domcontentloaded', timeout: 30000 });
       await page.waitForTimeout(200);
       const pageText = (await page.locator('body').innerText()).replace(/\s+/g, ' ');
-      expect(pageText).toContain('September 2026');
+      if (route.endsWith('/studio.html')) expect(pageText.toUpperCase()).toContain('SEPTEMBER/OCTOBER 2026 UPDATES');
+      else expect(pageText).toContain('September 2026');
       expect(pageText).not.toContain('Studio 1.x is the current');
     }
   });
@@ -109,7 +122,7 @@ test.describe('Suno V6 route and browser regression', () => {
   test('all canonical routes render cleanly on mobile', async ({ browser }) => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true });
     const page = await context.newPage();
-    for (const route of ['/Suno/', '/Suno/create/', '/Suno/control/', '/Suno/control/editor.html', '/Suno/control/studio.html', '/Suno/produce/', '/Suno/fix-test/', '/Suno/research/', '/Suno/research/v6-experiment-lab.html', '/Suno/research/current-v6-capabilities.html', '/Suno/master/', '/Suno/audio_fix_v6/']) await assertHealthyPage(page, route);
+    for (const route of ['/suno/v6/', '/suno/v6/create/', '/suno/v6/control/', '/suno/v6/control/editor.html', '/suno/v6/control/studio.html', '/suno/v6/produce/', '/suno/v6/fix-test/', '/suno/v6/research/', '/suno/v6/research/v6-experiment-lab.html', '/suno/v6/research/current-v6-capabilities.html', '/suno/v6/master/', '/suno/v6/audio_fix_v6/', '/suno/v6.1/', '/suno/v6.1/create/', '/suno/v6.1/control/', '/suno/v6.1/produce/', '/suno/v6.1/fix-test/', '/suno/v6.1/research/', '/suno/v6.1/master/']) await assertHealthyPage(page, route);
     await context.close();
   });
 
@@ -128,7 +141,7 @@ test.describe('Suno V6 route and browser regression', () => {
       for (const href of hrefs) {
         if (forbiddenPublicHref(href)) violations.push(`${route} -> ${href}`);
         const url = resolveHref(href);
-        if (url?.origin === BASE_ORIGIN && url.pathname.startsWith('/Suno/') && !visited.has(url.pathname)) queue.push(url.pathname);
+        if (url?.origin === BASE_ORIGIN && url.pathname.toLowerCase().startsWith('/suno/') && !visited.has(url.pathname)) queue.push(url.pathname);
       }
     }
     expect(violations, `forbidden/dead-looking public links: ${violations.join('; ')}`).toEqual([]);
@@ -148,7 +161,7 @@ test.describe('Suno V6 route and browser regression', () => {
       const hrefs = await page.locator('a[href]').evaluateAll(links => links.map(link => link.getAttribute('href')));
       for (const href of hrefs) {
         const url = resolveHref(href);
-        if (!url || url.origin !== BASE_ORIGIN || !url.pathname.startsWith('/Suno/')) continue;
+        if (!url || url.origin !== BASE_ORIGIN || !url.pathname.toLowerCase().startsWith('/suno/')) continue;
         url.hash = '';
         url.search = '';
         if (!visited.has(url.pathname)) queue.push(url.pathname);
@@ -176,7 +189,7 @@ test.describe('Suno V6 route and browser regression', () => {
       const hrefs = await page.locator('a[href]').evaluateAll(links => links.map(link => link.getAttribute('href')));
       for (const href of hrefs) {
         const url = resolveHref(href);
-        if (!url || url.origin !== BASE_ORIGIN || !url.pathname.startsWith('/Suno/')) continue;
+        if (!url || url.origin !== BASE_ORIGIN || !url.pathname.toLowerCase().startsWith('/suno/')) continue;
         if (!url.hash) { if (!visited.has(url.pathname)) queue.push(url.pathname); continue; }
         const targetRoute = url.pathname;
         const targetResponse = await page.goto(absolute(`${targetRoute}${url.hash}`), { waitUntil: 'domcontentloaded', timeout: 30000 });
