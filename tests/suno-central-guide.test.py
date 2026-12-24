@@ -12,6 +12,8 @@ assert (v6/'index.html').exists(), 'versioned V6 index missing'
 text=(v6/'index.html').read_text()
 assert 'FIX AUDIO QUALITY' in text, 'V6 audio quality panel missing'
 assert (v6/'audio_fix_v6/index.html').exists(), 'V6 audio_fix_v6 destination missing'
+versioned_audio=(v6/'audio_fix_v6/index.html').read_text()
+assert 'Fix Audio Quality — LIL SYNN Suno V6' in versioned_audio, 'versioned V6 Audio Fix page title missing'
 assert (v6/'content/manifest.json').exists(), 'V6 central guide manifest missing'
 m=json.loads((v6/'content/manifest.json').read_text())
 assert len(m['documents']) >= 9, f"expected complete V6 source document set, got {len(m['documents'])}"
@@ -36,5 +38,6 @@ for d in v61_manifest['documents']:
 
 idx=(root/'index2-final-fix.js').read_text()
 assert 'top:-90px!important' in idx, 'top WebM assertion is stale'
-assert 'LS_BG_STARS.webm' in idx, 'bottom WebM missing'
+template=(root/'template.html').read_text()
+assert 'LS_BG_STARS.webm' in template, 'bottom WebM missing from canonical template'
 print('PASS')

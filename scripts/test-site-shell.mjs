@@ -130,7 +130,7 @@ assert.doesNotMatch(rerun, /^\s+push:/m, 'RERUN ALL JOBS must be manual-only');
 assert.match(rerun, /actions:\s*write/);
 assert.match(rerun, /contents:\s*read/);
 
-const intentionalMutators = new Set(['admin-git.yml','build-site-data.yml','github-pages-preview.yml','sync-suno-guide.yml','update-latest-videos.yml','optimize-index2-webm.yml']);
+const intentionalMutators = new Set(['admin-git.yml','build-site-data.yml','github-pages-preview.yml','sync-suno-guide.yml','update-latest-videos.yml','optimize-index2-webm.yml','sync-tracklist.yml']);
 for (const name of workflowNames) {
   const text = fs.readFileSync(new URL(name, workflowDir), 'utf8');
   const writesMain = /git\s+push(?:\s+origin)?\s+(?:HEAD:)?main|git\s+push\s*$/m.test(text);
