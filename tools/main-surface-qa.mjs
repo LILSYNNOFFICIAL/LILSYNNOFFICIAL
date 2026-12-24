@@ -9,9 +9,15 @@ const sourceChecks = [
   ['command/admin/admin.js', fs.existsSync('command/admin/admin.js')],
   ['api/admin.js', fs.existsSync('api/admin.js')],
   ['Suno/index.html', fs.existsSync('Suno/index.html')],
+  ['suno/index.html model hub', fs.existsSync('suno/index.html')],
+  ['suno/v6/index.html', fs.existsSync('suno/v6/index.html')],
+  ['suno/v6.1/index.html', fs.existsSync('suno/v6.1/index.html')],
+  ['suno/v6.1/prompt lab', fs.existsSync('suno/v6.1/create/prompt-lab.html')],
+  ['Suno build targets versioned V6 folder', fs.existsSync('suno-build.mjs') && fs.readFileSync('suno-build.mjs', 'utf8').includes("path.join(ROOT,'suno','v6')")],
   ['vercel.json', fs.existsSync('vercel.json')],
   ['vercel.json /Suno redirect contract', fs.existsSync('vercel.json') && fs.readFileSync('vercel.json', 'utf8').includes('"/Suno"')],
   ['vercel.json /Suno/Suno_Guide redirect contract', fs.existsSync('vercel.json') && fs.readFileSync('vercel.json', 'utf8').includes('/Suno/Suno_Guide')],
+  ['vercel.json lowercase Suno catch-all removed', fs.existsSync('vercel.json') && !fs.readFileSync('vercel.json', 'utf8').includes('"/suno/:path*"')],
   ['vercel.json /command/admin rewrite contract', fs.existsSync('vercel.json') && fs.readFileSync('vercel.json', 'utf8').includes('/command/admin')]
 ];
 for (const [name, pass] of sourceChecks) console.log(`${pass ? 'PASS' : 'FAIL'} | SOURCE | ${name}`);
@@ -34,7 +40,21 @@ const routes = [
   { name: 'SUNO FIX/TEST', path: '/Suno/fix-test/' },
   { name: 'SUNO RESEARCH', path: '/Suno/research/' },
   { name: 'SUNO MASTER', path: '/Suno/master/' },
-  { name: 'SUNO AUDIO FIX', path: '/Suno/audio_fix_v6/' }
+  { name: 'SUNO AUDIO FIX', path: '/Suno/audio_fix_v6/' },
+  { name: 'SUNO HUB', path: '/suno/' },
+  { name: 'SUNO V6', path: '/suno/v6/' },
+  { name: 'SUNO V6 CREATE', path: '/suno/v6/create/' },
+  { name: 'SUNO V6.1', path: '/suno/v6.1/' },
+  { name: 'SUNO V6.1 CREATE', path: '/suno/v6.1/create/' },
+  { name: 'SUNO V6.1 PROMPT LAB', path: '/suno/v6.1/create/prompt-lab.html' },
+  { name: 'SUNO V6.1 VOCALS', path: '/suno/v6.1/create/vocal-engineering.html' },
+  { name: 'SUNO V6.1 CONTROL', path: '/suno/v6.1/control/' },
+  { name: 'SUNO V6.1 PRODUCE', path: '/suno/v6.1/produce/' },
+  { name: 'SUNO V6.1 FIX TEST', path: '/suno/v6.1/fix-test/' },
+  { name: 'SUNO V6.1 RESEARCH', path: '/suno/v6.1/research/' },
+  { name: 'SUNO V6.1 EXPERIMENTS', path: '/suno/v6.1/research/controlled-experimentation.html' },
+  { name: 'SUNO V6.1 MASTER', path: '/suno/v6.1/master/' },
+  { name: 'SUNO V6 LIBRARY', path: '/suno/v6/library/' }
 ];
 
 const ignoredLocalRequests = new Set(['/favicon.ico']);

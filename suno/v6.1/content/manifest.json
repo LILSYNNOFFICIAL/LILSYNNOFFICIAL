@@ -1,0 +1,24 @@
+{
+  "sourceRepository": "https://github.com/LILSYNNOFFICIAL/LILSYNNOFFICIAL",
+  "generatedAt": "2026-12-23T00:00:00Z",
+  "modelFamily": [
+    "v6.1",
+    "v6.1-wild"
+  ],
+  "documents": [
+    {
+      "id": "v6.1-current",
+      "source": "v6.1-current.md",
+      "title": "V6.1 and V6.1-Wild — Current Reference",
+      "html": "content/v6.1-current.html",
+      "markdown": "content/v6.1-current.md"
+    },
+    {
+      "id": "v6.1-community-research",
+      "source": "v6.1-community-research.md",
+      "title": "V6.1 Community Research Ledger",
+      "html": "content/v6.1-community-research.html",
+      "markdown": "content/v6.1-community-research.md"
+    }
+  ]
+}

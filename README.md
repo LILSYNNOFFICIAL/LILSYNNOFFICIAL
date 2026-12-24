@@ -51,7 +51,7 @@ It contains:
 - Command and Admin surfaces
 - Vercel routing and deployment configuration
 - Automated repository and browser QA
-- The `/Suno/` Suno V6 knowledge base
+- The versioned Suno model library at `/suno/`, preserving the complete V6 guide at `/suno/v6/` and adding the V6.1 / V6.1-Wild guide at `/suno/v6.1/`
 - Suno creation, control, production, repair/testing, research, and master-reference material
 - Media, artwork, structured data, JSON catalogs, scripts, and supporting tools
 
@@ -542,14 +542,14 @@ unless the entire recursion design is deliberately redesigned and re-verified.
 
 ---
 
-# ☀️ `/Suno` — Complete Suno V6 Knowledge Base
+# ☀️ `/suno/v6` — Complete Suno V6 Knowledge Base
 
-`/Suno/` is a full browser-native knowledge base for Suno music creation and production. It is not merely a pasted README or badge wall. It is organized as a working creator reference with dedicated topic pages, research material, production guidance, testing methodology, and a complete master reference.
+`/suno/v6/` is a full browser-native knowledge base for Suno music creation and production. It is not merely a pasted README or badge wall. It is organized as a working creator reference with dedicated topic pages, research material, production guidance, testing methodology, and a complete master reference.
 
 **Live entry point:**
 
 ```text
-/Suno/
+/suno/v6/
 ```
 
 **Legacy aliases:**
@@ -558,11 +558,13 @@ unless the entire recursion design is deliberately redesigned and re-verified.
 /Suno
 /Suno/Suno_Guide
 /Suno/Suno_Guide/
+        ↓
+     /suno/v6/
 ```
 
-These aliases are routed to `/Suno/` by `vercel.json`.
+These aliases are routed to `/suno/v6/` by `vercel.json`.
 
-The `/Suno/` entry page identifies the knowledge base as:
+The `/suno/v6/` entry page identifies the knowledge base as:
 
 ```text
 THE COMPLETE CURRENT GUIDE
@@ -576,7 +578,7 @@ and organizes the system into Create, Control, Produce, Fix/Test, Research, 00 M
 # 🎛️ Suno Guide Architecture
 
 ```text
-/Suno/
+/suno/v6/
 ├── create/          → CREATE
 ├── control/         → CONTROL
 ├── produce/         → PRODUCE
@@ -637,7 +639,7 @@ Core topics include:
 ## Prompt Lab
 
 ```text
-/Suno/create/prompt-lab.html
+/suno/v6/create/prompt-lab.html
 ```
 
 The Prompt Lab provides structured controls for:
@@ -683,7 +685,7 @@ The practical principle is to change the smallest control surface that addresses
 # 🎤 Suno — VOCAL ENGINEERING
 
 ```text
-/Suno/create/vocal-engineering.html
+/suno/v6/create/vocal-engineering.html
 ```
 
 The vocal-engineering material covers:
@@ -720,7 +722,7 @@ The goal is to define the desired performance clearly enough to test what change
 # 🎚️ Suno — CONTROL
 
 ```text
-/Suno/control/
+/suno/v6/control/
 ```
 
 Control covers ways to work with an existing generation while preserving useful information.
@@ -747,7 +749,7 @@ The control philosophy is surgical: diagnose first, preserve what already works,
 # 🎚️ Suno — PRODUCE
 
 ```text
-/Suno/produce/
+/suno/v6/produce/
 ```
 
 Produce covers the transition from generation to actual production.
@@ -773,9 +775,9 @@ The production material distinguishes problems that can be repaired inside the g
 # 🔊 Suno — AUDIO QUALITY / FIX-TEST
 
 ```text
-/Suno/audio_fix_v6/
-/Suno/fix-test/
-/Suno/produce/audio-engineering.html
+/suno/v6/audio_fix_v6/
+/suno/v6/fix-test/
+/suno/v6/produce/audio-engineering.html
 ```
 
 The audio-quality material is a dedicated diagnostic system rather than a generic “make it sound better” checklist.
@@ -827,7 +829,7 @@ A louder result is not automatically a better result. A cleaner result is not au
 # 🔬 Suno — RESEARCH
 
 ```text
-/Suno/research/
+/suno/v6/research/
 ```
 
 Research is the evidence and methodology layer of the knowledge base.
@@ -851,7 +853,7 @@ It covers:
 ## V5 → V6 Translation
 
 ```text
-/Suno/research/v5-to-v6/
+/suno/v6/research/v5-to-v6/
 ```
 
 This material documents how legacy V5/V4.5-era inputs should be interpreted when working with current models, including:
@@ -868,7 +870,7 @@ Historical behavior is not automatically treated as current behavior.
 ## Controlled Experimentation
 
 ```text
-/Suno/research/controlled-experimentation/
+/suno/v6/research/controlled-experimentation/
 ```
 
 The experimental framework treats prompt engineering as a testable system.
@@ -945,7 +947,7 @@ EVIDENCE TYPE
 # 📖 Suno — 00 MASTER GUIDE
 
 ```text
-/Suno/master/
+/suno/v6/master/
 ```
 
 The 00 Master Guide is the unbroken reference layer. It exists so the knowledge base can be consumed as one coherent system rather than forcing the reader to reconstruct the methodology from disconnected pages.
@@ -976,30 +978,30 @@ The master reference is not a replacement for the dedicated topic pages; it is t
 Important repository areas include:
 
 ```text
-Suno/index.html
-Suno/assets/
-Suno/content/
-Suno/create/
-Suno/control/
-Suno/produce/
-Suno/fix-test/
-Suno/research/
-Suno/master/
-Suno/audio_fix_v6/
-Suno/health.html
+suno/v6/index.html
+suno/v6/assets/
+suno/v6/content/
+suno/v6/create/
+suno/v6/control/
+suno/v6/produce/
+suno/v6/fix-test/
+suno/v6/research/
+suno/v6/master/
+suno/v6/audio_fix_v6/
+suno/v6/health.html
 ```
 
 Known important content/source files include:
 
 ```text
-Suno/assets/suno-topic.js
-Suno/content/manifest.json
-Suno/content/master-guide.html
+suno/v6/assets/suno-topic.js
+suno/v6/content/manifest.json
+suno/v6/content/master-guide.html
 ```
 
 The Suno site is intentionally maintained as a real website with dedicated pages rather than forcing the entire knowledge base into a single GitHub README.
 
-The **root README is now the unified project reference**, while `/Suno/` remains the actual browser-based knowledge base.
+The **root README is now the unified project reference**, while `/suno/v6/` remains the actual browser-based knowledge base.
 
 ---
 
@@ -1008,17 +1010,18 @@ The **root README is now the unified project reference**, while `/Suno/` remains
 `vercel.json` owns the important Suno entry aliases.
 
 ```text
-/Suno                  → /Suno/
-/Suno/Suno_Guide       → /Suno/
-/Suno/Suno_Guide/      → /Suno/
+/Suno                  → /Suno/ → /suno/v6/
+/Suno/Suno_Guide       → /Suno/ → /suno/v6/
+/Suno/Suno_Guide/      → /Suno/ → /suno/v6/
 ```
 
-The `/Suno/` entry page also normalizes its own browser history so relative assets and links resolve correctly from the canonical trailing-slash route.
+The `/suno/v6/` entry page also normalizes its own browser history so relative assets and links resolve correctly from the canonical trailing-slash route.
 
 The important distinction is:
 
 ```text
-/Suno/                 = canonical guide entry
+/suno/v6/              = canonical V6 guide entry
+/Suno/                 = compatibility entry
 /Suno/Suno_Guide       = legacy alias
 /Suno/Suno_Guide/      = legacy alias
 ```
@@ -1034,19 +1037,19 @@ The dedicated Suno browser QA system exercises the Suno knowledge base with Play
 Canonical browser surfaces include:
 
 ```text
-/Suno/
-/Suno/create/
-/Suno/create/prompt-lab.html
-/Suno/create/vocal-engineering.html
-/Suno/control/
-/Suno/produce/
-/Suno/produce/audio-engineering.html
-/Suno/fix-test/
-/Suno/research/
-/Suno/research/v5-to-v6/
-/Suno/research/controlled-experimentation/
-/Suno/master/
-/Suno/audio_fix_v6/
+/suno/v6/
+/suno/v6/create/
+/suno/v6/create/prompt-lab.html
+/suno/v6/create/vocal-engineering.html
+/suno/v6/control/
+/suno/v6/produce/
+/suno/v6/produce/audio-engineering.html
+/suno/v6/fix-test/
+/suno/v6/research/
+/suno/v6/research/v5-to-v6/
+/suno/v6/research/controlled-experimentation/
+/suno/v6/master/
+/suno/v6/audio_fix_v6/
 ```
 
 The QA system checks HTTP success, meaningful page content, console/page errors, request failures, responsive/mobile behavior, horizontal overflow, internal crawling, and public-surface integrity.
@@ -1081,7 +1084,7 @@ Important `vercel.json` responsibilities include:
 
 - `/command` normalization
 - `/command/admin` rewrites
-- `/Suno` aliases
+- `/suno/v6` aliases
 - `/suno` routing compatibility
 - Deep-dive Suno redirects
 - Static media rewrites
@@ -1146,7 +1149,7 @@ README-only changes must remain excluded from Main Surface QA unless the workflo
 - The previous homepage is preserved as `backup/index3.html` (not at root)
 - `index2.html` is absent
 - Shared main shell is present on applicable main pages
-- `/Suno/` remains outside the main shell
+- `/suno/v6/` remains outside the main shell
 - Desktop dropdowns open above the action bar and page content; the drawer opens above the header and closes with CLOSE, Escape and a click on the scrim
 - There is no VOTE link or `/vote` route at present (`vote.html` is not in the repo)
 - Homepage section links use `/#section` form when the section exists on the homepage
@@ -1192,7 +1195,7 @@ README-only changes must remain excluded from Main Surface QA unless the workflo
 
 ### Suno
 
-- `/Suno/` entry loads
+- `/suno/v6/` entry loads
 - Legacy aliases route correctly
 - Create, Control, Produce, Fix/Test, Research, Master, and Audio Quality surfaces load
 - Internal navigation remains coherent
@@ -1295,7 +1298,7 @@ Existing artwork remains authoritative unless a specific new visual has been req
 ├── legacy/                        # retired root files, excluded from deploy by .vercelignore
 ├── scripts/                       # build-site-data.mjs, tests
 ├── tools/                         # Site Doctor, QA server, browser QA
-├── Suno/  suno/                   # separate, do not modify for main-site shell work
+├── suno/v6/  suno/                   # separate, do not modify for main-site shell work
 ├── backup/                        # protected
 ├── .github/workflows/
 └── vercel.json
@@ -1875,3 +1878,13 @@ INTEGRATE
 - Current `world.js` routes Level 1 to its dedicated Neon Playground park implementation (continuous solid ground, swings/slide/carousel to walk around, branching path, bridge, ruins, Shadow Man arena); levels 2–369 use the continuous-ground chunk generator. Source inspection does not support a reverted platform-game implementation.
 - Interactive browser checks at 390×844 and 1280×720 could not complete: Browser Use runs failed and subsequent attempt reported insufficient credits. `node tests/levelcheck.mjs` remains unrun because the local clone could not reach GitHub. Do not claim viewport coverage, zero page errors, or levelcheck pass.
 - Next: obtain interactive browser access; test fresh save through title → PLAY → training → Level 1 in normal and `?dbg=1` modes at both viewports; then continue one-flag-at-a-time testing on Jarred's Moto G 2025. No code/cache/deployment changes until rendered evidence isolates the cause.
+
+
+## Suno model library (versioned)
+
+The canonical entry point is [lilsynn.com/suno/](https://lilsynn.com/suno/). It separates the original V6 knowledge base from the new V6.1 model family guide:
+
+- [Suno V6 guide](https://lilsynn.com/suno/v6/) — the preserved original V6 topic library, deep dives, production tools, research and master reference.
+- [Suno V6.1 + V6.1-Wild guide](https://lilsynn.com/suno/v6.1/) — the new version-specific guide covering prompting, production cues, MIDI, duets, editing, stems, troubleshooting and controlled research.
+
+The former uppercase `/Suno/` entry remains a compatibility redirect to `/suno/v6/`. The lowercase `/suno/` route is now the model selector and must not be rewritten back to the legacy uppercase tree.
