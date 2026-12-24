@@ -17,8 +17,6 @@ const rewrites = new Map([
   ['/vote/', '/vote.html'],
   ['/site-doctor', '/site-health.html'],
   ['/site-doctor/', '/site-health.html'],
-  ['/suno', '/Suno/home/'],
-  ['/suno/', '/Suno/home/']
 ]);
 
 // Mirror vercel.json for local QA: its rewrites apply only when no file matches (filesystem first),

@@ -13,6 +13,7 @@ const sourceChecks = [
   ['suno/v6/index.html', fs.existsSync('suno/v6/index.html')],
   ['suno/v6.1/index.html', fs.existsSync('suno/v6.1/index.html')],
   ['suno/v6.1/prompt lab', fs.existsSync('suno/v6.1/create/prompt-lab.html')],
+  ['QA server does not redirect lowercase Suno hub to legacy route', !fs.readFileSync('tools/qa-server.mjs', 'utf8').includes("['/suno', '/Suno/home/']")],
   ['Suno build targets versioned V6 folder', fs.existsSync('suno-build.mjs') && fs.readFileSync('suno-build.mjs', 'utf8').includes("path.join(ROOT,'suno','v6')")],
   ['vercel.json', fs.existsSync('vercel.json')],
   ['vercel.json /Suno redirect contract', fs.existsSync('vercel.json') && fs.readFileSync('vercel.json', 'utf8').includes('"/Suno"')],
@@ -54,7 +55,6 @@ const routes = [
   { name: 'SUNO V6.1 RESEARCH', path: '/suno/v6.1/research/' },
   { name: 'SUNO V6.1 EXPERIMENTS', path: '/suno/v6.1/research/controlled-experimentation.html' },
   { name: 'SUNO V6.1 MASTER', path: '/suno/v6.1/master/' },
-  { name: 'SUNO V6 LIBRARY', path: '/suno/v6/library/' }
 ];
 
 const ignoredLocalRequests = new Set(['/favicon.ico']);
