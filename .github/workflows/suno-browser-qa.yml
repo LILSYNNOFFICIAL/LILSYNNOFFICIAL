@@ -5,12 +5,18 @@ on:
     branches: [main]
     paths:
       - 'Suno/**'
+      - 'suno/**'
+      - 'suno-build.mjs'
+      - 'vercel.json'
       - 'tools/suno-browser-qa.spec.mjs'
       - '.github/workflows/suno-browser-qa.yml'
   pull_request:
     branches: [main]
     paths:
       - 'Suno/**'
+      - 'suno/**'
+      - 'suno-build.mjs'
+      - 'vercel.json'
       - 'tools/suno-browser-qa.spec.mjs'
       - '.github/workflows/suno-browser-qa.yml'
 
@@ -37,7 +43,7 @@ jobs:
           python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/lilsynn-http.log 2>&1 &
           echo $! > /tmp/lilsynn-http.pid
           for i in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:4173/Suno/ >/dev/null; then exit 0; fi
+            if curl -fsS http://127.0.0.1:4173/suno/ >/dev/null && curl -fsS http://127.0.0.1:4173/suno/v6/ >/dev/null && curl -fsS http://127.0.0.1:4173/suno/v6.1/ >/dev/null; then exit 0; fi
             sleep 1
           done
           cat /tmp/lilsynn-http.log
