@@ -1,6 +1,6 @@
 # ROAD TO HER: STATUS (what is DONE, what REMAINS)
 
-Updated 2026-12-21 4:35 PM PT (Hark, README 205-207: NG+ black-portal beat, README 183 in-play tests, legendary store rows live). Every Hark build item from the 2026-12-18 audit is now built; what is left is the owner's device check. Music: new songs from the Drive folder reach the game automatically (README 208). This is the one-page answer. Details live in HANDOFF.md (top entries), WORKLIST.md (top) and the README owner log. Machine copy for the Home panel: `status.json` (same folder). **Every run that changes status updates both files.**
+Updated 2026-12-23 7:00 PM PT (Hark, README 209: new main-menu art with the nebula spinning around the eye; before that README 205-208). Every Hark build item from the 2026-12-18 audit is now built; what is left is the owner's device check. Music: new songs from the Drive folder reach the game automatically (README 208). This is the one-page answer. Details live in HANDOFF.md (top entries), WORKLIST.md (top) and the README owner log. Machine copy for the Home panel: `status.json` (same folder). **Every run that changes status updates both files.**
 
 Live: https://lilsynn.com/game/ (release) · dev: https://lilsynn.com/game/dev/ · admin: https://lilsynn.com/game/admin
 
@@ -61,6 +61,7 @@ All results below are from headless tests in Hark's sandbox: direction only, not
 - README 191-202: Play as Her, NG+ Secret Opening, Dreaming Whale, melody routes + doors, Mirror echo, Cat menu / tokens / shop, Magic Book, 14 musical weapons + class attacks 3/4, daily challenge, creature riding + gravity zones, full main menu + 3 save slots, SMART VIEW + colour-blind shapes
 - README 203 + 207: legendary sets (Neon King, Midnight Crown, Starlight for HER) live in the store
 - README 204-206: stairs verified, ivy top edge, NG+ black-portal beat, Sunken ally guardian talk, Second Wind tested
+- README 209: your new main-menu art; the nebula spins around the eye (one turn every 48 s), LIL SYNN, the eye, planets and rocks stay still (headless only; check it on your phone and PC)
 
 ## REMAINS: Hark builds or designs these (no owner input needed)
 

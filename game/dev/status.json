@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-21 4:45 PM PT",
+  "updated": "2026-12-23 7:00 PM PT",
   "latest_commit_note": "see git log on main",
   "realms": [
     {
@@ -126,7 +126,8 @@
     "README 204: training house stairs verified (lead to the loft studio), ivy ragged top edge",
     "README 205: NG+ end of training: she and the Purple Dragon go through the black portal",
     "README 206: Sunken ally guardian tells of the fragments; Second Wind tested in play",
-    "README 208: songs in the Drive folder \"LIL SYNN\" (Anyone with the link) reach the random rotation automatically (sync every 30 min); music rules re-checked"
+    "README 208: songs in the Drive folder \"LIL SYNN\" (Anyone with the link) reach the random rotation automatically (sync every 30 min); music rules re-checked",
+    "README 209: new main-menu art from the owner; the nebula spins around the eye (one full turn every 48 s), LIL SYNN, the eye, planets and rocks stay still (headless only)"
   ],
   "remaining_hark": [
     {
@@ -241,6 +242,10 @@
     }
   ],
   "waiting_on_owner": [
+    {
+      "item": "Look at the new menu art on your phone and PC: is the nebula spin speed and direction right?",
+      "note": "Only you can do this"
+    },
     {
       "item": "Play it on your Moto G and AMD PC in Firefox (and High on a strong GPU) and say what looks or feels wrong",
       "note": "Only you can do this"

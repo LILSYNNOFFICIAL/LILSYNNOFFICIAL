@@ -2,6 +2,9 @@
 
 > **Build status in one page: [STATUS.md](STATUS.md)** (DONE / REMAINS / WAITING ON THE OWNER; machine copy status.json feeds the owner's Hark Home panel). Update both whenever status changes.
 
+## 2026-12-23 ~7:00 PM PT (Hark): README 209 new menu art + nebula spin
+- assets/title/bg-{wide,tall}{,-half}.webp = owner's new art; new bg-*-plate*.webp (nebula-only fill, own canvas) and new masks (R silhouette, G falloff, B keep-still). js/intro.js TBG: rigid spin of the vortex disc around the eye, PERIOD 48 s, SPIN -1 (CCW); head/hand/iris motions removed. GEO keys now: eye (vortex centre), Ax, q, inner, plate, focus. Masks/plates were made with rembg (isnet-general-use) + manual circles for planets/rocks + rotated-copy fill (scripts kept outside the repo in the Hark sandbox). NEXT: owner device check of the spin.
+
 ## 2026-12-21 ~4:45 PM PT (Hark): README 208 Drive -> tracklist auto-sync + music rules check
 - .github/workflows/sync-tracklist.yml + game/dev/tools/sync_tracklist.py (keyless embeddedfolderview, root + subfolders, safety guards, commit on change [skip ci]). drive-audio reads the live tracklist (no redeploy). audio.js reserved() now includes creditsTrackId. Test music208.mjs. Owner adds songs by putting audio in the Drive folder "LIL SYNN" with "Anyone with the link" sharing.
 

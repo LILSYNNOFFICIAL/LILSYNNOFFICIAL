@@ -5,7 +5,7 @@
 //      unlocked in the same gesture (window.__rthAC is adopted by js/audio.js).
 //   2. Intro video (owner's INTRO.mp4, hosted on Supabase Storage because it carries music; never in the repo).
 //      Skip button always. Rare case play() still rejects: plays muted and unmutes on the first touch/key anywhere.
-//   3. Animated main-menu background (owner's art, WebGL loop, see TBG below) + header on top + the access-code box.
+//   3. Animated main-menu background (owner art 2026-12-23, the nebula spins around the eye, see TBG below) + header on top + the access-code box.
 //      After the code, the same background + header stay and the title menu loads in over them.
 // Toggle: INTRO_EVERY_LOAD (owner said "upon game load" = every load). false = once per browser tab session.
 (function () {
@@ -173,64 +173,47 @@
   }
 
   // ---------------------------------------------------------------- TBG: animated title background
-  // Owner art: assets/title/bg-wide*.webp (2560x1440) and bg-tall*.webp (1440x2560), picked by orientation, live on rotate.
-  // One WebGL full-screen quad. Per orientation: the art and a mask (R = LIL SYNN's silhouette, kept for tools; G = 0 at
-  // his outline rising to 1 at 170 px away, so the swirl and the eye never drag him). Every motion is a periodic function of t = time mod PERIOD, so frame PERIOD is
-  // frame 0 exactly (perfect loop):
-  //   vortex: flow-map swirl (two phases, crossfaded on a triangle wave, 4 cycles per loop) around the eye; inner rings faster
-  //   eye:    iris/pupil drift along a closed Lissajous path, warp falls to 0 at the iris edge (no seam)
-  //   head:   slow turn (rotation about the neck + face slide inside the hood) and back, once per loop
-  //   hand:   slow reach (arm stretches toward the viewer + hand grows a little) and back, once per loop, offset phase
-  //   (head + hand are a smooth warp of the whole picture around him that fades out, so there is no cut-out edge)
-  var PERIOD = 16.0;
+  // Owner art (new title art 2026-12-23): assets/title/bg-wide*.webp (2560x1440) and bg-tall*.webp (1440x2560), picked by
+  // orientation, live on rotate. One WebGL full-screen quad, three textures per orientation:
+  //   bg-<k>.webp        the art, drawn as is wherever nothing moves (LIL SYNN, the eye, planets, rocks stay pixel-exact)
+  //   bg-<k>-mask.webp   R = LIL SYNN's silhouette, G = 0 at his outline rising to 1 at 170 px away (kept for tools),
+  //                      B = "keep still": him + his rim glow, the eye, the planets and rocks (soft edges)
+  //   bg-<k>-plate.webp  the nebula alone (him, the eye, planets and rocks filled with nebula from the other side of
+  //                      the vortex), on its own canvas = the vortex ellipse's bounding box (GEO plate: x0, y0, w, h in art px)
+  // Motion: the NEBULA SPINS. The vortex is a tilted disc (ellipse Ax wide, q = height/width) around the eye; the plate
+  // turns rigidly in the disc's plane, exactly one full turn per PERIOD (so frame PERIOD == frame 0), and fades back to
+  // the still art near the disc's edge (rho 0.84..1.0). Everything in the keep mask is drawn from the still art on top.
+  // (The old head-turn, hand-reach and iris drift were built for the old art and are off.)
+  var TV = '?v=20261223';   // title art version: new art + mask + plate always load as one set (no stale cached half)
+  var PERIOD = 48.0;
+  var SPIN = -1.0;   // -1 = counter-clockwise on screen, 1 = clockwise
+  // eye = the vortex centre in art px (wide: the pupil; tall: the rings' centre, 45 px right of the pupil), Ax = disc radius
   var GEO = {
-    wide: { w: 2560, h: 1440, eye: [1325, 590], R: 380, head: [1345, 690], rh: 150, pivot: [1350, 845], hand: [850, 950], shoulder: [1190, 875], focus: [0.5, 0.4] },
-    tall: { w: 1440, h: 2560, eye: [800, 1112], R: 300, head: [819, 1262], rh: 125, pivot: [825, 1390], hand: [412, 1500], shoulder: [650, 1390], focus: [0.55, 0.5] }
+    wide: { w: 2560, h: 1440, eye: [1629, 517], Ax: 980, q: 0.52, inner: [0.0, 0.0], plate: [590, -24, 2078, 1082], focus: [0.5, 0.4] },
+    tall: { w: 1440, h: 2560, eye: [930, 955], Ax: 860, q: 0.9, inner: [0.36, 0.5], plate: [18, 134, 1824, 1642], focus: [0.55, 0.5] }
   };
   var VS = 'attribute vec2 p;varying vec2 v;void main(){v=p*0.5+0.5;gl_Position=vec4(p,0.,1.);}';
   var FS = [
     'precision highp float;varying vec2 v;',
-    'uniform sampler2D uImg,uMask;uniform vec2 uRes,uImgPx,uScale,uOff;uniform float uT;',
-    'uniform vec2 uEye,uHead,uPivot,uHand,uShoulder;uniform float uR,uRh;',
+    'uniform sampler2D uImg,uMask,uPlate;uniform vec2 uRes,uImgPx,uScale,uOff;uniform float uT;',
+    'uniform vec2 uEye,uIn;uniform float uAx,uQ;uniform vec4 uPl;',
     'const float TAU=6.2831853;',
-    'vec2 mir(vec2 u){return 1.0-abs(1.0-mod(abs(u),2.0));}',
     'vec2 rot(vec2 d,float a){float c=cos(a),s=sin(a);return vec2(c*d.x-s*d.y,s*d.x+c*d.y);}',
-    'vec3 img(vec2 px){return texture2D(uImg,mir(px/uImgPx)).rgb;}',
     'void main(){',
     ' vec2 frag=vec2(v.x,1.0-v.y)*uRes;',
     ' vec2 px=(frag-uOff)/uScale;',
-    ' float ph=uT/' + PERIOD.toFixed(1) + ';',
-    // 1) smooth whole-image warp for LIL SYNN: head turn + hand reach. Everything near him moves with him and the
-    //    weights fade to 0, so there is no cut-out edge and nothing is ever uncovered.
-    ' float hT=0.5-0.5*cos(TAU*ph);',
-    ' float aT=0.5-0.5*cos(TAU*ph-2.2);',
-    ' vec2 wp=px;',
-    ' float hd=length(px-uHead);float wh=1.0-smoothstep(uRh*0.7,uRh*1.9,hd);',
-    ' float wi=1.0-smoothstep(uRh*0.2,uRh*0.95,hd);',
-    ' wp=uPivot+rot(wp-uPivot,0.06*hT*wh);',
-    ' wp.x+=uRh*0.07*hT*wi;wp.y+=uRh*0.015*hT*wi;',
-    ' vec2 ax=uHand-uShoulder;float L=length(ax);vec2 u=ax/L;',
-    ' float s=dot(px-uShoulder,u)/L;float pd=abs(dot(px-uShoulder,vec2(-u.y,u.x)));',
-    ' float wa=smoothstep(0.0,0.9,s)*(1.0-smoothstep(0.35*L,0.95*L,pd))*(1.0-smoothstep(1.3,1.9,s));',
-    ' float hg=1.0-smoothstep(0.0,0.7*L,length(px-uHand));',
-    ' wp-=u*(0.06*L)*aT*wa;',
-    ' wp-=(px-uHand)*0.05*aT*hg;',
-    ' vec4 m=texture2D(uMask,clamp(wp/uImgPx,0.0,1.0));',
-    ' float att=m.g;',                                            // 0 on/near him, 1 from 170 px away
-    // 2) eye: iris/pupil drift on a closed path; fades to 0 at the iris edge and near him
-    ' vec2 d=wp-uEye;float r=length(d);',
-    ' vec2 eo=vec2(sin(TAU*ph)*0.07,sin(2.0*TAU*ph)*0.035)*uR;',
-    ' float ef=1.0-clamp(r/uR,0.0,1.0);ef=ef*ef*(3.0-2.0*ef);',
-    ' vec2 q=wp-eo*ef*att;',
-    // 3) vortex: flow-map swirl around the eye (two phases crossfaded, 4 per loop), inner rings faster
-    ' float sw=smoothstep(uR*0.8,uR*1.2,r)*att;',
-    ' float amp=min(0.05,uR*0.06/max(r,1.0));',                    // angle per phase; outer rings move <= ~23 px per phase so the crossfade never shows a double image
-    ' float f1=fract(ph*4.0),f2=fract(ph*4.0+0.5);',
-    ' float wb=smoothstep(0.2,0.8,abs(1.0-2.0*f1));',              // short crossfade; phase 1 has 0 weight near its reset
-    ' vec2 dq=q-uEye;',
-    ' vec3 c1=img(uEye+rot(dq,-(f1-0.5)*amp*sw));',
-    ' vec3 c2=img(uEye+rot(dq,-(f2-0.5)*amp*sw));',
-    ' gl_FragColor=vec4(mix(c1,c2,wb),1.0);',
+    ' vec2 uv=clamp(px/uImgPx,0.0,1.0);',
+    ' vec3 still=texture2D(uImg,uv).rgb;',
+    ' float keep=texture2D(uMask,uv).b;',
+    ' vec2 e=vec2(px.x-uEye.x,(px.y-uEye.y)/uQ);',            // into the disc's plane (a circle there)
+    ' float rho=length(e)/uAx;',
+    ' float w=(1.0-smoothstep(0.84,1.0,rho))*(1.0-keep);',
+    ' if(uIn.y>0.0)w*=smoothstep(uIn.x,uIn.y,rho);',                // tall: the eye is flatter than the disc, keep the band hugging it still
+    ' if(w<0.002){gl_FragColor=vec4(still,1.0);return;}',
+    ' vec2 r=rot(e,' + SPIN.toFixed(1) + '*TAU*uT/' + PERIOD.toFixed(1) + ');',   // one full turn per PERIOD
+    ' vec2 sp=uEye+vec2(r.x,r.y*uQ);',
+    ' vec3 neb=texture2D(uPlate,clamp((sp-uPl.xy)/uPl.zw,0.0,1.0)).rgb;',
+    ' gl_FragColor=vec4(mix(still,neb,w),1.0);',
     '}'
   ].join('\n');
 
@@ -249,8 +232,8 @@
     } catch (e) { console.warn('[rth tbg] shader', e); this.fallback('shader'); return; }
     var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     var loc = gl.getAttribLocation(this.pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-    this.u = {}; ['uImg', 'uMask', 'uRes', 'uImgPx', 'uScale', 'uOff', 'uT', 'uEye', 'uHead', 'uPivot', 'uHand', 'uShoulder', 'uR', 'uRh'].forEach(function (n) { self.u[n] = gl.getUniformLocation(self.pr, n); });
-    gl.uniform1i(this.u.uImg, 0); gl.uniform1i(this.u.uMask, 1);
+    this.u = {}; ['uImg', 'uMask', 'uPlate', 'uRes', 'uImgPx', 'uScale', 'uOff', 'uT', 'uEye', 'uIn', 'uAx', 'uQ', 'uPl'].forEach(function (n) { self.u[n] = gl.getUniformLocation(self.pr, n); });
+    gl.uniform1i(this.u.uImg, 0); gl.uniform1i(this.u.uMask, 1); gl.uniform1i(this.u.uPlate, 2);
     this.cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); self.fallback('context lost'); }, false);
     this.onResize = function () { self.layout(); }; window.addEventListener('resize', this.onResize); window.addEventListener('orientationchange', this.onResize);
     this.onVis = function () { if (!document.hidden && self.running) self.loop(); }; document.addEventListener('visibilitychange', this.onVis);
@@ -258,11 +241,11 @@
   }
   TBG.prototype.kind = function () { return innerWidth >= innerHeight ? 'wide' : 'tall'; };
   TBG.prototype.fallback = function (why) { console.warn('[rth tbg] static fallback:', why); this.static = true; this.wrap.classList.add('still'); this.setStill(); };
-  TBG.prototype.setStill = function () { var k = this.kind(); this.still.style.backgroundImage = 'url("' + A('assets/title/bg-' + k + (small ? '-half' : '') + '.webp') + '")'; var g = GEO[k]; this.still.style.backgroundPosition = (g.focus[0] * 100) + '% ' + (g.focus[1] * 100) + '%'; };
+  TBG.prototype.setStill = function () { var k = this.kind(); this.still.style.backgroundImage = 'url("' + A('assets/title/bg-' + k + (small ? '-half' : '') + '.webp' + TV) + '")'; var g = GEO[k]; this.still.style.backgroundPosition = (g.focus[0] * 100) + '% ' + (g.focus[1] * 100) + '%'; };
   TBG.prototype.loadSet = function (k) {
     var self = this, gl = this.gl; if (this.sets[k]) return this.sets[k].ready;
     var half = small ? '-half' : '';
-    var files = [A('assets/title/bg-' + k + half + '.webp'), A('assets/title/bg-' + k + '-mask' + half + '.webp')];
+    var files = [A('assets/title/bg-' + k + half + '.webp' + TV), A('assets/title/bg-' + k + '-mask' + half + '.webp' + TV), A('assets/title/bg-' + k + '-plate' + half + '.webp' + TV)];
     var set = this.sets[k] = { tex: [], ok: false };
     set.ready = Promise.all(files.map(function (f) { return new Promise(function (res, rej) { var i = new Image(); i.crossOrigin = 'anonymous'; i.decoding = 'async'; i.onload = function () { res(i); }; i.onerror = function () { rej(new Error('load ' + f)); }; i.src = f; }); }))
       .then(function (imgs) {
@@ -292,9 +275,8 @@
     var ox = W / 2 - g.focus[0] * g.w * sc, oy = H / 2 - g.focus[1] * g.h * sc;
     ox = Math.min(0, Math.max(W - g.w * sc, ox)); oy = Math.min(0, Math.max(H - g.h * sc, oy));
     gl.uniform2f(u.uRes, W, H); gl.uniform2f(u.uImgPx, g.w, g.h); gl.uniform2f(u.uScale, sc, sc); gl.uniform2f(u.uOff, ox, oy);
-    gl.uniform2f(u.uEye, g.eye[0], g.eye[1]); gl.uniform2f(u.uHead, g.head[0], g.head[1]); gl.uniform2f(u.uPivot, g.pivot[0], g.pivot[1]);
-    gl.uniform2f(u.uHand, g.hand[0], g.hand[1]); gl.uniform2f(u.uShoulder, g.shoulder[0], g.shoulder[1]); gl.uniform1f(u.uR, g.R); gl.uniform1f(u.uRh, g.rh);
-    var set = this.sets[this.cur]; for (var i = 0; i < 2; i++) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, set.tex[i]); }
+    gl.uniform2f(u.uEye, g.eye[0], g.eye[1]); gl.uniform1f(u.uAx, g.Ax); gl.uniform2f(u.uIn, g.inner[0], g.inner[1]); gl.uniform1f(u.uQ, g.q); gl.uniform4f(u.uPl, g.plate[0], g.plate[1], g.plate[2], g.plate[3]);
+    var set = this.sets[this.cur]; for (var i = 0; i < 3; i++) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, set.tex[i]); }
   };
   TBG.prototype.time = function () { if (this.timeOverride != null) return this.timeOverride; return ((performance.now() - this.t0) / 1000) % PERIOD; };
   TBG.prototype.draw = function () {
