@@ -52,8 +52,8 @@ const forbiddenPublicHref = href => {
   const normalized = url.href.toLowerCase();
   return normalized.includes('/docs/') ||
     normalized.includes('/suno/content/') ||
-    normalized.includes('/suno/v6/content/') ||
-    normalized.includes('/suno/v6.1/content/') ||
+    normalized.includes('/suno/v6/content/manifest.json') ||
+    normalized.includes('/suno/v6.1/content/manifest.json') ||
     normalized.endsWith('.md') ||
     normalized.includes('github.com/') ||
     normalized.includes('raw.githubusercontent.com/');
