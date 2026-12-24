@@ -10,7 +10,15 @@ on:
       - 'api/admin-files.js'
       - 'command/**'
       - 'Suno/**'
+      - 'suno/**'
+      - 'suno-build.mjs'
       - 'vercel.json'
+      - 'tools/qa-server.mjs'
+      - 'tools/site-doctor.mjs'
+      - 'tools/main-surface-qa.mjs'
+      - 'tools/suno-browser-qa.spec.mjs'
+      - 'tests/suno-central-guide.test.py'
+      - '.github/workflows/suno-browser-qa.yml'
       - '.github/workflows/command-center.yml'
   pull_request:
     branches: [main]
@@ -20,7 +28,15 @@ on:
       - 'api/admin-files.js'
       - 'command/**'
       - 'Suno/**'
+      - 'suno/**'
+      - 'suno-build.mjs'
       - 'vercel.json'
+      - 'tools/qa-server.mjs'
+      - 'tools/site-doctor.mjs'
+      - 'tools/main-surface-qa.mjs'
+      - 'tools/suno-browser-qa.spec.mjs'
+      - 'tests/suno-central-guide.test.py'
+      - '.github/workflows/suno-browser-qa.yml'
       - '.github/workflows/command-center.yml'
 
 permissions:
@@ -69,7 +85,19 @@ jobs:
             'Suno/audio_fix_v6/index.html',
             'Suno/assets/suno-topic.js',
             'Suno/assets/suno-master.js',
-            'Suno/assets/suno-overrides.css'
+            'Suno/assets/suno-overrides.css',
+            'suno/index.html',
+            'suno/v6/index.html',
+            'suno/v6/create/index.html',
+            'suno/v6/master/index.html',
+            'suno/v6/assets/suno-topic.js',
+            'suno/v6/assets/suno-master.js',
+            'suno/v6.1/index.html',
+            'suno/v6.1/create/index.html',
+            'suno/v6.1/create/prompt-lab.html',
+            'suno/v6.1/research/controlled-experimentation.html',
+            'suno/v6.1/master/index.html',
+            'suno/v6.1/content/manifest.json'
           ];
           for (const file of required) {
             if (!fs.existsSync(file)) throw new Error(`Missing required Suno route/asset: ${file}`);
@@ -82,6 +110,16 @@ jobs:
           for (const href of ['../create/', '../control/', '../produce/', '../fix-test/', '../research/', '../audio_fix_v6/']) {
             if (!master.includes(`href="${href}"`)) throw new Error(`Master navigation missing ${href}`);
           }
+          const hub = fs.readFileSync('suno/index.html', 'utf8');
+          if (!hub.includes('href="v6/"') || !hub.includes('href="v6.1/"')) throw new Error('Suno model selector missing version links');
+          const v6Master = fs.readFileSync('suno/v6/master/index.html', 'utf8');
+          for (const href of ['../create/', '../control/', '../produce/', '../fix-test/', '../research/']) {
+            if (!v6Master.includes(`href="${href}"`)) throw new Error(`Versioned V6 master navigation missing ${href}`);
+          }
+          const v61Manifest = JSON.parse(fs.readFileSync('suno/v6.1/content/manifest.json', 'utf8'));
+          if (!v61Manifest.modelFamily.includes('v6.1') || !v61Manifest.modelFamily.includes('v6.1-wild')) throw new Error('V6.1 model family manifest incomplete');
+          const build = fs.readFileSync('suno-build.mjs', 'utf8');
+          if (!build.includes("path.join(ROOT,'suno','v6')")) throw new Error('Suno build target is not versioned V6');
           console.log('Suno route/content regression: PASS');
           console.log(`Audio Fix V6 SHA locked: ${sha}`);
           NODE
