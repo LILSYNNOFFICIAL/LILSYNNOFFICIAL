@@ -49,7 +49,7 @@ for(const file of htmlFiles){
 if(!exists('release-catalog.json'))fail('release-catalog.json missing');
 if(exists('release-catalog.json')){try{const c=JSON.parse(fs.readFileSync('release-catalog.json','utf8'));if(!Array.isArray(c.order)||!c.order.length)fail('release-catalog.json: order is empty');const dup=c.order.filter((x,i,a)=>a.indexOf(x)!==i);if(dup.length)fail(`release-catalog.json: duplicate release order entries: ${[...new Set(dup)].join(', ')}`);if(!c.groups||typeof c.groups!=='object')warn('release-catalog.json: groups object missing');if(Array.isArray(c.order)&&c.groups){for(const title of c.order){const group=c.groups[title];if(group&&(!Array.isArray(group.tracks)||!group.tracks.length))fail(`release-catalog.json: group ${title} has no tracks`);}}}catch(e){fail(`release-catalog.json: invalid JSON (${e.message})`)}}
 
-for(const file of jsFiles){try{execFileSync(process.execPath,['--check',file],{stdio:'pipe'})}catch{fail(`${path.relative(root,file)}: JavaScript syntax check failed`)}}
+for(const file of jsFiles){try{execFileSync(process.execPath,['--check',file],{stdio:'pipe'})}catch(error){const detail=String(error?.stderr||error?.stdout||error?.message||'unknown parser error').trim().split(/\r?\n/).slice(0,3).join(' ');fail(`${path.relative(root,file)}: JavaScript syntax check failed — ${detail}`)}}
 
 if(!exists('site-shell.js'))fail('site-shell.js missing');
 if(!exists('site-shell.css'))fail('site-shell.css missing');
