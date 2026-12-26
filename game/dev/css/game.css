@@ -953,8 +953,8 @@ body.hb-act-open #hb212 .hbact:before{border-color:#ff4fd8;box-shadow:0 0 10px r
 #hb212 .hbtab b{color:#ff8fd0;font-weight:800}
 #hb212 .hbtab .dots{display:flex;gap:3px}#hb212 .hbtab .dots i{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.3)}#hb212 .hbtab .dots i.on{background:#ff4fd8;box-shadow:0 0 5px #ff4fd8}
 /* the icon rail leaves the play view on touch: it becomes ONE tiny row opened by the ▲ on the bar; only a small pause stays top-right */
-body.hb212on #iconRow{display:none!important;position:fixed!important;top:auto!important;right:auto!important;left:var(--hb-l,8px)!important;bottom:calc(var(--hb-b,6px) + var(--hb-h,56px) + 28px)!important;width:auto!important;max-width:calc(100vw - var(--hb-l,8px) - 8px)!important;
-  flex-direction:row!important;flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;gap:2px!important;padding:3px 6px!important;box-sizing:border-box;border-radius:14px;z-index:30;pointer-events:auto;scrollbar-width:none;
+body.hb212on #iconRow{display:none!important;position:fixed!important;top:auto!important;right:auto!important;left:var(--hb-l,8px)!important;bottom:calc(var(--hb-b,6px) + var(--hb-h,56px) + 28px)!important;width:auto!important;max-width:calc(100vw - var(--cluster-w,180px) - var(--hb-l,8px) - 4px)!important;
+  flex-direction:row!important;flex-wrap:wrap!important;justify-content:flex-start!important;align-content:flex-end;overflow:hidden;gap:2px!important;padding:3px 6px!important;box-sizing:border-box;border-radius:14px;z-index:30;pointer-events:auto;scrollbar-width:none;
   background:linear-gradient(180deg,rgba(40,14,64,.9),rgba(12,4,26,.92));border:1.5px solid rgba(255,79,216,.55);box-shadow:0 0 16px rgba(255,79,216,.3)}
 body.hb212on #iconRow::-webkit-scrollbar{display:none}
 body.hb212on.hb-act-open #iconRow{display:flex!important;animation:hbrow .14s ease-out}
