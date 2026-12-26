@@ -33,7 +33,7 @@ window.__rthMusic = fetch('tracklist.json', { cache: 'no-cache' }).then(function
 // 2026-12-08: list was missing 17 newer modules (fresno, fresnostreet, realms, meadow-*, levels-flow...), so Firefox ran a stale mix again
 // (empty garden, black Fresno). Keep every js/*.js except intro.js in this list.
 window.RTH_V = String(Date.now());
-(function () { var v = window.RTH_V, mods = ['actors','audio','auth-gate','biomes','cat','credits','cryptids','daynight','dayton','entities','fresno','fresnostreet','game','gfx','icons','input','levels-data','levels-flow','lighting','main','materials','meadow','meadow-grounds','meadow-house','meadow-property','meadow-rooms','meadow-scenery','meadow-training','online','online-ui','player','realm1','realms','save','secret','story','ui','world','yale','lightning','cave','range','quests','catquests','cards','progression','loot','forge','npcquests','hearts','gear','durability','status','status-data','rewards','rewards-data','unlocks','mobmagic','mansion','mounts','sunken','fresnoextras','skybound','shadowdrive','graphics-pipeline','vfx','concert','heartsong','realmart','realmart2','wardrobe','chase','syntient','dreamworlds','mountdex','mountmodels','liveops','whalehub','memories-data','storyplus','extras1218','her','ngopen','whaledream','melody','catplus','book','arsenal','daily','creatures','menuplus','viewplus','hudstack'], im = {};
+(function () { var v = window.RTH_V, mods = ['actors','audio','auth-gate','biomes','cat','credits','cryptids','daynight','dayton','entities','fresno','fresnostreet','game','gfx','icons','input','levels-data','levels-flow','lighting','main','materials','meadow','meadow-grounds','meadow-house','meadow-property','meadow-rooms','meadow-scenery','meadow-training','online','online-ui','player','realm1','realms','save','secret','story','ui','world','yale','lightning','cave','range','quests','catquests','cards','progression','loot','forge','npcquests','hearts','gear','durability','status','status-data','rewards','rewards-data','unlocks','mobmagic','mansion','mounts','sunken','fresnoextras','skybound','shadowdrive','graphics-pipeline','vfx','concert','heartsong','realmart','realmart2','wardrobe','chase','syntient','dreamworlds','mountdex','mountmodels','liveops','whalehub','memories-data','storyplus','extras1218','her','ngopen','whaledream','melody','catplus','book','arsenal','daily','creatures','menuplus','viewplus','hudstack','hotbar212','backpack212'], im = {};
   mods.forEach(function (m) { im['/game/js/' + m + '.js'] = '/game/js/' + m + '.js?v=' + v; });
   document.write('<link rel="stylesheet" href="css/game.css?v=' + v + '"><link rel="stylesheet" href="css/online.css?v=' + v + '">');
   document.write('<script type="importmap">' + JSON.stringify({ imports: im }) + '<\/script>'); })();
@@ -146,10 +146,9 @@ window.RTH_V = String(Date.now());
   <div class="tctl jump" data-id="jump" aria-label="Jump"><svg class="ic"><use href="#i-jump"/></svg><em>JUMP</em></div>
   <div class="tctl roll" data-id="dodge" aria-label="Dash"><svg class="ic"><use href="#i-dash"/></svg><em>DASH</em></div>
   <div class="tctl block" data-id="block" aria-label="Block (hold)"><svg class="ic"><use href="#i-shield"/></svg><em>BLOCK</em></div>
-  <div class="tctl skill fav empty" data-id="skill1" aria-label="Favourite attack 1"></div>
-  <div class="tctl skill fav empty" data-id="skill2" aria-label="Favourite attack 2"></div>
-  <div class="tctl skill fav empty" data-id="skill3" aria-label="Favourite attack 3"></div>
-  <div class="tctl small loadout" data-id="loadout" aria-label="Favourite attacks: choose"><svg class="ic"><use href="#i-swap"/></svg></div>
+  <!-- README 212 (owner 2026-12-26): the 3 floating favourites + loadout swap are gone; AOE sits above ATTACK; the paged bottom bar (js/hotbar212.js) holds every attack / AOE / item -->
+  <div class="tctl aoe" data-id="aoe" id="tAoe" aria-label="Area attack (AOE)"><span class="hbic" id="tAoeIc"><svg class="ic"><use href="#i-shock"/></svg></span><em>AOE</em><small class="hbnm" id="tAoeNm"></small><i class="hbcd" id="tAoeCd"></i></div>
+  <div id="hb212" class="hb212" aria-label="Hotbar"></div>
   <div id="lockRet" class="lockret hidden"></div>
   <div class="tctl ctx off" data-id="interact" aria-label="Interact"><svg class="ic" id="tCtxIcon"><use href="#i-hand"/></svg><em id="tCtxLabel">USE</em></div>
 </div>

@@ -175,7 +175,8 @@ export class Game {
     if (this.catPlay) { if (I.pressed.attack) this.catPlay.scratch && this.catPlay.scratch(); return; } // play-as-Cat: scratch only (catquests.js)
     if (this.blocking) return;   // holding BLOCK: no attacks (owner 2026-12-09 #2)
     if (I.pressed.attack2) this.useCard('lightning'); // attack 2: Lightning Bolt (G; slot 2 on pad / touch)
-    if (I.pressed.attack) this.strike();
+    if (I.pressed.attack && !(this.touchAttack && this.touchAttack())) this.strike();   // README 212: on touch the ATTACK button casts the attack picked on the bottom bar (js/hotbar212.js); off cooldown / no mana / Strike = the weapon hit
+    if (I.pressed.aoe && this.touchAoe) this.touchAoe();   // README 212 AOE button (touch)
     if (I.charging > 0 && !this._chargeFx) { this._chargeFx = true; }
     if (I.charging > 0) { this._chargeGlow(I.charging); } else if (this._chargeFx) { this._chargeFx = false; this._chargeGlow(0); }
     if (I.chargeReleased) this.chargedAttack(I.chargeReleased);

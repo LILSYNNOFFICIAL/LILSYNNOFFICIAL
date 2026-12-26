@@ -1,4 +1,4 @@
-// ROAD TO HER · touch top stack (README 211, owner 2026-12-23 8:46 PM PT "the navigation is crowded"; Hark design, owner may change).
+// ROAD TO HER · touch top stack (README 211; README 212: with the icon rail folded into the bottom bar's actions row, the right limit is the lone pause button, owner 2026-12-23 8:46 PM PT "the navigation is crowded"; Hark design, owner may change).
 // On touch the top-of-screen labels used to sit on each other: the street tag (fresno.js, fixed top 64), the time / weather pill (daynight.js,
 // top 52 right 12), the USE prompt (top 54) and the Offline / Guest badge under the hearts, and the music bar hung under the portrait icon rail
 // where it covered the favourite-attack buttons. Owner decision (8:48 PM PT): the music bar goes at the TOP, a slim bar below the hearts row.
@@ -23,7 +23,7 @@ export function layoutHudStack(game) {
   if (!on) { if (document.body.classList.contains('hstack')) clear(); return; }
   document.body.classList.add('hstack');
   const W = innerWidth, H = innerHeight; const ins = UI._insets ? UI._insets() : { t: 0, r: 0, b: 0, l: 0 };
-  const tl = document.querySelector('.hud-tl'), row = document.getElementById('iconRow'), stats = document.querySelector('.hud-tl .stats');
+  const tl = document.querySelector('.hud-tl'), row = (document.body.classList.contains('hb212on') && document.getElementById('hbPause')) || document.getElementById('iconRow'), stats = document.querySelector('.hud-tl .stats');
   if (!tl || !row) return;
   const portrait = H > W * 1.15; const rb = row.getBoundingClientRect();
   // hearts / stats never run under the icon rail (portrait) or into the landscape gap the stack needs (>= 200 px): they get smaller hearts, then wrap

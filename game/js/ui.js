@@ -35,7 +35,7 @@ export const WEAPONS = {
 // Every touch control is placed from the viewport's SHORT side (u) and the safe-area insets, so the cluster has the same
 // physical feel on an 800×360 phone and a 1024×600 tablet. The HUD editor stores only offsets (in u units) + size + opacity
 // on top of this default, so a saved layout still fits when the screen changes.
-export const HUD_VERSION = 8;   // 8: owner 2026-12-23 8:46 PM PT (README 211) "the navigation is crowded and people are gonna be using the jump button most": JUMP biggest in the thumb spot, spaced arc. 7: owner 2026-12-11 6:03 PM PT "Tactical hybrid" touch layout (big Jump/Block/Roll, Attack tap / hold = slowed-time menu, 3 favourites) + arrange-anything editor incl. the joystick
+export const HUD_VERSION = 9;   // 9: owner 2026-12-26 10:52 PT (README 212) ATTACK largest in the corner, tight cluster, paged bottom bar. // 8: owner 2026-12-23 8:46 PM PT (README 211) "the navigation is crowded and people are gonna be using the jump button most": JUMP biggest in the thumb spot, spaced arc. 7: owner 2026-12-11 6:03 PM PT "Tactical hybrid" touch layout (big Jump/Block/Roll, Attack tap / hold = slowed-time menu, 3 favourites) + arrange-anything editor incl. the joystick
 // (6: owner 2026-12-10 controls rethink, right-hand arc; 5: owner 2026-12-09 #1 smaller buttons, attacks on the bottom tray; 4: owner 2026-12-05 controls higher)   // bump to reset every saved HUD-editor layout to the new default once
 const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
 // touch favourite buttons skill1..skill3 fire hotbar slots 2..4 (slot 1 is Strike = the ATTACK tap). The bar on desktop is the
@@ -53,27 +53,35 @@ export const QUICK_SLOTS = [1, 2, 3];
 // DASH above JUMP, BLOCK above ATTACK; USE/PET (contextual, only when there is something to use) + the 3 favourites + the loadout swap on an outer
 // arc. Every pair of buttons keeps >= 12 px between their boxes at k = 1, every button is >= 48 px wide at k >= 1, and the portrait
 // arc keeps >= 50 px clear of the right edge above DASH so the icon rail never touches it. Checked by tools/tests/touch211.mjs.
-export const V7 = {
-  jump: [62, 40, 36], attack: [158, 54, 31], dodge: [56, 126, 25], block: [240, 30, 25], interact: [154, 142, 24],
-  skill1: [238, 112, 24], skill2: [312, 64, 24], skill3: [318, 140, 24], loadout: [392, 100, 24],
+// v9 (README 212, owner 2026-12-26 10:52 PT: "move all action circles further right and closer together", swap ATTACK / JUMP, AOE by ATTACK,
+// DASH + BLOCK by JUMP, a styled bottom bar with a paged hotbar; Hark design, owner may change). One tight cluster in the bottom-right
+// corner, ~8 px between boxes: ATTACK (largest, the corner), JUMP left of it, AOE above ATTACK, DASH above JUMP, BLOCK above DASH,
+// the contextual USE / PET chip above AOE (only when there is something to use). Entries: [centre from the cluster's RIGHT edge,
+// centre height above the cluster's BOTTOM, radius] in px at k = 1. The bottom bar (js/hotbar212.js) sits in the bottom band:
+// beside the cluster when the screen is wide enough for both, otherwise full width under it (stacked: narrow portrait phones).
+export const V9 = {
+  attack: [38, 38, 38], jump: [115, 31, 31], aoe: [38, 112, 28], dodge: [115, 95, 25], block: [115, 153, 25], interact: [38, 172, 24],
 };
-// portrait phones: a taller, narrower arc of the same controls; ends ~242 px from the right edge (clear of the joystick) and ~300 px above the bottom band.
-export const V7P = {
-  jump: [62, 44, 38], attack: [152, 62, 33], dodge: [54, 130, 26], block: [150, 140, 26], interact: [100, 212, 25],
-  skill1: [180, 210, 24], skill2: [218, 146, 24], skill3: [146, 280, 24], loadout: [72, 278, 24],
-};
+export const V7 = V9, V7P = V9;   // older names kept for anything that imported them
+export const HB212 = { slot: 48, n: 7, pad: 4, gapB: 6, tab: 24 };   // bottom bar: 7 hit boxes (actions, 5 slots, backpack) of 48 px x kb, 4 px padding
+export function barGeometry(W, H, ins = { t: 0, r: 0, b: 0, l: 0 }, k = 1) {
+  const u = Math.min(W, H), kb = clampN(u / 360, 1, 1.2); const s = HB212.slot * kb; const w = HB212.n * s + 2 * HB212.pad, h = s + 2 * HB212.pad;
+  const clW = 146 * k + 16; const stacked = W - ins.l - ins.r - 16 - clW < w;
+  const left = ins.l + 8, bottom = ins.b + HB212.gapB; const top = H - bottom - h;
+  return { kb, s, w, h, left, bottom, top, stacked, clW, tab: HB212.tab, clusterBottom: stacked ? top - 8 : H - ins.b - 8, band: bottom + h + 2 + HB212.tab + 8 };
+}
 export function touchDefaults(W, H, ins = { t: 0, r: 0, b: 0, l: 0 }, bs = 1) {
   const u = Math.min(W, H), k = clampN(u / 360, 0.85, 1.3) * bs, m = clampN(u * 0.03, 8, 16);
-  const bot = ins.b + clampN(u * 0.245, 80, 100);
-  const R = W - ins.r, Bt = H - bot; const out = {}; const LAY = H > W * 1.15 ? V7P : V7;
+  const bar = barGeometry(W, H, ins, k); const bot = bar.band; const cbot = H - bar.clusterBottom;
+  const R = W - ins.r - 8, Bt = bar.clusterBottom; const out = {}; const LAY = V9;
   for (const id in LAY) { const [rx, by, r] = LAY[id]; out[id] = { x: R - rx * k, y: Bt - by * k, d: 2 * r * k }; }
   out.interact.ctx = true;
-  for (const id in out) { const o = out[id]; o.x = clampN(o.x, ins.l + m + o.d / 2, W - ins.r - 4 - o.d / 2); o.y = clampN(o.y, ins.t + m + o.d / 2, H - bot - o.d / 2); }
-  // joystick rest (v7b): ~95 px from the left edge, resting on the bottom band, so the quest tracker above it has room
+  for (const id in out) { const o = out[id]; o.x = clampN(o.x, ins.l + m + o.d / 2, W - ins.r - 4 - o.d / 2); o.y = clampN(o.y, ins.t + m + o.d / 2, H - cbot - o.d / 2); }
+  // joystick rest: ~95 px from the left edge, resting just above the bottom bar's page tab
   const RAD = clampN(u * 0.14, 46, 64);
   const jy = H - bot - RAD - 4;
   out.joy = { x: ins.l + clampN(u * 0.265, 90, 120), y: jy, d: RAD * 2, joy: true };
-  return { items: out, u, k, bot, joyRadius: RAD, joyRest: { x: out.joy.x, y: out.joy.y }, grid: Math.max(6, Math.round(u / 45)), margin: m };
+  return { items: out, u, k, bot, cbot, bar, joyRadius: RAD, joyRest: { x: out.joy.x, y: out.joy.y }, grid: Math.max(6, Math.round(u / 45)), margin: m };
 }
 // axis-aligned box of a placed control ({x, y, d} = centre + diameter), and whether two boxes overlap (gap px kept clear)
 const boxOf = L => ({ l: L.x - L.d / 2, t: L.y - L.d / 2, r: L.x + L.d / 2, b: L.y + L.d / 2 });
@@ -161,7 +169,7 @@ export const UI = {
     for (const k in D.items) {
       const d = D.items[k], o = it[k] || {}; const s = o.s || 1; const dia = d.d * s;
       let x = d.x + (o.dx || 0) * D.u, y = d.y + (o.dy || 0) * D.u;
-      x = clampN(x, ins.l + dia / 2 + 4, W - ins.r - dia / 2 - 4); y = clampN(y, ins.t + dia / 2 + 4, H - D.bot - dia / 2);   // HUD-editor offsets can't push a button into the bottom band either
+      x = clampN(x, ins.l + dia / 2 + 4, W - ins.r - dia / 2 - 4); y = clampN(y, ins.t + dia / 2 + 4, H - (D.cbot || D.bot) - dia / 2);   // HUD-editor offsets can't push a button into the bottom band either
       out[k] = { x, y, d: dia, o: o.o != null ? o.o : 1, ctx: d.ctx, joy: d.joy };
     }
     // the joystick is arranged like a button (HUD v7 editor): its rest spot and radius follow the saved offset + size
@@ -188,6 +196,7 @@ export const UI = {
     });
     Input.joyRadius = g.joyRadius; Input.joyRest = g.joyRest; Input.joyFloor = g.bot; if (Input._joyRest && Input._touch.joyId === null) Input._joyRest();
     const r = document.documentElement.style; r.setProperty('--joy', (g.joyRadius * 2).toFixed(0) + 'px'); r.setProperty('--u', g.u + 'px'); r.setProperty('--tbot', g.bot.toFixed(0) + 'px');
+    { const b = g.bar; if (b) { r.setProperty('--hb-l', b.left.toFixed(0) + 'px'); r.setProperty('--hb-b', b.bottom.toFixed(0) + 'px'); r.setProperty('--hb-w', b.w.toFixed(0) + 'px'); r.setProperty('--hb-h', b.h.toFixed(0) + 'px'); r.setProperty('--hb-s', b.s.toFixed(1) + 'px'); r.setProperty('--hb-kb', b.kb.toFixed(3)); document.body.classList.toggle('hb-stacked', b.stacked); } }   // README 212 bottom bar (js/hotbar212.js)
     // width the right-hand cluster occupies: dialogue and prompts stay clear of it on touch
     const btns = Object.values(g.items).filter(v => !v.joy && !(v.x < g.W * 0.45));
     const left = Math.min(...btns.map(v => v.x - v.d / 2)), top = Math.min(...btns.map(v => v.y - v.d / 2));

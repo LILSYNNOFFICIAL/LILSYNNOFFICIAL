@@ -7,7 +7,9 @@ import { herEyes } from './her.js';
 import { ngOpening, secretOpening } from './ngopen.js';
 import { installViewPlus } from './viewplus.js';   // README 202: SMART VIEW + colour-blind telegraphs
 import { installMenuPlus } from './menuplus.js';   // README 201: full main menu + save slots
-import { installHudStack } from './hudstack.js';   // README 211: touch top stack (song bar at the top, no label on label)
+import { installHudStack } from './hudstack.js';
+import { installHotbar212 } from './hotbar212.js';
+import { installBackpack212 } from './backpack212.js';   // README 212: backpack + sell to the Merchant + Settings > Hotbar   // README 212: touch bottom bar + paged hotbar + actions row   // README 211: touch top stack (song bar at the top, no label on label)
 import { Audio } from './audio.js';
 import { rollCredits } from './credits.js';
 import { UI } from './ui.js';
@@ -246,6 +248,8 @@ function showTitle() {
   try { installViewPlus(game, game.cam, G.scene); } catch (e) { console.warn('viewplus', e); }
   try { installMenuPlus(game, startGame); } catch (e) { console.warn('menuplus', e); }
   try { installHudStack(game); } catch (e) { console.warn('hudstack', e); }
+  try { installHotbar212(game); } catch (e) { console.warn('hotbar212', e); }
+  try { installBackpack212(game); } catch (e) { console.warn('backpack212', e); }
   $('#titleMenu').onclick = e => { const b = e.target.closest('button'); if (!b) return; Audio.unlock(); Audio.sfx('uiOk'); const a = b.dataset.act;
     if (a === 'continue') startGame(false); if (a === 'new') confirmNew(); if (a === 'settings') UI.openSettings(() => UI.closeModal());
     if (a === 'codes') UI.openCodes(v => codeEntry(v), () => UI.closeModal()); if (a === 'credits') credits();
