@@ -153,3 +153,18 @@ Owner 2026-12-18 9:49 PM PT: "I'll let you decide... Dragon is castle tho. You c
 | Narrow landscape | Hearts shrink then wrap so the stack fits beside them; the prompt steps aside when it would reach the buttons (the USE/PET button carries the action) |
 | Saved layouts | HUD_VERSION 8: anyone's custom HUD-editor arrangement resets once to the new default |
 | Not done | Left-handed mirror option (not trivial with the editor offsets; ask if wanted). PC Fresno street tag still sits under the PC music panel (pre-existing, PC left untouched as asked) |
+
+## README 212 (owner 2026-12-26 10:52 AM PT): touch HUD v9, paged bottom bar, actions row, backpack (Hark design, owner may change)
+
+| Topic | Decision |
+|---|---|
+| Cluster | Bottom-right corner, 8 px gaps at k = 1: ATTACK 76 (corner, largest), JUMP 62 left of it, AOE 56 above ATTACK, DASH 50 above JUMP, BLOCK 50 above DASH, USE/PET chip 48 above AOE only when usable. Scales with the short side (k 0.85-1.3) and the Button size setting |
+| ATTACK | Casts the attack picked on the bar when it is ready; on cooldown / without mana / Strike picked it throws the weapon hit, so the button never goes dead. Hold = slowed-time menu (unchanged) |
+| Bottom bar | [▲ actions][5 slots][🎒], 48 px hit boxes (42 px tiles), dark glass + neon pink edge; beside the cluster when it fits, full width under it on narrow portrait phones. Pages ATTACKS / AOE / ITEMS; swipe or tap the tab |
+| Slot logic | ATTACKS / AOE slot tap = cast once + becomes the ATTACK / AOE button's attack (pink glow). ITEMS slot = use (potions with counts, mount on/off, support cards: heal, shield, speed, buffs). Long-press = backpack. New attacks fill the first empty slot of their page, else wait in the backpack |
+| Icon rail | Out of the play view on touch: ▲ opens it as one row of 40 px icons above the bar (scrolls sideways if needed) + a Settings icon; a 48 px pause is the only icon top-right. PC rail unchanged |
+| Backpack | Tabs Gear / Items / Potions & Mana / Mounts / Cards / Hotbar. Equip / Use / Ride, Add to hotbar (pick the slot), Remove from hotbar, Store (Stored shelf) / Take out, Discard (tap twice), Sell |
+| Selling | Only at the Merchant (near him or his new Sell tab). Pays broken hearts, never SYN: 25% of the SYN value x 10 broken hearts per SYN (PROPOSED: potion 5, mana potion 7, forge cards 37 / 100 / 250, bought weapon (price + upgrades) x 2.5, unlock card 10) |
+| Protected | Premium store purchases (shop_items / Net.items, real money or SYN store), attack cards (abilities), mounts, mansion gear + costumes, starter / class / realm music weapons, quest items, the weapon in hand: store / hide only, never sold or discarded |
+| Not done | A "pet" item (no callable pet action exists yet besides PET at the Cat); left-handed mirror; HUD-editor arranging of the bar |
+

@@ -2,6 +2,12 @@
 
 > **Build status in one page: [STATUS.md](STATUS.md)** (DONE / REMAINS / WAITING ON THE OWNER; machine copy status.json feeds the owner's Hark Home panel). Update both whenever status changes.
 
+## 2026-12-26 ~11:40 AM PT (Hark): README 212 touch HUD v9 + paged bottom bar + actions row + backpack / sell
+- js/ui.js V9 (HUD_VERSION 9): ATTACK 76 px in the corner (largest), JUMP left, AOE above ATTACK, DASH + BLOCK stacked above JUMP, USE/PET chip above AOE; barGeometry() decides bar beside the cluster vs full width under it (body.hb-stacked), CSS vars --hb-*. Favourites skill1-3 + loadout removed from index.html; new tctl data-id="aoe" (input.js map aoe; game.js calls game.touchAttack() before strike() and game.touchAoe()).
+- NEW js/hotbar212.js (mods; main.js installHotbar212): bar [▲][5 slots][🎒], pages atk / aoe / item, s.hb212 {page, pages, sel {atk, aoe}, seen}; window.__rthHB API. On touch (body.hb212on) #iconRow is restyled into the ▲ actions row and #hbPause is the only top-right icon; hudstack.js measures #hbPause instead of the rail.
+- NEW js/backpack212.js (mods; installBackpack212): window.__rthBackpack {open, listItems, sellInfo, sell, discard, atMerchant}; wraps UI.openMerchant (Sell tab) and UI.openSettings (Hotbar tab). Sell = broken hearts at 25% of SYN value, only at the Merchant; protected list in the file header. s.bag212.stash.
+- Tests: tools/tests/hud212.mjs (see README 212). mobctl.mjs loadout step stale. NEXT: owner Moto G check of the cluster sizes, bar, actions row, backpack + sell values.
+
 ## 2026-12-23 ~9:50 PM PT (Hark): README 211 touch controls v8 + top stack
 - js/ui.js: V7 / V7P re-laid (JUMP biggest, thumb spot; ATTACK, DASH, BLOCK, outer arc USE + 3 favourites + loadout, all >= 48 px, >= 12 px apart), HUD_VERSION 8; fitTracker also stops above any touch button under the tracker and below .hstack-item boxes.
 - NEW js/hudstack.js (in index.html mods; main.js installHudStack): on touch places #music (one slim bar), #fresnoStreet + #todPill (one line), #prompt in a measured flow under the hearts (portrait) / between hearts and icon row (landscape); body.hstack / .hstack-narrow / .hstack-hide; CSS block at the end of css/game.css. Keyboard / mouse untouched.

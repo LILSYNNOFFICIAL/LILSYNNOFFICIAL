@@ -2,6 +2,7 @@
 
 > **One-page DONE / REMAINS: [STATUS.md](STATUS.md)** (+ status.json for the owner's Home panel). Its REMAINS list is the live to-do; older unchecked lines below are history unless STATUS.md lists them.
 
+- [x] README 212 touch HUD v9 (ATTACK largest in the corner, tight cluster, AOE button) + paged bottom bar (ATTACKS / AOE / ITEMS) + ▲ actions row (rail out of the play view) + backpack with Sell at the Merchant (broken hearts) + Settings > Hotbar; owner phone check pending
 - [x] README 211 touch controls v8 (JUMP biggest in the thumb spot, spaced arc) + top stack (song bar at the top, no label on label); owner phone check pending
 - [x] README 210 access-code gate removed; account popup (Create account / Sign in, equal tabs) is the way in
 - [x] README 209 new main-menu art (owner) + the nebula spins around the eye (js/intro.js TBG, PERIOD 48 s); owner device check pending

@@ -1,6 +1,6 @@
 # ROAD TO HER: STATUS (what is DONE, what REMAINS)
 
-Updated 2026-12-23 9:50 PM PT (Hark, README 211: touch controls re-laid, JUMP is the biggest button in the thumb spot and the song bar sits at the top; README 209-210: new main-menu art with the nebula spinning around the eye; no access code any more, players create an account or sign in; before that README 205-208). Every Hark build item from the 2026-12-18 audit is now built; what is left is the owner's device check. Music: new songs from the Drive folder reach the game automatically (README 208). This is the one-page answer. Details live in HANDOFF.md (top entries), WORKLIST.md (top) and the README owner log. Machine copy for the Home panel: `status.json` (same folder). **Every run that changes status updates both files.**
+Updated 2026-12-26 11:40 AM PT (Hark, README 212: ATTACK is now the big corner button with AOE / JUMP / DASH / BLOCK tight around it, a styled bottom bar with ATTACKS / AOE / ITEMS pages, the icon rail moved behind an actions arrow, and a backpack that sells to the Merchant; README 211: touch controls re-laid, JUMP is the biggest button in the thumb spot and the song bar sits at the top; README 209-210: new main-menu art with the nebula spinning around the eye; no access code any more, players create an account or sign in; before that README 205-208). Every Hark build item from the 2026-12-18 audit is now built; what is left is the owner's device check. Music: new songs from the Drive folder reach the game automatically (README 208). This is the one-page answer. Details live in HANDOFF.md (top entries), WORKLIST.md (top) and the README owner log. Machine copy for the Home panel: `status.json` (same folder). **Every run that changes status updates both files.**
 
 Live: https://lilsynn.com/game/ (release) · dev: https://lilsynn.com/game/dev/ · admin: https://lilsynn.com/game/admin
 
@@ -61,6 +61,7 @@ All results below are from headless tests in Hark's sandbox: direction only, not
 - README 191-202: Play as Her, NG+ Secret Opening, Dreaming Whale, melody routes + doors, Mirror echo, Cat menu / tokens / shop, Magic Book, 14 musical weapons + class attacks 3/4, daily challenge, creature riding + gravity zones, full main menu + 3 save slots, SMART VIEW + colour-blind shapes
 - README 203 + 207: legendary sets (Neon King, Midnight Crown, Starlight for HER) live in the store
 - README 204-206: stairs verified, ivy top edge, NG+ black-portal beat, Sunken ally guardian talk, Second Wind tested
+- README 212: phone HUD reworked: ATTACK is the biggest button in the corner (shows the attack you picked), JUMP, AOE, DASH, BLOCK tight around it; a styled bottom bar with 3 pages (ATTACKS / AOE / ITEMS), tap a slot to cast it and make it your ATTACK / AOE; the icon rail is behind the ▲ actions arrow (only pause stays up top); a backpack (Gear, Items, Potions & Mana, Mounts, Cards, Hotbar) where you can store, discard and sell old items to the Merchant for broken hearts (store purchases are protected); PC unchanged
 - README 211: phone controls de-crowded: JUMP is the biggest button in the right-thumb spot, ATTACK next to it, DASH / BLOCK / PET / favourites on a spaced arc (nothing touches); the song bar is a slim bar at the top under the hearts; street, time and USE labels each have their own space (headless only; check on your phone)
 - README 210: no access code any more: every visitor gets the account popup (Create account or Sign in, two equal buttons) and then plays; a saved sign-in goes straight to the menu
 - README 209: your new main-menu art; the nebula spins around the eye (one turn every 48 s), LIL SYNN, the eye, planets and rocks stay still (headless only; check it on your phone and PC)
@@ -97,7 +98,7 @@ From the full audit of 2026-12-18 (README "Remaining items 12/18/26", detail wit
 - **To add a song:** put the audio file (MP3 best) in the Google Drive folder "LIL SYNN" or one of its subfolders (not Video), with sharing "Anyone with the link". Within about 30 minutes the GitHub Actions sync (.github/workflows/sync-tracklist.yml) adds it to tracklist.json and it joins the random rotation. Delete it from the folder and it drops out. No code change, no Supabase redeploy.
 
 ## WAITING ON THE OWNER
-- Try the new phone controls (README 211): is JUMP in the right spot and size, is anything hard to reach, is the song bar OK at the top?
+- Try the new phone HUD (README 212) on your Moto G: ATTACK / JUMP / AOE / DASH / BLOCK sizes and spacing, the bottom bar (swipe pages, tap = cast + pick), the ▲ actions row, the backpack, and the sell prices (25% of value, paid in broken hearts)
 
 Nothing is blocked on an owner design or story answer any more. These are things only he can do:
 

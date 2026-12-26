@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-23 9:50 PM PT",
+  "updated": "2026-12-26 11:40 AM PT",
   "latest_commit_note": "see git log on main",
   "realms": [
     {
@@ -129,7 +129,8 @@
     "README 208: songs in the Drive folder \"LIL SYNN\" (Anyone with the link) reach the random rotation automatically (sync every 30 min); music rules re-checked",
     "README 209: new main-menu art from the owner; the nebula spins around the eye (one full turn every 48 s), LIL SYNN, the eye, planets and rocks stay still (headless only)",
     "README 210: the access-code screen is gone; every visitor creates an account or signs in (two equal buttons on one popup) and then plays; a saved sign-in goes straight to the menu",
-    "README 211: phone controls de-crowded: JUMP biggest in the right-thumb spot, spaced arc for ATTACK / DASH / BLOCK / PET / favourites, song bar a slim bar at the top, top labels no longer overlap (headless only)"
+    "README 211: phone controls de-crowded: JUMP biggest in the right-thumb spot, spaced arc for ATTACK / DASH / BLOCK / PET / favourites, song bar a slim bar at the top, top labels no longer overlap (headless only)",
+    "README 212: phone HUD reworked (ATTACK biggest in the corner, AOE button, tight cluster), styled bottom bar with ATTACKS / AOE / ITEMS pages, icon rail behind the actions arrow, backpack with store / discard / sell to the Merchant (broken hearts; purchases protected), Settings > Hotbar; PC unchanged"
   ],
   "remaining_hark": [
     {
@@ -245,7 +246,7 @@
   ],
   "waiting_on_owner": [
     {
-      "item": "Try the new phone controls: is JUMP in the right spot and size, anything hard to reach, song bar OK at the top?",
+      "item": "Try the new phone HUD (README 212) on your Moto G: button sizes / spacing, bottom bar pages, actions row, backpack and sell prices",
       "note": "Only you can do this"
     },
     {
