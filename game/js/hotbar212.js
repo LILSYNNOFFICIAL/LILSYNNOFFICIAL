@@ -123,6 +123,12 @@ function build() {
   const row = $('#iconRow'); if (row && !$('#btnHbSet')) { const b = document.createElement('button'); b.id = 'btnHbSet'; b.className = 'tbtn hbset'; b.title = 'Settings'; b.setAttribute('aria-label', 'Settings'); b.innerHTML = icon('gear');
     b.addEventListener('click', e => { e.stopPropagation(); Audio.sfx('ui'); setAct(false); const g = G; if (!g) return; g.paused = true; UI.openSettings(() => { UI.closeModal(); g.resume ? g.resume() : (g.paused = false); }); });
     row.insertBefore(b, $('#btnPause') || null); }
+  // README 214 (owner 2026-12-26 3:00 PM): ONE row; swipe it, or tap the › arrow at its end to slide to the rest (‹ slides back)
+  if (row && !$('#hbRowMore')) { const m = document.createElement('button'); m.id = 'hbRowMore'; m.className = 'hbmore'; m.setAttribute('aria-label', 'More actions'); m.innerHTML = icon('chev');
+    const atEnd = () => row.scrollWidth > row.clientWidth + 4 && row.scrollLeft + row.clientWidth >= row.scrollWidth - 4; const sync = () => { m.classList.toggle('end', atEnd()); m.style.display = row.scrollWidth > row.clientWidth + 4 ? '' : 'none'; };
+    const go = e => { e.preventDefault(); e.stopPropagation(); Audio.sfx('ui'); if (atEnd()) row.scrollTo({ left: 0, behavior: 'smooth' }); else row.scrollBy({ left: row.clientWidth - 48, behavior: 'smooth' }); };
+    m.addEventListener('click', go); m.addEventListener('touchstart', go, { passive: false }); row.appendChild(m); row.addEventListener('scroll', sync, { passive: true });
+    new MutationObserver(() => requestAnimationFrame(sync)).observe(document.body, { attributes: true, attributeFilter: ['class'] }); }
   // the actions row closes after any action in it, on a tap outside it, or on ▲ again
   if (row) row.addEventListener('click', () => { if (document.body.classList.contains('hb212on')) setTimeout(() => setAct(false), 0); });
   const outside = e => { if (!document.body.classList.contains('hb-act-open')) return; if (e.target.closest && (e.target.closest('#iconRow') || e.target.closest('#hb212 [data-hb=act]'))) return; setAct(false); };
