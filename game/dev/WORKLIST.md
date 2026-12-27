@@ -133,6 +133,31 @@
 Status as of 2026-12-04 2:18 PM PT; reconciled 8:30 PM PT. **The current priority list is the CURRENT STATE block at the top of HANDOFF.md**; checklist items below that it marks done are history. Live game: https://lilsynn.com/game/dev/ . Work in `game/dev/` ONLY.
 Check every box in order. Do not skip the reading. Do not claim anything is fixed without proof (screenshots you critiqued, measured numbers, deployed file md5 matching your commit).
 
+## OWNER DIRECTIVE 2026-12-27 2:31 AM (docs/OWNER_DIRECTIVE_2026-12-27.md) - REQUIRED, NOT BUILT (monthly usage 84%, resumes after 2027-01-14 reset)
+Audit each against code first; never mark done from UI alone.
+- [ ] D1. UI/navigation: World Map, Store, Journal as top icons; View mode + Cards & Gear into Settings (replaces Hark's Menu-grid proposal)
+- [ ] D2. Gear icon on bottom bar -> functional gear + ability-card loadout screen
+- [ ] D3. NPC roles: Logan = forge/upgrade only; Autumn = Merchant (rename current 'The Merchant' to Autumn)
+- [ ] D4. Logan physically on EVERY map; remove global Forge button/K key (CONFLICT: PC rail + K key exist today)
+- [ ] D5. Logan forge tabs: Forge (upgrade + add stats), Stone socketing, Ability card forging
+- [ ] D6. Autumn sells potions, health, consumables, stones (weapons TBD: Logan or Autumn)
+- [ ] D7. Equipment upgrades change real stats
+- [ ] D8. Stones: sockets, +/- stat trade-offs, special abilities, passive + conditional effects
+- [ ] D9. Stone sources: quest rewards, Autumn, exploration finds, occasional NPC rewards
+- [ ] D10. Variable quest rewards (SYN / stone / item / combo, stones occasional)
+- [ ] D11. Class selection + progression (audit existing class system)
+- [ ] D12. Level/class-specific ability unlocks
+- [ ] D13. Ability card replacement; unlock never removes old cards
+- [ ] D14. Ability card forging (distinct from unlocking)
+- [ ] D15. Primary attack/AOE bar = hotbar212 (exists; reconcile)
+- [ ] D16. Thin TOP buff/debuff card bar, separate system
+- [ ] D17. Permanent + timed modifiers with countdowns
+- [ ] D18. Buff/debuff stacking + independent expiry
+- [ ] D19. Contextual action button (exists: E/USE shows nearest interactable verb; audit coverage)
+- [ ] D20. Item handoffs / quest deliveries through the action button
+- [ ] D21. Quest tracker checklist on every level + minimize (owner 2:14 AM)
+- [ ] D22. Music bar under coins; street/time line in its spot (owner 2:14 AM)
+
 ## QUEUED 2026-12-27 2:14 AM (owner, not built: monthly usage 84%)
 - [ ] Touch top-left HUD: move music bar up under the coins row; street + time line takes its old spot (street name only exists on Fresno maps 1002 / Christmas Tree Lane; elsewhere show level name + time).
 - [ ] Quest tracker on EVERY level with a checklist (levels 1-2 Whispering Woods, Fresno, Christmas Tree Lane, Pink Whale, 5.5 worlds, Cat quests currently show one objective line). Tap header to minimize / bring back (saved).
