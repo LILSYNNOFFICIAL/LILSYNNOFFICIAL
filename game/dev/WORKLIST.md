@@ -133,6 +133,11 @@
 Status as of 2026-12-04 2:18 PM PT; reconciled 8:30 PM PT. **The current priority list is the CURRENT STATE block at the top of HANDOFF.md**; checklist items below that it marks done are history. Live game: https://lilsynn.com/game/dev/ . Work in `game/dev/` ONLY.
 Check every box in order. Do not skip the reading. Do not claim anything is fixed without proof (screenshots you critiqued, measured numbers, deployed file md5 matching your commit).
 
+## QUEUED 2026-12-27 2:14 AM (owner, not built: monthly usage 84%)
+- [ ] Touch top-left HUD: move music bar up under the coins row; street + time line takes its old spot (street name only exists on Fresno maps 1002 / Christmas Tree Lane; elsewhere show level name + time).
+- [ ] Quest tracker on EVERY level with a checklist (levels 1-2 Whispering Woods, Fresno, Christmas Tree Lane, Pink Whale, 5.5 worlds, Cat quests currently show one objective line). Tap header to minimize / bring back (saved).
+- [ ] Remove actions row; ▲ becomes a Menu button (pause + tile grid: Store, Auto-run, View, Forge, Map, Journal, Settings); Cards & Gear folds into backpack. Waiting on owner yes.
+
 ## Part A — Read first (in this order)
 
 - [ ] `game/dev/HANDOFF.md` — the full handoff: links, code map, hard rules, backend, gotchas, owner profile, and the verbatim appendix of everything the owner said. Read the appendix fully; the owner will not re-explain.
