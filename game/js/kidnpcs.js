@@ -40,6 +40,9 @@ const metalMat = () => pbr('kidMetal', { color: '#8d8f98', metal: 0.85, rough: 0
 function idle(node, fn) { const s = G.scene; const t0 = Math.random() * 6; const ob = s.onBeforeRenderObservable.add(() => { if (!node.isEnabled()) return; fn(t0 + performance.now() / 1000); });
   node.onDisposeObservable.addOnce(() => s.onBeforeRenderObservable.remove(ob)); }
 
+// tests: KIDPOSE.logan = 0..1 freezes Logan's swing at that phase (0.62 = top of the swing); null = real time
+export const KIDPOSE = { logan: null };
+
 // ---------------- LOGAN, the young blacksmith ----------------
 export function makeLoganKid(name = 'loganKid') {
   const s = G.scene; const root = new B.TransformNode(name, s); const body = [], metal = [], arm = []; const K = kit(s, body);
@@ -72,8 +75,15 @@ export function makeLoganKid(name = 'loganKid') {
   const mB = bake(name + 'Body', body, root, clothMat('loganKidMat')); const mA = bake(name + 'ArmMesh', arm, pivot, clothMat('loganKidMat'));
   bake(name + 'Hammer', metal, pivot, metalMat());
   addShadowCaster(root, true, true); blobShadow(root, 0.42);
-  // work loop: lift slowly, strike quickly, rest (about one blow every 2.4 s)
-  idle(pivot, t => { const p = (t % 2.4) / 2.4; const a = p < 0.62 ? -0.25 - 1.15 * (p / 0.62) : p < 0.72 ? -1.4 + 1.55 * ((p - 0.62) / 0.1) : 0.15 - 0.4 * ((p - 0.72) / 0.28); pivot.rotation.x = a; });
+  // work loop: lift slowly, strike quickly, rest (about one blow every 2.4 s).
+  // README 222: the old lift went to -1.4 rad, so the hammer head ended up right in front of his face (y ~1.28, x 0.19, z 0.5) at
+  // the top of the swing. Now the arm is tilted outward (rotation.z 0.55, applied before the pitch, so the whole swing runs in a
+  // plane ~0.23 m outside his right shoulder, hammer at x ~0.42) and the lift stops at -0.6 rad: the hammer head tops out at
+  // shoulder height (centre ~0.87 m, top ~0.97 m, below his chin ~1.0 m) out to his right and in front of his chest, then strikes down (+0.25 rad,
+  // head ~0.45 m) and eases back to rest. It never crosses his face from any side (tools/tests/kids222.mjs checks every phase).
+  pivot.rotation.z = 0.55;
+  idle(pivot, t => { const p = KIDPOSE.logan != null ? KIDPOSE.logan : (t % 2.4) / 2.4;
+    const a = p < 0.62 ? 0.1 - 0.7 * (p / 0.62) : p < 0.72 ? -0.6 + 0.85 * ((p - 0.62) / 0.1) : 0.25 - 0.15 * ((p - 0.72) / 0.28); pivot.rotation.x = a; });
   return { root, arm: pivot, kind: 'logan' };
 }
 
@@ -114,4 +124,4 @@ export function makeAutumnKid(name = 'autumnKid', opts = {}) {
 // tests: triangle + draw count of a kid
 export function kidStats(root) { const ms = root.getChildMeshes(false).filter(m => m.getTotalIndices && m.getTotalIndices() && m.isEnabled() && m.isVisible && !/blob/i.test(m.name));
   return { draws: ms.length, tris: ms.reduce((a, m) => a + m.getTotalIndices() / 3, 0) }; }
-window.__rthKids = { makeLoganKid, makeAutumnKid, kidStats };
+window.__rthKids = { makeLoganKid, makeAutumnKid, kidStats, pose: KIDPOSE };
