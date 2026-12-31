@@ -15,7 +15,9 @@ import { UI, CARDS, WEAPONS } from './ui.js';
 import { Audio } from './audio.js';
 import { FX } from './entities.js';
 import { icon, CARD_ICON, WEAPON_ICON } from './icons.js';
-import { CARD_MAX, ITEM_CARDS, FORGE_CARDS, GEAR, cardLv, isAttackCard, takeItem, addItem, giveCard, itemName } from './cards.js';
+import { CARD_MAX, ITEM_CARDS, FORGE_CARDS, GEAR, cardLv, isAttackCard, takeItem, addItem, giveCard, itemName, CARD_AFFIX, AFFIX_AT, cardAff, rollCardAffix } from './cards.js';
+import { STONES, sid, wornKeys, socketCount, sockets, socketStone, unsocketStone, rollForgeBonus, poolOf, UNSOCKET_HEARTS } from './stones.js';
+import { fmtStats, STAT_LABEL } from './charmods.js';
 import { CLASSES, openClassChoice, CLASS_LEVEL } from './progression.js';
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
@@ -29,16 +31,25 @@ export function forgeChance(lv, slotted = []) { const base = Math.max(FORGE.minC
 // ---------------- what can be forged ----------------
 function targets(s) {
   const out = [];
-  for (const c of s.cards) if (isAttackCard(c) && CARDS[c]) out.push({ type: 'card', id: c, name: CARDS[c].name, lv: cardLv(s, c), max: FORGE.max.card, ic: CARD_ICON[c] || 'sparkle', desc: `Damage ×${(1 + 0.15 * (cardLv(s, c) - 1)).toFixed(2)} → ×${(1 + 0.15 * cardLv(s, c)).toFixed(2)} · cooldown -3%` });
+  for (const c of s.cards) if (isAttackCard(c) && CARDS[c] && c !== 'hpack') { const lv = cardLv(s, c), nxt = AFFIX_AT.find(x => x > lv); const af = cardAff(s, c); out.push({ type: 'card', id: c, name: CARDS[c].name, lv, max: FORGE.max.card, ic: CARD_ICON[c] || 'sparkle', desc: `Damage ×${(1 + 0.15 * (lv - 1)).toFixed(2)} → ×${(1 + 0.15 * lv).toFixed(2)} · cooldown -3%${nxt === lv + 1 ? ' · gains a new ATTRIBUTE at this level' : nxt ? ` · next attribute at Lv ${nxt}` : ''}${af.length ? ' · attributes: ' + af.map(a => CARD_AFFIX[a].name + ' (' + CARD_AFFIX[a].desc + ')').join(', ') : ''}` }); }
   const bl = (s.block && s.block.lv) || 1; const a = blockStats(bl), b = blockStats(bl + 1);
   out.push({ type: 'block', id: 'block', name: 'Block', lv: bl, max: FORGE.max.block, ic: 'shield', desc: `Dodge ${a.dodge}→${b.dodge} · Magic Def ${a.magic}→${b.magic} · Melee Def ${a.melee}→${b.melee} · Overall Def ${a.overall}→${b.overall}` });
   out.push({ type: 'gear', id: 'hoodie', name: GEAR.hoodie.name, lv: s.hoodie, max: FORGE.max.gear, ic: 'hoodie', desc: GEAR.hoodie.desc(s.hoodie + 1) });
   const av = s.gear && s.gear.lv && s.gear.lv.aviators; if (av) out.push({ type: 'gear', id: 'aviators', name: GEAR.aviators.name, lv: av, max: FORGE.max.gear, ic: 'eye', desc: GEAR.aviators.desc(av + 1) });
   for (const k of Object.keys(s.weapons)) if (WEAPONS[k]) { const lv = s.weapons[k]; out.push({ type: 'weapon', id: k, name: WEAPONS[k].name, lv, max: FORGE.max.weapon, ic: WEAPON_ICON[k] || 'sword', desc: `Damage ${Math.round(WEAPONS[k].dmg * Math.pow(1.16, lv - 1))} → ${Math.round(WEAPONS[k].dmg * Math.pow(1.16, lv))}` }); }
+  for (const o of out) if (o.type !== 'card') { const b = s.eqx && s.eqx[eqKey(o)]; o.desc += ` · forging adds one of: ${poolOf(eqKey(o)).map(([k, v]) => '+' + v + ' ' + STAT_LABEL[k]).join(' / ')}${b && fmtStats(b) ? ' · forged bonuses: ' + fmtStats(b) : ''}`; }
   return out;
 }
 const costOf = t => FORGE.cost[t.type] * t.lv;
-function bump(g, t) { const s = g.s;
+// README 215 / 217 (OWNER DIRECTIVE D7 D14): a successful forge also ADDS stats: equipment gets one bonus from its pool (s.eqx, stones.js),
+// an ability card gains an attribute at Lv 3, 6 and 9 (s.cardAff, cards.js). Both are applied through the stat layer / the cast itself.
+export const eqKey = t => t.type === 'weapon' ? 'w.' + t.id : t.type === 'block' ? 'block' : t.id;
+function bump(g, t, rnd = Math.random) { const s = g.s; let extra = null;
+  if (t.type !== 'card') extra = rollForgeBonus(s, eqKey(t), t.lv + 1, rnd);
+  if (t.type === 'card' && AFFIX_AT.includes(t.lv + 1)) extra = { aff: rollCardAffix(s, t.id, rnd) };
+  try { window.__rthChar && window.__rthChar.invalidate(); } catch (e) {}
+  bump0(g, t); return extra; }
+function bump0(g, t) { const s = g.s;
   if (t.type === 'card') { s.cardLv = s.cardLv || {}; s.cardLv[t.id] = t.lv + 1; }
   if (t.type === 'block') { s.block = s.block || {}; s.block.lv = t.lv + 1; }
   if (t.type === 'gear' && t.id === 'hoodie') { s.hoodie = t.lv + 1; if ([4, 7, 10].includes(s.hoodie)) { s.maxHearts++; s.hearts++; UI.toast('+1 max heart'); } }
@@ -51,8 +62,8 @@ export function forgeAttempt(g, t, slotted, rnd = Math.random) {
   for (const c of slotted) if (!s.inv || !(s.inv[c] > 0)) return { ok: false, err: 'cards' };
   s.brokenBank -= cost; for (const c of slotted) takeItem(s, c);
   const ch = forgeChance(t.lv, slotted); const roll = rnd() * 100; const ok = roll < ch.total;
-  if (ok) bump(g, t); s.stats = s.stats || {}; s.stats.forges = (s.stats.forges || 0) + 1; if (!ok) s.stats.forgeFails = (s.stats.forgeFails || 0) + 1;
-  g.save && g.save(); g.emit && g.emit('forge', { ok, t }); return { ok, chance: ch.total, roll };
+  let extra = null; if (ok) extra = bump(g, t, rnd); s.stats = s.stats || {}; s.stats.forges = (s.stats.forges || 0) + 1; if (!ok) s.stats.forgeFails = (s.stats.forgeFails || 0) + 1;
+  g.save && g.save(); g.emit && g.emit('forge', { ok, t, extra }); return { ok, chance: ch.total, roll, extra };
 }
 export function useUnlock(g, id) {
   const s = g.s, d = ITEM_CARDS[id]; if (!d || d.kind !== 'unlock' || !takeItem(s, id)) return false;
@@ -67,11 +78,15 @@ export function useUnlock(g, id) {
 // ---------------- the Forge panel ----------------
 export function openForge(g, tab = 'cards') {
   const s = g.s; if (!s) return; g.paused = true; let sel = null, slots = [];
-  const TABS = [['cards', 'cards', 'Attack cards'], ['block', 'shield', 'Block'], ['gear', 'hoodie', 'Gear'], ['weapons', 'sword', 'Weapons'], ['repair', 'anvil', 'Repair'], ['pouch', 'fcard', 'Card pouch']];
+  // README 215 (OWNER DIRECTIVE D5): Logan's tabs: FORGE (equipment: gear, weapons, Block) · STONES (sockets) · ABILITY CARDS · Repair · Card pouch
+  if (tab === 'block' || tab === 'gear' || tab === 'weapons') tab = 'equip';
+  const TABS = [['equip', 'anvil', 'Forge gear'], ['stones', 'sparkle', 'Stones'], ['cards', 'cards', 'Ability cards'], ['repair', 'hoodie', 'Repair'], ['pouch', 'fcard', 'Card pouch']];
+  let sk = null;   // stones tab: the picked socket 'key|i'
   const draw = () => {
-    const all = targets(s); const list = all.filter(t => ({ cards: 'card', block: 'block', gear: 'gear', weapons: 'weapon' })[tab] === t.type);
+    const all = targets(s); const list = all.filter(t => tab === 'equip' ? t.type !== 'card' : tab === 'cards' && t.type === 'card');
     let body = '';
-    if (tab === 'repair') {   // 2026-12-09 (#7): durability (durability.js, README 6.9): repair to 100% with broken hearts or SYN
+    if (tab === 'stones') body = stonesTab(g, sk);
+    else if (tab === 'repair') {   // 2026-12-09 (#7): durability (durability.js, README 6.9): repair to 100% with broken hearts or SYN
       const rows = (g.repairRows ? g.repairRows() : []).map(r => `<div class="item"><div class="ic">${icon(r.ic)}</div><div class="nm"><b>${r.name} · Lv ${r.lv} · ${Math.ceil(r.d)}%${r.d <= 0 ? ' · BROKEN' : ''}</b><small>${r.cost ? `Repair to 100%: ${r.cost.hearts != null ? r.cost.hearts + ' 💔 or ' : ''}${r.cost.syn} SYN${r.d <= 0 ? ' · gives no stats until repaired' : ''}` : 'Like new'}</small></div>${r.cost ? `${r.cost.hearts != null ? `<button class="btn sm primary" data-rep="${r.key}|hearts" ${s.brokenBank < r.cost.hearts ? 'disabled' : ''}>${r.cost.hearts} 💔</button>` : ''}<button class="btn sm" data-rep="${r.key}|syn" ${s.syn < r.cost.syn ? 'disabled' : ''}>${r.cost.syn} SYN</button>` : ''}</div>`).join('');
       body = `<p class="muted">Weapons wear a little with every strike that lands; the hoodie and aviators wear when a hit gets through. Store gear wears too (repaired with SYN). Broken gear gives no stats, but it is never lost.</p><div class="list">${rows}</div>`;
     } else if (tab === 'pouch') {
@@ -93,7 +108,7 @@ export function openForge(g, tab = 'cards') {
       body = `<div class="tiles">${tiles}</div>${bench}`;
     }
     const tabs = TABS.map(([k, ic, l]) => `<button class="tab ${k === tab ? 'active' : ''}" data-tab="${k}">${icon(ic)}<span>${l}</span></button>`).join('');
-    UI.openModal(`${UI.head('The Forge', 'anvil', 'Forge with the broken hearts you collect. A forge can fail: forge cards help.')}
+    UI.openModal(`${UI.head('Logan · The Forge', 'anvil', tab === 'stones' ? 'Put stones into the sockets of what you wear. Some add, some trade one stat for another, some carry a special.' : tab === 'cards' ? 'Forge the ability cards you own: stronger, faster, and new attributes at Lv 3, 6, 9. (New abilities come from levels and your class.)' : 'Forge with the broken hearts you collect. A forge can fail: forge cards help. Every success adds a bonus stat.')}
       <div class="wallet"><span class="chip">${icon('broken')}<b>${s.brokenBank}</b> hearts</span><span class="chip">${icon('fcard')}<b>${FORGE_CARDS.reduce((a, k) => a + ((s.inv && s.inv[k]) || 0), 0)}</b> forge cards</span><span class="chip"><i class="coin"></i><b>${s.syn}</b> SYN</span></div>
       <nav class="tabs">${tabs}</nav><div class="forge">${body}</div><div id="fgMsg" class="codemsg"></div>
       <footer class="pf"><span></span><button class="btn sm primary" id="fgBack">${icon('check')}Close</button></footer>`, () => close(), 'wide forgepanel');
@@ -102,13 +117,16 @@ export function openForge(g, tab = 'cards') {
     P.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { const [type, id] = b.dataset.t.split(':'); sel = targets(s).find(t => t.type === type && t.id === id); slots = []; Audio.sfx('ui'); draw(); });
     P.querySelectorAll('[data-fc]').forEach(b => b.onclick = () => { const v = b.dataset.fc, k = v.slice(1); if (v[0] === '+') { if (slots.length < FORGE.maxCards) slots.push(k); } else { const i = slots.lastIndexOf(k); if (i >= 0) slots.splice(i, 1); } Audio.sfx('ui'); draw(); });
     P.querySelectorAll('[data-use]').forEach(b => b.onclick = () => { useUnlock(g, b.dataset.use); draw(); });
+    P.querySelectorAll('[data-sk]').forEach(b => b.onclick = () => { sk = sk === b.dataset.sk ? null : b.dataset.sk; Audio.sfx('ui'); draw(); });
+    P.querySelectorAll('[data-put]').forEach(b => b.onclick = () => { const [key, i] = sk.split('|'); const r = socketStone(s, key, +i, b.dataset.put); if (r.ok) { Audio.sfx('uiOk'); UI.toast(`💎 ${STONES[b.dataset.put].name} socketed`); invalidate(); g.save && g.save(); } else Audio.sfx('warn'); sk = null; draw(); });
+    P.querySelectorAll('[data-pull]').forEach(b => b.onclick = () => { const [key, i] = b.dataset.pull.split('|'); const r = unsocketStone(s, key, +i); if (r.ok) { Audio.sfx('uiOk'); UI.toast(`${STONES[r.id].name} is back in your bag`); invalidate(); g.save && g.save(); } else { Audio.sfx('warn'); UI.toast(r.err === 'hearts' ? `Taking a stone out costs ${UNSOCKET_HEARTS} broken hearts` : 'Empty socket'); } sk = null; draw(); });
     P.querySelectorAll('[data-rep]').forEach(b => b.onclick = () => { const [k, pay] = b.dataset.rep.split('|'); g.repairAt && g.repairAt(k, pay, 'forge'); draw(); });
     const cl = document.getElementById('fgCls'); if (cl) cl.onclick = () => { close(); openClassChoice(g); };
     const go = document.getElementById('fgGo'); if (go) go.onclick = () => { const t = targets(s).find(x => x.type === sel.type && x.id === sel.id); const r = forgeAttempt(g, t, slots.slice()); slots = [];
       if (r.err) { Audio.sfx('warn'); draw(); return; }
       sel = targets(s).find(x => x.type === t.type && x.id === t.id); draw();
       const m = document.getElementById('fgMsg'); m.className = 'codemsg ' + (r.ok ? 'ok' : 'no');
-      m.innerHTML = r.ok ? `✔ FORGED! ${t.name} is now Lv ${t.lv + 1}.` : `✖ The forge cooled too fast (${r.chance}% chance). ${t.name} stays Lv ${t.lv}. The hearts and forge cards are spent.`;
+      m.innerHTML = r.ok ? `✔ FORGED! ${t.name} is now Lv ${t.lv + 1}.${r.extra && r.extra.k ? ` Bonus: +${r.extra.v} ${STAT_LABEL[r.extra.k]}.` : ''}${r.extra && r.extra.aff ? ` New attribute: ${CARD_AFFIX[r.extra.aff].name} (${CARD_AFFIX[r.extra.aff].desc}).` : ''}` : `✖ The forge cooled too fast (${r.chance}% chance). ${t.name} stays Lv ${t.lv}. The hearts and forge cards are spent.`;
       Audio.sfx(r.ok ? 'levelup' : 'bonk'); if (r.ok && g.player) FX.burst(g.player.pos.add(V3(0, 1.2, 0)), '#ffcf5a', 40); UI.updateHud(); };
     document.getElementById('fgBack').onclick = () => close();
     const bench = P.querySelector('.bench'); if (bench && sel) bench.scrollIntoView({ block: 'nearest' });   // phones: the bench sits below the tiles
@@ -116,6 +134,16 @@ export function openForge(g, tab = 'cards') {
   const close = () => { UI.closeModal(); g.resume ? g.resume() : (g.paused = false); };
   draw(); g.emit && g.emit('forgeOpen');
 }
+
+const invalidate = () => { try { window.__rthChar && window.__rthChar.invalidate(); } catch (e) {} };
+const KEYNAME = (s, k) => k === 'hoodie' ? GEAR.hoodie.name : k === 'aviators' ? GEAR.aviators.name : (WEAPONS[k.slice(2)] || {}).name || k;
+// the Stones tab: every worn item with its sockets; pick a socket, then a stone from the bag (or take one out)
+function stonesTab(g, sk) { const s = g.s; const owned = Object.keys(STONES).filter(id => s.inv && s.inv[sid(id)] > 0);
+  const st = window.__rthChar ? window.__rthChar.charStats() : null;
+  const rows = wornKeys(s).map(k => { const n = socketCount(s, k); const a = sockets(s, k);
+    return `<div class="item"><div class="nm"><b>${KEYNAME(s, k)} · ${n} socket${n === 1 ? '' : 's'}</b><div class="sockets">${a.slice(0, n).map((id, i) => `<button class="sock ${id ? 'full' : ''} ${sk === k + '|' + i ? 'active' : ''}" data-sk="${k}|${i}" title="${id ? STONES[id].name + ': ' + STONES[id].desc : 'Empty socket'}">${id ? `<i class="gem" style="background:${STONES[id].col}"></i><small>${STONES[id].name}</small>` : '<small>empty</small>'}</button>${id ? `<button class="btn sm ghost" data-pull="${k}|${i}" ${s.brokenBank < UNSOCKET_HEARTS ? 'disabled' : ''}>Take out (${UNSOCKET_HEARTS} 💔)</button>` : ''}`).join('')}</div></div></div>`; }).join('');
+  const pick = sk ? `<h3>Put a stone in: ${KEYNAME(s, sk.split('|')[0])}</h3><div class="list">${owned.length ? owned.map(id => `<div class="item"><div class="ic"><i class="gem" style="background:${STONES[id].col}"></i></div><div class="nm"><b>${STONES[id].name} × ${s.inv[sid(id)]}</b><small>${STONES[id].desc}${fmtStats(STONES[id].stats) ? ' · ' + fmtStats(STONES[id].stats) : ''}</small></div><button class="btn sm primary" data-put="${id}">Socket</button></div>`).join('') : '<p class="muted">No stones in your bag. Autumn sells some; quests and exploring give the rarer ones.</p>'}</div>` : '';
+  return `<p class="muted">Only what you wear counts: the hoodie, the aviators and the weapon in your hand. Socketing is free; taking a stone out costs ${UNSOCKET_HEARTS} broken hearts and gives it back.</p><div class="list">${rows}</div>${pick}${st ? `<div class="note-card"><p><b>Your bonus stats now:</b> ${fmtStats(st) || 'none yet'}</p></div>` : ''}`; }
 
 // ---------------- block: per-frame state + the shield bubble (one shared mesh, never re-created) ----------------
 let bubble = null;

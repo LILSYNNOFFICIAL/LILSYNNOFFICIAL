@@ -67,7 +67,7 @@ export function openClassChoice(g) {
       <footer class="pf"><button class="btn sm ghost" id="clsLater">Decide later</button><button class="btn sm primary" id="clsGo" ${pick ? '' : 'disabled'}>${pick ? 'Become a ' + CLASSES[pick].name : 'Pick a class'}</button></footer>`, () => close(), 'wide');
     document.querySelectorAll('[data-cls]').forEach(b => b.onclick = () => { pick = b.dataset.cls; Audio.sfx('ui'); draw(); });
     document.getElementById('clsGo').onclick = () => { if (!pick) return; const p = pick; close(); applyClass(g, p); };
-    document.getElementById('clsLater').onclick = () => { close(); UI.toast('Choose your class anytime from the Forge (workbench) or the pause menu.', 3600); };
+    document.getElementById('clsLater').onclick = () => { close(); UI.toast('Choose your class anytime from the Gear screen (or Logan’s forge, Card pouch).', 3600); };
   };
   const close = () => { UI.closeModal(); g.resume ? g.resume() : (g.paused = false); };
   draw();

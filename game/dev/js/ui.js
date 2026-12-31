@@ -537,7 +537,7 @@ export const UI = {
     if (tab === 'store') body = `<div class="note-card">${icon('bag')}<p>The premium STORE (SYN packs, mounts, outfits) opens in a later build. It shares one wallet with <b>lilsynn.com/game/shop</b>. Everything in the story can be earned in play.</p></div>`;
     const T = [['trade', 'trade', 'Trade'], ['items', 'potion', 'Items'], ['weapons', 'sword', 'Weapons'], ['armor', 'hoodie', 'Armor'], ['repair', 'anvil', 'Repair'], ['store', 'bag', 'Store']];
     const tabs = T.map(([k, ic, l]) => `<button class="tab ${k === tab ? 'active' : ''}" data-tab="${k}">${icon(ic)}<span>${l}</span></button>`).join('');
-    this.openModal(`${this.head('The Merchant', 'bag', '“Broken hearts are heavy. I turn them into SYN.”')}
+    this.openModal(`${this.head('Autumn · Merchant', 'bag', 'AUTUMN: “Broken hearts are heavy. I turn them into SYN, and SYN into potions, stones and cards.”')}
       <div class="wallet"><span class="chip"><i class="coin"></i><b>${s.syn}</b> SYN</span><span class="chip">${icon('broken')}<b>${s.brokenBank}</b> broken hearts</span></div>
       <nav class="tabs">${tabs}</nav><div class="list">${body}</div><footer class="pf"><span></span><button class="btn sm primary" id="mBack">${icon('back')}Leave</button></footer>`, () => { this.closeModal(); g.resume(); });
     const P = $('#panel'); P.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { Audio.sfx('ui'); this.openMerchant(b.dataset.tab); });
