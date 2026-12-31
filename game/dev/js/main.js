@@ -13,7 +13,9 @@ import { installBackpack212 } from './backpack212.js';
 import { installCharHooks } from './charhooks.js';   // README 215-217: OWNER DIRECTIVE 2026-12-27 (stat layer, Logan, Autumn, stones, buff bar, abilities)
 import { installLogan } from './logan.js';
 import { installBuffBar } from './buffbar.js';
-import { installAbilities } from './abilities.js';   // README 212: backpack + sell to the Merchant + Settings > Hotbar   // README 212: touch bottom bar + paged hotbar + actions row   // README 211: touch top stack (song bar at the top, no label on label)
+import { installAbilities } from './abilities.js';
+import { installGearScreen } from './gearscreen.js';
+import { installHudPlus } from './hudplus.js';   // README 220: quest tracker everywhere + minimize, place tag (D21 D22)   // README 219: Gear screen + top navigation (D1 D2)   // README 212: backpack + sell to the Merchant + Settings > Hotbar   // README 212: touch bottom bar + paged hotbar + actions row   // README 211: touch top stack (song bar at the top, no label on label)
 import { Audio } from './audio.js';
 import { rollCredits } from './credits.js';
 import { UI } from './ui.js';
@@ -254,7 +256,7 @@ function showTitle() {
   try { installHudStack(game); } catch (e) { console.warn('hudstack', e); }
   try { installHotbar212(game); } catch (e) { console.warn('hotbar212', e); }
   try { installBackpack212(game); } catch (e) { console.warn('backpack212', e); }
-  try { installCharHooks(game); installLogan(game); installBuffBar(game); installAbilities(game); } catch (e) { console.warn('directive 2026-12-27', e); }
+  try { installCharHooks(game); installLogan(game); installBuffBar(game); installAbilities(game); installGearScreen(game); installHudPlus(game); } catch (e) { console.warn('directive 2026-12-27', e); }
   $('#titleMenu').onclick = e => { const b = e.target.closest('button'); if (!b) return; Audio.unlock(); Audio.sfx('uiOk'); const a = b.dataset.act;
     if (a === 'continue') startGame(false); if (a === 'new') confirmNew(); if (a === 'settings') UI.openSettings(() => UI.closeModal());
     if (a === 'codes') UI.openCodes(v => codeEntry(v), () => UI.closeModal()); if (a === 'credits') credits();

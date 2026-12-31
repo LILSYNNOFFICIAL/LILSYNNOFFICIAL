@@ -100,7 +100,7 @@ function build() {
   bar.innerHTML = `<div class="hbtab" data-hb="page" role="button" aria-label="Hotbar page: tap for the next page"></div>
     <button class="hbb hbact" data-hb="act" aria-label="Actions: map, quests, shop, forge, mount, auto-run, camera, cards, settings" aria-expanded="false">${icon('chev')}</button>
     <div class="hbslots">${Array.from({ length: N }, (_, i) => `<button class="hbb hbslot" data-i="${i}" aria-label="Hotbar slot ${i + 1}"><span class="hbi"></span><i class="hbcd"></i><b class="hbn"></b></button>`).join('')}</div>
-    <button class="hbb hbbag" data-hb="bag" aria-label="Backpack">${icon('bag')}</button>`;
+    <button class="hbb hbbag hbgear" data-hb="bag" aria-label="Gear: equipment, ability cards, buff bar, backpack">${icon('hoodie')}</button>`;   // README 219 (OWNER DIRECTIVE D2): the bar's last button is the GEAR icon; the backpack is a tab inside it
   // touch: tap / swipe / long-press; mouse: click. Every event stops here so it never becomes a camera swipe or a joystick touch.
   const slots = bar.querySelector('.hbslots');
   bar.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); const t = e.changedTouches[0]; const el = e.target.closest('[data-i],[data-hb]');
@@ -121,7 +121,7 @@ function build() {
     const h = e => { e.preventDefault(); e.stopPropagation(); Audio.sfx('ui'); setAct(false); Input._virtPress('pause'); }; b.addEventListener('click', h); b.addEventListener('touchstart', h, { passive: false }); ($('#hud') || document.body).appendChild(b); }
   // settings in the actions row (touch only; PC rail unchanged)
   const row = $('#iconRow'); if (row && !$('#btnHbSet')) { const b = document.createElement('button'); b.id = 'btnHbSet'; b.className = 'tbtn hbset'; b.title = 'Settings'; b.setAttribute('aria-label', 'Settings'); b.innerHTML = icon('gear');
-    b.addEventListener('click', e => { e.stopPropagation(); Audio.sfx('ui'); setAct(false); const g = G; if (!g) return; g.paused = true; UI.openSettings(() => { UI.closeModal(); g.resume ? g.resume() : (g.paused = false); }); });
+    b.addEventListener('click', e => { e.stopPropagation(); Audio.sfx('ui'); setAct(false); const g = G; if (!g) return; g.paused = true; UI.openSettings(() => { UI.closeModal(); g.resume ? g.resume() : (g.paused = false); }, g.state === 'play' && UI.gameTab ? 'game' : 'graphics'); });
     row.insertBefore(b, $('#btnPause') || null); }
   // README 214 (owner 2026-12-26 3:00 PM): ONE row; swipe it, or tap the › arrow at its end to slide to the rest (‹ slides back)
   if (row && !$('#hbRowMore')) { const m = document.createElement('button'); m.id = 'hbRowMore'; m.className = 'hbmore'; m.setAttribute('aria-label', 'More actions'); m.innerHTML = icon('chev');
@@ -138,7 +138,7 @@ function act(el) {
   if (!el) return; const g = G; if (!g || !g.s) return;
   if (el.dataset.i != null) { tapSlot(+el.dataset.i); return; }
   const k = el.dataset.hb; if (k === 'act') { Audio.sfx('ui'); setAct(!document.body.classList.contains('hb-act-open')); }
-  else if (k === 'bag') { Audio.sfx('ui'); openBag({}); } else if (k === 'page') flip(1);
+  else if (k === 'bag') { Audio.sfx('ui'); setAct(false); if (G && G.openGear) G.openGear(); else openBag({}); } else if (k === 'page') flip(1);
 }
 export function render(force) {
   const g = G, s = g && g.s; const on = !!(s && Input.device === 'touch' && g.state === 'play');

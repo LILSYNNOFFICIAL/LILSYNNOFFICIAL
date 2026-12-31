@@ -11,7 +11,7 @@
 // usage: ROOT=<repo> PORT=<random> [PARTS=logan,stats,buffs,autumn,cards,abil] node directive215.mjs      prints JSON + PASS true/false
 import { boot, baseSave, quiet, done, BASE } from './lib215.mjs'; import fs from 'fs';
 const PORT = +(process.env.PORT || 8215); const OUT = process.env.OUT || 'shots/d215'; fs.mkdirSync(OUT, { recursive: true });
-const PARTS = (process.env.PARTS || 'logan,stats,buffs,autumn,cards,abil').split(',');
+const PARTS = (process.env.PARTS || 'logan,stats,buffs,autumn,cards,abil,gear').split(',');
 const save = baseSave({ inv: { stone_fury: 2, bc_moonshell: 2, bc_fury: 1, bc_bulwark: 1, bc_fireward: 1, forge_perfect: 3 }, cardLv: { lightning: 2 } });
 const res = { pass: true, fails: [], parts: {} }; const fail = m => { res.fails.push(m); res.pass = false; };
 const { pg, errs, close } = await boot({ save, port: PORT });
@@ -61,5 +61,14 @@ if (PARTS.includes('cards')) { const r = res.parts.cards = await ev(async BASE =
 if (PARTS.includes('abil')) { const r = res.parts.abil = await ev(async () => { const g = window.RTH, s = g.s; const o = {}; const before = s.cards.slice(); o.base = ['riffjab', 'stompbeat', 'twinnotes', 'powerchord'].filter(c => s.cards.includes(c));
   s.cls = 'maestro'; s.cards.push('chordburst'); s.level = 49; s.xp = 0; g.addXP(g.xpNeeded() + 1); await new Promise(r => setTimeout(r, 300)); o.lv = s.level; o.got50 = s.cards.includes('grandfinale'); o.kept = before.every(c => s.cards.includes(c)); o.table = window.__rthAbil.table().length; return o; });
   if (r.base.length !== 4 || !r.got50 || !r.kept || r.table < 10) fail('abilities'); }
+if (PARTS.includes('gear')) { const r = res.parts.gear = await ev(async BASE => { const g = window.RTH, s = g.s; const UI = (await import(BASE + 'js/ui.js')).UI; const w = ms => new Promise(r => setTimeout(r, ms)); const o = {};
+  // the Gear screen: card -> PC slot 2 (replaces Lightning, which stays owned); Settings > Game & view holds View mode + Cards & Gear
+  g.openCards(); await w(300); o.title = (document.querySelector('#panel .ph h2') || {}).textContent; document.querySelector('#panel [data-tab=cards]').click(); await w(200);
+  const old = s.hotbar[1]; const pick = s.cards.find(c => c === 'riffjab') || s.cards.find(c => !s.hotbar.includes(c) && c !== 'potion'); o.pick = pick; document.querySelector(`#panel [data-card="${pick}"]`).click(); await w(150); document.querySelector('#panel [data-slot="1"]').click(); await w(200);
+  o.slot1 = s.hotbar[1]; o.oldKept = s.cards.includes(old); o.old = old; o.newBadges = (s.newCards || []).length;
+  document.querySelector('#panel [data-tab=buffs]').click(); await w(150); o.buffSlots = document.querySelectorAll('#panel [data-bs]').length;
+  UI.closeModal(); g.paused = false; UI.openSettings(() => UI.closeModal(), 'game'); await w(200); o.settingsTabs = [...document.querySelectorAll('#panel [data-tab]')].map(b => b.dataset.tab); o.viewBtns = document.querySelectorAll('#panel [data-view]').length; o.gearBtn = !!document.getElementById('sgGear');
+  document.querySelector('#panel [data-view=over]').click(); await w(200); o.view = g.cam.mode; document.querySelector('#panel [data-view=normal]').click(); await w(150); UI.closeModal(); g.paused = false; return o; }, BASE);
+  if (r.title !== 'Gear' || r.slot1 !== r.pick || !r.oldKept || r.buffSlots !== 5 || r.settingsTabs[0] !== 'game' || r.viewBtns !== 3 || !r.gearBtn || r.view !== 'over') fail('gear screen / settings'); }
 res.errors = errs.filter(quiet).slice(0, 8); if (res.errors.length) fail('console errors');
 console.log(JSON.stringify(res, null, 1)); console.log('PASS', res.pass); await close(); await done(); process.exit(0);
