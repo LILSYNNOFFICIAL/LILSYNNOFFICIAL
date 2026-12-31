@@ -16,6 +16,7 @@ import { G, pbr, glowMat, scopeAllLights } from './gfx.js';
 import { UI } from './ui.js';
 import { Audio } from './audio.js';
 import { FX, makeHooded } from './entities.js';
+import { makeAutumnKid, makeLoganKid } from './kidnpcs.js';
 const B = window.BABYLON; const V3 = (x, y, z) => new B.Vector3(x, y, z);
 export const HUB = { y: 430, HL: 15, HW: 5.2, len: 50, speed: 7 };   // deck height (above the level's centre: the world clamps him to its bounds circle), half length (z) / half width (x), whale length (m), cloud speed (m/s)
 
@@ -51,11 +52,10 @@ export async function boardWhale(g) {
   st.fountain = V3(HW - 1.8, 0, 6); cyl(2.0, 2.2, 0.55, M.stone, st.fountain.x, 0.27, st.fountain.z, 16); cyl(1.7, 1.7, 0.08, M.water, st.fountain.x, 0.56, st.fountain.z, 16); cyl(0.3, 0.4, 1.3, M.stone, st.fountain.x, 0.9, st.fountain.z, 8); sph(0.5, M.water, st.fountain.x, 1.65, st.fountain.z, 8);
   // the Merchant (a kid) at a small stall, port side aft
   st.merchant = V3(-HW + 1.5, 0, -3); box(1.6, 0.9, 0.7, M.wood, st.merchant.x + 0.9, 0.45, st.merchant.z + 1.1); box(1.8, 0.08, 0.9, M.pink, st.merchant.x + 0.9, 1.6, st.merchant.z + 1.1);
-  const mk = makeHooded('whMerchantKid', '#2a1f3a', { lantern: true }); mk.root.parent = root; mk.root.position.set(st.merchant.x, 0, st.merchant.z); mk.root.scaling.setAll(0.68); mk.root.rotation.y = Math.PI / 2; mk.root.getChildMeshes().forEach(m => { m.isPickable = false; meshes.push(m); });
+  const mk = makeAutumnKid('whMerchantKid'); mk.root.parent = root; mk.root.position.set(st.merchant.x, 0, st.merchant.z);   /* README 221: Autumn's own model */ mk.root.rotation.y = Math.PI / 2; mk.root.getChildMeshes().forEach(m => { m.isPickable = false; meshes.push(m); });
   // Logan the blacksmith (a kid): an anvil, a glowing forge, a hammer, starboard aft
   st.logan = V3(HW - 1.5, 0, -3); box(0.7, 0.45, 0.4, M.metal, st.logan.x - 0.9, 0.55, st.logan.z + 0.9); box(0.3, 0.33, 0.3, M.metal, st.logan.x - 0.9, 0.16, st.logan.z + 0.9); cyl(1.1, 1.3, 0.9, M.stone, st.logan.x + 0.1, 0.45, st.logan.z + 2.0, 10); cyl(0.8, 0.8, 0.06, glowMat('whForgeFire', '#ff8a2a', 2), st.logan.x + 0.1, 0.92, st.logan.z + 2.0, 10);
-  const lk = makeHooded('whLoganKid', '#5a3a24'); lk.root.parent = root; lk.root.position.set(st.logan.x, 0, st.logan.z); lk.root.scaling.setAll(0.66); lk.root.rotation.y = -Math.PI / 2; lk.root.getChildMeshes().forEach(m => { m.isPickable = false; meshes.push(m); });
-  const ham = box(0.08, 0.5, 0.08, M.wood, 0.34, 0.9, 0.25, 0, lk.root); ham.rotation.x = 0.6; box(0.22, 0.12, 0.12, M.metal, 0, 0.25, 0, 0, ham);
+  const lk = makeLoganKid('whLoganKid'); lk.root.parent = root; lk.root.position.set(st.logan.x, 0, st.logan.z);   /* README 221: Logan's own model (his hammer swings) */ lk.root.rotation.y = -Math.PI / 2; lk.root.getChildMeshes().forEach(m => { m.isPickable = false; meshes.push(m); });
   // the Cat's bed (side quests) on the runner, aft
   st.cat = V3(0, 0, -8); cyl(0.9, 0.9, 0.16, pbr('catBedM', { color: '#7a3a6a', rough: 0.95 }), st.cat.x, 0.08, st.cat.z, 18); const paw = B.MeshBuilder.CreatePlane('whPaw', { size: 0.5 }, s); paw.billboardMode = 7; paw.material = glowMat('catPawM', '#ffcf5a', 1.6, 0.9); paw.parent = root; paw.position.set(st.cat.x, 1.0, st.cat.z); reg(paw, false);
   // the Magic Book (README 197): a glowing lectern, starboard aft beside Logan's forge

@@ -4,6 +4,7 @@ import { World, makeLantern } from './world.js';
 import { applyLook } from './lighting.js';
 import { G, Tex, pbr, glowMat, spriteMat, fbm2, addShadowCaster, blobShadow, setSky, refreshEnv, grade, terrSubdiv } from './gfx.js';
 import { FX, Enemy, makeChest, makeHooded } from './entities.js';
+import { makeAutumnKid, makeLoganKid } from './kidnpcs.js';
 import { Audio } from './audio.js';
 import { UI, WEAPONS, CARDS } from './ui.js';
 import { Input } from './input.js';
@@ -110,7 +111,7 @@ export function setupRealm1Entities(game, story) {
   if (level === 1 && !s.realm1.mobs) { spawn('moss', -12, 54); spawn('moss', -15, 58); spawn('moss', -10, 60); spawn('fox', 13, 54); spawn('fox', 11, 62); spawn('blob', -22, 90); spawn('blob', 2, 100); spawn('bat', -2, 104); spawn('bat', 3, 26, { aggro: 8 }); }
   if (level === 2 && !s.realm1.level2Cleared) { spawn('moss', -4, 167); spawn('moss', 4, 173); spawn('fox', 0, 181, { aggro: 8 }); }
   // the Merchant at the rest stop
-  const mc = makeHooded('merchant', '#2a1f3a', { lantern: true }); mc.root.position.set(R1.merchant.x, w.groundAt(R1.merchant.x, R1.merchant.z), R1.merchant.z); mc.root.rotation.y = -Math.PI * 0.6; mc.root.parent = w.root; w.addCircle(R1.merchant.x, R1.merchant.z, 0.45);
+  const mc = makeAutumnKid('merchant', { stall: true, lantern: true });   /* README 221 */ mc.root.position.set(R1.merchant.x, w.groundAt(R1.merchant.x, R1.merchant.z), R1.merchant.z); mc.root.rotation.y = -Math.PI * 0.6; mc.root.parent = w.root; w.addCircle(R1.merchant.x, R1.merchant.z, 0.45);
   g.addInteract('merchant', R1.merchant, 'Trade with Autumn (the Merchant)', () => { g.paused = true; UI.openMerchant('trade'); }, { verb: 'Trade', r: 2.6 });
   g.addInteract('cp', R1.checkpoint, 'Light the checkpoint lamp', () => { if (w.lamp.lit) return; w.lamp.lit = true; w.lamp.lan.light.setEnabled(true); w.lamp.lan.light.intensity = 1.6; s.checkpoint = { x: R1.checkpoint.x + 1.5, z: R1.checkpoint.z + 1.5 }; Audio.sfx('bell'); UI.toast('✦ Checkpoint'); g.save(); }, { verb: 'Light', enabled: () => !w.lamp.lit });
   g.addInteract('shrine', R1.shrine, 'Rest at the heart shrine', () => { if (w.shrine.used) { UI.toast('The shrine is resting. (Once per level)'); return; } w.shrine.used = true; g.heal(s.maxHearts); }, { verb: 'Rest' });

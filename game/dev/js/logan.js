@@ -14,7 +14,8 @@ import { G, glowMat } from './gfx.js';
 import { UI, CARDS } from './ui.js';
 import { CARD_ICON } from './icons.js';
 import { Audio } from './audio.js';
-import { FX, makeHooded } from './entities.js';
+import { FX } from './entities.js';
+import { makeLoganKid } from './kidnpcs.js';
 import { addItem, itemName, giveCard } from './cards.js';
 import { STONES, sid, rollStone, STONE_PRICE, SOLD_RARES } from './stones.js';
 import { BUFF_CARDS, bcid } from './buffbar.js';
@@ -32,7 +33,7 @@ export function loganOf(g) { return (g.interactables || []).find(isLogan) || nul
 export function placeLogan(g, w, at, opts = {}) {
   if (!g || !w || !at || (!opts.force && loganOf(g))) return null; const n = (g.interactables || []).filter(isLogan).length; const sc = G.scene; const root = new B.TransformNode('loganNpc', sc); root.parent = w.root || null;
   const y = (w.groundAt ? w.groundAt(at.x, at.z, at.y) : at.y) || 0; root.position.set(at.x, y, at.z);
-  const lk = makeHooded('loganKid', '#5a3a24'); lk.root.parent = root; lk.root.scaling.setAll(0.7); lk.root.rotation.y = opts.yaw || 0; lk.root.getChildMeshes().forEach(m => m.isPickable = false);
+  const lk = makeLoganKid('loganKid'); lk.root.parent = root;   /* README 221: his own model (js/kidnpcs.js), built at kid height */ lk.root.rotation.y = opts.yaw || 0; lk.root.getChildMeshes().forEach(m => m.isPickable = false);
   const metal = new B.StandardMaterial('loganAnvilM', sc); metal.diffuseColor = new B.Color3(0.22, 0.22, 0.26); metal.specularColor = new B.Color3(0.4, 0.4, 0.45);
   const anvil = B.MeshBuilder.CreateBox('loganAnvil', { width: 0.7, height: 0.4, depth: 0.32 }, sc); anvil.material = metal; anvil.parent = root; anvil.position.set(0.9, 0.55, 0.3); anvil.isPickable = false;
   const foot = B.MeshBuilder.CreateBox('loganAnvilFoot', { width: 0.3, height: 0.35, depth: 0.3 }, sc); foot.material = metal; foot.parent = root; foot.position.set(0.9, 0.17, 0.3); foot.isPickable = false;
