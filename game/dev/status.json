@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-30 PT",
+  "updated": "2026-12-30 ~9:45 PM PT",
   "latest_commit_note": "see git log on main",
   "realms": [
     {
@@ -131,7 +131,8 @@
     "README 210: the access-code screen is gone; every visitor creates an account or signs in (two equal buttons on one popup) and then plays; a saved sign-in goes straight to the menu",
     "README 211: phone controls de-crowded: JUMP biggest in the right-thumb spot, spaced arc for ATTACK / DASH / BLOCK / PET / favourites, song bar a slim bar at the top, top labels no longer overlap (headless only)",
     "README 212: phone HUD reworked (ATTACK biggest in the corner, AOE button, tight cluster), styled bottom bar with ATTACKS / AOE / ITEMS pages, icon rail behind the actions arrow, backpack with store / discard / sell to the Merchant (broken hearts; purchases protected), Settings > Hotbar; PC unchanged",
-    "README 215-220 (OWNER DIRECTIVE 2026-12-27, game/dev only, headless only, not yet published): Logan on every map (only way to forge), Autumn merchant (stones, buff cards, Health Packs), forge tabs with real stat bonuses, 15 socketable stones, thin top buff/debuff bar with timers, class + level ability tables + specialization, ability-card forging, variable quest rewards, Give/Turn in action verbs, top Map/Store/Journal icons + Gear screen, quest tracker on every level with minimize, song bar under the coins row"
+    "README 215-220 (OWNER DIRECTIVE 2026-12-27, game/dev only, headless only, not yet published): Logan on every map (only way to forge), Autumn merchant (stones, buff cards, Health Packs), forge tabs with real stat bonuses, 15 socketable stones, thin top buff/debuff bar with timers, class + level ability tables + specialization, ability-card forging, variable quest rewards, Give/Turn in action verbs, top Map/Store/Journal icons + Gear screen, quest tracker on every level with minimize, song bar under the coins row",
+    "README 221: Logan confirmed on all six dream worlds + the Cat map; Logan (young blacksmith) and Autumn (young merchant girl, autumn colours) have their own phone-light models; HUD tests hud212 / mobctl updated and passing; old model to-dos (next/ Girl + LIL SYNN) closed as superseded by the runtime models (headless only)"
   ],
   "remaining_hark": [
     {
@@ -247,7 +248,7 @@
   ],
   "waiting_on_owner": [
     {
-      "item": "Try the OWNER DIRECTIVE build (README 215-220) on /game/dev: Logan on every map, Autumn's stones and buff cards, sockets, the top buff bar, the Gear icon, top icons, tracker minimize; then say if it should go to /game/",
+      "item": "Try the OWNER DIRECTIVE build (README 215-221, published to /game/): Logan on every map (new blacksmith model), Autumn's stones and buff cards (new merchant model), sockets, the top buff bar, the Gear icon, top icons, tracker minimize; say what to change",
       "note": "Only you can do this"
     },
     {
@@ -310,11 +311,11 @@
     },
     {
       "item": "D3 Logan forges / Autumn trades",
-      "status": "BUILT README 215, tested"
+      "status": "BUILT README 215, tested; own Logan / Autumn models README 221 (kids221.mjs)"
     },
     {
       "item": "D4 Logan on every map, no global forge",
-      "status": "BUILT README 215, tested maps215.mjs (level, Realm 1, meadow, whale hub, dream world, Cat map)"
+      "status": "BUILT README 215, tested maps215.mjs (level, Realm 1, meadow, whale hub, all six dream worlds, Cat map; README 221)"
     },
     {
       "item": "D5 Logan forge tabs",
