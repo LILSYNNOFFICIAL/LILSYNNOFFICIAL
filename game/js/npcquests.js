@@ -12,6 +12,7 @@ import { FX, makeHooded } from './entities.js';
 import { REALMS } from './levels-data.js';
 import { addItem, takeItem, itemName, ITEM_CARDS } from './cards.js';
 import { rollQuestBonus, bonusText } from './logan.js';   // README 218: variable rewards (stones are occasional)
+const plural = w => /(s|x|ch|sh)$/.test(String(w || '')) ? w + 'es' : w + 's';   // README 221: 'moss' -> 'mosses' (was 'mosss')
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
 
@@ -88,7 +89,7 @@ export function installNpcQuests(g, ctx) {
     if (step >= C.steps.length) { if (b && !b.taken) { b.taken = true; UI.say(C.who, `Bounty: the shadows keep coming back here. Defeat ${b.need} and I'll pay you in hearts for the forge.`); return true; }
       UI.say(C.who, C.realm ? `"${C.realm.lessons[0]}"` : 'Help the travelers out there. Most of them just want to be heard for one minute.'); return true; }
     const st = C.steps[step]; const mob = mobFor(st); const L = lines(C, key, step, mob, st);
-    UI.say(C.who, L[0], () => { Q.act[key] = { kind: st.kind, mob, item: st.item, label: st.label, need: st.n, have: 0 }; if (st.item) itemLabel[st.item] = st.label; refreshDrops(); UI.toast(`Quest: ${st.kind === 'hunt' ? `defeat ${st.n} ${mob}s` : `bring ${st.n} ${st.label}s (the ${mob}s drop them)`}`, 3600); g.save();
+    UI.say(C.who, L[0], () => { Q.act[key] = { kind: st.kind, mob, item: st.item, label: st.label, need: st.n, have: 0 }; if (st.item) itemLabel[st.item] = st.label; refreshDrops(); UI.toast(`Quest: ${st.kind === 'hunt' ? `defeat ${st.n} ${plural(mob)}` : `bring ${st.n} ${plural(st.label)} (the ${mob}s drop them)`}`, 3600); g.save();
       if (b && !b.taken) { b.taken = true; } });
     return true;
   };
@@ -107,5 +108,5 @@ export function installNpcQuests(g, ctx) {
 // journal lines for active NPC quests
 export function npcQuestLines(g) { const s = g.s; if (!s || !s.npcq) return []; const out = [];
   for (const [k, a] of Object.entries(s.npcq.act || {})) { const C = chainOf(k); const have = a.kind === 'hunt' ? a.have : ((s.inv && s.inv[a.item]) || 0);
-    out.push({ t: `${C.who.toLowerCase().replace(/(^|\s)\S/g, x => x.toUpperCase())}: ${a.kind === 'hunt' ? `defeat ${a.need} ${a.mob}s` : `bring ${a.need} ${a.label}s`}`, d: `${Math.min(have, a.need)} / ${a.need} · optional side quest (${k === 'train' ? 'training' : 'Realm ' + k.slice(1)})` }); }
+    out.push({ t: `${C.who.toLowerCase().replace(/(^|\s)\S/g, x => x.toUpperCase())}: ${a.kind === 'hunt' ? `defeat ${a.need} ${plural(a.mob)}` : `bring ${a.need} ${plural(a.label)}`}`, d: `${Math.min(have, a.need)} / ${a.need} · optional side quest (${k === 'train' ? 'training' : 'Realm ' + k.slice(1)})` }); }
   return out; }

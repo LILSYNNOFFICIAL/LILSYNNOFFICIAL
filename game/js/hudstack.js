@@ -60,10 +60,19 @@ export function layoutHudStack(game) {
     cur.items.push([e, w, h]); cur.w += (cur.items.length > 1 ? GAP : 0) + w; cur.h = Math.max(cur.h, h); }
   // the stack never reaches down into the button arc: when it would, the prompt (the contextual USE / PET button already shows the action) steps aside
   let armTop = H; document.querySelectorAll('#touch .tctl:not(.joyh):not(.off)').forEach(b => { const bb = b.getBoundingClientRect(); if (bb.width > 1 && bb.right > L && bb.left < R) armTop = Math.min(armTop, bb.top); });
-  const total = rows.reduce((a, r) => a + r.h + GAP, T); const pr = rows.findIndex(r => r.items[0][0].id === 'prompt');
-  const pe = document.getElementById('prompt'); const hideP = pr >= 0 && total > armTop - 4; if (pe) pe.classList.toggle('hstack-hide', hideP); if (hideP) rows.splice(pr, 1);
-  let y = T, sig = '';
+  // README 221: in a short landscape view (675x360) the stack runs under the hearts block and can reach the joystick and the bottom bar's
+  // page tab too (hud212.mjs 675x360: joystick x street, joystick x prompt, barTab x prompt), so they count as the floor as well
+  const hit = bb => bb && bb.width > 1 && bb.right > L && bb.left < R;
+  for (const el of [document.querySelector('#joy .joy-base'), document.querySelector('#hb212 .hbtab'), document.getElementById('hb212')]) { if (!el || !vis(el)) continue; const bb = el.getBoundingClientRect(); if (hit(bb)) armTop = Math.min(armTop, bb.top); }
+  // when the stack is too tall: first the prompt steps aside (the contextual USE / PET button already shows the action), then the street /
+  // place + time line (the minimap and the level banner still say where you are); the song bar and the buff bar always stay
+  const total = () => rows.reduce((a, r) => a + r.h + GAP, T);
+  for (const ids of [['prompt'], ['fresnoStreet', 'placeTag', 'todPill']]) { const drop = total() > armTop - 4; for (let i = rows.length - 1; i >= 0; i--) { const r = rows[i]; if (!r.items.some(([e]) => ids.includes(e.id))) continue;
+      r.items.forEach(([e]) => e.classList.toggle('hstack-hide', drop)); if (drop) rows.splice(i, 1); } }
+  let y = T, sig = ''; const jb = (() => { const j = document.querySelector('#joy .joy-base'); return j && vis(j) ? j.getBoundingClientRect() : null; })();
   for (const r of rows) { let x = center ? L + Math.max(0, (maxW - r.w) / 2) : L;
+    // README 221: a row that would sit on the joystick (the buff bar in a short landscape view) moves to the right of it when it fits
+    if (jb && jb.width > 1 && x < jb.right && x + r.w > jb.left && y < jb.bottom && y + r.h > jb.top && jb.right + GAP + r.w <= R) x = jb.right + GAP;
     for (const [e, w, h] of r.items) { const lx = Math.round(x) + 'px', ty = Math.round(y + (r.h - h) / 2) + 'px';
       if (e.style.left !== lx) e.style.setProperty('left', lx, 'important'); if (e.style.top !== ty) e.style.setProperty('top', ty, 'important'); sig += e.id + lx + ty; x += w + GAP; }
     y += r.h + GAP; }

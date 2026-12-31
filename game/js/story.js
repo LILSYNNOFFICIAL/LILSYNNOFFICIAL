@@ -4,6 +4,7 @@ import { Input } from './input.js';
 import { Audio } from './audio.js';
 import { UI, CARDS } from './ui.js';
 import { FX, Enemy, makeChest, makeHooded, makeDuck, makeKitten, makePinkCello } from './entities.js';
+import { makeAutumnKid, makeLoganKid } from './kidnpcs.js';
 import { P as MP } from './meadow.js';
 import { PROP } from './meadow-property.js';
 import { TRAIN } from './meadow-training.js';
@@ -146,7 +147,7 @@ export class Story {
     W.addCircle(MP.arborChest.x, MP.arborChest.z, 0.55); W.addCircle(MP.wandChest.x, MP.wandChest.z, 0.55);
     this.kitten = makeKitten('#3a2c44'); this.kitten.position.set(MP.kitten.x, W.groundAt(MP.kitten.x, MP.kitten.z), MP.kitten.z); this.kitten.parent = W.root; if (s.flags.kitten1) this.kitten.setEnabled(false);
     const wd = makeHooded('wanderer', '#5a4a3a', { staff: true, pack: true }); wd.root.position.set(MP.wanderer.x, W.groundAt(MP.wanderer.x, MP.wanderer.z), MP.wanderer.z); wd.root.rotation.y = -Math.PI * 0.6; wd.root.parent = W.root; this.wanderer = wd; W.addCircle(MP.wanderer.x, MP.wanderer.z, 0.45);
-    const mc = makeHooded('merchant', '#2a1f3a', { lantern: true }); mc.root.position.set(MP.merchant.x, W.groundAt(MP.merchant.x, MP.merchant.z), MP.merchant.z); mc.root.rotation.y = -Math.PI * 0.75; mc.root.parent = W.root; this.merchant = mc; W.addCircle(MP.merchant.x, MP.merchant.z, 0.45);
+    const mc = makeAutumnKid('merchant');   /* README 221: Autumn (the meadow already has her stall) */ mc.root.position.set(MP.merchant.x, W.groundAt(MP.merchant.x, MP.merchant.z), MP.merchant.z); mc.root.rotation.y = -Math.PI * 0.75; mc.root.parent = W.root; this.merchant = mc; W.addCircle(MP.merchant.x, MP.merchant.z, 0.45);
     g.addInteract('merchant', MP.merchant, 'Trade with the Merchant', () => { g.paused = true; UI.openMerchant('trade'); }, { verb: 'Trade', r: 2.6 });
     if (s.flags.wanderer) g.addInteract('wanderer', MP.wanderer, 'Talk to the Wanderer', () => this.wandererTalk(), { verb: 'Talk' });
     this.npcq = installNpcQuests(g, { key: 'train', w: W, pos: null, mobs: ['gloomling'], levelN: 0 });   // the Wanderer's quests (after his talk lesson)
