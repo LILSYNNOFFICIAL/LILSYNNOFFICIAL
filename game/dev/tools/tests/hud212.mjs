@@ -3,7 +3,7 @@
 // hit boxes (actions, 5 slots, backpack), its page tab, the lone pause button, the joystick and the top HUD, and FAILS on any overlap
 // (bar hit boxes are flush with each other by design; every other pair of controls keeps >= GAP px). Checks ATTACK is the largest control,
 // targets >= 48 css px (actions-row icons >= 40), the icon rail is out of the play view, slot tap = cast + select, swipe flips the page,
-// the actions row opens, the backpack opens and Sell is disabled away from the Merchant, and PC 1440x900 keeps the rail + desktop bar.
+// the actions row opens, the Gear box opens the Gear screen and its Backpack tab the backpack (README 221 update), and Sell is disabled away from the Merchant, and PC 1440x900 keeps the rail + desktop bar.
 // Screenshots: OUT/TAG_WxH.png, plus OUT/TAG_412x915_actions.png and OUT/TAG_412x915_backpack.png.
 // usage: ROOT=<repo> PORT=<random> [VIEWS=...] OUT=dir TAG=after node hud212.mjs      Headless Chromium + SwiftShader: direction only.
 import { chromium } from 'playwright'; import http from 'http'; import fs from 'fs'; import path from 'path';
@@ -85,7 +85,9 @@ for (const [vw, vh] of VIEWS) {
         const rb = document.getElementById('iconRow').getBoundingClientRect(); out.rowBox = [Math.round(rb.left), Math.round(rb.top), Math.round(rb.width), Math.round(rb.height)]; out.rowHits = [...document.querySelectorAll('#touch .tctl')].filter(e => { const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.05 || e.classList.contains('off')) return false; const b = e.getBoundingClientRect(); return b.width > 1 && b.left < rb.right - 0.5 && b.right > rb.left + 0.5 && b.top < rb.bottom - 0.5 && b.bottom > rb.top + 0.5; }).map(e => e.dataset.id); return out; });
       await pg.screenshot({ path: `${OUT}/${TAG}_412x915_actions.png`, timeout: 120000 }).catch(() => {});
       r.flow2 = await pg.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); const out = {}; document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); await w(200); out.actClosed = !document.body.classList.contains('hb-act-open');
-        document.querySelector('#hb212 [data-hb=bag]').click(); await w(600); out.bag = !!document.querySelector('#panel.bp212, #panel .bp212'); out.panelCls = (document.getElementById('panel') || {}).className;
+        // README 219 (OWNER DIRECTIVE D2): the bar's last box is the GEAR icon; the backpack is the Backpack tab inside the Gear screen (README 221 test update)
+        document.querySelector('#hb212 [data-hb=bag]').click(); await w(600); out.gear = !!document.querySelector('#panel.gearpanel, #panel .gearscreen'); out.gearTabs = [...document.querySelectorAll('#panel nav.tabs [data-tab]')].map(b => b.dataset.tab);
+        const bt = document.querySelector('#panel nav.tabs [data-tab=bag]'); bt && bt.click(); await w(600); out.bag = !!document.querySelector('#panel.bp212, #panel .bp212'); out.panelCls = (document.getElementById('panel') || {}).className;
         out.tabs = [...document.querySelectorAll('#panel .bp-tabs [data-bt]')].map(b => b.dataset.bt);
         document.querySelector('#panel [data-bt=potions]').click(); await w(200); const pt = document.querySelector('#panel .bp-tile[data-key=potion]'); pt && pt.click(); await w(200);
         let sells = [...document.querySelectorAll('#panel [data-sell]')]; out.sellButtons = sells.length; out.sellEnabled = sells.filter(b => !b.disabled).length;
@@ -99,7 +101,7 @@ for (const [vw, vh] of VIEWS) {
       const f = r.flow || {}, f2 = r.flow2 || {};
       if (!f.selAtk || f.selAtk !== f.picked) r.fails.push('slot tap did not select'); if (f.pageAfterSwipe !== 1) r.fails.push('swipe did not flip'); if (!f.actOpen) r.fails.push('actions row did not open'); if (f.rowHits && f.rowHits.length) r.fails.push('actions row covers buttons: ' + f.rowHits.join(','));
       if ((f.actIcons || []).some(a => a[1] < 39.5 || a[2] < 39.5)) r.fails.push('action icon < 40 px'); if (!f2.actClosed) r.fails.push('actions row did not close on outside tap');
-      if (!f2.bag) r.fails.push('backpack did not open'); if (f2.sellEnabled || !f2.sellButtons) r.fails.push('Sell not disabled away from the Merchant'); if (f2.cardSell) r.fails.push('attack card sellable');
+      if (!f2.gear) r.fails.push('Gear box did not open the Gear screen'); if (!f2.bag) r.fails.push('backpack (Gear > Backpack) did not open'); if (f2.sellEnabled || !f2.sellButtons) r.fails.push('Sell not disabled away from the Merchant'); if (f2.cardSell) r.fails.push('attack card sellable');
       if (!f2.merchSellTab || !f2.merchSellEnabled) r.fails.push('Merchant Sell tab / button'); if (!f2.sold || f2.sold.potions[1] !== f2.sold.potions[0] - 1 || f2.sold.hearts[1] <= f2.sold.hearts[0] || f2.sold.syn[1] !== f2.sold.syn[0]) r.fails.push('sell flow');
       console.log('flow', JSON.stringify(f), JSON.stringify(f2));
     }
