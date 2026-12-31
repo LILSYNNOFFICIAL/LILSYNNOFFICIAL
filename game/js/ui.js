@@ -92,7 +92,8 @@ const wepIc = (k, cls) => icon(WEAPON_ICON[k] || 'sword', cls);
 // leading emoji in toasts written by gameplay code become icons from the set
 const TOAST_IC = [[/^🎵\s*/, 'note'], [/^💔\s*/, 'broken'], [/^🧪\s*/, 'potion'], [/^✦\s*/, 'star'], [/^🛒\s*/, 'bag'], [/^✔\s*/, 'check'], [/^🎻\s*/, 'cello'], [/^🎀\s*/, 'bow'],
   [/^🗡️?\s*/, 'blade'], [/^🪄\s*/, 'wand'], [/^🔨\s*/, 'hammer'], [/^🎤\s*/, 'mic'], [/^❤️?\s*/, 'heart'], [/^💥\s*/, 'shock'], [/^⏩\s*/, 'speed'], [/^🔊\s*/, 'bass'], [/^🎶\s*/, 'healnote'], [/^📖\s*/, 'book']];
-const SET_TABS = [['graphics', 'display', 'Graphics'], ['camera', 'camera', 'Camera'], ['controls', 'pad', 'Controls'], ['touch', 'touch', 'Touch'], ['audio', 'sound', 'Audio']];
+const SET_TABS = [['game', 'eye', 'Game & view'], ['graphics', 'display', 'Graphics'],   // 'game' = README 219 (OWNER DIRECTIVE D1: View mode + Cards & Gear live in Settings; js/gearscreen.js fills it)
+  ['camera', 'camera', 'Camera'], ['controls', 'pad', 'Controls'], ['touch', 'touch', 'Touch'], ['audio', 'sound', 'Audio']];
 
 export const UI = {
   game: null, hudLayout: null, menuStack: [], focusIdx: 0, dialogCb: null, typing: null,
@@ -487,7 +488,8 @@ export const UI = {
     }
     if (t === 'touch') body = grp('Layout') + row('Button size', rng('buttonSize', 0.8, 1.3, 0.05)) + row('HUD scale', rng('uiScale', 0.8, 1.4, 0.05)) + row('HUD editor', `<button class="btn sm primary" id="openHudEd">${icon('grid')}Open editor</button>`, 'Move, resize and fade every button. Snap-to-grid and Reset to default inside.');
     if (t === 'audio') body = grp('Volume') + row('Master', rng('master', 0, 1, 0.05)) + row('Music', rng('music', 0, 1, 0.05)) + row('Sound effects', rng('sfx', 0, 1, 0.05)) + grp('Subtitles') + row('Subtitles', chk('subtitles')) + row('Subtitle size', rng('subScale', 0.8, 1.6, 0.05));
-    const tabs = SET_TABS.map(([k, ic, l]) => `<button class="tab ${k === t ? 'active' : ''}" data-tab="${k}">${icon(ic)}<span>${l}</span></button>`).join('');
+    if (t === 'game') body = this.gameTab ? this.gameTab.html() : '<p class="muted">Start a game to use these.</p>';
+    const tabs = SET_TABS.filter(([k]) => k !== 'game' || (this.gameTab && this.game && this.game.state === 'play')).map(([k, ic, l]) => `<button class="tab ${k === t ? 'active' : ''}" data-tab="${k}">${icon(ic)}<span>${l}</span></button>`).join('');
     this.openModal(`${this.head('Settings', 'gear')}<div class="settings"><nav class="tabs vtabs">${tabs}</nav><div class="sbody">${body}</div></div>
       <footer class="pf"><button class="btn sm ghost" id="defaults">${icon('reset')}Restore defaults</button><button class="btn sm primary" id="sBack">${icon('check')}Done</button></footer>`, back, 'wide');
     const P = $('#panel');
@@ -500,6 +502,7 @@ export const UI = {
     const rb = $('#resetBinds'); if (rb) rb.onclick = () => { Input.resetBinds(); this.openSettings(back, 'controls'); };
     const he = $('#openHudEd'); if (he) he.onclick = () => this.openHudEditor();
     $('#defaults').onclick = () => { Object.assign(S, DEFAULT_SETTINGS); Store.saveSettings(); this.applySettingsCss(); Audio.applyVolumes(); this.openSettings(back, t); };
+    if (t === 'game' && this.gameTab) this.gameTab.bind(P, back);
     $('#sBack').onclick = () => back();
   },
   // ---------- codes ----------
@@ -537,7 +540,7 @@ export const UI = {
     if (tab === 'store') body = `<div class="note-card">${icon('bag')}<p>The premium STORE (SYN packs, mounts, outfits) opens in a later build. It shares one wallet with <b>lilsynn.com/game/shop</b>. Everything in the story can be earned in play.</p></div>`;
     const T = [['trade', 'trade', 'Trade'], ['items', 'potion', 'Items'], ['weapons', 'sword', 'Weapons'], ['armor', 'hoodie', 'Armor'], ['repair', 'anvil', 'Repair'], ['store', 'bag', 'Store']];
     const tabs = T.map(([k, ic, l]) => `<button class="tab ${k === tab ? 'active' : ''}" data-tab="${k}">${icon(ic)}<span>${l}</span></button>`).join('');
-    this.openModal(`${this.head('The Merchant', 'bag', '“Broken hearts are heavy. I turn them into SYN.”')}
+    this.openModal(`${this.head('Autumn · Merchant', 'bag', 'AUTUMN: “Broken hearts are heavy. I turn them into SYN, and SYN into potions, stones and cards.”')}
       <div class="wallet"><span class="chip"><i class="coin"></i><b>${s.syn}</b> SYN</span><span class="chip">${icon('broken')}<b>${s.brokenBank}</b> broken hearts</span></div>
       <nav class="tabs">${tabs}</nav><div class="list">${body}</div><footer class="pf"><span></span><button class="btn sm primary" id="mBack">${icon('back')}Leave</button></footer>`, () => { this.closeModal(); g.resume(); });
     const P = $('#panel'); P.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { Audio.sfx('ui'); this.openMerchant(b.dataset.tab); });

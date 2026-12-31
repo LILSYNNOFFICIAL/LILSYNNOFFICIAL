@@ -1009,3 +1009,52 @@ body.editing #hb212{pointer-events:none;opacity:.5}
 .bp-hslot{width:48px;height:48px;border-radius:12px;display:grid;place-items:center;border:1px solid rgba(210,180,255,.35);background:linear-gradient(160deg,rgba(90,52,150,.72),rgba(34,14,62,.8));color:#fff;cursor:pointer}
 .bp-hslot .ic{width:24px;height:24px}.bp-hslot.empty{border-style:dashed;opacity:.65}.bp-hslot.sel{border:2px solid #ff4fd8;box-shadow:0 0 8px rgba(255,79,216,.8)}.bp-hslot.target{outline:2px solid var(--cyan,#29e0ff);outline-offset:2px}
 .bp-ghost{position:fixed;z-index:200;width:48px;height:48px;border-radius:12px;display:grid;place-items:center;background:rgba(255,79,216,.6);pointer-events:none;overflow:hidden}.bp-ghost .bp-nm{display:none}
+/* README 216 (OWNER DIRECTIVE 2026-12-27 D16-D18): the thin TOP buff / debuff card bar (js/buffbar.js). A separate system from the attack bar. */
+.buffbar{position:absolute;top:calc(4px + var(--sat,0px));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;height:30px;padding:2px 6px;border-radius:15px;background:linear-gradient(180deg,rgba(26,10,40,.72),rgba(12,4,22,.6));border:1px solid rgba(255,170,230,.28);box-shadow:0 2px 10px rgba(0,0,0,.35);z-index:19;pointer-events:auto;max-width:min(560px,52vw)}
+.buffbar.hidden,body.cine .buffbar{display:none!important}
+.buffbar .bb-slots{display:flex;gap:4px}
+.buffbar .bb-slot{position:relative;width:26px;height:26px;border-radius:8px;border:1px solid rgba(255,200,240,.35);background:rgba(255,255,255,.06);color:#fff;font-size:14px;line-height:1;display:grid;place-items:center;padding:0;cursor:pointer}
+.buffbar .bb-slot.empty{opacity:.45;font-size:13px;color:#ffc8ee}
+.buffbar .bb-slot.perm{border-color:rgba(122,255,208,.6)}
+.buffbar .bb-slot.on{box-shadow:0 0 0 1px #ffcf5a,0 0 8px rgba(255,207,90,.7)}
+.buffbar .bb-n{position:absolute;right:-3px;bottom:-4px;font-size:9px;font-weight:800;color:#ffe9a8;text-shadow:0 1px 2px #000}
+.buffbar .bb-k{position:absolute;left:-2px;top:-5px;font-size:8px;font-style:normal;color:rgba(255,255,255,.55)}
+body.dev-touch .buffbar .bb-k{display:none}
+.buffbar .bb-fx{display:flex;gap:4px;overflow:hidden}
+.buffbar .bb-e{display:flex;align-items:center;gap:2px;height:22px;padding:0 6px;border-radius:11px;font-size:12px;background:rgba(90,255,190,.16);border:1px solid rgba(122,255,208,.45);color:#eafff6}
+.buffbar .bb-e.debuff{background:rgba(255,60,90,.18);border-color:rgba(255,90,120,.55);color:#ffe2e8}
+.buffbar .bb-e b{font-size:10px;font-weight:800}
+body.dev-touch .buffbar{top:calc(54px + var(--sat,0px));right:calc(4px + var(--sar,0px));left:auto;transform:none;height:28px;max-width:min(320px,60vw)}
+body.dev-touch .buffbar .bb-slot{width:24px;height:24px}
+.gem{display:inline-block;width:14px;height:14px;border-radius:3px;transform:rotate(45deg);box-shadow:inset 0 0 4px rgba(255,255,255,.7),0 0 6px rgba(255,255,255,.3)}
+.forge .sockets{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center}
+.forge .sock{min-width:96px;height:40px;border-radius:10px;border:1px dashed rgba(255,200,240,.45);background:rgba(255,255,255,.05);color:#fff;display:flex;gap:6px;align-items:center;justify-content:center;padding:0 8px;cursor:pointer}
+.forge .sock.full{border-style:solid;border-color:rgba(255,207,90,.6)}
+.forge .sock.active{box-shadow:0 0 0 2px #ff7ad8}
+body:not(.dev-touch) .buffbar{top:calc(58px + var(--sat,0px))}
+body:not(.dev-touch) #music.open ~ .buffbar{top:calc(100px + var(--sat,0px))}
+#bossbar:not(.hidden) ~ .buffbar{top:calc(100px + var(--sat,0px))!important}
+/* README 219 (OWNER DIRECTIVE 2026-12-27 D1 D2): World Map / Store / Journal are top icons; View mode, Cards & Gear and the Forge left the
+   rail (View + Cards & Gear live in Settings > Game & view, the Gear icon is on the bottom bar, forging is Logan's on every map). */
+#btnView,#btnForge,#btnCards{display:none!important}
+body:not(.hb212on) #iconRow #btnHbSet{display:grid}
+#topNav{display:none}
+body.hb212on #topNav{display:flex;position:fixed;top:calc(2px + var(--sat,0px));right:calc(58px + var(--sar,0px));gap:8px;z-index:21}
+body.hb212on #topNav .tbtn{width:48px;height:48px;flex:0 0 48px}
+body.hb212on #iconRow #btnMap,body.hb212on #iconRow #btnJournal,body.hb212on #iconRow #rxHudStore{display:none!important}
+body.cine #topNav,body.tactical-open #topNav{display:none!important}
+.hotbar .hbgearpc{cursor:pointer;border:1px solid rgba(255,170,230,.55);background:linear-gradient(160deg,rgba(255,79,216,.28),rgba(60,14,80,.7));color:#fff;padding:0;display:grid;place-items:center}
+.hotbar .hbgearpc .ic{width:22px;height:22px}
+.gearscreen .hbrow{display:flex;align-items:center;gap:8px;margin:4px 0}.gearscreen .hbrow small{width:64px;opacity:.75}
+.gearscreen .abtable{display:flex;flex-wrap:wrap;gap:6px}.gearscreen .abt{font-size:12px;padding:3px 8px;border-radius:10px;border:1px solid rgba(255,255,255,.18);opacity:.55}.gearscreen .abt.have{opacity:1;border-color:rgba(122,255,208,.6)}
+.newb{font-style:normal;font-size:10px;padding:1px 5px;border-radius:6px;background:#ff2d9a;color:#fff;margin-left:4px}
+.gearscreen .sockets{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.gearscreen .sock{display:inline-flex;gap:5px;align-items:center;padding:2px 8px;border-radius:9px;border:1px dashed rgba(255,200,240,.4)}.gearscreen .sock.full{border-style:solid;border-color:rgba(255,207,90,.55)}
+/* README 220 (D21 D22): tracker header toggles minimize; the place tag rides the top stack beside the time pill */
+#objective > b{pointer-events:auto;cursor:pointer;user-select:none}
+#objective > b:after{content:" ▾";opacity:.7;font-size:.85em}
+body.qmin #objective > b:after{content:" ▸"}
+body.qmin #objective > :not(b){display:none!important}
+.placetag{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:21;pointer-events:none;font:600 12px system-ui,sans-serif;color:#fff;background:rgba(30,18,46,.6);padding:4px 10px;border-radius:12px;border:1px solid rgba(255,170,230,.25);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.placetag.hidden{display:none}
+body:not(.dev-touch) .placetag{display:none}
+@media (orientation:portrait){ body.hb212on #topNav{flex-direction:column;right:calc(2px + var(--sar,0px));top:calc(58px + var(--sat,0px))} }

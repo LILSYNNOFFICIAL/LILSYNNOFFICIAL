@@ -11,6 +11,7 @@ import { Audio } from './audio.js';
 import { FX, makeHooded } from './entities.js';
 import { REALMS } from './levels-data.js';
 import { addItem, takeItem, itemName, ITEM_CARDS } from './cards.js';
+import { rollQuestBonus, bonusText } from './logan.js';   // README 218: variable rewards (stones are occasional)
 const B = window.BABYLON;
 const V3 = (x, y, z) => new B.Vector3(x, y, z);
 
@@ -55,8 +56,11 @@ function lines(C, key, k, mob, st) {
 }
 
 function st8(s) { s.npcq = s.npcq || { step: {}, act: {}, bounty: {} }; s.npcq.step = s.npcq.step || {}; s.npcq.act = s.npcq.act || {}; s.npcq.bounty = s.npcq.bounty || {}; return s.npcq; }
-function give(g, rew) { const s = g.s; for (const c of rew.cards) addItem(s, c); if (rew.syn) s.syn += rew.syn; if (rew.xp) g.addXP(rew.xp);
-  Audio.sfx('chest'); FX.burst(g.player.pos.add(V3(0, 1.4, 0)), '#ffd36a', 36); UI.toast(`✦ ${rew.cards.map(itemName).join(' · ')}${rew.syn ? ` · +${rew.syn} SYN` : ''} (open the workbench)`, 4200); g.save(); }
+// README 218 (OWNER DIRECTIVE D10): on top of the fixed reward, each hand-in rolls a variable bonus: 30% an equipment stone (last step of a
+// chain: 60%, epic stones possible), 25% a buff card / Health Pack. Not every quest gives a stone. Hark design, owner may change.
+function give(g, rew, bonusOpts) { const s = g.s; for (const c of rew.cards) addItem(s, c); if (rew.syn) s.syn += rew.syn; if (rew.xp) g.addXP(rew.xp);
+  const bonus = rollQuestBonus(s, bonusOpts || {}); const bt = bonusText(bonus); g.emit && g.emit('questReward', { rew, bonus });
+  Audio.sfx('chest'); FX.burst(g.player.pos.add(V3(0, 1.4, 0)), '#ffd36a', 36); UI.toast(`✦ ${rew.cards.map(itemName).join(' · ')}${rew.syn ? ` · +${rew.syn} SYN` : ''}${bt ? ' · ' + bt : ''} (forge / sockets at Logan)`, 4600); g.save(); return bonus; }
 const itemLabel = {}; export function questItemName(id) { return itemLabel[id] || id; }
 
 // install the quest givers for the world that just loaded. ctx: { key: 'train' | 'r<realm>', pos, w, mobs, levelN, giverMesh }
@@ -77,10 +81,10 @@ export function installNpcQuests(g, ctx) {
     const step = Q.step[key] || 0, a = Q.act[key];
     if (a) { const st = C.steps[step]; const ok = a.kind === 'hunt' ? a.have >= a.need : ((s.inv && s.inv[a.item]) || 0) >= a.need;
       const L = lines(C, key, step, a.mob, st);
-      if (ok) { if (a.kind === 'fetch') takeItem(s, a.item, a.need); delete Q.act[key]; Q.step[key] = step + 1; refreshDrops(); UI.say(C.who, L[1], () => { give(g, st.rew); if (C.steps[step + 1]) UI.say(C.who, 'When you are ready, I have one more thing to ask.'); }); }
+      if (ok) { if (a.kind === 'fetch') takeItem(s, a.item, a.need); delete Q.act[key]; Q.step[key] = step + 1; refreshDrops(); UI.say(C.who, L[1], () => { give(g, st.rew, step === C.steps.length - 1 ? { stoneChance: 0.6, tierMax: 3 } : {}); if (C.steps[step + 1]) UI.say(C.who, 'When you are ready, I have one more thing to ask.'); }); }
       else UI.say(C.who, a.kind === 'hunt' ? `${a.have} / ${a.need}. Take your time.` : `${(s.inv && s.inv[a.item]) || 0} / ${a.need} ${a.label}s. The ${a.mob}s carry them.`);
       return true; }
-    const b = g._bounty; if (b && b.done && !b.paid) { b.paid = true; s.brokenBank += 5; if (Math.random() < 0.35) addItem(s, 'forge_minor'); Audio.sfx('coin'); UI.say(C.who, 'You cleared the road. Here: five hearts for the forge.'); UI.toast('+5 💔 bounty' + ''); g.save(); return true; }
+    const b = g._bounty; if (b && b.done && !b.paid) { b.paid = true; s.brokenBank += 5; if (Math.random() < 0.35) addItem(s, 'forge_minor'); { const bb = rollQuestBonus(s, { stoneChance: 0.15, itemChance: 0.1 }); const t = bonusText(bb); if (t) setTimeout(() => UI.toast('✦ Bounty bonus: ' + t, 3200), 900); } Audio.sfx('coin'); UI.say(C.who, 'You cleared the road. Here: five hearts for the forge.'); UI.toast('+5 💔 bounty' + ''); g.save(); return true; }
     if (step >= C.steps.length) { if (b && !b.taken) { b.taken = true; UI.say(C.who, `Bounty: the shadows keep coming back here. Defeat ${b.need} and I'll pay you in hearts for the forge.`); return true; }
       UI.say(C.who, C.realm ? `"${C.realm.lessons[0]}"` : 'Help the travelers out there. Most of them just want to be heard for one minute.'); return true; }
     const st = C.steps[step]; const mob = mobFor(st); const L = lines(C, key, step, mob, st);
@@ -93,7 +97,10 @@ export function installNpcQuests(g, ctx) {
     const tv = makeHooded('questgiver', '#4a3a5a', { staff: true }); tv.root.position.set(P.x, H, P.z); tv.root.rotation.y = Math.PI; tv.root.parent = w.root; w.addCircle && w.addCircle(P.x, P.z, 0.45);
     const mark = B.MeshBuilder.CreatePlane('npcqMark', { size: 0.55 }, G.scene); mark.billboardMode = 7; mark.position.set(P.x, H + 2.4, P.z); mark.parent = w.root; mark.material = glowMat('npcqMark', '#7affd0', 1.8); mark.isPickable = false;
     w.updaters.push((dt, t) => { mark.position.y = H + 2.4 + Math.sin(t * 2) * 0.08; const done = (Q.step[key] || 0) >= C.steps.length && !(g._bounty && !g._bounty.paid); if (mark.isEnabled() === done) mark.setEnabled(!done); });
-    g.addInteract('npcq', P, `Talk to ${C.who.toLowerCase().replace(/(^|\s)\S/g, x => x.toUpperCase())}`, () => { g.emit('npcTalk', 'npcq'); talk(); }, { verb: 'Talk', r: 2.6 });
+    const nm = C.who.toLowerCase().replace(/(^|\s)\S/g, x => x.toUpperCase());
+    const ready = () => { const a = Q.act[key]; if (!a) return null; if (a.kind === 'fetch' && ((s.inv && s.inv[a.item]) || 0) >= a.need) return 'give'; if (a.kind === 'hunt' && a.have >= a.need) return 'turnin'; return null; };
+    // README 218 (OWNER DIRECTIVE D19 D20): the action button reads GIVE when you carry what this NPC asked for, and hands it over
+    g.addInteract('npcq', P, `Talk to ${nm}`, () => { g.emit('npcTalk', 'npcq'); const r = ready(); if (r === 'give') g.emit('handoff', { to: key, item: Q.act[key].item, n: Q.act[key].need }); talk(); }, { verb: () => ready() === 'give' ? 'Give' : ready() === 'turnin' ? 'Turn in' : 'Talk', labelFn: () => { const a = Q.act[key]; const r = ready(); return r === 'give' ? `Give ${a.need} ${a.label}s to ${nm}` : r === 'turnin' ? `Tell ${nm} it is done` : `Talk to ${nm}`; }, r: 2.6 });
     g.mmPoints = g.mmPoints || []; g.mmPoints.push({ pos: P, col: '#7affd0', r: 3.5 }); }
   return { talk };
 }

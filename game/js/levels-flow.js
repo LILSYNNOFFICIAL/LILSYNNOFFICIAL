@@ -138,7 +138,7 @@ function setupEntities(g, L, w, P) {
       const o = { aggro: L.n <= 10 ? 7 : 9, leash: 15, hpMul: d, dmgMul: d }; const e = new Enemy(kind, V3(x, H(x, z), z), o); g.enemies.push(e); if (!done) w.camps.push(e); trackRespawn(g, w, e, kind, V3(x, H(x, z), z), o, w.respawns || (w.respawns = [])); } }
   // the Merchant at the rest stop; checkpoint lamp; shrine; obelisk; chest
   const mc = makeHooded('merchant', '#2a1f3a', { lantern: true }); mc.root.position.set(P.merchant.x, H(P.merchant.x, P.merchant.z), P.merchant.z); mc.root.rotation.y = -Math.PI * 0.6; mc.root.parent = w.root; w.addCircle(P.merchant.x, P.merchant.z, 0.45);
-  g.addInteract('merchant', P.merchant, 'Trade with the Merchant', () => { g.emit('npcTalk', 'merchant'); g.paused = true; UI.openMerchant('trade'); }, { verb: 'Trade', r: 2.6 });
+  g.addInteract('merchant', P.merchant, 'Trade with Autumn (the Merchant)', () => { g.emit('npcTalk', 'merchant'); g.paused = true; UI.openMerchant('trade'); }, { verb: 'Trade', r: 2.6 });
   g.addInteract('cp', P.checkpoint, 'Light the checkpoint lamp', () => { if (w.lamp.lit) return; w.lamp.lit = true; w.lamp.lan.light.intensity = 1.6; s.checkpoint = { x: P.checkpoint.x + 1.5, z: P.checkpoint.z + 1.5 }; Audio.sfx('bell'); UI.toast('✦ Checkpoint'); g.save(); }, { verb: 'Light' });
   g.addInteract('shrine', P.shrine, 'Rest at the heart shrine', () => { if (w.shrine.used) { UI.toast('The shrine is resting. (Once per level)'); return; } w.shrine.used = true; g.heal(s.maxHearts); }, { verb: 'Rest' });
   if (w.drive) driveInteracts(g, w);   // Shadow City: Drive / Park the Neon Ride (js/shadowdrive.js)

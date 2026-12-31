@@ -71,8 +71,20 @@ export const GEAR = {
 };
 
 export function cardLv(s, c) { return Math.max(1, (s.cardLv && s.cardLv[c]) || 1); }
-export function cardMul(s, c) { return 1 + 0.15 * (cardLv(s, c) - 1); }
-export function cardCd(s, c) { const d = CARDS[c]; if (!d) return 0; return d.cd * Math.max(0.7, 1 - 0.03 * (cardLv(s, c) - 1)); }
+// README 217 (OWNER DIRECTIVE D14): forging an ability card at Logan also adds ATTRIBUTES at card Lv 3, 6 and 9 (s.cardAff[id], Hark design):
+//   power +12% this card's damage · swift -10% cooldown · focus -25% mana cost · reach +20% radius / range of its area
+export const CARD_AFFIX = { power: { name: 'Power', desc: '+12% damage' }, swift: { name: 'Swift', desc: '-10% cooldown' }, focus: { name: 'Focus', desc: '-25% mana cost' }, reach: { name: 'Reach', desc: '+20% radius' } };
+export const AFFIX_AT = [3, 6, 9];
+export function cardAff(s, c) { return (s && s.cardAff && s.cardAff[c]) || []; }
+const affN = (s, c, k) => cardAff(s, c).filter(a => a === k).length;
+export function cardMul(s, c) { return (1 + 0.15 * (cardLv(s, c) - 1)) * (1 + 0.12 * affN(s, c, 'power')); }
+export function cardCd(s, c) { const d = CARDS[c]; if (!d) return 0; return d.cd * Math.max(0.7, 1 - 0.03 * (cardLv(s, c) - 1)) * Math.pow(0.9, affN(s, c, 'swift')); }
+export function cardManaMul(s, c) { return Math.pow(0.75, affN(s, c, 'focus')); }
+// the definition a cast uses (reach widens r); a copy, so CARDS itself never changes
+export function cardView(s, c) { const D = CARDS[c]; if (!D) return D; const n = affN(s, c, 'reach'); if (!n || !D.r) return D; return Object.assign({}, D, { r: D.r * Math.pow(1.2, n) }); }
+// pick the attribute a card gains at a milestone (rnd injectable)
+export function rollCardAffix(s, c, rnd = Math.random) { const ks = Object.keys(CARD_AFFIX).filter(k => k !== 'reach' || (CARDS[c] && CARDS[c].r)).filter(k => k !== 'focus' || (CARDS[c] && (CARDS[c].mana || c === 'lightning')));
+  const k = ks[Math.floor(rnd() * ks.length) % ks.length]; s.cardAff = s.cardAff || {}; (s.cardAff[c] = s.cardAff[c] || []).push(k); return k; }
 export function isAttackCard(c) { const d = CARDS[c]; return !!d && !d.item && c !== 'potion' && c !== 'manapotion'; }
 export function addItem(s, id, n = 1) { s.inv = s.inv || {}; s.inv[id] = (s.inv[id] || 0) + n; }
 export function takeItem(s, id, n = 1) { if (!s.inv || (s.inv[id] || 0) < n) return false; s.inv[id] -= n; if (s.inv[id] <= 0) delete s.inv[id]; return true; }

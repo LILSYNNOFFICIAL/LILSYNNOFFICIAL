@@ -50,7 +50,7 @@ export function sellInfo(g, it) {
   if (it.kind === 'card') return no('Attack card: it is an ability, not an item');
   if (it.kind === 'mount' || it.kind === 'gear' || it.kind === 'costume') return no('Story reward: protected');
   if (it.kind === 'potion') { const n = it.id === 'potion' ? s.potions | 0 : s.mpotions | 0; if (n < 1) return no('None left'); return { ok: true, value: heartsFor(it.id === 'potion' ? 2 : 3), one: true }; }
-  if (it.kind === 'inv') { const C = ITEM_CARDS[it.id]; if (!C) return no('Quest item: protected'); if (C.kind === 'forge') return { ok: true, value: heartsFor(FORGE_SYN[it.id] || 15), one: true }; if (C.kind === 'unlock') return { ok: true, value: 10, one: true }; return no('Protected'); }
+  if (it.kind === 'inv') { const C = ITEM_CARDS[it.id]; if (!C) return no('Quest item: protected'); if (C.kind === 'forge') return { ok: true, value: heartsFor(FORGE_SYN[it.id] || 15), one: true }; if (C.kind === 'unlock') return { ok: true, value: 10, one: true }; if (C.kind === 'stone' || C.kind === 'bcard') return { ok: true, value: heartsFor(C.sell || 10), one: true }; return no('Protected'); }   // README 215-216: stones + buff cards sell to Autumn
   if (it.kind === 'weapon') { const W = WEAPONS[it.id]; if (!W || it.id === 'notes') return no('Starter weapon: protected'); if (W.cls || W.arsenal || (!(W.price > 0) && !W.drop)) return no('Story / class weapon: protected');
     if (s.weapon === it.id) return no('In hand: equip another weapon first'); const lv = s.weapons[it.id] || 1; return { ok: true, value: heartsFor((W.price > 0 ? W.price : 4) + 1.5 * lv * (lv - 1)) }; }
   return no('Protected');

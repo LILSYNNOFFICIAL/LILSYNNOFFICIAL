@@ -12,7 +12,7 @@ import { Status, StatusHUD } from './status.js';   // status core (owner 2026-12
 import { MOB_STATUS } from './status-data.js';
 import { castLightning } from './lightning.js';
 // 2026-12-09 owner #2-#8: cards that level up, the Forge + Block, mob loot, progression (+2 rule, classes), NPC quests
-import { cardMul, cardCd, giveCard } from './cards.js';
+import { cardMul, cardCd, giveCard, cardView, cardManaMul } from './cards.js';
 import { xpNeeded as xpCurve, mobXpMul, curGameLevel, onLevelUp, progressionTick, classDmgMul, classDef, setUiHelpers } from './progression.js';
 import { rollDrops, takeLoot, isLoot } from './loot.js';
 import { openForge, blockTick, blockCut, blockStats } from './forge.js';
@@ -273,9 +273,9 @@ export class Game {
     const s = this.s; if (!CARDS[c]) return; if (Rewards.blockAttack(this, c)) return; if (!s.cards.includes(c)) { if (!quick) UI.toast('You don\'t have that card yet'); return; }
     if ((this.cool[c] || 0) > 0) { UI.toast(`${CARDS[c].name} cooling down`); return; }
     { const sm = this.player.statMods; if (sm && sm.cantCast && c !== 'potion' && c !== 'manapotion') { UI.toast('🔇 Muted: no cards right now'); Audio.sfx('warn'); return; } if (sm && sm.cantAttack && CARDS[c] && CARDS[c].atk !== 'heal' && !['potion', 'manapotion', 'healnote', 'speed'].includes(c) && CARDS[c].atk !== 'shield') { UI.toast('😱 Too scared to attack'); return; } }
-    const p = this.player; const D = CARDS[c];
+    const p = this.player; const D = cardView(s, c);   // README 217: forged attributes (reach) on a copy
     // 2026-12-09: mana cards (owner: "mana attacks like Lightning use mana"); Lightning costs 6 mana (PROPOSED)
-    const mana = this.cheats.PINKMAGIC ? 0 : (c === 'lightning' ? 6 : D.mana || 0);
+    const mana = this.cheats.PINKMAGIC ? 0 : Math.round((c === 'lightning' ? 6 : D.mana || 0) * cardManaMul(s, c));   // README 217: Focus attribute
     if (mana && s.mana < mana) { UI.toast(`Not enough mana for ${D.name} (${mana}): pink hearts and mana potions refill it`); Audio.sfx('warn'); return; }
     this._cardMul = cardMul(s, c);   // forged card level (cards.js); damage() reads it for hits that land during this call
     try { if (D.atk) { if (this._newCard(c, D) === false) return; } else if (this._baseCard(c) === false) return; } finally { this._cardMul = 0; }
@@ -553,15 +553,17 @@ export class Game {
     const rest = n - ch; if (rest > 0 && Net.user) (this._spends || (this._spends = [])).push({ n: rest, cheat: ch, label, undo, reason: 'merchant' });
   }
   // ---------------- interactables ----------------
-  addInteract(id, pos, label, action, opts = {}) { const it = { id, pos, label, action, r: opts.r || 2.2, enabled: opts.enabled || (() => true), verb: opts.verb || label, cave: !!opts.cave }; this.interactables.push(it); return it; }
+  addInteract(id, pos, label, action, opts = {}) { const it = { id, pos, label, action, r: opts.r || 2.2, enabled: opts.enabled || (() => true), verb: opts.verb || label, cave: !!opts.cave, labelFn: opts.labelFn || null }; this.interactables.push(it); return it; }
   removeInteract(id) { this.interactables = this.interactables.filter(i => i.id !== id); }
   updateInteract() {
     let best = null, bd = 1e9; const p = this.player.pos;
     const cv = this.world && this.world.cave, under = !!(cv && cv.under(p.y));
     for (const it of this.interactables) { if (!it.enabled()) continue; if (!!it.cave !== under) continue; const pp = typeof it.pos === 'function' ? it.pos() : it.pos; const d = B.Vector3.Distance(flat(pp), flat(p)); if (d < it.r && d < bd) { bd = d; best = it; } }
     if (best !== this.near) { this.near = best; this.refreshContext(); }
+    else if (best && (typeof best.verb === 'function' || typeof best.labelFn === 'function') && (this._ctxT = (this._ctxT || 0) + 1) % 15 === 0) { const v = this._verbOf(best); if (v !== this._ctxV) this.refreshContext(); }   // README 218: verbs that change (Talk -> Give)
   }
-  refreshContext() { const n = this.near; Input.setContext(n && !this.talking ? n.verb : null); UI.prompt(n ? () => `${Input.glyph('interact')} ${n.label}` : null); }
+  _verbOf(n) { try { return typeof n.verb === 'function' ? n.verb() : n.verb; } catch (e) { return 'Use'; } }
+  refreshContext() { const n = this.near; const v = n ? this._verbOf(n) : null; this._ctxV = v; Input.setContext(n && !this.talking ? v : null); UI.prompt(n ? () => `${Input.glyph('interact')} ${typeof n.labelFn === 'function' ? n.labelFn() : n.label}` : null); }
   // ---------------- quest marker + minimap ----------------
   setMarker(pos) { this.markerPos = pos; if (!this.marker) { const m = B.MeshBuilder.CreateCylinder('arrow', { height: 0.08, diameterTop: 0, diameterBottom: 0.5, tessellation: 3 }, G.scene); m.scaling.set(1, 1, 1.8); m.material = glowMat('arrowM', '#ffcf5a', 2.2); m.isPickable = false; this.marker = m;
       // owner 2026-12-12 5:52 AM PT: "also the yellow arrow - make the tip green so user knows which way to go lol". The tip vertex is
@@ -609,7 +611,7 @@ export class Game {
     const I = (n) => `<svg class="ic"><use href="#i-${n}"/></svg>`;
     const mi = (id, ic, l, cls = '') => `<button class="mitem ${cls}" id="${id}">${I(ic)}<span>${l}</span></button>`;
     const songs = Store.codes.unlocked.includes('JUNE23') ? mi('pSongs', 'note', 'Songs') : '';
-    UI.openModal(`${UI.head('Paused', 'pause', this.s ? `Level ${this.s.level} · ${this.s.syn} SYN` : '')}<div class="pause-grid"><nav class="menu pmenu">${mi('pRes', 'play', 'Resume', 'primary')}${mi('pJ', 'book', 'Journal')}${mi('pC', 'cards', 'Cards &amp; Gear')}${mi('pForge', 'anvil', 'The Forge')}${mi('pHSong', 'note', 'Heart Song')}${mi('pCodes', 'sparkle', 'Codes')}${this.catPlay ? mi('pCatLeave', 'back', 'Leave the Cat quest') : ''}
+    UI.openModal(`${UI.head('Paused', 'pause', this.s ? `Level ${this.s.level} · ${this.s.syn} SYN` : '')}<div class="pause-grid"><nav class="menu pmenu">${mi('pRes', 'play', 'Resume', 'primary')}${mi('pJ', 'book', 'Journal')}${mi('pC', 'cards', 'Cards &amp; Gear')}${mi('pForge', 'anvil', 'Find Logan (forge)')}${mi('pHSong', 'note', 'Heart Song')}${mi('pCodes', 'sparkle', 'Codes')}${this.catPlay ? mi('pCatLeave', 'back', 'Leave the Cat quest') : ''}
       ${mi('pSet', 'gear', 'Settings')}${mi('pHud', 'grid', 'Arrange controls')}${songs}${mi('pSave', 'save', 'Save')}${mi('pRestart', 'replay', 'Restart from checkpoint')}${mi('pMain', 'home', 'Main menu', 'quiet')}</nav></div>
       `, () => this.resume(), 'narrow');
     const q = s => document.querySelector(s);
