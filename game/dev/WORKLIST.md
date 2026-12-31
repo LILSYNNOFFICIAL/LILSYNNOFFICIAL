@@ -1,5 +1,7 @@
 # ROAD TO HER — Worklist for the next AI
 
+- [x] README 215-220 (2026-12-30, Hark): OWNER DIRECTIVE 2026-12-27 D1-D22 + the 2:14 AM HUD queue built in game/dev (not published); owner device check + yes on docs/DESIGN_DECISIONS_2026-12-27.md pending
+
 > **One-page DONE / REMAINS: [STATUS.md](STATUS.md)** (+ status.json for the owner's Home panel). Its REMAINS list is the live to-do; older unchecked lines below are history unless STATUS.md lists them.
 
 - [x] README 212 touch HUD v9 (ATTACK largest in the corner, tight cluster, AOE button) + paged bottom bar (ATTACKS / AOE / ITEMS) + ▲ actions row (rail out of the play view) + backpack with Sell at the Merchant (broken hearts) + Settings > Hotbar; owner phone check pending
@@ -133,35 +135,35 @@
 Status as of 2026-12-04 2:18 PM PT; reconciled 8:30 PM PT. **The current priority list is the CURRENT STATE block at the top of HANDOFF.md**; checklist items below that it marks done are history. Live game: https://lilsynn.com/game/dev/ . Work in `game/dev/` ONLY.
 Check every box in order. Do not skip the reading. Do not claim anything is fixed without proof (screenshots you critiqued, measured numbers, deployed file md5 matching your commit).
 
-## OWNER DIRECTIVE 2026-12-27 2:31 AM (docs/OWNER_DIRECTIVE_2026-12-27.md) - REQUIRED, NOT BUILT (monthly usage 84%, resumes after 2027-01-14 reset)
-Audit each against code first; never mark done from UI alone.
-- [ ] D1. UI/navigation: World Map, Store, Journal as top icons; View mode + Cards & Gear into Settings (replaces Hark's Menu-grid proposal)
-- [ ] D2. Gear icon on bottom bar -> functional gear + ability-card loadout screen
-- [ ] D3. NPC roles: Logan = forge/upgrade only; Autumn = Merchant (rename current 'The Merchant' to Autumn)
-- [ ] D4. Logan physically on EVERY map; remove global Forge button/K key (CONFLICT: PC rail + K key exist today)
-- [ ] D5. Logan forge tabs: Forge (upgrade + add stats), Stone socketing, Ability card forging
-- [ ] D6. Autumn sells potions, health, consumables, stones (weapons TBD: Logan or Autumn)
-- [ ] D7. Equipment upgrades change real stats
-- [ ] D8. Stones: sockets, +/- stat trade-offs, special abilities, passive + conditional effects
-- [ ] D9. Stone sources: quest rewards, Autumn, exploration finds, occasional NPC rewards
-- [ ] D10. Variable quest rewards (SYN / stone / item / combo, stones occasional)
-- [ ] D11. Class selection + progression (audit existing class system)
-- [ ] D12. Level/class-specific ability unlocks
-- [ ] D13. Ability card replacement; unlock never removes old cards
-- [ ] D14. Ability card forging (distinct from unlocking)
-- [ ] D15. Primary attack/AOE bar = hotbar212 (exists; reconcile)
-- [ ] D16. Thin TOP buff/debuff card bar, separate system
-- [ ] D17. Permanent + timed modifiers with countdowns
-- [ ] D18. Buff/debuff stacking + independent expiry
-- [ ] D19. Contextual action button (exists: E/USE shows nearest interactable verb; audit coverage)
-- [ ] D20. Item handoffs / quest deliveries through the action button
-- [ ] D21. Quest tracker checklist on every level + minimize (owner 2:14 AM)
-- [ ] D22. Music bar under coins; street/time line in its spot (owner 2:14 AM)
+## OWNER DIRECTIVE 2026-12-27 2:31 AM (docs/OWNER_DIRECTIVE_2026-12-27.md) - BUILT 2026-12-30 in game/dev (README 215-220), NOT published to /game/
+Audited against code first; each [x] is wired into real state and covered by a headless test (directive215.mjs, maps215.mjs, hud219.mjs; direction only). Hark design numbers + conflicts C1-C6: docs/DESIGN_DECISIONS_2026-12-27.md. Owner device check pending for all.
+- [x] D1. (README 219) UI/navigation: World Map, Store, Journal as top icons; View mode + Cards & Gear into Settings (replaces Hark's Menu-grid proposal)
+- [x] D2. (README 219: the bar's last box is Gear; backpack = Gear > Backpack) Gear icon on bottom bar -> functional gear + ability-card loadout screen
+- [x] D3. (README 215) NPC roles: Logan = forge/upgrade only; Autumn = Merchant (rename current 'The Merchant' to Autumn)
+- [x] D4. (README 215: K / pause / Upgrades / Gear now mark Logan; CONFLICT C1 resolved for the directive) Logan physically on EVERY map; remove global Forge button/K key (CONFLICT: PC rail + K key exist today)
+- [x] D5. (README 215) Logan forge tabs: Forge (upgrade + add stats), Stone socketing, Ability card forging
+- [x] D6. (README 215: weapons stay with Autumn) Autumn sells potions, health, consumables, stones (weapons TBD: Logan or Autumn)
+- [x] D7. (README 215: s.eqx bonus per forge) Equipment upgrades change real stats
+- [x] D8. (README 215: 15 stones) Stones: sockets, +/- stat trade-offs, special abilities, passive + conditional effects
+- [x] D9. (README 215 + 218) Stone sources: quest rewards, Autumn, exploration finds, occasional NPC rewards
+- [x] D10. (README 218) Variable quest rewards (SYN / stone / item / combo, stones occasional)
+- [x] D11. (README 217: class at Lv 10 kept; specialization Lv 40, Rank III Lv 70) Class selection + progression (audit existing class system)
+- [x] D12. (README 217) Level/class-specific ability unlocks
+- [x] D13. (README 217 + 219) Ability card replacement; unlock never removes old cards
+- [x] D14. (README 217: attributes at card Lv 3/6/9) Ability card forging (distinct from unlocking)
+- [x] D15. (README 219: Gear loadout edits PC slots 1-8 + phone pages) Primary attack/AOE bar = hotbar212 (exists; reconcile)
+- [x] D16. (README 216) Thin TOP buff/debuff card bar, separate system
+- [x] D17. (README 216) Permanent + timed modifiers with countdowns
+- [x] D18. (README 216) Buff/debuff stacking + independent expiry
+- [x] D19. (audited: 40+ verbs; live verbs README 218) Contextual action button (exists: E/USE shows nearest interactable verb; audit coverage)
+- [x] D20. (README 218) Item handoffs / quest deliveries through the action button
+- [x] D21. (README 220) Quest tracker checklist on every level + minimize (owner 2:14 AM)
+- [x] D22. (README 220) Music bar under coins; street/time line in its spot (owner 2:14 AM)
 
-## QUEUED 2026-12-27 2:14 AM (owner, not built: monthly usage 84%)
-- [ ] Touch top-left HUD: move music bar up under the coins row; street + time line takes its old spot (street name only exists on Fresno maps 1002 / Christmas Tree Lane; elsewhere show level name + time).
-- [ ] Quest tracker on EVERY level with a checklist (levels 1-2 Whispering Woods, Fresno, Christmas Tree Lane, Pink Whale, 5.5 worlds, Cat quests currently show one objective line). Tap header to minimize / bring back (saved).
-- [ ] Remove actions row; ▲ becomes a Menu button (pause + tile grid: Store, Auto-run, View, Forge, Map, Journal, Settings); Cards & Gear folds into backpack. Waiting on owner yes.
+## QUEUED 2026-12-27 2:14 AM (owner) - first two BUILT 2026-12-30 (README 220), third superseded
+- [x] (README 220) Touch top-left HUD: move music bar up under the coins row; street + time line takes its old spot (street name only exists on Fresno maps 1002 / Christmas Tree Lane; elsewhere show level name + time).
+- [x] (README 220) Quest tracker on EVERY level with a checklist (levels 1-2 Whispering Woods, Fresno, Christmas Tree Lane, Pink Whale, 5.5 worlds, Cat quests currently show one objective line). Tap header to minimize / bring back (saved).
+- [~] SUPERSEDED by the directive's D1 (not built): Remove actions row; ▲ becomes a Menu button (pause + tile grid: Store, Auto-run, View, Forge, Map, Journal, Settings); Cards & Gear folds into backpack. Waiting on owner yes.
 
 ## Part A — Read first (in this order)
 

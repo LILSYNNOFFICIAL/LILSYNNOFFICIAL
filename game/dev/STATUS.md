@@ -1,6 +1,6 @@
 # ROAD TO HER: STATUS (what is DONE, what REMAINS)
 
-Updated 2026-12-26 11:40 AM PT (Hark, README 212: ATTACK is now the big corner button with AOE / JUMP / DASH / BLOCK tight around it, a styled bottom bar with ATTACKS / AOE / ITEMS pages, the icon rail moved behind an actions arrow, and a backpack that sells to the Merchant; README 211: touch controls re-laid, JUMP is the biggest button in the thumb spot and the song bar sits at the top; README 209-210: new main-menu art with the nebula spinning around the eye; no access code any more, players create an account or sign in; before that README 205-208). Every Hark build item from the 2026-12-18 audit is now built; what is left is the owner's device check. Music: new songs from the Drive folder reach the game automatically (README 208). This is the one-page answer. Details live in HANDOFF.md (top entries), WORKLIST.md (top) and the README owner log. Machine copy for the Home panel: `status.json` (same folder). **Every run that changes status updates both files.**
+Updated 2026-12-30 PT (Hark, README 215-220: the OWNER DIRECTIVE 2026-12-27 D1-D22 is built in game/dev, not yet published to /game/: Logan the blacksmith on every map and the only way to forge, Autumn the merchant with stones / buff cards / Health Packs, forge tabs with real stat bonuses, socketed stones, a thin top buff / debuff bar, class + level ability tables with specializations, ability-card forging, variable quest rewards, Give / Turn in on the action button, top icons + Gear screen, quest tracker everywhere with minimize, song bar under the coins row; before that README 212: ATTACK is now the big corner button with AOE / JUMP / DASH / BLOCK tight around it, a styled bottom bar with ATTACKS / AOE / ITEMS pages, the icon rail moved behind an actions arrow, and a backpack that sells to the Merchant; README 211: touch controls re-laid, JUMP is the biggest button in the thumb spot and the song bar sits at the top; README 209-210: new main-menu art with the nebula spinning around the eye; no access code any more, players create an account or sign in; before that README 205-208). Every Hark build item from the 2026-12-18 audit is now built; what is left is the owner's device check. Music: new songs from the Drive folder reach the game automatically (README 208). This is the one-page answer. Details live in HANDOFF.md (top entries), WORKLIST.md (top) and the README owner log. Machine copy for the Home panel: `status.json` (same folder). **Every run that changes status updates both files.**
 
 Live: https://lilsynn.com/game/ (release) · dev: https://lilsynn.com/game/dev/ · admin: https://lilsynn.com/game/admin
 
@@ -61,6 +61,7 @@ All results below are from headless tests in Hark's sandbox: direction only, not
 - README 191-202: Play as Her, NG+ Secret Opening, Dreaming Whale, melody routes + doors, Mirror echo, Cat menu / tokens / shop, Magic Book, 14 musical weapons + class attacks 3/4, daily challenge, creature riding + gravity zones, full main menu + 3 save slots, SMART VIEW + colour-blind shapes
 - README 203 + 207: legendary sets (Neon King, Midnight Crown, Starlight for HER) live in the store
 - README 204-206: stairs verified, ivy top edge, NG+ black-portal beat, Sunken ally guardian talk, Second Wind tested
+- README 215-220 (OWNER DIRECTIVE 2026-12-27, built in game/dev, headless only, NOT published to /game/ yet): Logan the blacksmith stands on every map and is the only way to forge (gear / stones / ability cards / repair); the Merchant is Autumn (potions, Health Packs, buff cards, stones, weapons); every gear forge adds a real bonus stat; 15 stones with trade-offs and specials; stones from Autumn, quests, bounties, a find on every level and NPC gifts; a thin top bar for permanent + timed buff / debuff cards with countdowns; base abilities Lv 2-8, class abilities to Lv 75, specialization at Lv 40 / Rank III at 70; new abilities never remove old ones (you choose in Gear); ability cards gain attributes when forged; quest rewards vary (sometimes a stone); the action button reads Give / Turn in at quest NPCs; World Map / Store / Journal top icons, View + Cards & Gear in Settings, a Gear icon on the bottom bar; a quest checklist on every level (tap to minimize); song bar under the coins row (details: docs/DESIGN_DECISIONS_2026-12-27.md)
 - README 212: phone HUD reworked: ATTACK is the biggest button in the corner (shows the attack you picked), JUMP, AOE, DASH, BLOCK tight around it; a styled bottom bar with 3 pages (ATTACKS / AOE / ITEMS), tap a slot to cast it and make it your ATTACK / AOE; the icon rail is behind the ▲ actions arrow (only pause stays up top); a backpack (Gear, Items, Potions & Mana, Mounts, Cards, Hotbar) where you can store, discard and sell old items to the Merchant for broken hearts (store purchases are protected); PC unchanged
 - README 211: phone controls de-crowded: JUMP is the biggest button in the right-thumb spot, ATTACK next to it, DASH / BLOCK / PET / favourites on a spaced arc (nothing touches); the song bar is a slim bar at the top under the hearts; street, time and USE labels each have their own space (headless only; check on your phone)
 - README 210: no access code any more: every visitor gets the account popup (Create account or Sign in, two equal buttons) and then plays; a saved sign-in goes straight to the menu
@@ -92,6 +93,18 @@ From the full audit of 2026-12-18 (README "Remaining items 12/18/26", detail wit
 - [x] The Mirror copies his moves and weapons (BUILT README 195); training house stairs re-checked (VERIFIED README 204: 9 treads to the loft studio at 3.97 m)
 - [x] README 183 in-play tests: Second Wind at the Pink Whale fountain works; the Sunken guardian fragments lines were never reachable (the guardian is an ally, no fight) and now play when you Talk to it (FIXED + TESTED README 206)
 
+## OWNER DIRECTIVE 2026-12-27 (D1-D22): status per item (README 215-220)
+
+All 22 are BUILT and wired into real game state, headless-tested only (tests directive215.mjs, maps215.mjs, hud219.mjs). Not published to /game/ yet. What is left is your device check and your yes / changes on the Hark design numbers.
+
+- [x] D1 top icons (Map / Store / Journal), View + Cards & Gear in Settings · D2 Gear icon + Gear screen · D15 action bar = your Gear loadout (README 219)
+- [x] D3 Logan forges / Autumn trades · D4 Logan on every map, no global forge · D5 forge tabs · D6 Autumn's stock · D7 forging changes real stats (README 215)
+- [x] D8 stones (trade-offs, specials, passive + conditional) · D9 stone sources · D10 variable quest rewards (README 215 + 218)
+- [x] D11 class selection + specialization · D12 level / class ability tables · D13 replace cards, never lose old ones · D14 ability-card forging (README 217)
+- [x] D16 thin top buff / debuff bar · D17 permanent + timed modifiers with countdowns · D18 stacking + independent expiry (README 216)
+- [x] D19 contextual action button (it already was one; now live verbs) · D20 Give / Turn in handoffs (README 218)
+- [x] D21 quest checklist on every level + minimize · D22 song bar under the coins row, street / place + time line (README 220)
+
 ## MUSIC (README 208)
 
 - Rules (owner, unchanged): title = After The Cello, training = I Did It Again (once, then random), last level = Rescue You (Acoustic), credits = Rescue You; everything else random, no immediate repeats (re-checked headless README 208; the credits song is now kept out of the rotation too).
@@ -99,6 +112,9 @@ From the full audit of 2026-12-18 (README "Remaining items 12/18/26", detail wit
 
 ## WAITING ON THE OWNER
 - Try the new phone HUD (README 212) on your Moto G: ATTACK / JUMP / AOE / DASH / BLOCK sizes and spacing, the bottom bar (swipe pages, tap = cast + pick), the ▲ actions row, the backpack, and the sell prices (25% of value, paid in broken hearts)
+
+- Try the OWNER DIRECTIVE build (README 215-220) on /game/dev on your Moto G and PC: walk to Logan (he is on every map; K marks him), Autumn's Stones and Buff cards tabs, socket a stone, the thin top buff bar, the Gear icon and Gear screen, the top Map / Store / Journal icons, the quest tracker minimize, the song bar under the coins. Then say if it should be published to /game/ (Only you can do this)
+- Say yes or change the Hark design tables in docs/DESIGN_DECISIONS_2026-12-27.md (stones, prices, buff cards, ability names and levels, specializations, reward rates) (Not blocking)
 
 Nothing is blocked on an owner design or story answer any more. These are things only he can do:
 

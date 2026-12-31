@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26 11:40 AM PT",
+  "updated": "2026-12-30 PT",
   "latest_commit_note": "see git log on main",
   "realms": [
     {
@@ -130,7 +130,8 @@
     "README 209: new main-menu art from the owner; the nebula spins around the eye (one full turn every 48 s), LIL SYNN, the eye, planets and rocks stay still (headless only)",
     "README 210: the access-code screen is gone; every visitor creates an account or signs in (two equal buttons on one popup) and then plays; a saved sign-in goes straight to the menu",
     "README 211: phone controls de-crowded: JUMP biggest in the right-thumb spot, spaced arc for ATTACK / DASH / BLOCK / PET / favourites, song bar a slim bar at the top, top labels no longer overlap (headless only)",
-    "README 212: phone HUD reworked (ATTACK biggest in the corner, AOE button, tight cluster), styled bottom bar with ATTACKS / AOE / ITEMS pages, icon rail behind the actions arrow, backpack with store / discard / sell to the Merchant (broken hearts; purchases protected), Settings > Hotbar; PC unchanged"
+    "README 212: phone HUD reworked (ATTACK biggest in the corner, AOE button, tight cluster), styled bottom bar with ATTACKS / AOE / ITEMS pages, icon rail behind the actions arrow, backpack with store / discard / sell to the Merchant (broken hearts; purchases protected), Settings > Hotbar; PC unchanged",
+    "README 215-220 (OWNER DIRECTIVE 2026-12-27, game/dev only, headless only, not yet published): Logan on every map (only way to forge), Autumn merchant (stones, buff cards, Health Packs), forge tabs with real stat bonuses, 15 socketable stones, thin top buff/debuff bar with timers, class + level ability tables + specialization, ability-card forging, variable quest rewards, Give/Turn in action verbs, top Map/Store/Journal icons + Gear screen, quest tracker on every level with minimize, song bar under the coins row"
   ],
   "remaining_hark": [
     {
@@ -246,6 +247,10 @@
   ],
   "waiting_on_owner": [
     {
+      "item": "Try the OWNER DIRECTIVE build (README 215-220) on /game/dev: Logan on every map, Autumn's stones and buff cards, sockets, the top buff bar, the Gear icon, top icons, tracker minimize; then say if it should go to /game/",
+      "note": "Only you can do this"
+    },
+    {
       "item": "Try the new phone HUD (README 212) on your Moto G: button sizes / spacing, bottom bar pages, actions row, backpack and sell prices",
       "note": "Only you can do this"
     },
@@ -293,5 +298,95 @@
     "add_song": "Put the audio file in the Google Drive folder \"LIL SYNN\" (or a subfolder, not Video) shared \"Anyone with the link\"; the sync adds it within ~30 min",
     "sync": ".github/workflows/sync-tracklist.yml -> game/dev/tools/sync_tracklist.py",
     "redeploy_needed": false
-  }
+  },
+  "directive_2026_12_27": [
+    {
+      "item": "D1 top icons + Settings (View, Cards & Gear)",
+      "status": "BUILT README 219, tested hud219.mjs + directive215.mjs"
+    },
+    {
+      "item": "D2 Gear icon + Gear screen",
+      "status": "BUILT README 219, tested"
+    },
+    {
+      "item": "D3 Logan forges / Autumn trades",
+      "status": "BUILT README 215, tested"
+    },
+    {
+      "item": "D4 Logan on every map, no global forge",
+      "status": "BUILT README 215, tested maps215.mjs (level, Realm 1, meadow, whale hub, dream world, Cat map)"
+    },
+    {
+      "item": "D5 Logan forge tabs",
+      "status": "BUILT README 215, tested"
+    },
+    {
+      "item": "D6 Autumn stock",
+      "status": "BUILT README 215, tested"
+    },
+    {
+      "item": "D7 equipment upgrades change real stats",
+      "status": "BUILT README 215, tested"
+    },
+    {
+      "item": "D8 stones",
+      "status": "BUILT README 215, tested"
+    },
+    {
+      "item": "D9 stone sources",
+      "status": "BUILT README 215 + 218, tested"
+    },
+    {
+      "item": "D10 variable quest rewards",
+      "status": "BUILT README 218, tested"
+    },
+    {
+      "item": "D11 class selection + progression",
+      "status": "BUILT README 217 (specialization Lv 40, Rank III Lv 70)"
+    },
+    {
+      "item": "D12 level/class ability unlocks",
+      "status": "BUILT README 217, tested"
+    },
+    {
+      "item": "D13 card replacement, unlock never removes",
+      "status": "BUILT README 217/219, tested"
+    },
+    {
+      "item": "D14 ability card forging",
+      "status": "BUILT README 217, tested"
+    },
+    {
+      "item": "D15 primary action bar",
+      "status": "BUILT README 219 (Gear loadout edits PC + phone bars), tested"
+    },
+    {
+      "item": "D16 thin top buff/debuff bar",
+      "status": "BUILT README 216, tested"
+    },
+    {
+      "item": "D17 permanent + timed modifiers",
+      "status": "BUILT README 216, tested"
+    },
+    {
+      "item": "D18 stacking + independent expiry",
+      "status": "BUILT README 216, tested"
+    },
+    {
+      "item": "D19 contextual action button",
+      "status": "BUILT (audited; live verbs README 218), tested"
+    },
+    {
+      "item": "D20 item handoffs",
+      "status": "BUILT README 218, tested"
+    },
+    {
+      "item": "D21 quest tracker everywhere + minimize",
+      "status": "BUILT README 220, tested"
+    },
+    {
+      "item": "D22 song bar under coins + street/place line",
+      "status": "BUILT README 220, tested hud219.mjs"
+    }
+  ]
 }

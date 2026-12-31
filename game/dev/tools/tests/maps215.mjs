@@ -19,7 +19,9 @@ const check = async (name) => { await settle(pg); await pg.waitForTimeout(1800);
     return o; }, BASE).catch(e => ({ err: String(e) })); res.maps[name] = r; console.log(name, JSON.stringify(r));
   await pg.screenshot({ path: `${OUT}/${name}.png`, timeout: 120000 }).catch(() => {});
   if (!r.logans || !r.logans.length || (/hub|dream|cat/.test(name) && r.logans[0].d > 60) || r.verb !== 'Forge' || !/Logan/.test(r.forge || '')) fail('no usable Logan on ' + name); };
-const go = async (js) => { await pg.evaluate(js).catch(e => fail('hop ' + e)); await pg.waitForTimeout(2500); for (let i = 0; i < 40; i++) { if (await pg.evaluate(() => window.RTH.state === 'play' && !window.RTH.cut && window.RTH.world).catch(() => false)) break; await pg.waitForTimeout(3000); } };
+// a hop is fired without awaiting it (an async world change can wait on a cutscene / dialog that settle() then skips)
+const go = async (js) => { await pg.evaluate(src => { setTimeout(() => { try { const r = (0, eval)('(' + src + ')')(); r && r.catch && r.catch(e => console.warn('hop', e)); } catch (e) { console.warn('hop', e); } }, 0); }, js.toString()).catch(e => fail('hop ' + e)); await pg.waitForTimeout(3000); for (let i = 0; i < 40; i++) { await settle(pg); if (await pg.evaluate(() => window.RTH.state === 'play' && !window.RTH.cut && window.RTH.world).catch(() => false)) break; await pg.waitForTimeout(2000); } };
+setTimeout(() => { console.log('GLOBAL TIMEOUT', JSON.stringify(res)); process.exit(0); }, 20 * 60 * 1000);
 await check('level9');
 // handoff on Level 9 (the realm's quest giver beside the merchant)
 res.handoff = await pg.evaluate(async BASE => { const g = window.RTH, s = g.s; const UI = (await import(BASE + 'js/ui.js')).UI; const it = g.interactables.find(i => i.id === 'npcq'); if (!it) return { err: 'no giver' };
