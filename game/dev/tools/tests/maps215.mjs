@@ -13,12 +13,12 @@ const res = { pass: true, fails: [], maps: {} }; const fail = m => { res.fails.p
 const { pg, errs, close } = await boot({ save, port: PORT });
 const check = async (name) => { await settle(pg); await pg.waitForTimeout(1800); const r = await pg.evaluate(async BASE => { const g = window.RTH, L = window.__rthLogan; const UI = (await import(BASE + 'js/ui.js')).UI; const p = g.player.pos;
     const lg = g.interactables.filter(i => /logan/i.test(i.id)).map(i => { const q = typeof i.pos === 'function' ? i.pos() : i.pos; return { id: i.id, d: Math.round(Math.hypot(q.x - p.x, q.z - p.z)), q: [q.x, q.y, q.z] }; }).sort((a, b) => a.d - b.d);
-    const o = { area: [g.world && g.world.levelSpec && g.world.levelSpec.n, g.s.area, !!g._whaleHub, !!g._dream, !!g.catPlay].join('|'), logans: lg.slice(0, 3) };
+    const o = { area: [g.world && g.world.levelSpec && g.world.levelSpec.n, g.s.area, !!g._whaleHub, !!g._dream, !!g.catPlay].join('|'), dream: g._dream && g._dream.T && g._dream.T.id, logans: lg.slice(0, 3) };
     if (lg[0]) { const q = lg[0].q; g.player.teleport(new BABYLON.Vector3(q[0] + 1, q[1], q[2])); await new Promise(r => setTimeout(r, 500)); g.updateInteract(); o.near = g.near && g.near.id; o.verb = g.near && g.near.verb;
       if (g.near && /logan/i.test(g.near.id)) { g.near.action(); await new Promise(r => setTimeout(r, 400)); for (let i = 0; i < 10 && UI.dialogVisible(); i++) { UI.dlgSkip ? UI.dlgSkip() : UI.dlgNext(); await new Promise(r => setTimeout(r, 80)); } o.forge = (document.querySelector('#panel .ph h2') || {}).textContent; UI.closeModal(); g.paused = false; } }
     return o; }, BASE).catch(e => ({ err: String(e) })); res.maps[name] = r; console.log(name, JSON.stringify(r));
   await pg.screenshot({ path: `${OUT}/${name}.png`, timeout: 120000 }).catch(() => {});
-  if (!r.logans || !r.logans.length || (/hub|dream|cat/.test(name) && r.logans[0].d > 60) || r.verb !== 'Forge' || !/Logan/.test(r.forge || '')) fail('no usable Logan on ' + name); };
+  if (!r.logans || !r.logans.length || (/hub|dream|cat/.test(name) && r.logans[0].d > 60) || r.verb !== 'Forge' || !/Logan/.test(r.forge || '')) fail('no usable Logan on ' + name); return r; };
 // a hop is fired without awaiting it (an async world change can wait on a cutscene / dialog that settle() then skips)
 const go = async (js) => { await pg.evaluate(src => { setTimeout(() => { try { const r = (0, eval)('(' + src + ')')(); r && r.catch && r.catch(e => console.warn('hop', e)); } catch (e) { console.warn('hop', e); } }, 0); }, js.toString()).catch(e => fail('hop ' + e)); await pg.waitForTimeout(3000); for (let i = 0; i < 40; i++) { await settle(pg); if (await pg.evaluate(() => window.RTH.state === 'play' && !window.RTH.cut && window.RTH.world).catch(() => false)) break; await pg.waitForTimeout(2000); } };
 setTimeout(() => { console.log('GLOBAL TIMEOUT', JSON.stringify(res)); process.exit(0); }, 20 * 60 * 1000);
@@ -42,8 +42,10 @@ await go(() => window.RTH.enterMeadow()); await check('meadow');
 await go(() => window.RTH.enterLevel(9)); await check('level9b');
 await go(async () => { const m = await import('/game/dev/js/whalehub.js'); await m.boardWhale(window.RTH); }); await check('whalehub');
 await go(async () => { const g = window.RTH; if (g._whaleHub && g._whaleHub.leave) await g._whaleHub.leave(); }).catch(() => {});
-await go(async () => { const m = await import('/game/dev/js/dreamworlds.js'); await m.openDreamWorld(window.RTH, 'CLOUDKINGDOM'); }); await check('dream_cloud');
-await go(async () => { const g = window.RTH; if (g._dream && g._dream.leave) await g._dream.leave(); });
+// README 221: every README 5.5 dream world (DREAMS=CLOUDKINGDOM,... to pick; default all six)
+for (const code of (process.env.DREAMS || 'CLOUDKINGDOM,GIANTGARDEN,CRYSTALSYMPHONY,SWEETKINGDOM,MUSICALDIMENSIONS,KITTENSANCTUARY').split(',')) {
+  await go(new Function(`return (async () => { const m = await import('/game/dev/js/dreamworlds.js'); await m.openDreamWorld(window.RTH, '${code}'); })`)()); const dr = await check('dream_' + code.toLowerCase()); const want = (await pg.evaluate(c => import('/game/dev/js/dreamworlds.js').then(m => m.DREAMS[c].id), code)); if (dr.dream !== want) fail('not inside dream world ' + code + ' (got ' + dr.dream + ')');
+  await go(async () => { const g = window.RTH; if (g._dream && g._dream.leave) await g._dream.leave(); }); }
 await go(async () => { const m = await import('/game/dev/js/catquests.js'); await m.startCatQuest(window.RTH, Object.keys(m.CAT_QUESTS)[0]); }); await check('cat_map');
 if (process.env.FRESNO) { await go(() => window.RTH.enterLevel(1002)); await check('fresno'); }
 res.errors = errs.filter(quiet).slice(0, 8); if (res.errors.length) fail('console errors');
