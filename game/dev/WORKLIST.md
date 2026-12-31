@@ -1,5 +1,6 @@
 # ROAD TO HER — Worklist for the next AI
 
+- [x] README 222 (2026-12-30, Hark): Logan's hammer arc clears his face (js/kidnpcs.js arm tilted out, lift stops at shoulder height; kids222.mjs 0 / 3,936 views covered); published to /game/. ALL Hark-buildable items done; only owner items remain (see STATUS.md WAITING ON THE OWNER)
 - [x] README 221 (2026-12-30, Hark): Logan confirmed on all six dream worlds + Cat map (maps215.mjs); Logan + Autumn own kid models (js/kidnpcs.js, kids221.mjs); hud212.mjs + mobctl.mjs updated for the Gear box and pass; old Part C items 3 + 4 marked superseded (models221.mjs); short-landscape top-stack fix (js/hudstack.js, 675x360); published to /game/
 - [x] README 215-220 (2026-12-30, Hark): OWNER DIRECTIVE 2026-12-27 D1-D22 + the 2:14 AM HUD queue built in game/dev (not published); owner device check + yes on docs/DESIGN_DECISIONS_2026-12-27.md pending
 

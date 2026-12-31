@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-30 ~9:45 PM PT",
+  "updated": "2026-12-30 ~10:00 PM PT",
   "latest_commit_note": "see git log on main",
   "realms": [
     {
@@ -132,7 +132,8 @@
     "README 211: phone controls de-crowded: JUMP biggest in the right-thumb spot, spaced arc for ATTACK / DASH / BLOCK / PET / favourites, song bar a slim bar at the top, top labels no longer overlap (headless only)",
     "README 212: phone HUD reworked (ATTACK biggest in the corner, AOE button, tight cluster), styled bottom bar with ATTACKS / AOE / ITEMS pages, icon rail behind the actions arrow, backpack with store / discard / sell to the Merchant (broken hearts; purchases protected), Settings > Hotbar; PC unchanged",
     "README 215-220 (OWNER DIRECTIVE 2026-12-27, game/dev only, headless only, not yet published): Logan on every map (only way to forge), Autumn merchant (stones, buff cards, Health Packs), forge tabs with real stat bonuses, 15 socketable stones, thin top buff/debuff bar with timers, class + level ability tables + specialization, ability-card forging, variable quest rewards, Give/Turn in action verbs, top Map/Store/Journal icons + Gear screen, quest tracker on every level with minimize, song bar under the coins row",
-    "README 221: Logan confirmed on all six dream worlds + the Cat map; Logan (young blacksmith) and Autumn (young merchant girl, autumn colours) have their own phone-light models; HUD tests hud212 / mobctl updated and passing; old model to-dos (next/ Girl + LIL SYNN) closed as superseded by the runtime models (headless only)"
+    "README 221: Logan confirmed on all six dream worlds + the Cat map; Logan (young blacksmith) and Autumn (young merchant girl, autumn colours) have their own phone-light models; HUD tests hud212 / mobctl updated and passing; old model to-dos (next/ Girl + LIL SYNN) closed as superseded by the runtime models (headless only)",
+    "Logan's hammer swing rises out to his side and in front of his chest and never covers his face (README 222)"
   ],
   "remaining_hark": [
     {
@@ -248,7 +249,7 @@
   ],
   "waiting_on_owner": [
     {
-      "item": "Try the OWNER DIRECTIVE build (README 215-221, published to /game/): Logan on every map (new blacksmith model), Autumn's stones and buff cards (new merchant model), sockets, the top buff bar, the Gear icon, top icons, tracker minimize; say what to change",
+      "item": "Try the OWNER DIRECTIVE build (README 215-221, published to /game/): Logan on every map (new blacksmith model; hammer now swings beside him, README 222), Autumn's stones and buff cards (new merchant model), sockets, the top buff bar, the Gear icon, top icons, tracker minimize; say what to change",
       "note": "Only you can do this"
     },
     {
@@ -311,7 +312,7 @@
     },
     {
       "item": "D3 Logan forges / Autumn trades",
-      "status": "BUILT README 215, tested; own Logan / Autumn models README 221 (kids221.mjs)"
+      "status": "BUILT README 215, tested; own Logan / Autumn models README 221 (kids221.mjs); hammer arc clears his face README 222 (kids222.mjs)"
     },
     {
       "item": "D4 Logan on every map, no global forge",
@@ -389,5 +390,7 @@
       "item": "D22 song bar under coins + street/place line",
       "status": "BUILT README 220, tested hud219.mjs"
     }
-  ]
+  ],
+  "summary": "All Hark-buildable items are done (README 222). Only owner items remain: device check (Moto G + AMD PC, Firefox), yes / changes on docs/DESIGN_DECISIONS_2026-12-27.md tables and the Logan / Autumn look, one real purchase.",
+  "hark_buildable_left": 0
 }
